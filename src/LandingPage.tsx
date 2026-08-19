@@ -32,14 +32,19 @@ export default function LandingPage() {
   }, []);
 
   const roundedJobCount = jobCount !== null ? Math.floor(jobCount / 1000) * 1000 : null;
-  const badgeText =
+  // Accroche revue le 19/08/2026 : le chiffre passe du badge discret au titre,
+  // pour etre le premier truc que la personne lit (demande explicite : accroche
+  // plus courte, plus visible, plus agressive). Voir
+  // claude/jobradar-actions-ouvertes.md pour le contexte de la decision.
+  const badgeText = "Offres mises à jour en continu";
+  const heroTitle =
     roundedJobCount !== null
-      ? `Plus de ${roundedJobCount.toLocaleString("fr-FR")} offres disponibles`
-      : "Des milliers d’offres disponibles";
+      ? `${roundedJobCount.toLocaleString("fr-FR")}+ offres t’attendent. Maintenant.`
+      : "Des offres t’attendent. Maintenant.";
   const proofbarText =
     roundedJobCount !== null
-      ? `Plus de ${roundedJobCount.toLocaleString("fr-FR")} offres mises à jour régulièrement`
-      : "Des milliers d’offres mises à jour régulièrement";
+      ? `Plus de ${roundedJobCount.toLocaleString("fr-FR")} offres mises à jour en continu`
+      : "Des milliers d’offres mises à jour en continu";
 
   const goAuth = (query?: string) => {
     const trimmed = query?.trim();
@@ -62,11 +67,11 @@ export default function LandingPage() {
         <div className="landing-hero__content">
           <div className="landing-badge">{badgeText}</div>
 
-          <h1>JobRadar trouve les bonnes offres pour toi.</h1>
+          <h1>{heroTitle}</h1>
 
           <p>
-            Surveille les offres d’emploi en Afrique, en Europe, aux États-Unis et à distance,
-            triées selon ton profil.
+            JobRadar les trie pour toi, sur l’Afrique, l’Europe et les États-Unis. Tu n’as plus
+            qu’à choisir.
           </p>
 
           <form className="landing-search" onSubmit={handleSearchSubmit}>
@@ -79,7 +84,7 @@ export default function LandingPage() {
               aria-label="Rechercher une offre"
             />
             <button type="submit" className="btn btnPrimary landing-search__submit">
-              Voir les offres pour moi
+              Voir mes offres
             </button>
           </form>
 
@@ -194,7 +199,7 @@ export default function LandingPage() {
         </div>
 
         <button type="button" className="btn btnPrimary" onClick={() => goAuth()}>
-          Voir les offres pour moi
+          Voir mes offres
         </button>
       </section>
     </div>

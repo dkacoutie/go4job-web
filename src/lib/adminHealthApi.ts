@@ -9,6 +9,7 @@ export type AdminHealthOverview = {
   jobs?: {
     total?: number;
     active_not_expired?: number;
+    active_lifecycle?: number;
     active_with_url?: number;
     expired?: number;
     created_today?: number;

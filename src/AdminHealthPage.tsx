@@ -156,7 +156,15 @@ export default function AdminHealthPage() {
   const runs24h = n(overview?.runs?.ingest_runs_24h);
   const success24h = n(overview?.runs?.ingest_success_24h);
   const successRate = runs24h > 0 ? (success24h / runs24h) * 100 : 0;
-  const activeJobs = n(overview?.jobs?.active_not_expired);
+  // JR-0XXX (19/08/2026) : la landing affiche le compteur cycle de vie
+  // (job_status = 'active', voir jobradar_public_jobs_count()), plus rigoureux
+  // que l'ancien booleen legacy is_active/is_expired car il exclut les offres
+  // "stale" (pas revues recemment par leur source). L'admin utilisait encore
+  // l'ancien booleen, d'ou un ecart d'environ 32 000 offres avec la landing.
+  // active_lifecycle est le nouveau champ (additif) expose par
+  // jobradar_admin_health_overview_refresh() ; on retombe sur l'ancien champ
+  // si jamais il est absent (cache pas encore rafraichi).
+  const activeJobs = n(overview?.jobs?.active_lifecycle ?? overview?.jobs?.active_not_expired);
   const createdToday = n(overview?.jobs?.created_today);
   const runningOver30m = n(overview?.runs?.running_over_30m);
   const paymentAlertsUnresolved = n(billing?.payment_alerts_unresolved);
@@ -477,7 +485,12 @@ function OverviewPanel({
           severity={paymentAlertsUnresolved > 0 ? "critical" : "ok"}
         />
         <KpiCard label="Pass actifs" value={fmtNumber(activePasses)} note={`${fmtNumber(n(billing?.payments?.paid_30d))} paiements sur 30j`} />
-        <KpiCard label="Offres actives" value={fmtNumber(activeJobs)} severity={activeJobs === 0 ? "critical" : "ok"} />
+        <KpiCard
+          label="Offres actives"
+          value={fmtNumber(activeJobs)}
+          note="Cycle de vie, meme compteur que la landing"
+          severity={activeJobs === 0 ? "critical" : "ok"}
+        />
         <KpiCard
           label="Creees aujourd'hui"
           value={fmtNumber(createdToday)}
