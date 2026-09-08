@@ -53,6 +53,11 @@ export default function PublicJobDetailPage() {
     title: job ? `${job.title ?? DEFAULT_TITLE} - ${job.company_name ?? "JobRadar"}` : DEFAULT_TITLE,
     description: job?.description_excerpt ?? DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
+    // JR-SEO-noindex-20260908 : job === null (offre expiree/introuvable, distinct
+    // de job === undefined qui est l'etat de chargement) affiche plus bas un texte
+    // generique identique sur toutes les fiches dans ce cas -- cause confirmee du
+    // "Page en double" remonte par Search Console le 05/09/2026 (11,6k URL).
+    noindex: job === null,
   });
 
   useJobPostingSchema(job ?? null);
