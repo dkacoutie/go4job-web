@@ -9,6 +9,7 @@ import {
   setAnalyticsConsent,
 } from "../lib/consent";
 import "./ConsentBanner.css";
+import { isCapCarriere } from "../lib/brand";
 
 /**
  * Bandeau de consentement cookies. Une seule catégorie non essentielle :
@@ -64,9 +65,9 @@ export default function ConsentBanner() {
     <div className="consentBanner" role="dialog" aria-live="polite" aria-label="Préférences cookies">
       <div className="consentBanner__inner">
         <p className="consentBanner__text">
-          JobRadar utilise des cookies strictement nécessaires au fonctionnement du service, et,
-          seulement avec ton accord, des outils de mesure d'audience et de publicité (Google Analytics,
-          Meta Pixel) pour comprendre l'usage du site. En savoir plus dans notre{" "}
+          {isCapCarriere()
+            ? "CapCarrière utilise des cookies strictement nécessaires au fonctionnement du site, et, seulement avec votre accord, des outils de mesure d'audience et de publicité (Google Analytics, Meta Pixel) pour comprendre l'usage du site. En savoir plus dans notre "
+            : "JobRadar utilise des cookies strictement nécessaires au fonctionnement du service, et, seulement avec ton accord, des outils de mesure d'audience et de publicité (Google Analytics, Meta Pixel) pour comprendre l'usage du site. En savoir plus dans notre "}
           <Link to="/privacy">politique de confidentialité</Link>.
         </p>
         <div className="consentBanner__actions">
