@@ -492,11 +492,19 @@ export default function JobDetailsPage() {
     setErrorMsg(null);
 
     try {
+      // Upsert : la ligne n existe pas encore si l offre n a jamais ete
+      // sauvegardee ni ouverte. Un simple update ne changeait alors rien.
       const { error } = await supabase
         .from("applications")
-        .update({ status: "submitted", submitted_at: new Date().toISOString() })
-        .eq("user_id", userId)
-        .eq("job_id", id);
+        .upsert(
+          {
+            user_id: userId,
+            job_id: id,
+            status: "submitted" as ApplicationStatus,
+            submitted_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,job_id" }
+        );
 
       if (error) throw error;
       await load();
