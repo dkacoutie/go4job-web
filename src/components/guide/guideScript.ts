@@ -27,7 +27,7 @@ const ALERTS_PATH = "/jobradar/alerts";
 
 export const NODES: Record<string, GuideNode> = {
   welcome: {
-    text: `Salut ! Moi c'est ${GUIDE_NAME}, le guide automatique de JobRadar. Tu cherches quoi aujourd'hui ?`,
+    text: `Salut ! Moi c'est ${GUIDE_NAME}, l'assistante automatique de JobRadar. Tu cherches quoi aujourd'hui ?`,
     replies: [
       { label: "Un emploi", next: "askJob" },
       { label: "Un stage", search: "stage" },
@@ -137,7 +137,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   human: {
-    text: `Je suis un guide automatique, je ne sais pas tout. Pour parler à quelqu'un de l'équipe, écris-nous sur WhatsApp.`,
+    text: `Je suis une assistante automatique, je ne sais pas tout. Pour parler à quelqu'un de l'équipe, écris-nous sur WhatsApp.`,
     replies: [
       { label: "Écrire sur WhatsApp", href: whatsappLink("Bonjour JobRadar, j'ai une question : ") },
       { label: "Retour", next: "menu" },

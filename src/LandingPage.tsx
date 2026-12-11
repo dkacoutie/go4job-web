@@ -91,7 +91,7 @@ export default function LandingPage() {
             </span>
             <span>
               <strong>{GUIDE_NAME}</strong>
-              <small>guide automatique de JobRadar</small>
+              <small>assistante automatique de JobRadar</small>
             </span>
           </div>
           <p className="home-chat__bubble">

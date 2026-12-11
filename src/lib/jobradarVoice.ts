@@ -2,11 +2,11 @@
 // publics est regroupe ici pour pouvoir etre change en un seul endroit.
 // Regles d'ecriture : docs/voix-jobradar.md.
 
-/** Prenom du guide. Changer ici suffit pour le renommer partout. */
+/** Prenom de l assistante (Ama est un prenom feminin). Changer ici suffit pour le renommer partout. */
 export const GUIDE_NAME = "Ama";
 
 /** Sous-titre affiche sous le prenom : on dit clairement que c'est automatique. */
-export const GUIDE_ROLE = "guide automatique de JobRadar";
+export const GUIDE_ROLE = "assistante automatique de JobRadar";
 
 /** Numero WhatsApp de JobRadar (format international sans +). */
 export const WHATSAPP_PHONE = "2250151676767";
