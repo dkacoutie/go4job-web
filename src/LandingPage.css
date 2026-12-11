@@ -383,7 +383,7 @@
 
 @media (max-width: 900px) {
   .home-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 26px 20px;
     gap: 24px;
   }
