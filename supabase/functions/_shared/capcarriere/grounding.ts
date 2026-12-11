@@ -83,3 +83,65 @@ export function applyGrounding(cv: CcCv, lettre: CcLettre, candidateSource: stri
   }
   return { cv, lettre, removed, warnings };
 }
+
+// ---------------------------------------------------------------------------
+// Entretien : la reponse retravaillee ne doit rien dire de plus que le candidat.
+
+const INTENSIFIERS: { re: RegExp; key: string }[] = [
+  { re: /\s+parfaitement\b/gi, key: "parfaitement" },
+  { re: /\s+pleinement\b/gi, key: "pleinement" },
+  { re: /\s+totalement\b/gi, key: "totalement" },
+  { re: /\b(parfaite|excellente|solide)s?\s+(?=ma[iî]trise)/gi, key: "maitrise" },
+];
+
+const ACCOMPLI: { re: RegExp; to: string; keys: string[] }[] = [
+  // « j'ai (d'ailleurs) programmé une formation » quand le candidat dit « je compte ».
+  { re: /\bj['\u2019]ai( d['\u2019]ailleurs)? (?:programm[ée]|planifi[ée]|r[ée]serv[ée]|pr[ée]vu)(?!\p{L})/giu, to: "je prévois$1", keys: ["programm", "planifi", "reserv", "prevu"] },
+  { re: /\bje suis( d['\u2019]ailleurs)? (?:d[ée]j[aà] )?inscrite?(?!\p{L})/giu, to: "je compte$1 m'inscrire", keys: ["inscri"] },
+];
+
+function keepCase(original: string, replacement: string): string {
+  return /^[A-ZÀ-Ý]/.test(original) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement;
+}
+
+/**
+ * Filet sans IA pour la reponse retravaillee : chiffres absents remplaces par
+ * une place a remplir, superlatifs et faits accomplis ramenes a ce que le
+ * candidat a dit. Renvoie le texte corrige et ce qui a ete change.
+ */
+export function groundOral(text: string, candidateSource: string): { text: string; changes: string[] } {
+  const src = normalize(candidateSource);
+  const nums = sourceNumbers(candidateSource);
+  const changes: string[] = [];
+  let out = text;
+
+  const re = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+(?:[.,]\d+)?/g;
+  out = out.replace(re, (m) => {
+    const n = m.replace(/[ \u00a0\u202f]/g, "").replace(",", ".");
+    if (/^\d+$/.test(n) && Number(n) <= 12) return m;
+    if (nums.has(n)) return m;
+    changes.push(`chiffre « ${m} » absent de votre réponse et de votre parcours`);
+    return "[chiffre à préciser]";
+  });
+
+  for (const { re: r, key } of INTENSIFIERS) {
+    if (src.includes(key)) continue;
+    out = out.replace(r, (m) => {
+      changes.push(`« ${m.trim()} » retiré, vous ne l'aviez pas dit`);
+      return "";
+    });
+  }
+
+  for (const { re: r, to, keys } of ACCOMPLI) {
+    if (keys.some((k) => src.includes(k))) continue;
+    out = out.replace(r, (m, ...groups) => {
+      const g1 = typeof groups[0] === "string" ? groups[0] : "";
+      const rep = keepCase(m, to.replace("$1", g1));
+      changes.push(`« ${m} » remplacé par « ${rep} » : c'est un projet, pas un fait`);
+      return rep;
+    });
+  }
+
+  out = out.replace(/ {2,}/g, " ").replace(/ ([,.])/g, "$1");
+  return { text: out, changes };
+}

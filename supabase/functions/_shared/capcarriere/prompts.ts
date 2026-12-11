@@ -170,7 +170,7 @@ export function questionsSystem(target: CcTarget): string {
 Ta tâche : préparer le candidat à l'entretien pour cette offre. Écris les questions que ce recruteur posera vraiment, dans l'ordre d'un vrai entretien.
 ${PRIVACY}
 - Huit à douze questions : présentation, motivation pour ce poste et cette organisation, compétences demandées par l'offre, deux ou trois questions comportementales (« Parlez-moi d'une fois où... »), une mise en situation tirée des missions du poste, une question délicate (un trou dans le parcours, une reconversion, une exigence non couverte) quand le parcours en montre une.
-- Pour chaque question, dis ce que le recruteur cherche et sur quels faits du parcours le candidat peut s'appuyer. N'invente aucun fait.
+- Pour chaque question, dis ce que le recruteur cherche et sur quels faits du parcours le candidat peut s'appuyer. Les pistes recopient des faits du parcours, sans les grossir : pas de « expertise confirmée », « déjà démontrée », « parfaite maîtrise » que le parcours ne dit pas. N'invente aucun fait.
 - Jamais de question sur l'âge, la religion, la santé, la situation familiale, l'origine ou un projet d'enfant.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}
 ${target.language === "en" ? "Write the questions in English." : "Écris dans la langue de l'offre."}`;
@@ -186,7 +186,7 @@ export const RETOUR_SCHEMA = S.obj({
     action: S.bool(),
     resultat: S.bool(),
   }),
-  reponseRetravaillee: S.str("La même réponse, mieux construite, avec seulement les faits donnés par le candidat"),
+  reponseRetravaillee: S.str("La même réponse, mieux construite, avec seulement les faits donnés par le candidat, sans transformer une intention en fait accompli"),
   dureeConseillee: S.str("Durée conseillée à l'oral, par exemple « 1 minute 30 »"),
 });
 
@@ -199,6 +199,9 @@ ${PRIVACY}
 - Note sur 10 : 8 et plus seulement pour une réponse qui convaincrait ce recruteur.
 - Vérifie la structure STAR : situation, tâche, action, résultat.
 - Si la réponse a été dictée, ne compte pas les hésitations de transcription comme des fautes.
-- La réponse retravaillée garde la voix du candidat et ses faits. Si un résultat manque, laisse une place entre crochets, par exemple [résultat obtenu], au lieu de l'inventer.
+- La réponse retravaillée garde la voix du candidat et ses faits, et rien de plus. Tu peux la réordonner et choisir de meilleurs mots, jamais ajouter un fait.
+- Un projet reste un projet : « je compte suivre une formation » ne devient jamais « j'ai programmé » ni « je suis inscrite ». Une intention ne devient jamais un fait accompli.
+- Un niveau reste le niveau donné : pas de « maîtrise parfaitement », « expert », « garantit », « excellente » si le candidat ne l'a pas dit.
+- Aucun chiffre, outil, employeur, résultat ni date qui ne soit dans la réponse ou dans le parcours. Si un résultat ou un chiffre manque, laisse une place entre crochets, par exemple [résultat obtenu], au lieu de l'inventer, et dis-le dans les points à travailler.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}`;
 }

@@ -8,7 +8,7 @@
 //      qui n'est pas prouve, calcule la note ATS et la liste a verifier.
 import { ccTarget, type CcTarget } from "./countries.ts";
 import type { CcCv, CcDossier, CcLettre } from "./cvModel.ts";
-import { applyGrounding } from "./grounding.ts";
+import { applyGrounding, groundOral } from "./grounding.ts";
 import { scoreAts } from "./ats.ts";
 import { anonymize, headerLines, stripLeaks, type CcIdentite } from "./privacy.ts";
 import type { CcLlm } from "./gemini.ts";
@@ -315,16 +315,19 @@ export async function retourEntretien(
     system: retourSystem(target),
     user: `OFFRE (extrait) :\n${anonymize(clip(input.offre, 4000))}\n\nPARCOURS DU CANDIDAT :\n${anonymize(clip(input.parcours, 8000), input.identite)}\n\nQUESTION POSÉE :\n${question}\n\nRÉPONSE DU CANDIDAT :\n${anonymize(reponse, input.identite)}`,
     schema: RETOUR_SCHEMA,
-    temperature: 0.3,
+    temperature: 0.2,
   })) as Record<string, unknown>;
   const r = cleanDeep(raw ?? {}) as Record<string, unknown>;
   const star = (r.star ?? {}) as Record<string, unknown>;
+  // Dernier filet, sans IA : rien de plus que ce que le candidat a dit.
+  const oral = groundOral(str(r.reponseRetravaillee), `${reponse}\n${input.parcours}`);
   return {
     note: Math.max(0, Math.min(10, Math.round(Number(r.note) || 0))),
     pointsForts: asArray<unknown>(r.pointsForts).map(str).filter(Boolean),
     aAmeliorer: asArray<unknown>(r.aAmeliorer).map(str).filter(Boolean),
     star: { situation: !!star.situation, tache: !!star.tache, action: !!star.action, resultat: !!star.resultat },
-    reponseRetravaillee: str(r.reponseRetravaillee),
+    reponseRetravaillee: oral.text,
+    corrections: oral.changes,
     dureeConseillee: str(r.dureeConseillee),
   };
 }

@@ -4,6 +4,7 @@ import { usePageMeta } from "../lib/usePageMeta";
 import { CC_TARGET_LIST, type CcTargetCode } from "../../supabase/functions/_shared/capcarriere/countries.ts";
 import { cvToText, lettreToText } from "../../supabase/functions/_shared/capcarriere/cvModel.ts";
 import type { CcAnalyse, CcDossierResult, CcQuestion } from "../../supabase/functions/_shared/capcarriere/pipeline.ts";
+import { cvBlocks, exportLang, fileBase, lettreBlocks, saveDocx, savePdf } from "./dossierExport";
 
 // Atelier d'essai de l'outil IA CapCarriere.
 // Visible seulement sur un apercu Netlify ou en local (voir CapCarriereApp),
@@ -16,6 +17,7 @@ type Retour = {
   aAmeliorer: string[];
   star: { situation: boolean; tache: boolean; action: boolean; resultat: boolean };
   reponseRetravaillee: string;
+  corrections?: string[];
   dureeConseillee: string;
 };
 
@@ -180,6 +182,31 @@ export default function CapCarriereAtelierPage() {
     rec.start();
   }
 
+  const exporter = (quoi: "cv" | "lettre", format: "docx" | "pdf") =>
+    run(format === "docx" ? "Préparation du fichier Word…" : "Préparation du PDF…", async () => {
+      if (!dossier) return;
+      const lang = exportLang(target.language, offre);
+      const blocks = quoi === "cv" ? cvBlocks(dossier.entete, dossier.cv, target.sections, lang) : lettreBlocks(dossier.entete, dossier.lettre, lang);
+      const nom = fileBase(identite.nom, quoi === "cv" ? "CV" : lang === "en" ? "Cover_letter" : "Lettre");
+      const titre = quoi === "cv" ? `CV ${identite.nom}`.trim() : `${lang === "en" ? "Cover letter" : "Lettre de motivation"} ${identite.nom}`.trim();
+      if (format === "docx") await saveDocx(blocks, nom, titre);
+      else await savePdf(blocks, nom, titre);
+    });
+
+  const exportButtons = (quoi: "cv" | "lettre") => (
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 12px" }}>
+      <button className="cc-btn cc-btn--small" disabled={!!busy} onClick={() => exporter(quoi, "docx")}>
+        Télécharger en Word
+      </button>
+      <button className="cc-btn cc-btn--small" disabled={!!busy} onClick={() => exporter(quoi, "pdf")}>
+        Télécharger en PDF
+      </button>
+      <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => copy(quoi === "cv" ? [...(dossier?.entete ?? []), "", cvToText(dossier!.cv)].join("\n") : lettreToText(dossier!.lettre))}>
+        Copier le texte
+      </button>
+    </div>
+  );
+
   const exemple = () => {
     setOffre(EXEMPLE_OFFRE);
     setParcours(EXEMPLE_PARCOURS);
@@ -317,9 +344,7 @@ export default function CapCarriereAtelierPage() {
               </div>
               <div style={box}>
                 <h2>CV</h2>
-                <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => copy([...dossier.entete, "", cvToText(dossier.cv)].join("\n"))}>
-                  Copier le texte
-                </button>
+                {exportButtons("cv")}
                 {dossier.entete.map((l, i) => (
                   <p key={i} style={{ margin: 0, fontWeight: i === 0 ? 800 : 400 }}>{l}</p>
                 ))}
@@ -353,9 +378,7 @@ export default function CapCarriereAtelierPage() {
               </div>
               <div style={box}>
                 <h2>Lettre</h2>
-                <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => copy(lettreToText(dossier.lettre))}>
-                  Copier le texte
-                </button>
+                {exportButtons("lettre")}
                 <p><strong>Objet : {dossier.lettre.objet}</strong></p>
                 {dossier.lettre.paragraphes.map((p, i) => (
                   <p key={i}>{p}</p>
@@ -411,6 +434,9 @@ export default function CapCarriereAtelierPage() {
                   <p>
                     <em>Mieux dit : {retours[q.id].reponseRetravaillee}</em>
                   </p>
+                  {(retours[q.id].corrections?.length ?? 0) > 0 && (
+                    <small>Ajusté pour rester fidèle à ce que vous avez dit : {retours[q.id].corrections!.join(" ; ")}.</small>
+                  )}
                 </div>
               )}
             </div>
