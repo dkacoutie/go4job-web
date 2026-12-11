@@ -36,6 +36,9 @@ export type Candidat = {
   last_ama_at: string | null;
   ama_30d: number;
   digest_12h: boolean;
+  /** A reçu au moins un e-mail d'offres du matin ces 7 derniers jours. */
+  digest_7j: boolean;
+  country_code: string | null;
 };
 
 export type ParcoursReglages = {
@@ -53,6 +56,10 @@ export type ParcoursReglages = {
   max_30j: number;
   /** Envoyer aussi sur Telegram quand l'inscrit l'a relié. */
   telegram: boolean;
+  /** E-mail hebdomadaire d'offres choisies pour chaque inscrit. */
+  hebdo: boolean;
+  /** Si rempli, seuls ces messages peuvent partir (ex. ["ama_hebdo"]). */
+  seulement?: string[] | null;
 };
 
 export const REGLAGES_PAR_DEFAUT: ParcoursReglages = {
@@ -63,6 +70,7 @@ export const REGLAGES_PAR_DEFAUT: ParcoursReglages = {
   plafond_passage: 20,
   max_30j: 4,
   telegram: true,
+  hebdo: false,
 };
 
 export type Decision = {
@@ -93,6 +101,16 @@ export function semaine(now: number) {
   return lundiAbidjan(now);
 }
 
+/** Jour d'envoi de l'e-mail hebdomadaire (0 = lundi ... 4 = vendredi), stable pour chaque inscrit. */
+export function jourHebdo(userId: string) {
+  let h = 0;
+  for (const ch of userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 5;
+}
+
+/** Messages qui ne comptent pas dans la limite mensuelle (mais gardent l'écart de 20 h). */
+const HORS_LIMITE_MENSUELLE = new Set<ParcoursKey>(["ama_hebdo"]);
+
 export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision | null {
   if (c.blocked) return null;
   const sent = new Set(c.sent_keys ?? []);
@@ -102,6 +120,7 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
 
   const candidats: Decision[] = [];
   const add = (key: ParcoursKey, emailKey: string, raison: string) => {
+    if (r.seulement?.length && !r.seulement.includes(key)) return;
     if (!deja(emailKey)) candidats.push({ key, emailKey, raison });
   };
 
@@ -153,9 +172,8 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
 
   // 7. Anciens inscrits : JobRadar a changé, puis un dernier mot 14 jours après.
   if (r.retour_anciens && inscrit >= 30 * J) {
-    if (!c.has_alert || derniereVisite > 60 * J) {
-      add("ama_jobradar_a_change", "ama_jobradar_a_change", "ancien inscrit, nouveau site");
-    }
+    // Tout inscrit de plus de 30 jours apprend que les offres sont gratuites (accord du 11/12/2026).
+    add("ama_jobradar_a_change", "ama_jobradar_a_change", "ancien inscrit, nouveau site");
     const envoiChange = sent.has("ama_jobradar_a_change");
     if (envoiChange && !c.has_alert && derniereVisite > 14 * J) {
       // L'écart de 14 jours est vérifié par last_ama_at plus bas (pas d'autre message Ama entre-temps).
@@ -163,14 +181,25 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     }
   }
 
-  const choix = candidats[0];
-  if (!choix) return null;
-
-  // Limites de fréquence (la bienvenue passe toujours).
-  if (!MESSAGES[choix.key].service) {
-    if (age(now, c.last_ama_at) < 20 * H) return null;
-    if (c.ama_30d >= r.max_30j) return null;
-    if (c.digest_12h) return null;
+  // 8. Offres de la semaine, du lundi au vendredi, à partir du jour propre à chaque inscrit.
+  //    Seulement pour qui montre un signe de vie (alerte, CV, poste, ou visite récente),
+  //    et jamais avant le message de retour pour un ancien inscrit concerné.
+  const jourSemaine = (jour + 6) % 7; // 0 = lundi
+  const vivant = c.has_alert || c.has_cv || !!c.poste || derniereVisite < 60 * J;
+  const attendRetour = r.retour_anciens && inscrit >= 30 * J && !sent.has("ama_jobradar_a_change");
+  if (r.hebdo && vivant && !attendRetour && inscrit >= 2 * J && jourSemaine <= 4 && jourSemaine >= jourHebdo(c.user_id)) {
+    add("ama_hebdo", `ama_hebdo:${semaine(now)}`, "offres de la semaine");
   }
-  return choix;
+
+  // Limites de fréquence (la bienvenue et le paiement passent toujours).
+  // Le premier message qui les respecte est retenu.
+  for (const choix of candidats) {
+    if (MESSAGES[choix.key].service) return choix;
+    if (age(now, c.last_ama_at) < 20 * H) return null;
+    if (HORS_LIMITE_MENSUELLE.has(choix.key)) return choix; // l'e-mail du matin donne la version courte
+    if (c.ama_30d >= r.max_30j) continue;
+    if (c.digest_12h) continue;
+    return choix;
+  }
+  return null;
 }

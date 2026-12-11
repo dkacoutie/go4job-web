@@ -14,9 +14,11 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
   PARCOURS_KEYS,
+  paysNomDepuis,
   prenomDepuis,
   renderEmail,
   renderTelegram,
+  type OffreCarte,
   type ParcoursContext,
   type ParcoursKey,
 } from "../_shared/parcoursAma/messages.ts";
@@ -35,7 +37,7 @@ const FROM_NAME = "Ama de JobRadar";
 const TEST_RECIPIENTS = ["d.kacoutie@gmail.com"];
 const INTERNAL = new Set(["d.kacoutie@gmail.com", "infos.go4job@gmail.com"]);
 
-type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number };
+type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean };
 
 function clean(v: string | undefined | null) {
   let s = (v ?? "").trim();
@@ -83,6 +85,97 @@ function exemple(key: ParcoursKey, unsubscribeUrl: string): ParcoursContext {
     jourGratuite: "lundi",
     montant: "3 900 FCFA",
     nbOffres: 1800,
+  };
+}
+
+// ------------------------------------------------ offres de la semaine
+
+const MOTS_VIDES = new Set([
+  "pour", "avec", "dans", "chez", "poste", "emploi", "offre", "senior", "junior", "stage", "stagiaire",
+  "charge", "chargee", "agent", "abidjan", "cote", "ivoire",
+]);
+
+function normaliser(t: string | null | undefined) {
+  return (t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Mots utiles du poste ou des alertes, sans accents, au singulier approximatif. */
+export function motsCles(textes: (string | null | undefined)[]) {
+  const mots = new Set<string>();
+  for (const t of textes) {
+    for (const w of normaliser(t).split(/[^a-z0-9]+/)) {
+      if (w.length < 4 || MOTS_VIDES.has(w)) continue;
+      mots.add(w.length > 6 ? w.replace(/(es|e|s)$/, "") : w);
+    }
+  }
+  return [...mots].slice(0, 8);
+}
+
+type LigneOffre = { id: string; title: string | null; company_name: string | null; location: string | null; sort_at: string | null };
+
+/**
+ * Offres publiées ces 7 derniers jours dans ses pays, triées par nombre de mots du
+ * poste ou des alertes présents dans le titre, puis par date. Moins de 3 offres qui
+ * correspondent : on prend les plus récentes du pays (offresCiblees = false).
+ */
+async function offresDeLaSemaine(
+  sb: SupabaseClient,
+  p: { textes: (string | null | undefined)[]; pays: string[] },
+  nombre: number,
+): Promise<{ offres: OffreCarte[]; ciblees: boolean }> {
+  const pays = p.pays.length ? p.pays : ["CI"];
+  const depuis = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  const { data, error } = await sb
+    .from("v_jobs_active")
+    .select("id, title, company_name, location, sort_at")
+    .overlaps("country_codes", pays)
+    .gte("sort_at", depuis)
+    .order("sort_at", { ascending: false, nullsFirst: false })
+    .limit(400);
+  if (error) throw new Error(`offres:${error.message}`);
+  const vues = new Set<string>();
+  const lignes = ((data ?? []) as LigneOffre[]).filter((o) => {
+    const cle = `${normaliser(o.title)}|${normaliser(o.company_name)}`;
+    if (!o.title || vues.has(cle)) return false;
+    vues.add(cle);
+    return true;
+  });
+  const mots = motsCles(p.textes);
+  const notees = lignes
+    .map((o, rang) => ({ o, rang, score: mots.filter((m) => normaliser(o.title).includes(m)).length }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.rang - b.rang);
+  const ciblees = notees.length >= 3;
+  const choisies = (ciblees ? notees.map((x) => x.o) : lignes).slice(0, nombre);
+  return {
+    ciblees,
+    offres: choisies.map((o) => ({ id: o.id, titre: (o.title ?? "").trim(), entreprise: o.company_name, lieu: o.location })),
+  };
+}
+
+async function contexteHebdo(sb: SupabaseClient, c: Candidat): Promise<Partial<ParcoursContext>> {
+  const { data: alertes } = await sb
+    .from("alerts")
+    .select("name, keywords, search_query, countries, country")
+    .eq("user_id", c.user_id)
+    .eq("is_active", true);
+  const textes: string[] = [c.poste ?? ""];
+  const pays = new Set<string>();
+  for (const a of (alertes ?? []) as { name: string | null; keywords: string[] | null; search_query: string | null; countries: string[] | null; country: string | null }[]) {
+    textes.push(a.search_query ?? "", ...(a.keywords ?? []));
+    for (const x of a.countries ?? []) pays.add(x.toUpperCase());
+    if (a.country) pays.add(a.country.toUpperCase());
+  }
+  if (c.country_code) pays.add(c.country_code.toUpperCase());
+  const premier = [...pays][0] ?? "CI";
+  const { offres, ciblees } = await offresDeLaSemaine(sb, { textes, pays: [...pays] }, c.digest_7j ? 3 : 5);
+  return {
+    offres,
+    offresCiblees: ciblees,
+    recoitDigest: c.digest_7j,
+    aCv: c.has_cv,
+    paysNom: paysNomDepuis(premier),
+    codePartage: c.user_id.replace(/[^a-f0-9]/gi, "").toLowerCase().slice(0, 12),
   };
 }
 
@@ -151,6 +244,8 @@ function contexte(c: Candidat, unsubscribeUrl: string): ParcoursContext {
     dateFin: dateFr(c.pass_ends_at ?? c.last_pass_ended_at),
     jourGratuite: "lundi",
     montant: c.pending_payment_amount ? `${c.pending_payment_amount.toLocaleString("fr-FR")} ${c.pending_payment_currency ?? "FCFA"}` : null,
+    aPaye: c.ever_paid || !!c.last_pass_ended_at,
+    passActif: c.pass_active,
   };
 }
 
@@ -174,15 +269,31 @@ serve(async (req) => {
   }
 
   if (mode === "test") {
-    // Le nouveau site n'est pas encore en ligne : en test, liens et avatar pointent vers son aperçu.
-    const apercu = "https://deploy-preview-2--go4job.netlify.app";
-    const ctxTest = (k: ParcoursKey, unsub: string) => ({ ...exemple(k, unsub), appUrl: apercu, avatarUrl: `${apercu}/ama/ama-avatar.png` });
+    // Le nouveau site est en ligne depuis le 11/12/2026 : les tests pointent vers lui.
+    const apercu = APP_URL;
+    const ex = exemple("ama_hebdo", "");
+    const hebdoTest = keys.includes("ama_hebdo")
+      ? await offresDeLaSemaine(sb, { textes: [ex.poste], pays: ["CI"] }, body.court ? 3 : 5)
+      : { offres: [], ciblees: false };
+    const ctxTest = (k: ParcoursKey, unsub: string): ParcoursContext => ({
+      ...exemple(k, unsub),
+      appUrl: apercu,
+      avatarUrl: `${apercu}/ama/ama-avatar.png`,
+      offres: hebdoTest.offres,
+      offresCiblees: hebdoTest.ciblees,
+      recoitDigest: body.court === true,
+      aCv: true,
+      paysNom: "Côte d'Ivoire",
+      aPaye: body.paye === true,
+      passActif: false,
+    });
     const resultats: Record<string, unknown>[] = [];
     for (const to of TEST_RECIPIENTS) {
       for (const k of keys) {
         const unsub = `${UNSUBSCRIBE_BASE_URL}?token=test`;
         const r = renderEmail(k, ctxTest(k, unsub));
-        const res = await envoyerEmail(to, { ...r, subject: `[TEST] ${r.subject}` }, unsub, `test_${k}`);
+        const etiquette = body.paye ? "[TEST, a déjà payé]" : "[TEST]";
+        const res = await envoyerEmail(to, { ...r, subject: `${etiquette} ${r.subject}` }, unsub, `test_${k}`);
         resultats.push({ key: k, email: res.ok, status: res.status });
         await new Promise((ok) => setTimeout(ok, 700)); // limite Resend : 2 envois par seconde
       }
@@ -255,8 +366,17 @@ serve(async (req) => {
 
   for (const { c, d } of decisions) {
     if (reste <= 0) break;
-    const unsub = await lienDesinscription(sb, c, d!.emailKey, renderEmail(d!.key, contexte(c, "")).segment);
-    const rendu = renderEmail(d!.key, contexte(c, unsub));
+    let extra: Partial<ParcoursContext> = {};
+    if (d!.key === "ama_hebdo") {
+      extra = await contexteHebdo(sb, c);
+      if ((extra.offres?.length ?? 0) < 3) {
+        journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: "moins de 3 offres cette semaine" });
+        continue;
+      }
+    }
+    const ctx = (u: string) => ({ ...contexte(c, u), ...extra });
+    const unsub = await lienDesinscription(sb, c, d!.emailKey, renderEmail(d!.key, ctx("")).segment);
+    const rendu = renderEmail(d!.key, ctx(unsub));
     // Réserver la ligne d'abord : la contrainte unique empêche un double envoi.
     const { data: ligne, error: e1 } = await sb
       .from("email_logs")
@@ -266,7 +386,7 @@ serve(async (req) => {
         email_normalized: c.email_normalized,
         segment: rendu.segment,
         email_key: d!.emailKey,
-        template_version: "ama_v1",
+        template_version: d!.key === "ama_hebdo" ? "ama_hebdo_v1" : "ama_v1",
         subject: rendu.subject,
         dry_run: false,
         status: "queued",
@@ -285,7 +405,7 @@ serve(async (req) => {
       .eq("id", ligne.id);
     let tg = null;
     if (res.ok && r.telegram && c.telegram_chat_id && c.telegram_on) {
-      const t = renderTelegram(d!.key, contexte(c, unsub));
+      const t = renderTelegram(d!.key, ctx(unsub));
       if (t) tg = await envoyerTelegram(c.telegram_chat_id, t);
     }
     journal.push({ email: masque(c.email), message: d!.key, envoye: res.ok, telegram: tg?.ok ?? null });

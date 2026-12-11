@@ -22,7 +22,8 @@ export type ParcoursKey =
   | "ama_paiement_1"
   | "ama_paiement_2"
   | "ama_jobradar_a_change"
-  | "ama_retour_j14";
+  | "ama_retour_j14"
+  | "ama_hebdo";
 
 /** Segments acceptés par la table email_logs (contrainte existante). */
 export type ParcoursSegment =
@@ -31,7 +32,8 @@ export type ParcoursSegment =
   | "interested_no_payment_attempt"
   | "payment_attempt_no_success"
   | "expired_pass"
-  | "former_buyer";
+  | "former_buyer"
+  | "job_alert";
 
 export type ParcoursContext = {
   prenom?: string | null;
@@ -47,7 +49,31 @@ export type ParcoursContext = {
   montant?: string | null;
   nbOffres?: number | null;
   passPrix?: string | null;
+  /** E-mail hebdomadaire : offres choisies pour la personne. */
+  offres?: OffreCarte[] | null;
+  /** true : les offres suivent son poste ou son alerte ; false : plus récentes de son pays. */
+  offresCiblees?: boolean | null;
+  /** La personne reçoit déjà les offres chaque matin : version courte. */
+  recoitDigest?: boolean | null;
+  aCv?: boolean | null;
+  paysNom?: string | null;
+  /** Code de partage (12 premiers caractères de son identifiant), comme sur le site. */
+  codePartage?: string | null;
+  /** A déjà payé un pass (actif ou terminé). */
+  aPaye?: boolean | null;
+  /** Pass en cours. */
+  passActif?: boolean | null;
 };
+
+export type OffreCarte = {
+  id: string;
+  titre: string;
+  entreprise?: string | null;
+  lieu?: string | null;
+};
+
+/** Marque, dans les paragraphes, l'endroit où s'insère la liste des offres. */
+const OFFRES = "{{OFFRES}}";
 
 type Bouton = { label: string; path: string };
 
@@ -84,6 +110,19 @@ function poste(c: ParcoursContext) {
 
 function chez(c: ParcoursContext) {
   return c.company ? ` chez ${c.company}` : "";
+}
+
+const PAYS: Record<string, string> = {
+  CI: "Côte d'Ivoire", SN: "Sénégal", ML: "Mali", BF: "Burkina Faso", BJ: "Bénin", TG: "Togo",
+  CM: "Cameroun", GA: "Gabon", NE: "Niger", GN: "Guinée", MA: "Maroc", FR: "France", BE: "Belgique", CA: "Canada",
+};
+
+export function paysNomDepuis(code: string | null | undefined) {
+  return PAYS[(code ?? "").toUpperCase()] ?? null;
+}
+
+function pays(c: ParcoursContext) {
+  return c.paysNom || "Côte d'Ivoire";
 }
 
 function prix(c: ParcoursContext) {
@@ -314,6 +353,11 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
         ? `Toutes les offres se lisent maintenant gratuitement, sans pass. Il y en a ${c.nbOffres.toLocaleString("fr-FR")} en Côte d'Ivoire en ce moment, chacune avec le lien vers l'annonce d'origine.`
         : "Toutes les offres se lisent maintenant gratuitement, sans pass, chacune avec le lien vers l'annonce d'origine.",
       "Je suis Ama, l'assistante automatique du site. Je peux te prévenir dès qu'une offre de ton métier sort, et préparer tes e-mails de candidature. La première de chaque semaine est offerte.",
+      c.passActif
+        ? `Merci d'avoir pris un pass. Il reste actif${c.dateFin ? ` jusqu'au ${c.dateFin.replace(/^le /, "")}` : ""} et garde tout son intérêt : avec lui, je prépare jusqu'à 30 candidatures, l'e-mail au recruteur rédigé pour toi à chaque fois.`
+        : c.aPaye
+          ? "Merci d'avoir pris un pass avant ce changement. Aujourd'hui, le pass sert aux candidatures prêtes : pendant 30 jours, je rédige jusqu'à 30 e-mails au recruteur pour toi. Sans pass, la première de chaque semaine reste offerte."
+          : "",
       "Si tu ne cherches plus, le lien en bas de cet e-mail arrête mes messages.",
     ],
     bouton: () => ({ label: "Voir les offres", path: "/offres" }),
@@ -333,6 +377,51 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
       "Sans alerte de ta part, c'est mon dernier message de ce genre.",
     ],
     bouton: () => ({ label: "Créer mon alerte", path: "/jobradar/alerts" }),
+  },
+
+  // ------------------------------------------------- offres de la semaine
+  ama_hebdo: {
+    segment: "job_alert",
+    service: false,
+    sujet: (c) => {
+      const n = c.offres?.length ?? 0;
+      if (c.recoitDigest) return "Les offres de ta semaine que je regarderais en premier";
+      if (!c.offresCiblees) return `${n} offres publiées cette semaine en ${pays(c)}`;
+      return c.prenom ? `${c.prenom}, ${n} offres de la semaine pour toi` : `${n} offres de la semaine pour toi`;
+    },
+    preheader: (c) =>
+      c.recoitDigest
+        ? "Tu reçois déjà mes offres le matin. Voici celles que je retiens sur la semaine."
+        : "Je les ai triées pour toi. Ta première candidature prête de la semaine est offerte.",
+    paragraphes: (c) => [
+      hello(c),
+      c.recoitDigest
+        ? "Tu reçois déjà mes offres chaque matin. Sur toute la semaine, voici celles que je regarderais en premier à ta place."
+        : c.offresCiblees
+          ? c.poste
+            ? `Voici les offres de cette semaine pour ton poste, ${poste(c)}. Les plus proches de ce que tu cherches sont en haut.`
+            : "Voici les offres de cette semaine qui vont avec ton alerte. Les plus proches sont en haut."
+          : `Voici des offres publiées cette semaine en ${pays(c)}. Je ne sais pas encore quel poste tu cherches, alors j'ai pris les plus récentes.`,
+      OFFRES,
+      c.aCv
+        ? "Une offre te plaît ? Ouvre-la et demande ta candidature prête : je rédige ton e-mail au recruteur à partir de ton CV. La première de la semaine est offerte."
+        : "Une offre te plaît ? Ajoute ton CV, et je rédige ton e-mail au recruteur. La première candidature prête de la semaine est offerte.",
+      c.offresCiblees ? "" : "Dis-moi quel poste tu cherches. La semaine prochaine, je ne t'enverrai que les offres de ton métier.",
+    ],
+    bouton: (c) =>
+      c.offresCiblees
+        ? { label: "Voir toutes mes offres", path: "/jobradar/feed" }
+        : { label: "Créer mon alerte", path: "/jobradar/alerts" },
+    lien: (c) =>
+      !c.offresCiblees
+        ? { label: "Voir toutes les offres", path: "/offres" }
+        : c.aCv
+          ? null
+          : { label: "Ajouter mon CV", path: "/me/cv" },
+    ps: () =>
+      "Une de ces offres irait mieux à un ami ou à un proche ? Le lien « Envoyer sur WhatsApp » sous chaque offre la lui transmet. Elle est gratuite pour lui aussi.",
+    telegram: (c) =>
+      c.recoitDigest ? null : `🗂 Tes ${c.offres?.length ?? 0} offres de la semaine sont prêtes. Je les ai triées pour toi.`,
   },
 };
 
@@ -376,6 +465,45 @@ export function prenomDepuis(fullName: string | null | undefined, email?: string
   return lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1);
 }
 
+function lienOffre(c: ParcoursContext, o: OffreCarte, key: string) {
+  return withUtm(abs(c, `/offres/${encodeURIComponent(o.id)}`), key);
+}
+
+/** Même lien et même texte que le bouton de partage du site (src/lib/jobShare.ts). */
+function lienWhatsApp(c: ParcoursContext, o: OffreCarte) {
+  const base = abs(c, `/offres/${encodeURIComponent(o.id)}`);
+  const url = c.codePartage ? `${base}?par=${c.codePartage}` : base;
+  const titre = o.titre.trim() || "une offre d'emploi";
+  const ou = [o.entreprise?.trim(), o.lieu?.trim()].filter(Boolean).join(", ");
+  const message =
+    `J'ai vu cette offre et j'ai pensé à toi : ${titre}${ou ? ` (${ou})` : ""}.\n` +
+    `Tu peux la lire en entier et postuler, c'est gratuit : ${url}`;
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+function offresHtml(c: ParcoursContext, offres: OffreCarte[], key: string) {
+  if (!offres.length) return "";
+  const lignes = offres
+    .map((o) => {
+      const ou = [o.entreprise, o.lieu].map((v) => (v ?? "").trim()).filter(Boolean).join(" · ");
+      return `<tr><td style="padding:12px 14px;border:1px solid #dce6ec;border-radius:10px;background:#fbfdfe;">
+  <a href="${esc(lienOffre(c, o, key))}" style="font-size:16px;font-weight:700;color:#0b1420;text-decoration:none;">${esc(o.titre)}</a>
+  ${ou ? `<div style="margin-top:4px;font-size:14px;color:#5b6877;">${esc(ou)}</div>` : ""}
+  <div style="margin-top:8px;font-size:13px;"><a href="${esc(lienOffre(c, o, key))}" style="color:#0b5ed7;">Voir l'offre</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${esc(lienWhatsApp(c, o))}" style="color:#128c4a;">Envoyer sur WhatsApp</a></div>
+</td></tr>
+<tr><td style="height:10px;line-height:10px;font-size:0;">&nbsp;</td></tr>`;
+    })
+    .join("\n");
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 12px;">\n${lignes}\n</table>`;
+}
+
+function offresTexte(c: ParcoursContext, offres: OffreCarte[], key: string) {
+  return offres.flatMap((o) => {
+    const ou = [o.entreprise, o.lieu].map((v) => (v ?? "").trim()).filter(Boolean).join(", ");
+    return [`- ${o.titre}${ou ? ` (${ou})` : ""}`, `  ${lienOffre(c, o, key)}`];
+  }).concat([""]);
+}
+
 export function renderEmail(key: ParcoursKey, c: ParcoursContext) {
   const m = MESSAGES[key];
   const subject = m.sujet(c);
@@ -387,8 +515,13 @@ export function renderEmail(key: ParcoursKey, c: ParcoursContext) {
   const secondUrl = second ? withUtm(abs(c, second.path), key) : "";
   const ps = m.ps ? m.ps(c) : null;
 
+  const offres = c.offres ?? [];
   const pHtml = paras
-    .map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#1f2937;">${esc(p)}</p>`)
+    .map((p) =>
+      p === OFFRES
+        ? offresHtml(c, offres, key)
+        : `<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#1f2937;">${esc(p)}</p>`
+    )
     .join("\n");
 
   const html = `<!doctype html>
@@ -425,7 +558,7 @@ Tu reçois cet e-mail parce que tu as un compte JobRadar. <a href="${esc(c.unsub
 </html>`;
 
   const text = [
-    ...paras,
+    ...paras.flatMap((p) => (p === OFFRES ? offresTexte(c, offres, key) : [p])),
     "",
     `${btn.label} : ${btnUrl}`,
     second ? `${second.label} : ${secondUrl}` : "",

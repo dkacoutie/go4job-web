@@ -32,7 +32,9 @@ returns table (
   sent_keys text[],
   last_ama_at timestamptz,
   ama_30d int,
-  digest_12h boolean
+  digest_12h boolean,
+  digest_7j boolean,
+  country_code text
 )
 language sql
 stable
@@ -47,7 +49,8 @@ as $$
                     u.raw_user_meta_data->>'name',
                     u.raw_user_meta_data->>'prenom') as full_name,
            nullif(btrim(p.jobradar_onboarding->'profile'->>'desiredRole'), '') as poste,
-           p.telegram_chat_id, coalesce(p.notif_telegram, false) as telegram_on
+           p.telegram_chat_id, coalesce(p.notif_telegram, false) as telegram_on,
+           nullif(upper(btrim(p.country_code)), '') as country_code
     from auth.users u
     left join profiles p on p.user_id = u.id
     where u.email is not null and u.deleted_at is null
@@ -75,8 +78,10 @@ as $$
       or exists (select 1 from email_logs el where el.email_normalized = b.en and (el.bounced_at is not null or el.complained_at is not null or el.unsubscribed_at is not null))),
     coalesce((select array_agg(el.email_key) from email_logs el where el.email_normalized = b.en and el.email_key like 'ama\_%' and el.status in ('sent','delivered','opened','clicked','queued')), '{}'),
     (select max(coalesce(el.sent_at, el.created_at)) from email_logs el where el.email_normalized = b.en and el.status in ('sent','delivered','opened','clicked')),
-    (select count(*)::int from email_logs el where el.email_normalized = b.en and el.status in ('sent','delivered','opened','clicked') and el.email_key not like 'ama\_bienvenue%' and el.email_key not like 'ama\_paiement%' and coalesce(el.sent_at, el.created_at) > now() - interval '30 days'),
-    exists (select 1 from notification_logs n where n.user_id = b.id and n.channel = 'job_alert_digest_v2' and n.status = 'sent' and n.created_at > now() - interval '12 hours')
+    (select count(*)::int from email_logs el where el.email_normalized = b.en and el.status in ('sent','delivered','opened','clicked') and el.email_key not like 'ama\_bienvenue%' and el.email_key not like 'ama\_paiement%' and el.email_key not like 'ama\_hebdo%' and coalesce(el.sent_at, el.created_at) > now() - interval '30 days'),
+    exists (select 1 from notification_logs n where n.user_id = b.id and n.channel = 'job_alert_digest_v2' and n.status = 'sent' and n.created_at > now() - interval '12 hours'),
+    exists (select 1 from notification_logs n where n.user_id = b.id and n.channel = 'job_alert_digest_v2' and n.status = 'sent' and n.created_at > now() - interval '7 days'),
+    b.country_code
   from base b
   left join lateral (
     select r.id, r.created_at, r.job_title, r.company_name, r.status

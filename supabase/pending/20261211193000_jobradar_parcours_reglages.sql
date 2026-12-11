@@ -8,7 +8,8 @@ values ('jobradar_parcours', jsonb_build_object(
   'plafond_jour', 40,
   'plafond_passage', 20,
   'max_30j', 4,
-  'telegram', true
+  'telegram', true,
+  'hebdo', false             -- e-mail hebdomadaire d'offres, à ouvrir avec son accord
 ))
 on conflict (key) do nothing;
 
