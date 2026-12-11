@@ -76,6 +76,7 @@
 @media (max-width: 640px) {
   .shareJob__panel {
     position: fixed;
+    z-index: 1000; /* au-dessus de la bulle d'Ama (900) */
     top: auto;
     left: 12px;
     right: 12px;
