@@ -38,7 +38,7 @@ export function getPremiumDisplayPrice(planCode: string, amountXof: number, mark
 
   return {
     primaryLabel,
-    ctaLabel: durationLabel ? `Activer ${durationLabel} — ${xofLabel}` : `Activer ce pass — ${xofLabel}`,
+    ctaLabel: durationLabel ? `Activer ${durationLabel} · ${xofLabel}` : `Activer ce pass · ${xofLabel}`,
     xofLabel,
     eurLabel: eurPrice?.eurLabel ?? null,
     paystackNotice: market === "eur" ? EUROPE_PAYSTACK_NOTICE : XOF_PAYSTACK_NOTICE,

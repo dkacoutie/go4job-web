@@ -375,9 +375,9 @@ export default function ApplicationsPage() {
                   </div>
 
                   <div className="app-meta">
-                    {(job?.company_name ?? "—") +
+                    {(job?.company_name ?? "Entreprise non précisée") +
                       " · " +
-                      (job?.location ?? job?.country ?? "—") +
+                      (job?.location ?? job?.country ?? "Lieu non précisé") +
                       (job?.remote_type ? ` · ${job.remote_type}` : "")}
                   </div>
 

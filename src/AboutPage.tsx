@@ -43,7 +43,7 @@ export default function AboutPage() {
         que tu n'aies pas à chercher chaque jour sur des dizaines de sites différents.
         {roundedCount !== null && (
           <> Plus de {roundedCount.toLocaleString("fr-FR")} offres actives suivies en continu, à travers de
-            nombreuses sources — de la Côte d'Ivoire à la France, en passant par le Royaume-Uni, les
+            nombreuses sources, de la Côte d'Ivoire à la France, en passant par le Royaume-Uni, les
             États-Unis et de nombreux autres pays.</>
         )}
       </p>
@@ -68,9 +68,9 @@ export default function AboutPage() {
         Dieudonné Kacoutié Affaly.
       </p>
       <p>
-        On est une équipe réduite, ce qui veut dire des décisions rapides et un produit qui évolue vite
-        — mais aussi que si quelque chose ne va pas, on préfère le savoir directement plutôt que de te
-        laisser bloqué. Voir la section contact ci-dessous.
+        On est une petite équipe : on décide vite et le produit évolue vite. Si quelque chose ne va pas,
+        dis-le nous directement, on préfère le savoir plutôt que de te laisser bloqué.
+        Voir la section contact ci-dessous.
       </p>
 
       <h2>Où on opère</h2>
@@ -91,7 +91,7 @@ export default function AboutPage() {
 
       <h2>Nous contacter</h2>
       <p>
-        Une question, un bug, une suggestion ? <Link to="/contact">Écris-nous</Link> — on répond sous
+        Une question, un bug, une suggestion ? <Link to="/contact">Écris-nous</Link>. On répond sous
         24h ouvrées, souvent plus vite par WhatsApp. Toutes les informations légales de la société sont
         disponibles sur la page <Link to="/legal">Mentions légales</Link>.
       </p>

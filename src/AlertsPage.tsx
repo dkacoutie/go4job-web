@@ -124,7 +124,7 @@ function channelLabel(ch: string) {
   return ch;
 }
 function countryLabel(code: string | null) {
-  if (!code) return "—";
+  if (!code) return "Tous pays";
   const found = COUNTRY_OPTIONS.find((c) => c.code === code);
   return found ? found.label.replace(/\s*\(.+\)$/, "") : code;
 }

@@ -53,11 +53,11 @@ export const CAREER_ARTICLES: CareerArticle[] = [
       {
         kind: "ol",
         items: [
-          "En-tête : nom, ville (et pays si la candidature est internationale ou remote), téléphone, email professionnel, lien LinkedIn à jour. Pas de photo pour les candidatures vers l'Europe ou l'Amérique du Nord ; une photo reste courante et acceptée pour de nombreuses candidatures locales en Afrique francophone — à adapter selon la destination.",
+          "En-tête : nom, ville (et pays si la candidature est internationale ou remote), téléphone, email professionnel, lien LinkedIn à jour. Pas de photo pour les candidatures vers l'Europe ou l'Amérique du Nord ; une photo reste courante et acceptée pour de nombreuses candidatures locales en Afrique francophone. À adapter selon la destination.",
           "Résumé en 2-3 lignes : ce que le candidat fait, pour qui, avec quel résultat mesurable si possible. Pas une liste de qualités (\"dynamique, rigoureux\") mais une phrase factuelle.",
           "Expériences, de la plus récente à la plus ancienne, avec pour chaque poste : intitulé, entreprise, période, et 2 à 4 lignes qui décrivent un résultat plutôt qu'une liste de tâches. \"Responsable de la gestion des stocks\" est une tâche. \"Réduction de 18% des ruptures de stock en 6 mois via un nouveau système de suivi\" est un résultat.",
           "Formation, sans surcharger si l'expérience professionnelle est déjà solide.",
-          "Compétences techniques et langues, avec un niveau réel (pas \"courant\" par défaut si ce n'est pas vrai — les entretiens en anglais pour des postes remote le révèlent vite).",
+          "Compétences techniques et langues, avec un niveau réel (pas \"courant\" par défaut si ce n'est pas vrai : les entretiens en anglais pour des postes remote le révèlent vite).",
         ],
       },
       { kind: "p", text: "Deux pages maximum, une seule si l'expérience est inférieure à 5 ans." },
@@ -103,7 +103,7 @@ export const CAREER_ARTICLES: CareerArticle[] = [
       },
       {
         kind: "p",
-        text: "Sur la rémunération, donner une fourchette plutôt qu'un chiffre unique, basée sur une recherche réelle du marché plutôt qu'une estimation approximative — ce sujet est détaillé plus loin dans un guide dédié à la négociation salariale.",
+        text: "Sur la rémunération, donner une fourchette plutôt qu'un chiffre unique, basée sur une recherche réelle du marché plutôt qu'une estimation approximative. Ce sujet est détaillé plus loin dans un guide dédié à la négociation salariale.",
       },
       { kind: "h2", text: "Ce qui change pour un entretien vidéo avec un recruteur à l'étranger" },
       {
@@ -117,7 +117,7 @@ export const CAREER_ARTICLES: CareerArticle[] = [
       { kind: "h2", text: "Après l'entretien" },
       {
         kind: "p",
-        text: "Un message de remerciement court, envoyé dans les 24 heures, qui reprend un point précis discuté pendant l'échange plutôt qu'une formule générique, laisse une impression plus nette qu'un simple \"merci pour votre temps\". Si aucune nouvelle n'arrive dans le délai annoncé par le recruteur, une relance polie une fois ce délai dépassé reste appropriée — le silence côté candidat n'aide personne.",
+        text: "Un message de remerciement court, envoyé dans les 24 heures, qui reprend un point précis discuté pendant l'échange plutôt qu'une formule générique, laisse une impression plus nette qu'un simple \"merci pour votre temps\". Si aucune nouvelle n'arrive dans le délai annoncé par le recruteur, une relance polie une fois ce délai dépassé reste appropriée. Le silence côté candidat n'aide personne.",
       },
     ],
   },

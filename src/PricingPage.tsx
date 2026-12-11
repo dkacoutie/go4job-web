@@ -84,7 +84,7 @@ const GENERIC_PAYMENT_ERROR =
 // référence de session, rendant toute reprise automatique impossible.
 const STILL_RESOLVING_STATUSES = new Set(["pending", "ongoing", "queued"]);
 const PENDING_MESSAGE =
-  "Ton paiement est en cours de confirmation (fréquent en mobile money : confirme sur ton téléphone si ce n'est pas déjà fait). Nous vérifions automatiquement — tu peux aussi fermer cette page, l'activation se fera dès la confirmation.";
+  "Ton paiement est en cours de confirmation (fréquent en mobile money : confirme sur ton téléphone si ce n'est pas déjà fait). Nous vérifions automatiquement. Tu peux aussi fermer cette page, l'activation se fera dès la confirmation.";
 const PENDING_TIMEOUT_MESSAGE =
   "Ton paiement est toujours en cours de confirmation. Rien n'a échoué : reviens sur cette page dans quelques minutes, la vérification reprendra automatiquement.";
 // Bornes du polling actif pendant que l'utilisateur reste sur la page :
@@ -112,7 +112,7 @@ const PAYMENT_WAIT_COPY: Record<PaymentWaitPhase, { title: string; text: string 
   },
   activation_delayed: {
     title: "Paiement confirmé, activation en cours",
-    text: "Ton paiement a bien été confirmé. L'activation de ton pass prend juste un peu plus de temps que prévu — nous réessayons automatiquement, rien n'est perdu.",
+    text: "Ton paiement a bien été confirmé. L'activation de ton pass prend juste un peu plus de temps que prévu. Nous réessayons automatiquement, rien n'est perdu.",
   },
   timeout: {
     title: "Paiement en cours de confirmation",

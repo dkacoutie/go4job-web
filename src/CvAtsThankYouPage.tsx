@@ -125,7 +125,7 @@ export default function CvAtsThankYouPage() {
         <section className="cvats-qualification" aria-labelledby="cvats-qualification-title">
           <div className="cvats-section__header">
             <span className="cvats-section__eyebrow">Une dernière chose</span>
-            <h2 id="cvats-qualification-title">Une dernière chose — ça nous aide beaucoup</h2>
+            <h2 id="cvats-qualification-title">Une dernière chose, ça nous aide beaucoup</h2>
             <p>
               Où en êtes-vous dans votre recherche ? Votre réponse nous permet de vous envoyer des conseils plus
               adaptés.

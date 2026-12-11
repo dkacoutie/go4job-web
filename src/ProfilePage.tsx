@@ -747,7 +747,7 @@ export default function ProfilePage() {
                     <div>
                       <div className="profile-cvName">{cvFilename || "CV"}</div>
                       <div className="profile-cvMeta">
-                        Mis à jour {cvUpdatedAt ? new Date(cvUpdatedAt).toLocaleDateString("fr-FR") : "—"}
+                        {cvUpdatedAt ? `Mis à jour le ${new Date(cvUpdatedAt).toLocaleDateString("fr-FR")}` : "Date d'envoi inconnue"}
                       </div>
                     </div>
                     <div className="profile-cvActions">

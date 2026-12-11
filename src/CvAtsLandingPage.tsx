@@ -394,7 +394,7 @@ export default function CvAtsLandingPage() {
         <section className="cvats-hero" aria-labelledby="cvats-title">
           <div className="cvats-hero__copy">
             <div className="cvats-eyebrow">Guide gratuit · WhatsApp ou Email</div>
-            <h1 id="cvats-title">CV envoyé. Silence radio. Voici pourquoi — et comment changer ça.</h1>
+            <h1 id="cvats-title">CV envoyé. Silence radio. Voici pourquoi, et comment changer ça.</h1>
             <p className="cvats-guideName">Guide gratuit : « Votre CV mérite d'être lu »</p>
             <p className="cvats-hero__subtitle">
               Le problème ne vient pas toujours de votre profil. Souvent, c'est votre CV qui ne montre pas clairement
@@ -501,7 +501,7 @@ export default function CvAtsLandingPage() {
         <section className="cvats-section cvats-value" aria-labelledby="cvats-value-title">
           <div className="cvats-section__header">
             <span className="cvats-section__eyebrow">Ce que vous allez corriger</span>
-            <h2 id="cvats-value-title">Repérez ce qui bloque — et corrigez l'essentiel</h2>
+            <h2 id="cvats-value-title">Repérez ce qui bloque et corrigez l'essentiel</h2>
             <p>
               Le guide vous aide à identifier ce qui freine la lecture de votre CV, humaine ou automatisée, et à
               corriger les points clés.
@@ -526,11 +526,11 @@ export default function CvAtsLandingPage() {
             <h2 id="cvats-problem-title">Le problème n'est pas toujours votre parcours</h2>
             <p>
               Vous avez peut-être les compétences et la motivation. Mais si votre CV est difficile à lire ou mal
-              structuré, un recruteur — humain ou automatisé — peut passer à côté de votre profil avant même d'avoir
+              structuré, un recruteur (humain ou logiciel) peut passer à côté de votre profil avant même d'avoir
               compris votre valeur.
             </p>
             <blockquote>
-              Des candidatures envoyées, peu de réponses — et parfois une vraie valeur qui reste invisible.
+              Des candidatures envoyées, peu de réponses, et parfois une vraie valeur qui reste invisible.
             </blockquote>
           </div>
           <aside className="cvats-problemCard" aria-label="Ce qui bloque souvent la lecture d'un CV">
