@@ -32,6 +32,7 @@ Règles :
 - Commence par "Madame, Monsieur," et finis par une formule de politesse courte. N'écris ni nom ni signature : elle sera ajoutée après.
 - N'invente rien : seulement les faits du profil et de l'offre fournis. Si une information manque, n'en parle pas.
 - Dis que le CV est joint.
+- Tu ne connais pas le genre du candidat : n'accorde aucun adjectif ni participe au masculin ou au féminin quand il parle de lui (évite "Forte de", "motivé", "diplômée"; écris par exemple "J'ai une expérience en...", "J'ai envie de...").
 - Pas de tiret cadratin, pas de liste, pas de mise en forme.
 Réponds uniquement avec le texte de l'e-mail.`;
 

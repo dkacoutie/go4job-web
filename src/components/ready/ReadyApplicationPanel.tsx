@@ -155,10 +155,13 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       {(phase === "idle" || phase === "working") && (
         <div className="rap-start">
           <button className="btn btnPrimary" onClick={prepare} disabled={phase === "working" || (quota ? !quota.has_pass && quota.free_left === 0 : false)}>
-            {phase === "working" ? "Je prépare…" : "Préparer ma candidature"}
+            {phase === "working" ? "Ama rédige ton message…" : "Préparer ma candidature"}
           </button>
-          {freeLine && <p className="rap-muted">{freeLine}</p>}
-          {quota && !quota.has_pass && quota.free_left === 0 && (
+          {phase === "working" && (
+            <p className="rap-muted" role="status">Ça prend une vingtaine de secondes. Reste sur la page.</p>
+          )}
+          {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
+          {phase === "idle" && quota && !quota.has_pass && quota.free_left === 0 && (
             <p className="rap-muted">
               Avec le <Link to="/pass">pass 30 jours</Link> (3 900 FCFA), tu en prépares autant que tu veux, jusqu'à 30 par mois.
             </p>
