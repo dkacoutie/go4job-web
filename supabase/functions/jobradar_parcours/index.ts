@@ -139,8 +139,6 @@ async function envoyerTelegram(chatId: string, text: string) {
 }
 
 function contexte(c: Candidat, unsubscribeUrl: string): ParcoursContext {
-  const lundi = new Date();
-  lundi.setUTCDate(lundi.getUTCDate() + ((8 - lundi.getUTCDay()) % 7 || 7));
   return {
     prenom: prenomDepuis(c.full_name, c.email) || null,
     poste: c.poste,
@@ -176,26 +174,44 @@ serve(async (req) => {
   }
 
   if (mode === "test") {
-    const resultats = [];
-    const { data: moi } = await sb.from("profiles").select("user_id, telegram_chat_id").not("telegram_chat_id", "is", null);
+    // Le nouveau site n'est pas encore en ligne : en test, liens et avatar pointent vers son aperçu.
+    const apercu = "https://deploy-preview-2--go4job.netlify.app";
+    const ctxTest = (k: ParcoursKey, unsub: string) => ({ ...exemple(k, unsub), appUrl: apercu, avatarUrl: `${apercu}/ama/ama-avatar.png` });
+    const resultats: Record<string, unknown>[] = [];
     for (const to of TEST_RECIPIENTS) {
       for (const k of keys) {
         const unsub = `${UNSUBSCRIBE_BASE_URL}?token=test`;
-        const r = renderEmail(k, exemple(k, unsub));
+        const r = renderEmail(k, ctxTest(k, unsub));
         const res = await envoyerEmail(to, { ...r, subject: `[TEST] ${r.subject}` }, unsub, `test_${k}`);
-        resultats.push({ key: k, to, email: res });
+        resultats.push({ key: k, email: res.ok, status: res.status });
+        await new Promise((ok) => setTimeout(ok, 700)); // limite Resend : 2 envois par seconde
       }
     }
     // Telegram : uniquement le compte relié à l'adresse de test.
-    const { data: users } = await sb.rpc("jobradar_parcours_candidats");
-    const testeur = (users as Candidat[] | null)?.find((u) => TEST_RECIPIENTS.includes(u.email_normalized));
-    if (testeur?.telegram_chat_id && (moi ?? []).some((p: { user_id: string }) => p.user_id === testeur.user_id)) {
+    const { data: liste } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const ids = (liste?.users ?? [])
+      .filter((u: { email?: string }) => TEST_RECIPIENTS.includes((u.email ?? "").trim().toLowerCase()))
+      .map((u: { id: string }) => u.id);
+    const { data: profils } = ids.length
+      ? await sb.from("profiles").select("telegram_chat_id").in("user_id", ids).not("telegram_chat_id", "is", null)
+      : { data: [] };
+    let telegramEnvoyes = 0;
+    for (const p of (profils ?? []) as { telegram_chat_id: string }[]) {
       for (const k of keys) {
-        const t = renderTelegram(k, exemple(k, ""));
-        if (t) resultats.push({ key: k, telegram: await envoyerTelegram(testeur.telegram_chat_id, `[TEST]\n${t}`) });
+        const t = renderTelegram(k, ctxTest(k, ""));
+        if (!t) continue;
+        const res = await envoyerTelegram(String(p.telegram_chat_id), `[TEST]\n${t}`);
+        if (res.ok) telegramEnvoyes++;
+        resultats.push({ key: k, telegram: res.ok, status: res.status });
       }
     }
-    return json(200, { mode, envoyes_a: TEST_RECIPIENTS, resultats });
+    return json(200, {
+      mode,
+      envoyes_a: TEST_RECIPIENTS,
+      emails_ok: resultats.filter((x) => x.email === true).length,
+      telegram_ok: telegramEnvoyes,
+      resultats,
+    });
   }
 
   const r = await reglages(sb);
@@ -233,6 +249,7 @@ serve(async (req) => {
     .like("email_key", "ama\\_%")
     .eq("dry_run", false)
     .gte("created_at", debutJour.toISOString());
+  const pause = () => new Promise((ok) => setTimeout(ok, 700));
   let reste = Math.min(r.plafond_jour - (count ?? 0), r.plafond_passage, body.limit ?? Infinity);
   const journal = [];
 
@@ -273,6 +290,7 @@ serve(async (req) => {
     }
     journal.push({ email: masque(c.email), message: d!.key, envoye: res.ok, telegram: tg?.ok ?? null });
     if (res.ok) reste--;
+    await pause();
   }
 
   return json(200, { mode, envoye: journal.filter((j) => j.envoye).length, journal });
