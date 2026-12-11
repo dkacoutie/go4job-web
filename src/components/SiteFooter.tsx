@@ -61,8 +61,8 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
           <section className="site-footer__brand" aria-label="JobRadar">
             <div className="site-footer__logoText">JobRadar</div>
             <p className="site-footer__desc">
-              Les offres d'emploi en Côte d'Ivoire, réunies chaque matin et lisibles gratuitement.
-              Un produit Go4Job, basé à Abidjan.
+              Des offres d'emploi de plusieurs pays, réunies chaque matin et lisibles gratuitement.
+              Ama, l'assistante de JobRadar, t'aide à postuler.
             </p>
 
             <div className="site-footer__socialIcons" aria-label="Réseaux sociaux">

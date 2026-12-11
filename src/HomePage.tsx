@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
+import { GUIDE_AVATAR_URL, GUIDE_NAME } from "./lib/jobradarVoice";
 import "./HomePage.css";
 
 type Profile = {
@@ -21,6 +22,7 @@ export default function HomePage() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hasCv, setHasCv] = useState<boolean | null>(null);
+  const [cvLoading, setCvLoading] = useState(true);
 
   const [appsCount, setAppsCount] = useState(0);
   const [appsLoading, setAppsLoading] = useState(true);
@@ -28,11 +30,6 @@ export default function HomePage() {
   const [alertsCount, setAlertsCount] = useState(0);
   const [alertsLoading, setAlertsLoading] = useState(true);
   const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
-
-  const profileStatus = useMemo(() => {
-    if (!profile) return "À compléter";
-    return profile.full_name?.trim() ? "OK" : "À compléter";
-  }, [profile]);
 
   useEffect(() => {
     if (!loading && !session) navigate("/auth", { replace: true });
@@ -46,6 +43,7 @@ export default function HomePage() {
         setProfileLoading(false);
         setAppsLoading(false);
         setAlertsLoading(false);
+        setCvLoading(false);
       });
       return;
     }
@@ -137,6 +135,7 @@ export default function HomePage() {
         } catch {
           setHasCv(null);
         }
+        setCvLoading(false);
       };
 
       await Promise.allSettled([loadProfile(), loadApplications(), loadAlerts(), loadCv()]);
@@ -145,112 +144,119 @@ export default function HomePage() {
     loadAll();
   }, [loading, userId, navigate]);
 
-  const makeCardProps = (to: string) => ({
-    role: "button" as const,
-    tabIndex: 0,
-    onClick: () => navigate(to),
-    onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        navigate(to);
-      }
-    },
-  });
-
   const profileComplete = Boolean(profile?.full_name?.trim() && profile?.location?.trim());
   const alertsReady = alertsCount > 0;
   const savedEnough = appsCount >= 3;
   const hasCvReady = hasCv === true;
 
+  const firstName = useMemo(() => {
+    const raw = profile?.full_name?.trim().split(/\s+/)[0] ?? "";
+    if (!raw) return "";
+    return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  }, [profile]);
+
+  const stillLoading = profileLoading || appsLoading || alertsLoading || cvLoading;
+
+  const steps = [
+    { key: "profile", label: "Mon profil", done: profileComplete, to: "/jobradar/profile", todo: "Ajoute ton nom et ta ville" },
+    { key: "cv", label: "Mon CV", done: hasCvReady, to: "/me/cv", todo: "Envoie ton CV" },
+    { key: "alert", label: "Une alerte", done: alertsReady, to: "/jobradar/alerts", todo: "Choisis un métier à suivre" },
+    { key: "saved", label: "3 offres gardées", done: savedEnough, to: "/jobradar/applications", todo: `${Math.min(appsCount, 3)} sur 3 pour l'instant` },
+  ];
+  const doneCount = steps.filter((st) => st.done).length;
+  const allDone = doneCount === steps.length;
+  const nextStep = steps.find((st) => !st.done);
+
+  let amaLine: string;
+  if (stillLoading) amaLine = "Je regarde où tu en es…";
+  else if (allDone) amaLine = "Ton espace est prêt. Je te montre les offres qui te correspondent dès qu'elles sortent.";
+  else if (nextStep) amaLine = `Il te reste ${steps.length - doneCount} étape${steps.length - doneCount > 1 ? "s" : ""} pour que je te trouve des offres plus justes. La prochaine : ${nextStep.todo.charAt(0).toLowerCase()}${nextStep.todo.slice(1)}.`;
+  else amaLine = "";
+
+  const stats = [
+    {
+      key: "apps",
+      value: appsLoading ? "…" : String(appsCount),
+      label: appsCount > 1 ? "candidatures suivies" : "candidature suivie",
+      to: "/jobradar/applications",
+    },
+    {
+      key: "alerts",
+      value: alertsLoading ? "…" : String(alertsCount),
+      label: alertsCount > 1 ? "alertes actives" : "alerte active",
+      to: "/jobradar/alerts",
+    },
+    {
+      key: "profile",
+      value: profileLoading ? "…" : profileComplete ? "Complet" : "À compléter",
+      label: "mon profil",
+      to: "/jobradar/profile",
+    },
+  ];
+
   return (
     <div className="home-shell">
-      <main className="home-main">
-        <section className="heroCard">
-          <h1 className="heroTitle">Bienvenue</h1>
-          <p className="heroSub">
-            Tu es connecté en tant que <b>{session?.user.email ?? "-"}</b>.
-            <br />
-            Prochaine étape : construire ton profil et suivre tes candidatures.
-          </p>
+      <main className="home-main dash">
+        <section className="dash-hello">
+          <img src={GUIDE_AVATAR_URL} alt="" className="dash-avatar" width={56} height={56} decoding="async" />
+          <div className="dash-helloText">
+            <h1 className="dash-title">{firstName ? `Bonjour ${firstName}` : "Bonjour"}</h1>
+            <p className="dash-amaLine">
+              <span className="dash-amaName">{GUIDE_NAME} :</span> {amaLine}
+            </p>
+          </div>
+          <button className="btn btnPrimary dash-cta" type="button" onClick={() => navigate("/jobradar/feed")}>
+            Voir les offres pour moi
+          </button>
         </section>
 
-        {errorMsg && <div className="home-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="home-error">{errorMsg}</div>}
 
-        <section className="onboard-card">
-          <div className="onboard-head">
-            <div>
-              <div className="onboard-title">Commencer ici</div>
-              <div className="onboard-sub">Plus ton profil est complet, plus les offres recommandées sont précises.</div>
+        {!stillLoading && !allDone && (
+          <section className="dash-steps" aria-label="Étapes pour bien démarrer">
+            <div className="dash-stepsHead">
+              <span className="dash-stepsTitle">Pour bien démarrer</span>
+              <span className="dash-stepsCount">
+                {doneCount} sur {steps.length}
+              </span>
             </div>
-            <button className="btn btnGhost btnPill" type="button" onClick={() => navigate("/jobradar/feed")}>
-              Explorer les offres
-            </button>
-          </div>
-
-          <div className="onboard-list">
-            <button
-              className={`onboard-item ${profileComplete ? "done" : ""}`}
-              type="button"
-              onClick={() => navigate("/jobradar/profile")}
+            <div
+              className="dash-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={doneCount}
             >
-              <span className="onboard-check">{profileComplete ? "✓" : "•"}</span>
-              <span className="onboard-label">Compléter mon profil</span>
-              <span className="onboard-status">{profileComplete ? "OK" : "À faire"}</span>
+              <span style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+            </div>
+            <div className="dash-stepGrid">
+              {steps.map((st) => (
+                <button
+                  key={st.key}
+                  type="button"
+                  className={`dash-step ${st.done ? "is-done" : ""}`}
+                  onClick={() => navigate(st.to)}
+                >
+                  <span className="dash-stepDot" aria-hidden="true">
+                    {st.done ? "✓" : ""}
+                  </span>
+                  <span className="dash-stepText">
+                    <span className="dash-stepLabel">{st.label}</span>
+                    {!st.done && <span className="dash-stepTodo">{st.todo}</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="dash-stats" aria-label="Mes chiffres">
+          {stats.map((st) => (
+            <button key={st.key} type="button" className="dash-stat" onClick={() => navigate(st.to)}>
+              <span className="dash-statValue">{st.value}</span>
+              <span className="dash-statLabel">{st.label}</span>
             </button>
-
-            <button
-              className={`onboard-item ${hasCvReady ? "done" : ""}`}
-              type="button"
-              onClick={() => navigate("/me/cv")}
-            >
-              <span className="onboard-check">{hasCvReady ? "✓" : "•"}</span>
-              <span className="onboard-label">Ajouter mon CV</span>
-              <span className="onboard-status">{hasCvReady ? "OK" : "À faire"}</span>
-            </button>
-
-            <button
-              className={`onboard-item ${alertsReady ? "done" : ""}`}
-              type="button"
-              onClick={() => navigate("/jobradar/alerts")}
-            >
-              <span className="onboard-check">{alertsReady ? "✓" : "•"}</span>
-              <span className="onboard-label">Créer ma première alerte</span>
-              <span className="onboard-status">{alertsReady ? "OK" : "À faire"}</span>
-            </button>
-
-            <button className="onboard-item" type="button" onClick={() => navigate("/jobradar/feed")}>
-              <span className="onboard-check">•</span>
-              <span className="onboard-label">Explorer les offres</span>
-              <span className="onboard-status">Découvrir</span>
-            </button>
-
-            <button
-              className={`onboard-item ${savedEnough ? "done" : ""}`}
-              type="button"
-              onClick={() => navigate("/jobradar/applications")}
-            >
-              <span className="onboard-check">{savedEnough ? "✓" : "•"}</span>
-              <span className="onboard-label">Sauvegarder 3 offres</span>
-              <span className="onboard-status">{savedEnough ? "OK" : `${appsCount}/3`}</span>
-            </button>
-          </div>
-        </section>
-
-        <section className="grid">
-          <div className="card" {...makeCardProps("/jobradar/profile")} aria-label="Ouvrir mon profil">
-            <div className="cardTitle">Profil</div>
-            <p className="cardValue">{profileLoading ? "Chargement..." : profileStatus}</p>
-          </div>
-
-          <div className="card" {...makeCardProps("/jobradar/applications")} aria-label="Ouvrir mes candidatures">
-            <div className="cardTitle">Candidatures</div>
-            <p className="cardValue">{appsLoading ? "..." : appsCount}</p>
-          </div>
-
-          <div className="card" {...makeCardProps("/jobradar/alerts")} aria-label="Ouvrir mes alertes">
-            <div className="cardTitle">Alertes</div>
-            <p className="cardValue">{alertsLoading ? "..." : alertsCount}</p>
-          </div>
+          ))}
         </section>
       </main>
     </div>
