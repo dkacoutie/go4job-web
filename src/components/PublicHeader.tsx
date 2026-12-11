@@ -5,17 +5,16 @@ import "./PublicHeader.css";
 
 const PUBLIC_NAV_ITEMS = [
   { label: "Offres", to: "/offres" },
+  { label: "Services", to: "/services" },
+  { label: "Conseils", to: "/conseils-carriere" },
   { label: "Observatoire", to: "/observatoire-emploi" },
-  { label: "Conseils carrière", to: "/conseils-carriere" },
-  { label: "Tarifs", to: "/pricing" },
   { label: "Qui sommes-nous", to: "/qui-sommes-nous" },
-  { label: "Contact", to: "/contact" },
 ] as const;
 
 export default function PublicHeader() {
   const { session } = useSession();
   const actionTo = session ? "/jobradar/feed" : "/auth";
-  const actionLabel = session ? "Mes offres" : "Connexion";
+  const actionLabel = session ? "Mon espace" : "Se connecter";
 
   return (
     <div className="public-header">

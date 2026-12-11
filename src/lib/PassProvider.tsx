@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "./supabaseClient";
 import { useSession } from "./useSession";
-import { PassContext, type PassState } from "./passContext";
+import { FREE_FOR_ALL, PassContext, type PassState } from "./passContext";
 
 function buildNoneState(isLoadingPass: boolean): PassState {
   return {
@@ -20,6 +20,17 @@ export function PassProvider({ children }: { children: ReactNode }) {
   const loadPass = useCallback(async () => {
     if (!session?.user) {
       setState(buildNoneState(false));
+      return;
+    }
+
+    if (FREE_FOR_ALL) {
+      setState({
+        hasActivePass: true,
+        passStatus: "active",
+        passEndsAt: null,
+        isLoadingPass: false,
+        refreshPass: async () => {},
+      });
       return;
     }
 

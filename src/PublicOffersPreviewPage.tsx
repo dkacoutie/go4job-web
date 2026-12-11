@@ -1,168 +1,215 @@
-import { useEffect, useState } from "react";
-import type { MouseEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  clampPublicJobsPage,
-  fetchPublicJobsCount,
-  fetchPublicJobsPreview,
-  PUBLIC_JOBS_PAGE_SIZE,
-  type PublicJobPreview,
+  fetchPublicJobsSearch,
+  PUBLIC_SEARCH_MAX_PAGE,
+  PUBLIC_SEARCH_PAGE_SIZE,
+  type PublicJobSearchResult,
 } from "./lib/publicJobsPreview";
 import { PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
-import { formatRelativeDate, formatSalary } from "./lib/publicJobFormat";
-import { trackSelectContent } from "./lib/analytics";
-import { useSession } from "./lib/useSession";
 import { usePageMeta } from "./lib/usePageMeta";
-import PublicPagination from "./PublicPagination";
+import { CI_CITY_CHIPS, GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
+import PublicJobCard from "./components/public/PublicJobCard";
+import { openGuide } from "./components/guide/guideEvents";
 import "./PublicOffersPreviewPage.css";
 
+// /offres : recherche libre dans les offres de Cote d'Ivoire, sans compte
+// (audit JobRadar du 11/12/2026). Parametres d'URL : q (mots-cles, ville
+// comprise) et page.
+
+function clampPage(raw: string | null): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 1) return 1;
+  return Math.min(Math.floor(n), PUBLIC_SEARCH_MAX_PAGE);
+}
+
 export default function PublicOffersPreviewPage() {
-  const navigate = useNavigate();
-  const { session } = useSession();
-  const [searchParams] = useSearchParams();
-  const page = clampPublicJobsPage(Number(searchParams.get("page")) || 1);
-  const [jobs, setJobs] = useState<PublicJobPreview[] | null>(null);
-  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = (searchParams.get("q") ?? "").trim();
+  const page = clampPage(searchParams.get("page"));
+
+  const [draft, setDraft] = useState(q);
+  const [jobs, setJobs] = useState<PublicJobSearchResult[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState(false);
 
   usePageMeta({
-    title:
-      page === 1
-        ? "Offres d'emploi en Afrique, en Europe et a distance"
-        : `Offres d'emploi en Afrique, en Europe et a distance - Page ${page}`,
+    title: q ? `Offres « ${q} » en Côte d'Ivoire` : "Offres d'emploi et de stage en Côte d'Ivoire",
     description:
-      "Un apercu des offres d'emploi suivies par JobRadar. Creez un compte gratuit pour voir la description complete, filtrer selon votre profil et candidater.",
-    path: page === 1 ? "/offres" : `/offres?page=${page}`,
+      "Cherche parmi les offres d'emploi et de stage publiées en Côte d'Ivoire. Lecture gratuite et sans compte, avec la source et la date de chaque annonce.",
+    path: q || page > 1 ? `/offres?${searchParams.toString()}` : "/offres",
+    // Les pages de resultats d'une recherche libre n'ont pas a etre indexees.
+    noindex: Boolean(q),
   });
+
+  useEffect(() => {
+    setDraft(q);
+  }, [q]);
 
   useEffect(() => {
     let cancelled = false;
     setJobs(null);
     setError(false);
-
-    fetchPublicJobsPreview(page)
-      .then((data) => {
-        if (!cancelled) setJobs(data);
+    fetchPublicJobsSearch(q, page)
+      .then(({ jobs: rows, total: count }) => {
+        if (cancelled) return;
+        setJobs(rows);
+        setTotal(count);
       })
       .catch(() => {
         if (!cancelled) setError(true);
       });
-
-    fetchPublicJobsCount().then((count) => {
-      if (!cancelled) setTotalCount(count);
-    });
-
     return () => {
       cancelled = true;
     };
+  }, [q, page]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
   }, [page]);
 
-  function goSignUp(jobId?: string) {
-    if (jobId) trackSelectContent({ itemId: jobId });
-    const target = jobId ? `/jobradar/jobs/${jobId}` : "/jobradar/feed";
-    navigate("/auth", { state: { from: target } });
-  }
+  const search = (value: string) => {
+    const trimmed = value.trim();
+    setSearchParams(trimmed ? { q: trimmed } : {});
+  };
 
-  // Carte cliquée par un visiteur déjà connecté : on l'envoie directement
-  // sur la fiche complète plutôt que sur la fiche publique teaser (JR-0131),
-  // qui ne lui apporterait rien de plus qu'il n'ait déjà accès. Pour un
-  // visiteur anonyme, la carte est un vrai lien <Link> vers /offres/:id
-  // (crawlable par Google, condition nécessaire pour que ces pages soient
-  // découvertes et indexées individuellement) — pas de navigation forcée
-  // vers /auth au clic comme avant JR-0131.
-  function handleCardClick(jobId: string, e: MouseEvent) {
-    if (session) {
-      e.preventDefault();
-      trackSelectContent({ itemId: jobId });
-      navigate(`/jobradar/jobs/${jobId}`);
-    }
-  }
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    search(draft);
+  };
 
-  const roundedCount = totalCount !== null ? Math.floor(totalCount / 1000) * 1000 : null;
+  const goPage = (next: number) => {
+    const params: Record<string, string> = {};
+    if (q) params.q = q;
+    if (next > 1) params.page = String(next);
+    setSearchParams(params);
+  };
+
+  const lastPage = Math.min(Math.max(Math.ceil(total / PUBLIC_SEARCH_PAGE_SIZE), 1), PUBLIC_SEARCH_MAX_PAGE);
+
+  let summary: string;
+  if (jobs === null) summary = "Je regarde ce qui est ouvert…";
+  else if (total === 0 && q) summary = `Rien pour « ${q} » pour l'instant.`;
+  else if (total === 0) summary = "Aucune offre à afficher pour le moment.";
+  else if (q) summary = `${total.toLocaleString("fr-FR")} offre${total > 1 ? "s" : ""} pour « ${q} ».`;
+  else summary = `${total.toLocaleString("fr-FR")} offres ouvertes en Côte d'Ivoire, les plus récentes en premier.`;
 
   return (
-    <div className="offersPreview">
-      <div className="offersPreview__intro">
-        <h1>Un aperçu des offres suivies par JobRadar</h1>
-        <p>
-          {roundedCount !== null
-            ? `Un échantillon des offres les plus récentes, parmi plus de ${roundedCount.toLocaleString("fr-FR")} offres actives suivies par JobRadar.`
-            : "Un échantillon des offres les plus récentes suivies par JobRadar."}{" "}
-          Crée un compte gratuit pour voir la description complète, filtrer selon ton profil et candidater.
-        </p>
-      </div>
+    <div className="offers">
+      <header className="offers-head">
+        <h1>Offres d'emploi en Côte d'Ivoire</h1>
+        <form className="offers-search" onSubmit={onSubmit} role="search">
+          <label className="visually-hidden" htmlFor="offers-search-input">
+            Poste, métier ou ville
+          </label>
+          <input
+            id="offers-search-input"
+            type="search"
+            className="offers-search__input"
+            placeholder="Poste, métier ou ville"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          <button type="submit" className="btn btnPrimary">
+            Chercher
+          </button>
+        </form>
+        <div className="offers-chips" aria-label="Recherches rapides">
+          {CI_CITY_CHIPS.map((city) => (
+            <button
+              key={city}
+              type="button"
+              className={`offers-chip${q.toLowerCase() === city.toLowerCase() ? " is-on" : ""}`}
+              onClick={() => search(city)}
+            >
+              {city}
+            </button>
+          ))}
+          {POPULAR_SEARCHES.map((term) => (
+            <button
+              key={term}
+              type="button"
+              className={`offers-chip offers-chip--soft${q.toLowerCase() === term.toLowerCase() ? " is-on" : ""}`}
+              onClick={() => search(term)}
+            >
+              {term}
+            </button>
+          ))}
+          {q && (
+            <button type="button" className="offers-chip offers-chip--clear" onClick={() => search("")}>
+              Tout voir
+            </button>
+          )}
+        </div>
+      </header>
 
-      {/* JR-0111 : maillage interne vers les 8 pages pays/ville (JR-0135) —
-          /offres est déjà lié depuis le header sur toutes les pages publiques,
-          ce bloc fait redescendre cette autorité de lien vers les pages
-          plus spécifiques, qui n'avaient jusqu'ici aucun lien entrant. */}
-      <nav className="offersPreview__locationLinks" aria-label="Parcourir par ville ou pays">
-        {PUBLIC_LOCATIONS.map((loc) => (
-          <Link key={loc.slug} to={`/offres/${loc.slug}`} className="offersPreview__locationLink">
-            {loc.breadcrumbLabel}
-          </Link>
-        ))}
-      </nav>
+      <p className="offers-summary" aria-live="polite">
+        {summary}
+      </p>
 
       {error && (
-        <p className="offersPreview__error">
-          L'aperçu n'est pas disponible pour le moment. Tu peux tout de même{" "}
-          <button type="button" className="offersPreview__inlineLink" onClick={() => goSignUp()}>
-            créer un compte gratuit
-          </button>{" "}
-          pour accéder à toutes les offres.
-        </p>
+        <div className="offers-note">
+          <p>Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes.</p>
+        </div>
       )}
 
       {!error && jobs === null && (
-        <div className="offersPreview__grid" aria-busy="true">
+        <div className="offers-list" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="offersPreview__card offersPreview__card--skeleton" />
+            <div key={i} className="offers-skeleton" />
           ))}
         </div>
       )}
 
       {!error && jobs !== null && jobs.length > 0 && (
-        <div className="offersPreview__grid">
-          {jobs.map((job) => {
-            const salary = formatSalary(job);
-            const relativeDate = formatRelativeDate(job.posted_at);
-            return (
-              <Link
-                key={job.id}
-                to={`/offres/${job.id}`}
-                className="offersPreview__card"
-                onClick={(e) => handleCardClick(job.id, e)}
-              >
-                <div className="offersPreview__cardTop">
-                  <h2>{job.title ?? "Offre d'emploi"}</h2>
-                  {relativeDate && <span className="offersPreview__badge">{relativeDate}</span>}
-                </div>
-                <p className="offersPreview__company">{job.company_name ?? "Entreprise non précisée"}</p>
-                <p className="offersPreview__meta">
-                  {[job.location, job.contract_type, job.remote_type].filter(Boolean).join(" · ") || "Lieu non précisé"}
-                </p>
-                {salary && <p className="offersPreview__salary">{salary}</p>}
-                <span className="offersPreview__cta">Voir l'offre complète →</span>
-              </Link>
-            );
-          })}
+        <div className="offers-list">
+          {jobs.map((job) => (
+            <PublicJobCard key={job.id} job={job} />
+          ))}
         </div>
       )}
 
-      {!error && jobs !== null && jobs.length === 0 && (
-        <p className="offersPreview__empty">Aucune offre à afficher pour le moment.</p>
+      {!error && jobs !== null && jobs.length === 0 && q && (
+        <div className="offers-note">
+          <p>
+            Essaie un mot plus court ou plus courant (par exemple « compta » au lieu de « comptabilité
+            générale »). Tu peux aussi créer une alerte : on te prévient par e-mail dès qu'une offre sort.
+          </p>
+          <div className="offers-note__actions">
+            <Link className="btn btnPrimary" to="/auth" state={{ from: "/jobradar/alerts" }}>
+              Créer une alerte
+            </Link>
+            <button type="button" className="btn" onClick={() => openGuide("search")}>
+              Demander à {GUIDE_NAME}
+            </button>
+          </div>
+        </div>
       )}
 
-      {!error && jobs !== null && (
-        <PublicPagination basePath="/offres" currentPage={page} hasNextPage={jobs.length === PUBLIC_JOBS_PAGE_SIZE} />
+      {!error && jobs !== null && lastPage > 1 && (
+        <nav className="offers-pages" aria-label="Pages de résultats">
+          <button type="button" className="btn" disabled={page <= 1} onClick={() => goPage(page - 1)}>
+            Précédent
+          </button>
+          <span>
+            Page {page} sur {lastPage}
+          </span>
+          <button type="button" className="btn" disabled={page >= lastPage} onClick={() => goPage(page + 1)}>
+            Suivant
+          </button>
+        </nav>
       )}
 
-      <div className="offersPreview__footerCta">
-        <button type="button" className="btn btnPrimary" onClick={() => goSignUp()}>
-          Créer un compte gratuit
-        </button>
-      </div>
+      <nav className="offers-places" aria-label="Parcourir par ville ou pays">
+        <span>Par lieu :</span>
+        {PUBLIC_LOCATIONS.map((loc) => (
+          <Link key={loc.slug} to={`/offres/${loc.slug}`}>
+            {loc.breadcrumbLabel}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

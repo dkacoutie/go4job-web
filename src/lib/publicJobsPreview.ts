@@ -115,3 +115,53 @@ export async function fetchPublicJobsByLocationCount(
   if (error || typeof data !== "number") return null;
   return data;
 }
+
+// --- Audit JobRadar du 11/12/2026 : offres gratuites sans compte -------------
+// Les deux fonctions ci-dessous s'appuient sur
+// supabase/migrations/20261211160000_jobradar_offres_gratuites_rpc.sql.
+// La recherche est limitee a des pays a petit volume (Cote d'Ivoire par defaut).
+
+export type PublicJobSearchResult = PublicJobPreview & {
+  source_name: string | null;
+  total_count: number;
+};
+
+export type PublicJobFull = PublicJobPreview & {
+  country: string | null;
+  remote_type: string | null;
+  expires_at: string | null;
+  updated_at: string | null;
+  description_text: string | null;
+  apply_url: string | null;
+  source_url: string | null;
+  source_name: string | null;
+};
+
+export const PUBLIC_SEARCH_PAGE_SIZE = 20;
+export const PUBLIC_SEARCH_MAX_PAGE = 50;
+
+export async function fetchPublicJobsSearch(
+  query: string,
+  page = 1,
+  countries: string[] = ["CI"],
+  limit = PUBLIC_SEARCH_PAGE_SIZE
+): Promise<{ jobs: PublicJobSearchResult[]; total: number }> {
+  const safePage = Math.min(Math.max(Math.floor(page) || 1, 1), PUBLIC_SEARCH_MAX_PAGE);
+  const { data, error } = await supabase.rpc("jobradar_public_jobs_search", {
+    p_query: query.trim() || null,
+    p_countries: countries,
+    p_limit: limit,
+    p_page: safePage,
+  });
+  if (error) throw error;
+  const jobs = (data ?? []) as PublicJobSearchResult[];
+  const total = jobs.length > 0 ? Number(jobs[0].total_count) || jobs.length : 0;
+  return { jobs, total };
+}
+
+export async function fetchPublicJobFull(id: string): Promise<PublicJobFull | null> {
+  const { data, error } = await supabase.rpc("jobradar_public_job_full", { p_id: id });
+  if (error) throw error;
+  const rows = (data ?? []) as PublicJobFull[];
+  return rows[0] ?? null;
+}
