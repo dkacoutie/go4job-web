@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
 import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
@@ -11,6 +11,7 @@ import { GUIDE_NAME, whatsappLink, GUIDE_AVATAR_URL } from "./lib/jobradarVoice"
 import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
+import ShareJobButton from "./components/share/ShareJobButton";
 import "./PublicJobDetailPage.css";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
@@ -36,6 +37,9 @@ export default function PublicJobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { session } = useSession();
+  const location = useLocation();
+  // Arrivee par un lien de partage (?par=) : quelqu'un a pense a cette personne.
+  const viaShare = new URLSearchParams(location.search).has("par");
   const [job, setJob] = useState<PublicJobFull | null | undefined>(undefined);
 
   // Une personne connectee retrouve la fiche de l'app (sauvegarde, suivi).
@@ -110,13 +114,30 @@ export default function PublicJobDetailPage() {
   const title = job.title ?? "Offre d'emploi";
 
   const reportHref = whatsappLink(`Bonjour JobRadar, je veux signaler cette offre : ${title} (${pageUrl})`);
-  const shareHref = `https://wa.me/?text=${encodeURIComponent(`${title} : ${pageUrl}`)}`;
 
   return (
     <article className="jobDetail">
       <Link to="/offres" className="jobDetail__backLink">
         Toutes les offres
       </Link>
+
+      {viaShare && (
+        <div className="jobDetail__shared">
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={40} height={40} decoding="async" />
+          <div>
+            <p>
+              <strong>Quelqu'un a pensé à toi pour cette offre.</strong> Tu peux la lire en entier et postuler
+              gratuitement, sans compte.
+            </p>
+            <p className="jobDetail__sharedMore">
+              Avec un compte gratuit, je te préviens des offres comme celle-ci et je prépare ta candidature.
+            </p>
+            <Link className="btn btnPrimary jobDetail__sharedCta" to="/auth" state={{ from: `/jobradar/jobs/${job.id}` }}>
+              Créer mon compte gratuit
+            </Link>
+          </div>
+        </div>
+      )}
 
       <header className="jobDetail__head">
         <h1>{title}</h1>
@@ -199,9 +220,7 @@ export default function PublicJobDetailPage() {
       </aside>
 
       <div className="jobDetail__more">
-        <a className="btn" href={shareHref} target="_blank" rel="noopener noreferrer">
-          Envoyer à un ami sur WhatsApp
-        </a>
+        <ShareJobButton job={job} />
         <Link className="btn" to="/auth" state={{ from: "/jobradar/alerts" }}>
           Être prévenu des offres similaires
         </Link>

@@ -21,6 +21,7 @@ import AnalyticsTracker from "./components/AnalyticsTracker";
 import MetaPixelTracker from "./components/MetaPixelTracker";
 import ConsentBanner from "./components/ConsentBanner";
 import AmaGuide from "./components/guide/AmaGuide";
+import ShareReferralCapture from "./components/share/ShareReferralCapture";
 
 const AuthPage = lazy(() => import("./AuthPage"));
 const HomePage = lazy(() => import("./HomePage"));
@@ -177,6 +178,7 @@ export default function App() {
             <MetaPixelTracker />
             <ConsentBanner />
             <AmaGuide />
+            <ShareReferralCapture />
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/auth" element={<AuthGate />} />

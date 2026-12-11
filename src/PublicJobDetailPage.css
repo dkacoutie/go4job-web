@@ -232,3 +232,37 @@
   margin: 0.5rem 0 0;
   font-size: 0.9rem;
 }
+
+/* Arrivee par un lien de partage (11/12/2026) */
+.jobDetail__shared {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #bfe8cf;
+  background: #effaf3;
+}
+
+.jobDetail__shared p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(15, 23, 42, 0.86);
+}
+
+.jobDetail__shared .jobDetail__sharedMore {
+  margin-top: 4px;
+  font-size: 14px;
+  color: rgba(15, 23, 42, 0.7);
+}
+
+.jobDetail__sharedCta {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .jobDetail__sharedCta {
+    width: 100%;
+  }
+}

@@ -7,6 +7,7 @@ import { trackApplicationStarted } from "./lib/analytics";
 import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import ShareJobButton from "./components/share/ShareJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
 
@@ -658,6 +659,17 @@ export default function JobDetailsPage() {
                     hasApplyChannel: Boolean(applyLink),
                   }) && <VerifiedOfferBadge />}
               </div>
+
+              <ShareJobButton
+                className="jd-share"
+                job={{
+                  id: job.id,
+                  title: job.title ?? null,
+                  company_name: job.company_name ?? null,
+                  location: job.location ?? job.country ?? null,
+                }}
+                userId={userId}
+              />
             </div>
 
             {allowPremium ? (
