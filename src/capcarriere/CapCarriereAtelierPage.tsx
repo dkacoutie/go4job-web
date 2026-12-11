@@ -368,7 +368,7 @@ export default function CapCarriereAtelierPage() {
                   </p>
                 ))}
                 <p>Compétences : {dossier.cv.competences.join(", ")}</p>
-                <p>Langues : {dossier.cv.langues.map((l) => `${l.langue} (${l.niveau})`).join(", ")}</p>
+                <p>Langues : {dossier.cv.langues.map((l) => (l.niveau ? `${l.langue} : ${l.niveau}` : l.langue)).join(" · ")}</p>
                 {dossier.cv.certifications.length > 0 && <p>Certifications : {dossier.cv.certifications.join(", ")}</p>}
                 {dossier.cv.autres.map((a, i) => (
                   <p key={i}>

@@ -31,3 +31,9 @@ test("ce que le candidat a dit lui-meme n'est pas touche", () => {
   assert.equal(out.text, "J'ai programmé une formation et je maîtrise parfaitement Excel.");
   assert.equal(out.changes.length, 0);
 });
+
+test("« je maîtrise » devient « je connais » quand le candidat ne l'a pas dit", () => {
+  const out = groundOral("Grâce à mon master, je maîtrise la structure des données.", `${REPONSE}\n${PARCOURS}`);
+  assert.ok(out.text.includes("je connais la structure des données"), out.text);
+  assert.ok(!/ma[iî]trise/.test(out.text), out.text);
+});

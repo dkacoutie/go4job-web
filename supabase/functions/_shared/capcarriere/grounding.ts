@@ -94,6 +94,11 @@ const INTENSIFIERS: { re: RegExp; key: string }[] = [
   { re: /\b(parfaite|excellente|solide)s?\s+(?=ma[iî]trise)/gi, key: "maitrise" },
 ];
 
+// « je maîtrise » quand le candidat n'a jamais dit qu'il maîtrisait quelque chose.
+const NIVEAU: { re: RegExp; to: string; key: string }[] = [
+  { re: /\bje ma[iî]trise(?!\p{L})/giu, to: "je connais", key: "maitris" },
+];
+
 const ACCOMPLI: { re: RegExp; to: string; keys: string[] }[] = [
   // « j'ai (d'ailleurs) programmé une formation » quand le candidat dit « je compte ».
   { re: /\bj['\u2019]ai( d['\u2019]ailleurs)? (?:programm[ée]|planifi[ée]|r[ée]serv[ée]|pr[ée]vu)(?!\p{L})/giu, to: "je prévois$1", keys: ["programm", "planifi", "reserv", "prevu"] },
@@ -129,6 +134,15 @@ export function groundOral(text: string, candidateSource: string): { text: strin
     out = out.replace(r, (m) => {
       changes.push(`« ${m.trim()} » retiré, vous ne l'aviez pas dit`);
       return "";
+    });
+  }
+
+  for (const { re: r, to, key } of NIVEAU) {
+    if (src.includes(key)) continue;
+    out = out.replace(r, (m) => {
+      const rep = keepCase(m, to);
+      changes.push(`« ${m} » remplacé par « ${rep} » : vous n'aviez pas parlé de maîtrise`);
+      return rep;
     });
   }
 
