@@ -150,9 +150,14 @@ export default function HomePage() {
   const hasCvReady = hasCv === true;
 
   const firstName = useMemo(() => {
-    const raw = profile?.full_name?.trim().split(/\s+/)[0] ?? "";
-    if (!raw) return "";
-    return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+    // Le nom de famille est souvent écrit en capitales ("KACOUTIE A. Dieudonné") :
+    // on garde le premier mot qui n'est ni en capitales ni une initiale.
+    const tokens = (profile?.full_name ?? "").trim().split(/\s+/).filter(Boolean);
+    const isCaps = (t: string) => t.length > 1 && t === t.toUpperCase() && /\p{L}/u.test(t);
+    const isInitial = (t: string) => /^\p{L}\.?$/u.test(t);
+    const pick = tokens.find((t) => !isCaps(t) && !isInitial(t)) ?? tokens[0] ?? "";
+    if (!pick) return "";
+    return pick.charAt(0).toUpperCase() + (isCaps(pick) ? pick.slice(1).toLowerCase() : pick.slice(1));
   }, [profile]);
 
   const stillLoading = profileLoading || appsLoading || alertsLoading || cvLoading;
@@ -205,7 +210,7 @@ export default function HomePage() {
               <span className="dash-amaName">{GUIDE_NAME} :</span> {amaLine}
             </p>
           </div>
-          <button className="btn btnPrimary dash-cta" type="button" onClick={() => navigate("/jobradar/feed")}>
+          <button className="btn dash-cta" type="button" onClick={() => navigate("/jobradar/feed")}>
             Voir les offres pour moi
           </button>
         </section>

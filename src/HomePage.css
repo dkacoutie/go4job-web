@@ -233,7 +233,8 @@
 .dash-title { margin: 0; font-size: 22px; font-weight: 760; letter-spacing: -0.02em; line-height: 1.2; }
 .dash-amaLine { margin: 4px 0 0; font-size: 14px; line-height: 1.5; opacity: 0.95; }
 .dash-amaName { font-weight: 700; }
-.dash-cta { grid-column: 1 / -1; justify-self: stretch; background: #fff !important; color: var(--brand-800) !important; }
+.dash-cta { grid-column: 1 / -1; justify-self: stretch; background: #fff; color: var(--brand-800, #0b2a5c); -webkit-text-fill-color: var(--brand-800, #0b2a5c); border: 0; font-weight: 700; }
+.dash-cta:hover { background: #eef3fc; }
 
 @media (min-width: 720px) {
   .dash-hello { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 22px 24px; }
