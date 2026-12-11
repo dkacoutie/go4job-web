@@ -36,6 +36,7 @@ const CareerArticlesPage = lazy(() => import("./CareerArticlesPage"));
 const CareerArticleDetailPage = lazy(() => import("./CareerArticleDetailPage"));
 const RefundPolicyPage = lazy(() => import("./RefundPolicyPage"));
 const LandingPage = lazy(() => import("./LandingPage"));
+const NotFoundPage = lazy(() => import("./NotFoundPage"));
 const PublicOffersPreviewPage = lazy(() => import("./PublicOffersPreviewPage"));
 const PublicJobDetailPage = lazy(() => import("./PublicJobDetailPage"));
 const PassPage = lazy(() => import("./PassPage"));
@@ -594,7 +595,16 @@ export default function App() {
                 />
               </Route>
 
-              <Route path="*" element={<Navigate to="/landing" replace />} />
+              <Route element={<PublicLayout />}>
+                <Route
+                  path="*"
+                  element={
+                    <LazyRoute>
+                      <NotFoundPage />
+                    </LazyRoute>
+                  }
+                />
+              </Route>
             </Routes>
           </PartnerReferralProvider>
         </BrowserRouter>
