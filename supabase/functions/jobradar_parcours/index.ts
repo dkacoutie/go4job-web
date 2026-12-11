@@ -1,0 +1,279 @@
+// jobradar_parcours : envoie le bon message d'Ama au bon inscrit.
+//
+// Modes (corps JSON { mode }) :
+//   preview : rend tous les messages avec un exemple, n'envoie rien.
+//   plan    : calcule qui recevrait quoi aujourd'hui, n'envoie rien.
+//   test    : envoie les messages d'exemple à l'adresse de test seulement
+//             (et sur son Telegram s'il est relié). Rien vers les inscrits.
+//   run     : envoi réel. Refusé tant que app_settings 'jobradar_parcours'
+//             n'a pas enabled = true, et il faut confirm = "ENVOYER".
+//
+// Appel protégé par CRON_SECRET (en-tête x-cron-secret ou Bearer).
+
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import {
+  PARCOURS_KEYS,
+  prenomDepuis,
+  renderEmail,
+  renderTelegram,
+  type ParcoursContext,
+  type ParcoursKey,
+} from "../_shared/parcoursAma/messages.ts";
+import {
+  choisir,
+  REGLAGES_PAR_DEFAUT,
+  type Candidat,
+  type ParcoursReglages,
+} from "../_shared/parcoursAma/choisir.ts";
+
+const APP_URL = "https://jobradar.go4jobapp.com";
+const AVATAR_URL = `${APP_URL}/ama/ama-avatar.png`;
+const UNSUBSCRIBE_BASE_URL = "https://fygsoucyzmfainnbdpvw.supabase.co/functions/v1/email_unsubscribe";
+const FROM_NAME = "Ama de JobRadar";
+// Seules adresses autorisées en mode test.
+const TEST_RECIPIENTS = ["d.kacoutie@gmail.com"];
+const INTERNAL = new Set(["d.kacoutie@gmail.com", "infos.go4job@gmail.com"]);
+
+type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number };
+
+function clean(v: string | undefined | null) {
+  let s = (v ?? "").trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) s = s.slice(1, -1).trim();
+  return s.toLowerCase().startsWith("bearer ") ? s.slice(7).trim() : s;
+}
+
+function autorise(req: Request) {
+  const secret = clean(Deno.env.get("CRON_SECRET"));
+  if (!secret) return false;
+  const auth = req.headers.get("authorization") ?? "";
+  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+  return bearer === secret || (req.headers.get("x-cron-secret") ?? "").trim() === secret;
+}
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+function masque(email: string) {
+  const [l, d] = email.split("@");
+  return l && d ? `${l.slice(0, 2)}***@${d}` : "***";
+}
+
+function dateFr(iso: string | null | undefined) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return `le ${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}`;
+}
+
+function exemple(key: ParcoursKey, unsubscribeUrl: string): ParcoursContext {
+  return {
+    prenom: "Aïcha",
+    poste: "Assistante de direction",
+    appUrl: APP_URL,
+    avatarUrl: AVATAR_URL,
+    unsubscribeUrl,
+    jobTitle: "Assistante de direction",
+    company: "Groupe Atlantique",
+    jobUrl: "/offres",
+    dateFin: "le jeudi 18 décembre",
+    jourGratuite: "lundi",
+    montant: "3 900 FCFA",
+    nbOffres: 1800,
+  };
+}
+
+async function reglages(sb: SupabaseClient): Promise<ParcoursReglages> {
+  const { data } = await sb.from("app_settings").select("value").eq("key", "jobradar_parcours").maybeSingle();
+  const v = (data?.value ?? {}) as Partial<ParcoursReglages>;
+  return { ...REGLAGES_PAR_DEFAUT, ...v, enabled: v.enabled === true };
+}
+
+async function lienDesinscription(sb: SupabaseClient, c: { user_id: string | null; email: string }, emailKey: string, segment: string) {
+  const { data, error } = await sb
+    .from("email_unsubscribe_tokens")
+    .insert({ user_id: c.user_id, email: c.email, email_normalized: c.email.trim().toLowerCase(), email_key: emailKey, segment })
+    .select("token")
+    .single();
+  if (error || !data?.token) throw new Error(`unsubscribe_token:${error?.message ?? "missing"}`);
+  return `${UNSUBSCRIBE_BASE_URL}?token=${encodeURIComponent(data.token)}`;
+}
+
+async function envoyerEmail(to: string, r: ReturnType<typeof renderEmail>, unsubscribeUrl: string, key: string) {
+  const apiKey = clean(Deno.env.get("RESEND_API_KEY"));
+  const from = clean(Deno.env.get("RESEND_FROM"));
+  const replyTo = clean(Deno.env.get("RESEND_REPLY_TO"));
+  if (!apiKey || !from) throw new Error("resend_not_configured");
+  const adresse = from.includes("<") ? from.slice(from.indexOf("<") + 1, from.indexOf(">")) : from;
+  const payload: Record<string, unknown> = {
+    from: `${FROM_NAME} <${adresse}>`,
+    to,
+    subject: r.subject,
+    html: r.html,
+    text: r.text,
+    headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    tags: [{ name: "source", value: "jobradar_parcours" }, { name: "key", value: key.replace(/[^a-zA-Z0-9_-]/g, "_") }],
+  };
+  if (replyTo) payload.reply_to = replyTo;
+  const resp = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await resp.json().catch(() => ({}));
+  return { ok: resp.ok, id: typeof data?.id === "string" ? data.id : null, status: resp.status };
+}
+
+async function envoyerTelegram(chatId: string, text: string) {
+  const token = clean(Deno.env.get("TELEGRAM_BOT_TOKEN"));
+  if (!token) return { ok: false, status: 0 };
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+  });
+  return { ok: resp.ok, status: resp.status };
+}
+
+function contexte(c: Candidat, unsubscribeUrl: string): ParcoursContext {
+  const lundi = new Date();
+  lundi.setUTCDate(lundi.getUTCDate() + ((8 - lundi.getUTCDay()) % 7 || 7));
+  return {
+    prenom: prenomDepuis(c.full_name, c.email) || null,
+    poste: c.poste,
+    appUrl: APP_URL,
+    avatarUrl: AVATAR_URL,
+    unsubscribeUrl,
+    jobTitle: c.last_ready_title,
+    company: c.last_ready_company,
+    jobUrl: null,
+    dateFin: dateFr(c.pass_ends_at ?? c.last_pass_ended_at),
+    jourGratuite: "lundi",
+    montant: c.pending_payment_amount ? `${c.pending_payment_amount.toLocaleString("fr-FR")} ${c.pending_payment_currency ?? "FCFA"}` : null,
+  };
+}
+
+serve(async (req) => {
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  if (!autorise(req)) return json(401, { error: "unauthorized" });
+  const body = (await req.json().catch(() => ({}))) as Body;
+  const mode = body.mode ?? "plan";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const keys = (body.keys?.length ? body.keys : PARCOURS_KEYS).filter((k): k is ParcoursKey => PARCOURS_KEYS.includes(k as ParcoursKey));
+
+  if (mode === "preview") {
+    return json(200, {
+      messages: keys.map((k) => {
+        const r = renderEmail(k, exemple(k, `${UNSUBSCRIBE_BASE_URL}?token=exemple`));
+        return { key: k, subject: r.subject, preheader: r.preheader, text: r.text, telegram: renderTelegram(k, exemple(k, "")) };
+      }),
+    });
+  }
+
+  if (mode === "test") {
+    const resultats = [];
+    const { data: moi } = await sb.from("profiles").select("user_id, telegram_chat_id").not("telegram_chat_id", "is", null);
+    for (const to of TEST_RECIPIENTS) {
+      for (const k of keys) {
+        const unsub = `${UNSUBSCRIBE_BASE_URL}?token=test`;
+        const r = renderEmail(k, exemple(k, unsub));
+        const res = await envoyerEmail(to, { ...r, subject: `[TEST] ${r.subject}` }, unsub, `test_${k}`);
+        resultats.push({ key: k, to, email: res });
+      }
+    }
+    // Telegram : uniquement le compte relié à l'adresse de test.
+    const { data: users } = await sb.rpc("jobradar_parcours_candidats");
+    const testeur = (users as Candidat[] | null)?.find((u) => TEST_RECIPIENTS.includes(u.email_normalized));
+    if (testeur?.telegram_chat_id && (moi ?? []).some((p: { user_id: string }) => p.user_id === testeur.user_id)) {
+      for (const k of keys) {
+        const t = renderTelegram(k, exemple(k, ""));
+        if (t) resultats.push({ key: k, telegram: await envoyerTelegram(testeur.telegram_chat_id, `[TEST]\n${t}`) });
+      }
+    }
+    return json(200, { mode, envoyes_a: TEST_RECIPIENTS, resultats });
+  }
+
+  const r = await reglages(sb);
+  const { data, error } = await sb.rpc("jobradar_parcours_candidats");
+  if (error) return json(500, { error: "candidats", detail: error.message });
+  const now = Date.now();
+  const decisions = (data as Candidat[])
+    .filter((c) => !INTERNAL.has(c.email_normalized))
+    .map((c) => ({ c, d: choisir(c, now, r) }))
+    .filter((x) => x.d);
+
+  if (mode === "plan") {
+    const parMessage: Record<string, number> = {};
+    for (const x of decisions) parMessage[x.d!.key] = (parMessage[x.d!.key] ?? 0) + 1;
+    return json(200, {
+      mode,
+      reglages: r,
+      total: decisions.length,
+      par_message: parMessage,
+      exemples: decisions.slice(0, 10).map((x) => ({ email: masque(x.c.email), message: x.d!.key, raison: x.d!.raison })),
+    });
+  }
+
+  if (mode !== "run") return json(400, { error: "mode_inconnu" });
+  if (!r.enabled) return json(200, { mode, envoye: 0, raison: "parcours désactivé (app_settings jobradar_parcours.enabled)" });
+  if (body.confirm !== "ENVOYER") return json(400, { error: "confirmation_manquante" });
+  const heure = new Date(now).getUTCHours();
+  if (heure < 8 || heure >= 19) return json(200, { mode, envoye: 0, raison: "hors des heures d'envoi (8 h à 19 h)" });
+
+  const debutJour = new Date(now);
+  debutJour.setUTCHours(0, 0, 0, 0);
+  const { count } = await sb
+    .from("email_logs")
+    .select("id", { count: "exact", head: true })
+    .like("email_key", "ama\\_%")
+    .eq("dry_run", false)
+    .gte("created_at", debutJour.toISOString());
+  let reste = Math.min(r.plafond_jour - (count ?? 0), r.plafond_passage, body.limit ?? Infinity);
+  const journal = [];
+
+  for (const { c, d } of decisions) {
+    if (reste <= 0) break;
+    const unsub = await lienDesinscription(sb, c, d!.emailKey, renderEmail(d!.key, contexte(c, "")).segment);
+    const rendu = renderEmail(d!.key, contexte(c, unsub));
+    // Réserver la ligne d'abord : la contrainte unique empêche un double envoi.
+    const { data: ligne, error: e1 } = await sb
+      .from("email_logs")
+      .insert({
+        user_id: c.user_id,
+        email: c.email,
+        email_normalized: c.email_normalized,
+        segment: rendu.segment,
+        email_key: d!.emailKey,
+        template_version: "ama_v1",
+        subject: rendu.subject,
+        dry_run: false,
+        status: "queued",
+        metadata: { source: "jobradar_parcours", raison: d!.raison },
+      })
+      .select("id")
+      .single();
+    if (e1 || !ligne) {
+      journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: e1?.message ?? "deja_reserve" });
+      continue;
+    }
+    const res = await envoyerEmail(c.email, rendu, unsub, d!.emailKey);
+    await sb
+      .from("email_logs")
+      .update({ status: res.ok ? "sent" : "failed", resend_message_id: res.id, sent_at: res.ok ? new Date().toISOString() : null })
+      .eq("id", ligne.id);
+    let tg = null;
+    if (res.ok && r.telegram && c.telegram_chat_id && c.telegram_on) {
+      const t = renderTelegram(d!.key, contexte(c, unsub));
+      if (t) tg = await envoyerTelegram(c.telegram_chat_id, t);
+    }
+    journal.push({ email: masque(c.email), message: d!.key, envoye: res.ok, telegram: tg?.ok ?? null });
+    if (res.ok) reste--;
+  }
+
+  return json(200, { mode, envoye: journal.filter((j) => j.envoye).length, journal });
+});

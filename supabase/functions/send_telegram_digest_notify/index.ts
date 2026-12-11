@@ -37,9 +37,9 @@ async function sendTelegramMessage(botToken: string, chatId: string, text: strin
 function digestMessage(jobCount: number): string {
   if (jobCount > 0) {
     const plural = jobCount > 1 ? "s" : "";
-    return `🔔 ${jobCount} nouvelle${plural} offre${plural} correspondant à vos alertes JobRadar aujourd'hui.\nDétails : ${APP_URL}/jobradar/notifications`;
+    return `🔔 ${jobCount} nouvelle${plural} offre${plural} pour ton alerte aujourd'hui.\nVoir les offres : ${APP_URL}/jobradar/notifications?utm_source=telegram\n\nUne offre irait mieux à un proche ? Envoie-la-lui depuis la page de l'offre, c'est gratuit pour lui aussi.`;
   }
-  return `🔔 Votre point JobRadar du jour est prêt.\nDétails : ${APP_URL}/jobradar/notifications`;
+  return `🔔 Ton point JobRadar du jour est prêt.\nVoir : ${APP_URL}/jobradar/notifications?utm_source=telegram`;
 }
 
 serve(async (req) => {
