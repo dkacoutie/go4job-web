@@ -45,7 +45,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   askJob: {
-    text: "Écris-moi le poste ou le métier, avec la ville si tu veux. Par exemple « comptable » ou « chauffeur Abidjan ». Je te montre ce qui est ouvert.",
+    text: "Écris-moi le poste ou le métier, avec la ville si tu veux. Par exemple « comptable » ou « stage marketing ». Je te montre ce qui est ouvert.",
     replies: [
       { label: "À Abidjan", search: "abidjan" },
       { label: "Commercial", search: "commercial" },

@@ -26,10 +26,11 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 
-const SYSTEM = `Tu rédiges le corps d'un e-mail de candidature en français, pour un candidat en Côte d'Ivoire.
+const SYSTEM = `Tu rédiges le corps d'un e-mail de candidature pour une personne qui répond à l'offre fournie, où qu'elle vive.
+Écris dans la langue de l'offre : en français si l'offre est en français, en anglais si elle est en anglais. Dans le doute, écris en français.
 Règles :
 - 120 mots au plus, ton poli et simple, vouvoiement du recruteur.
-- Commence par "Madame, Monsieur," et finis par une formule de politesse courte. N'écris ni nom ni signature : elle sera ajoutée après.
+- Commence par "Madame, Monsieur," (en anglais : "Dear Hiring Manager,") et finis par une formule de politesse courte. N'écris ni nom ni signature : elle sera ajoutée après.
 - N'invente rien : seulement les faits du profil et de l'offre fournis. Si une information manque, n'en parle pas.
 - Dis que le CV est joint.
 - Tu ne connais pas le genre du candidat : n'accorde aucun adjectif ni participe au masculin ou au féminin quand il parle de lui (évite "Forte de", "motivé", "diplômée"; écris par exemple "J'ai une expérience en...", "J'ai envie de...").
