@@ -155,7 +155,12 @@ export default function HomePage() {
     const tokens = (profile?.full_name ?? "").trim().split(/\s+/).filter(Boolean);
     const isCaps = (t: string) => t.length > 1 && t === t.toUpperCase() && /\p{L}/u.test(t);
     const isInitial = (t: string) => /^\p{L}\.?$/u.test(t);
-    const pick = tokens.find((t) => !isCaps(t) && !isInitial(t)) ?? tokens[0] ?? "";
+    // Si tout est écrit de la même façon (tout en capitales ou tout en minuscules),
+    // on ne peut pas deviner : on prend le premier mot qui n'est pas une initiale.
+    const pick =
+      tokens.find((t) => !isCaps(t) && !isInitial(t)) ??
+      tokens.find((t) => !isInitial(t)) ??
+      "";
     if (!pick) return "";
     return pick.charAt(0).toUpperCase() + (isCaps(pick) ? pick.slice(1).toLowerCase() : pick.slice(1));
   }, [profile]);
