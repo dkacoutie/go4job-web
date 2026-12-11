@@ -1499,3 +1499,16 @@
   display: flex;
   justify-content: flex-start;
 }
+
+/* Revue téléphone (11/12/2026) : boutons des cartes assez grands pour le doigt */
+@media (max-width: 640px) {
+  .jr-footerActions .jr-link,
+  .jr-footerActions .jr-dangerOutline {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .jr-footerActions .jr-dangerOutline {
+    height: auto;
+    padding: 0 14px;
+  }
+}
