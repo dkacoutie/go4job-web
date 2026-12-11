@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { EmptyState } from "./components/GuidedUI";
 import { useToast } from "./components/useToast";
+import { ReadyApplicationsList } from "./components/ready/ReadyApplicationsList";
 import "./ApplicationsPage.css";
 
 // Statuts réellement écrits en base, tous chemins confondus :
@@ -345,6 +346,8 @@ export default function ApplicationsPage() {
             </div>
           </div>
         </section>
+
+        <ReadyApplicationsList />
 
         {errorMsg && <div className="app-error">Erreur : {errorMsg}</div>}
 

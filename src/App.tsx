@@ -38,6 +38,7 @@ const RefundPolicyPage = lazy(() => import("./RefundPolicyPage"));
 const LandingPage = lazy(() => import("./LandingPage"));
 const PublicOffersPreviewPage = lazy(() => import("./PublicOffersPreviewPage"));
 const PublicJobDetailPage = lazy(() => import("./PublicJobDetailPage"));
+const PassPage = lazy(() => import("./PassPage"));
 const PublicLocationPage = lazy(() => import("./PublicLocationPage"));
 const CvAtsLandingPage = lazy(() => import("./CvAtsLandingPage"));
 const CvAtsThankYouPage = lazy(() => import("./CvAtsThankYouPage"));
@@ -284,6 +285,14 @@ export default function App() {
                 />
                 {/* Ancienne page des pass : les offres sont gratuites depuis le 11/12/2026. */}
                 <Route path="/pricing" element={<Navigate to="/services" replace />} />
+                <Route
+                  path="/pass"
+                  element={
+                    <LazyRoute>
+                      <PassPage />
+                    </LazyRoute>
+                  }
+                />
                 <Route
                   path="/landing"
                   element={

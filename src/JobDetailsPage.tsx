@@ -6,6 +6,8 @@ import { usePass } from "./lib/usePass";
 import { trackApplicationStarted } from "./lib/analytics";
 import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { CompanyAvatar } from "./components/CompanyAvatar";
+import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
 
 type ApplicationStatus =
@@ -211,8 +213,8 @@ export default function JobDetailsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { session, loading } = useSession();
-  const { hasActivePass, isLoadingPass } = usePass();
-  const allowPremium = hasActivePass && !isLoadingPass;
+  const { hasAccess, isLoadingPass } = usePass();
+  const allowPremium = hasAccess && !isLoadingPass;
   const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
   const DETAILS_GATE_MESSAGE = "Choisis un pass pour accéder à l’offre complète.";
   const userId = session?.user?.id ?? null;
@@ -645,12 +647,22 @@ export default function JobDetailsPage() {
                   </span>
                 )}
                 {date && <span className="chip jd-date">Publié : {date.toLocaleDateString()}</span>}
+                {job &&
+                  isVerifiedOffer({
+                    publishedAt: date ? date.toISOString() : null,
+                    sourceName: safeHostLabel(job.source_url ?? job.apply_url ?? null) || null,
+                    hasApplyChannel: Boolean(applyLink),
+                  }) && <VerifiedOfferBadge />}
               </div>
             </div>
 
             {allowPremium ? (
               <>
             {renderActions("top")}
+
+            {userId && job?.id && (
+              <ReadyApplicationPanel jobId={job.id} userId={userId} applyLink={applyLink} />
+            )}
 
             <div className="jd-body">
               <h3>Description</h3>
@@ -708,7 +720,7 @@ export default function JobDetailsPage() {
               <div className="jd-locked">
                 <div className="jd-lockedTitle">Accès complet</div>
                 <div className="jd-lockedText">{DETAILS_GATE_MESSAGE}</div>
-                <button className="btn btnPrimary" onClick={() => navigate("/pricing")}>
+                <button className="btn btnPrimary" onClick={() => navigate("/pass")}>
                   Voir les pass JobRadar
                 </button>
               </div>

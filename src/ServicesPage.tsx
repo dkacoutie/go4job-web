@@ -34,6 +34,7 @@ export default function ServicesPage() {
             <li>Toutes les offres de Côte d'Ivoire, lisibles sans compte</li>
             <li>Alertes par e-mail sur ton métier et ta ville</li>
             <li>Les nouvelles offres chaque matin sur WhatsApp</li>
+            <li>Une candidature prête par semaine</li>
           </ul>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/offres">
@@ -42,6 +43,28 @@ export default function ServicesPage() {
             <a className="services-link" href={whatsappOffersLink()} target="_blank" rel="noopener noreferrer">
               Les offres sur WhatsApp
             </a>
+          </div>
+        </article>
+
+        <article className="services-card" id="candidature-prete">
+          <p className="services-card__label">Candidats</p>
+          <h2>Candidature prête</h2>
+          <p className="services-card__price">1 gratuite par semaine</p>
+          <p>
+            Pour une offre, je prépare l'e-mail complet : l'adresse du recruteur, l'objet avec la référence
+            et un court message adapté au poste. Tu le relis, tu joins ton CV et tu l'envoies toi-même.
+            Sept jours après, je te prépare la relance.
+          </p>
+          <p className="services-card__extra">
+            <strong>Pass 30 jours</strong> : 3 900 FCFA pour en préparer autant que tu veux, jusqu'à 30 par mois.
+          </p>
+          <div className="services-card__actions">
+            <Link className="btn btnPrimary" to="/offres">
+              Choisir une offre
+            </Link>
+            <Link className="services-link" to="/pass">
+              Voir le pass
+            </Link>
           </div>
         </article>
 
@@ -99,8 +122,9 @@ export default function ServicesPage() {
       <section className="services-note">
         <h2>Tu avais acheté un pass ?</h2>
         <p>
-          Tout ce que le pass débloquait est désormais ouvert à tout le monde. Ton compte, tes offres
-          sauvegardées et tes alertes restent en place. Pour toute question,{" "}
+          Les offres sont maintenant ouvertes à tout le monde. Jusqu'à la fin de ton pass, tu prépares des
+          candidatures prêtes sans limite (30 par mois). Ton compte, tes offres sauvegardées et tes alertes
+          restent en place. Pour toute question,{" "}
           <Link to="/contact">écris-nous</Link>.
         </p>
       </section>

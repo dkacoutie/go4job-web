@@ -9,6 +9,8 @@ import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
 import { GUIDE_NAME, whatsappLink } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
+import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import { isVerifiedOffer } from "./lib/readyApplication";
 import "./PublicJobDetailPage.css";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
@@ -128,6 +130,15 @@ export default function PublicJobDetailPage() {
           {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
           {job.source_name ? ` · Source : ${job.source_name}` : ""}
         </p>
+        {isVerifiedOffer({
+          publishedAt: job.posted_at,
+          sourceName: job.source_name,
+          hasApplyChannel: Boolean(applyHref),
+        }) && (
+          <p className="jobDetail__verified">
+            <VerifiedOfferBadge /> Ne paie jamais personne pour obtenir un emploi.
+          </p>
+        )}
       </header>
 
       {applyHref && (
@@ -144,6 +155,17 @@ export default function PublicJobDetailPage() {
           <span>Le lien ouvre le site où l'offre a été publiée.</span>
         </div>
       )}
+
+      <div className="rap-teaser">
+        <p>
+          <strong>Candidature prête</strong> : crée ton compte gratuit et je prépare l'e-mail pour cette offre,
+          avec l'adresse du recruteur, l'objet et un court message adapté au poste. Tu le relis et tu
+          l'envoies toi-même. Une par semaine est offerte.
+        </p>
+        <Link className="btn btnGhost" to="/auth" state={{ from: `/jobradar/jobs/${job.id}` }}>
+          Préparer ma candidature
+        </Link>
+      </div>
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
         {descriptionHtml ? (

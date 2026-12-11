@@ -105,10 +105,19 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   price: {
-    text: `Chercher et lire les offres, c'est gratuit. Les seuls services payants sont la relecture de CV (${PRICES.cvReview}) et la mise à la une pour les recruteurs.`,
+    text: `Chercher et lire les offres, c'est gratuit, et tu as une candidature prête offerte chaque semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA) pour plus de candidatures prêtes, la relecture de CV (${PRICES.cvReview}) et la mise à la une pour les recruteurs.`,
     replies: [
+      { label: "C'est quoi une candidature prête ?", next: "apply" },
       { label: "Voir les services", to: "/services" },
       { label: "Chercher une offre", next: "askJob" },
+    ],
+  },
+  apply: {
+    text: "Sur chaque offre, je peux te préparer l'e-mail de candidature : l'adresse du recruteur, l'objet avec la référence et un court message adapté au poste. Tu le relis, tu joins ton CV et tu l'envoies depuis ta propre boîte. JobRadar n'envoie rien à ta place. Une par semaine est offerte, et je te prépare la relance 7 jours après.",
+    replies: [
+      { label: "Choisir une offre", to: "/offres" },
+      { label: "Voir le pass", to: "/pass" },
+      { label: "Une autre question", next: "menu" },
     ],
   },
   services: {
@@ -186,6 +195,7 @@ const INTENTS: Array<{ node: string; pattern: RegExp }> = [
   { node: "human", pattern: /(humain|vraie personne|conseiller|parler a quelqu|quelqu.un de l.equipe|appeler)/ },
   { node: "scam", pattern: /(arnaque|escroc|escroquerie|frais de dossier|louche|suspect|faux recrut|on me demande (de l.argent|de payer))/ },
   { node: "recruiter", pattern: /(je recrute|recruteur|publier (une|mon|l.) ?(offre|annonce)|deposer une offre|employeur|on recrute)/ },
+  { node: "apply", pattern: /(candidature prete|postuler|candidater|envoyer (ma|une) candidature|relance)/ },
   { node: "price", pattern: /(c.est (gratuit|payant)|combien|prix|tarif|pass\b|abonnement|ca coute)/ },
   { node: "cv", pattern: /(\bcv\b|curriculum|lettre de motivation|entretien d.embauche|entretien)/ },
   { node: "alerts", pattern: /(alerte|me prevenir|prevenez|notification|par mail|par e-mail)/ },
