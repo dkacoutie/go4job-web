@@ -5,9 +5,8 @@ import { createContext } from "react";
 // fil complet, aux fiches completes et aux alertes (hasAccess). Le pass reste
 // en vente : il debloque les candidatures pretes sans limite (hasActivePass,
 // lu cote serveur, jamais force).
-// Cote base, save_job et la politique d'insertion des candidatures exigent
-// encore un pass : voir supabase/pending/20261211170000_jobradar_gratuit_sans_pass.sql,
-// a appliquer a la mise en ligne.
+// Cote base, save_job et la politique d insertion des candidatures n exigent
+// plus de pass depuis le 11/12/2026 : supabase/migrations/20261211170000_jobradar_gratuit_sans_pass.sql.
 export const FREE_FOR_ALL = true;
 
 export type PassStatus = "active" | "none";

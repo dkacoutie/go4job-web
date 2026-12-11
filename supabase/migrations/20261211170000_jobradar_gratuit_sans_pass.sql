@@ -1,4 +1,4 @@
--- A APPLIQUER SEULEMENT A LA MISE EN LIGNE, apres accord du porteur du projet.
+-- Appliquee le 11/12/2026 a la mise en ligne, avec l accord du porteur du projet.
 -- Contexte : audit JobRadar du 2026-12-11. Les offres deviennent gratuites pour
 -- tous les candidats. Le site ne demande plus de pass, donc la base ne doit plus
 -- refuser l'enregistrement d'une offre ou d'une candidature faute de pass.
