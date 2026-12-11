@@ -19,14 +19,14 @@ export default function CapCarriereLayout() {
             <img src={capCarriereLogo} alt="CapCarrière" width={70} height={53} />
           </Link>
           <nav className="cc-header__nav" aria-label="Navigation CapCarrière">
+            <NavLink to="/formule-30-jours" className={navClass}>
+              Formule 30 jours
+            </NavLink>
             <NavLink to="/dossier-complet" className={navClass}>
-              Dossier complet
+              Dossier
             </NavLink>
             <NavLink to="/entretien" className={navClass}>
               Entretien
-            </NavLink>
-            <NavLink to="/relecture-cv" className={navClass}>
-              Relecture de CV
             </NavLink>
             <NavLink to="/guide-cv">Guide CV gratuit</NavLink>
             <a href={CC_LINKS.offers}>Offres d'emploi</a>
@@ -51,9 +51,9 @@ export default function CapCarriereLayout() {
             <p className="cc-footer__trust">{CC_TRUST_LINE}</p>
           </div>
           <nav className="cc-footer__links" aria-label="Liens utiles">
-            <Link to="/dossier-complet">Dossier complet</Link>
+            <Link to="/formule-30-jours">Formule 30 jours</Link>
+            <Link to="/dossier-complet">Dossier pour une offre</Link>
             <Link to="/entretien">Entraînement à l'entretien</Link>
-            <Link to="/relecture-cv">Relecture de CV</Link>
             <Link to="/guide-cv">Guide CV gratuit</Link>
             <a href={CC_LINKS.blog}>Conseils carrière</a>
             <a href={CC_LINKS.offers}>JobRadar, les offres d'emploi</a>

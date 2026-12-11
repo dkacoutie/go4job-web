@@ -2,7 +2,7 @@
 //
 // Quand un candidat lit une offre a gros enjeu (poste hors de Cote d'Ivoire,
 // organisation internationale, ONG, poste de cadre, concours, bourse), Ama
-// lui signale le dossier complet de CapCarriere. Rien ne s'affiche tant que
+// lui signale le dossier de CapCarriere. Rien ne s'affiche tant que
 // CAPCARRIERE_PROMO_ENABLED vaut false.
 //
 // Pour le voir sur un apercu Netlify sans l'activer en production, ajouter
@@ -61,11 +61,30 @@ function normalize(text: string | null | undefined): string {
     .replace(/[’']/g, " ");
 }
 
-/** Le pays arrive en toutes lettres (« Cote d'Ivoire ») ou en code (« CI »). */
+const FCFA_ZONE_PATTERN =
+  /^(ci|sn|ml|bf|ne|tg|bj|gw|cm|ga|cg|td|cf|gq)$|ivoire|senegal|mali|burkina|niger|togo|benin|guinee-bissau|guinea-bissau|cameroun|cameroon|gabon|congo|tchad|chad|centrafrique|central african|guinee equatoriale|equatorial guinea/;
+
+/**
+ * Le candidat lit-il depuis l'Afrique ? On se fie au fuseau horaire de
+ * l'appareil (la langue du telephone est souvent fr-FR, meme a Abidjan).
+ */
+function visitorInAfrica(): boolean {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone.startsWith("Africa/");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Offre hors de la zone franc CFA, lue par quelqu'un qui est en Afrique.
+ * Un candidat qui vit en France ne voit donc rien sous une offre a Paris.
+ * Le pays arrive en toutes lettres (« Cote d'Ivoire ») ou en code (« CI »).
+ */
 function isAbroad(country: string | null | undefined): boolean {
   const c = normalize(country).trim();
-  if (!c) return false;
-  return !(c === "ci" || c.includes("ivoire"));
+  if (!c || FCFA_ZONE_PATTERN.test(c)) return false;
+  return visitorInAfrica();
 }
 
 /**
@@ -89,12 +108,12 @@ export function highStakesReason(job: {
 export function promoMessage(reason: HighStakesReason): string {
   switch (reason) {
     case "abroad":
-      return "Pour un poste hors de Côte d'Ivoire, le recruteur attend un CV aux normes de son pays. CapCarrière, notre service premium, peut préparer ton CV, ta lettre et ton profil LinkedIn pour cette offre, relus par une personne.";
+      return "Pour un poste dans un autre pays, le recruteur attend un CV aux normes de son pays. CapCarrière, notre service premium, peut préparer ton CV et ta lettre pour cette offre, relus par une personne.";
     case "international":
       return "Les organisations internationales et les grandes ONG ont leurs propres formats et leurs propres mots. CapCarrière, notre service premium, peut préparer ton dossier pour cette offre, relu par une personne.";
     case "contest":
       return "Un concours ou une bourse se joue sur le dossier. CapCarrière, notre service premium, peut le préparer avec toi et t'entraîner pour l'oral.";
     case "senior":
-      return "Pour un poste de cadre, le recruteur lit ton dossier de près. CapCarrière, notre service premium, peut préparer ton CV, ta lettre et ton profil LinkedIn pour cette offre.";
+      return "Pour un poste de cadre, le recruteur lit ton dossier de près. CapCarrière, notre service premium, peut préparer ton CV et ta lettre pour cette offre.";
   }
 }

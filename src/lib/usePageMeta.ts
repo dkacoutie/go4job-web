@@ -29,7 +29,7 @@ const SITE_NAME = BRAND_NAME[BRAND];
 const DEFAULT_TITLE = SITE_NAME;
 const DEFAULT_DESCRIPTION =
   BRAND === "capcarriere"
-    ? "CapCarrière vous aide à préparer vos candidatures : relecture de CV par une personne et e-mails de candidature prêts à envoyer."
+    ? "CapCarrière prépare vos candidatures à l'étranger, en ONG et aux concours : CV au format du pays, lettre et entraînement à l'entretien, relus par une personne."
     : "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
 
 function setMetaTag(attr: "name" | "property", key: string, content: string) {

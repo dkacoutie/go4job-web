@@ -30,27 +30,26 @@ const FORMATS = [
 
 export default function CapCarriereDossierPage() {
   usePageMeta({
-    title: "Dossier de candidature complet : CV au format du pays, lettre et LinkedIn",
+    title: "Dossier de candidature pour une offre : CV au format du pays et lettre",
     description:
-      "Pour un poste à l'étranger, une organisation internationale ou un concours : CV au format attendu, lettre et profil LinkedIn alignés sur l'offre, relus par une personne.",
+      "Pour un poste à l'étranger, une organisation internationale ou un concours : CV au format attendu et lettre écrite pour l'offre, relus par une personne.",
     path: OFFER.path,
     site: "capcarriere",
   });
 
   return (
     <div className="cc-container cc-page">
-      <p className="cc-eyebrow">Dossier complet</p>
+      <p className="cc-eyebrow">Dossier pour une offre</p>
       <h1>Un dossier préparé pour une offre précise, aux normes de ceux qui vont le lire</h1>
       <p className="cc-lead">
-        Vous nous donnez l'offre et votre CV actuel. Nous vous rendons un CV au format du pays ou de l'organisation,
-        une lettre écrite pour ce poste et un profil LinkedIn qui raconte la même chose. Une personne relit le tout
-        avant de vous l'envoyer.
+        Vous nous donnez l'offre et votre CV actuel. Nous vous rendons un CV au format du pays ou de l'organisation
+        et une lettre écrite pour ce poste. Une personne relit les deux avant de vous les envoyer.
       </p>
 
       <div className="cc-priceBox">
         <CcPrice offer={OFFER} />
         <p>
-          CV, lettre et profil LinkedIn pour une offre, livrés {OFFER.delay}, avec une correction incluse.{" "}
+          CV et lettre pour une offre, livrés {OFFER.delay}, avec une correction incluse.{" "}
           {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">
@@ -66,9 +65,6 @@ export default function CapCarriereDossierPage() {
         </li>
         <li>
           <strong>La lettre</strong>, écrite pour ce poste, avec des exemples tirés de votre parcours.
-        </li>
-        <li>
-          <strong>Le profil LinkedIn</strong> : le titre, le résumé et les expériences à copier dans votre compte.
         </li>
       </ul>
 
@@ -90,6 +86,12 @@ export default function CapCarriereDossierPage() {
       <p>
         Nous n'inventons ni diplôme ni expérience, et nous n'envoyons rien à votre place. Personne ne peut vous
         promettre un poste ou un visa : un bon dossier augmente vos chances d'être lu, la suite dépend du recruteur.
+      </p>
+
+      <h2>Vous postulez à plusieurs offres ?</h2>
+      <p>
+        La <Link to={CC_OFFERS.formule.path}>formule 30 jours</Link> regroupe jusqu'à trois dossiers, votre profil
+        LinkedIn et cinq entraînements à l'entretien. Elle revient moins cher dès le deuxième dossier.
       </p>
 
       <h2>Et après le dossier ?</h2>

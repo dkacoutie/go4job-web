@@ -13,7 +13,7 @@ import CapCarriereLayout from "./CapCarriereLayout";
 // ou le compte du candidat existe deja.
 
 const CapCarriereHomePage = lazy(() => import("./CapCarriereHomePage"));
-const CapCarriereRelecturePage = lazy(() => import("./CapCarriereRelecturePage"));
+const CapCarriereFormulePage = lazy(() => import("./CapCarriereFormulePage"));
 const CapCarriereDossierPage = lazy(() => import("./CapCarriereDossierPage"));
 const CapCarriereEntretienPage = lazy(() => import("./CapCarriereEntretienPage"));
 const CvAtsLandingPage = lazy(() => import("../CvAtsLandingPage"));
@@ -63,7 +63,9 @@ export default function CapCarriereApp() {
         <Routes>
           <Route element={<CapCarriereLayout />}>
             <Route path="/" element={<Lazy><CapCarriereHomePage /></Lazy>} />
-            <Route path="/relecture-cv" element={<Lazy><CapCarriereRelecturePage /></Lazy>} />
+            <Route path="/formule-30-jours" element={<Lazy><CapCarriereFormulePage /></Lazy>} />
+            {/* La relecture de CV seule reste vendue par JobRadar. */}
+            <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
             <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
             <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
             <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />

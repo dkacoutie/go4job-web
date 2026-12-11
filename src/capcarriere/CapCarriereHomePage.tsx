@@ -34,7 +34,7 @@ export default function CapCarriereHomePage() {
   usePageMeta({
     title: "Dossier de candidature pour l'étranger, les ONG et les concours",
     description:
-      "CV au format du pays visé, lettre, profil LinkedIn et entraînement à l'entretien, relus par une personne. Pour les candidatures qui comptent.",
+      "CV au format du pays visé, lettre et entraînement à l'entretien, relus par une personne. À l'unité ou en formule 30 jours, dès 2 500 FCFA.",
     path: "/",
     site: "capcarriere",
   });
@@ -81,20 +81,20 @@ export default function CapCarriereHomePage() {
         <div className="cc-container">
           <h2>Nos offres</h2>
           <p className="cc-sectionLead">
-            Commencez par la relecture si votre CV existe déjà et que vous voulez savoir où il bloque. Prenez le
-            dossier complet quand vous visez une offre précise.
+            Un dossier suffit pour une offre précise. Si vous postulez à plusieurs offres dans le mois, la formule
+            30 jours revient moins cher dès le deuxième dossier.
           </p>
           <div className="cc-cards cc-cards--three">
             {CC_OFFER_LIST.map((offer) => (
-              <article key={offer.code} className={offer.code === "dossier" ? "cc-card cc-card--main" : "cc-card"}>
-                {offer.code === "dossier" && <p className="cc-card__flag">Le plus utile pour l'étranger</p>}
+              <article key={offer.code} className={offer.code === "formule" ? "cc-card cc-card--main" : "cc-card"}>
+                {offer.code === "formule" && <p className="cc-card__flag">Pour plusieurs candidatures</p>}
                 <h3>{offer.name}</h3>
                 <CcPrice offer={offer} />
                 <p>{offer.summary}</p>
                 <p className="cc-card__delay">{offer.cardDelay}</p>
                 <div className="cc-card__actions">
                   <a
-                    className={offer.code === "dossier" ? "cc-btn" : "cc-btn cc-btn--ghost"}
+                    className={offer.code === "formule" ? "cc-btn" : "cc-btn cc-btn--ghost"}
                     href={ccOfferWhatsappLink(offer.code)}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -114,7 +114,7 @@ export default function CapCarriereHomePage() {
 
       <section className="cc-section">
         <div className="cc-container">
-          <h2>Comment se passe un dossier complet</h2>
+          <h2>Comment se passe un dossier</h2>
           <ol className="cc-steps">
             <li>
               <strong>Vous nous écrivez sur WhatsApp</strong> avec l'offre visée et votre CV actuel, en PDF ou en
@@ -125,8 +125,8 @@ export default function CapCarriereHomePage() {
               Mobile Money ou par carte.
             </li>
             <li>
-              <strong>Nous préparons le CV, la lettre et le profil LinkedIn</strong> au format attendu par le pays
-              ou l'organisation.
+              <strong>Nous préparons le CV et la lettre</strong> au format attendu par le pays ou
+              l'organisation.
             </li>
             <li>
               <strong>Une personne relit l'ensemble</strong>, puis vous recevez les fichiers prêts à envoyer. Vous

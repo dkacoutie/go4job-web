@@ -27,7 +27,7 @@ export default function CapCarriereEntretienPage() {
       <div className="cc-priceBox">
         <CcPrice offer={OFFER} />
         <p>
-          Une série de questions pour un poste, avec un {OFFER.delay}. {CC_PAYMENT_LINE}
+          Huit questions pour un poste, et un retour écrit {OFFER.delay} après vos réponses. {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("entretien")} target="_blank" rel="noopener noreferrer">
           M'entraîner sur WhatsApp
@@ -60,7 +60,8 @@ export default function CapCarriereEntretienPage() {
 
       <h2>Vous n'avez pas encore de dossier prêt ?</h2>
       <p>
-        Le <Link to={CC_OFFERS.dossier.path}>dossier complet</Link> prépare d'abord le CV, la lettre et LinkedIn.
+        Le <Link to={CC_OFFERS.dossier.path}>dossier pour une offre</Link> prépare d'abord le CV et la lettre. La{" "}
+        <Link to={CC_OFFERS.formule.path}>formule 30 jours</Link> comprend cinq entraînements.
         Une question ?{" "}
         <a href={ccQuestionWhatsappLink()} target="_blank" rel="noopener noreferrer">
           Écrivez-nous sur WhatsApp

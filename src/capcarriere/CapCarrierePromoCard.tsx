@@ -25,7 +25,7 @@ export default function CapCarrierePromoCard({ job }: Props) {
       <div>
         <p>{promoMessage(reason)}</p>
         <p className="ccPromo__price">
-          Dossier complet : {ccPriceXof(dossier)}, ou {ccPriceEur(dossier)} depuis l'étranger.
+          Dossier pour cette offre : {ccPriceXof(dossier)}, ou {ccPriceEur(dossier)} depuis l'étranger.
         </p>
         <div className="jobDetail__guideActions">
           <a
@@ -34,7 +34,7 @@ export default function CapCarrierePromoCard({ job }: Props) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Voir le dossier complet
+            Voir le dossier
           </a>
           <a
             className="jobDetail__textBtn"

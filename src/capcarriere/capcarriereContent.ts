@@ -11,7 +11,7 @@
 import { whatsappLink } from "../lib/jobradarVoice";
 import { jobradarHref } from "../lib/brand";
 
-export type CcOfferCode = "relecture" | "dossier" | "entretien";
+export type CcOfferCode = "entretien" | "dossier" | "formule";
 
 export type CcOffer = {
   code: CcOfferCode;
@@ -41,71 +41,75 @@ function formatXof(amount: number): string {
   return `${digits} FCFA`;
 }
 
+// Grille du 11/12/2026 (proposee, a valider) : une petite entree a l'unite,
+// un dossier pour une offre, et une formule 30 jours qui regroupe tout avec
+// des limites, pour garder le temps de relecture humaine sous controle.
+// Aucune formule ne se renouvelle seule : le candidat repaie s'il veut continuer.
+export const CC_LIMITS = {
+  formuleDossiers: 3,
+  formuleEntretiens: 5,
+} as const;
+
 export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
-  relecture: {
-    code: "relecture",
-    name: "Relecture de CV",
-    path: "/relecture-cv",
-    xof: 5000,
-    eur: 15,
-    eurChargedXof: eurToXof(15),
-    delay: "sous 48 heures",
-    cardDelay: "Livré sous 48 heures.",
-    summary:
-      "Une personne lit votre CV en entier et vous renvoie les corrections à faire, avec des exemples de phrases.",
-    whatsappText: "Bonjour CapCarrière, je voudrais faire relire mon CV.",
-  },
-  dossier: {
-    code: "dossier",
-    name: "Dossier de candidature complet",
-    path: "/dossier-complet",
-    xof: 15000,
-    eur: 39,
-    eurChargedXof: eurToXof(39),
-    delay: "en 3 jours ouvrés",
-    cardDelay: "Livré en 3 jours ouvrés.",
-    summary:
-      "Votre CV mis au format du pays ou de l'organisation visés, une lettre et votre profil LinkedIn, alignés sur une offre précise et relus par une personne.",
-    whatsappText: "Bonjour CapCarrière, je voudrais un dossier de candidature complet pour une offre.",
-  },
   entretien: {
     code: "entretien",
     name: "Entraînement à l'entretien",
     path: "/entretien",
-    xof: 7500,
-    eur: 19,
-    eurChargedXof: eurToXof(19),
-    delay: "retour écrit sous 48 heures",
-    cardDelay: "Retour écrit sous 48 heures après vos réponses.",
+    xof: 2500,
+    eur: 5,
+    eurChargedXof: eurToXof(5),
+    delay: "sous 24 heures",
+    cardDelay: "Retour écrit sous 24 heures après vos réponses.",
     summary:
-      "Des questions adaptées au poste, vos réponses en messages vocaux sur WhatsApp, puis un retour écrit sur chacune.",
+      "Huit questions préparées pour le poste, vos réponses en messages vocaux sur WhatsApp, puis un retour écrit sur chacune.",
     whatsappText: "Bonjour CapCarrière, je voudrais m'entraîner pour un entretien.",
+  },
+  dossier: {
+    code: "dossier",
+    name: "Dossier pour une offre",
+    path: "/dossier-complet",
+    xof: 6900,
+    eur: 12,
+    eurChargedXof: eurToXof(12),
+    delay: "sous 48 heures",
+    cardDelay: "Livré sous 48 heures.",
+    summary:
+      "Votre CV mis au format du pays ou de l'organisation visés et une lettre écrite pour l'offre, relus par une personne avant l'envoi.",
+    whatsappText: "Bonjour CapCarrière, je voudrais un dossier de candidature pour une offre.",
+  },
+  formule: {
+    code: "formule",
+    name: "Formule 30 jours",
+    path: "/formule-30-jours",
+    xof: 12900,
+    eur: 22,
+    eurChargedXof: eurToXof(22),
+    delay: "sous 48 heures pour chaque dossier",
+    cardDelay: "Valable 30 jours, sans renouvellement automatique.",
+    summary: `Jusqu'à ${CC_LIMITS.formuleDossiers} dossiers pour ${CC_LIMITS.formuleDossiers} offres, votre profil LinkedIn revu et ${CC_LIMITS.formuleEntretiens} entraînements à l'entretien.`,
+    whatsappText: "Bonjour CapCarrière, je voudrais la formule 30 jours.",
   },
 };
 
-export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.relecture, CC_OFFERS.dossier, CC_OFFERS.entretien];
+export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.entretien, CC_OFFERS.dossier, CC_OFFERS.formule];
 
-/** « 15 000 FCFA », pour la zone franc CFA. */
+/** « 6 900 FCFA », pour la zone franc CFA. */
 export function ccPriceXof(offer: CcOffer): string {
   return formatXof(offer.xof);
 }
 
-/** « 39 € », pour les candidats hors zone franc CFA. */
+/** « 12 € », pour les candidats hors zone franc CFA. */
 export function ccPriceEur(offer: CcOffer): string {
   return `${offer.eur} €`;
 }
 
-/** « 25 600 FCFA », le montant reellement debite pour le prix en euros. */
+/** « 7 900 FCFA », le montant reellement debite pour le prix en euros. */
 export function ccPriceEurChargedXof(offer: CcOffer): string {
   return formatXof(offer.eurChargedXof);
 }
 
 export function ccOfferWhatsappLink(code: CcOfferCode): string {
   return whatsappLink(CC_OFFERS[code].whatsappText);
-}
-
-export function ccReviewWhatsappLink(): string {
-  return ccOfferWhatsappLink("relecture");
 }
 
 export function ccQuestionWhatsappLink(): string {
