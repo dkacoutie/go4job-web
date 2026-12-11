@@ -20,6 +20,8 @@ import { PassProvider } from "./lib/PassProvider";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import MetaPixelTracker from "./components/MetaPixelTracker";
 import ConsentBanner from "./components/ConsentBanner";
+import AmaGuide from "./components/guide/AmaGuide";
+import ShareReferralCapture from "./components/share/ShareReferralCapture";
 
 const AuthPage = lazy(() => import("./AuthPage"));
 const HomePage = lazy(() => import("./HomePage"));
@@ -35,8 +37,10 @@ const CareerArticlesPage = lazy(() => import("./CareerArticlesPage"));
 const CareerArticleDetailPage = lazy(() => import("./CareerArticleDetailPage"));
 const RefundPolicyPage = lazy(() => import("./RefundPolicyPage"));
 const LandingPage = lazy(() => import("./LandingPage"));
+const NotFoundPage = lazy(() => import("./NotFoundPage"));
 const PublicOffersPreviewPage = lazy(() => import("./PublicOffersPreviewPage"));
 const PublicJobDetailPage = lazy(() => import("./PublicJobDetailPage"));
+const PassPage = lazy(() => import("./PassPage"));
 const PublicLocationPage = lazy(() => import("./PublicLocationPage"));
 const CvAtsLandingPage = lazy(() => import("./CvAtsLandingPage"));
 const CvAtsThankYouPage = lazy(() => import("./CvAtsThankYouPage"));
@@ -50,7 +54,7 @@ const JobRadarDigestsPage = lazy(() => import("./JobRadarDigestsPage"));
 const JobRadarDigestDetailPage = lazy(() => import("./JobRadarDigestDetailPage"));
 const MyCvPage = lazy(() => import("./MyCvPage"));
 const SubscriptionPage = lazy(() => import("./SubscriptionPage"));
-const PricingPage = lazy(() => import("./PricingPage"));
+const ServicesPage = lazy(() => import("./ServicesPage"));
 const AdminHealthPage = lazy(() => import("./AdminHealthPage"));
 const AdminSourcesPage = lazy(() => import("./AdminSourcesPage"));
 const AdminPartnersPage = lazy(() => import("./AdminPartnersPage"));
@@ -173,6 +177,8 @@ export default function App() {
             <AnalyticsTracker />
             <MetaPixelTracker />
             <ConsentBanner />
+            <AmaGuide />
+            <ShareReferralCapture />
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/auth" element={<AuthGate />} />
@@ -273,10 +279,20 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/pricing"
+                  path="/services"
                   element={
                     <LazyRoute>
-                      <PricingPage />
+                      <ServicesPage />
+                    </LazyRoute>
+                  }
+                />
+                {/* Ancienne page des pass : les offres sont gratuites depuis le 11/12/2026. */}
+                <Route path="/pricing" element={<Navigate to="/services" replace />} />
+                <Route
+                  path="/pass"
+                  element={
+                    <LazyRoute>
+                      <PassPage />
                     </LazyRoute>
                   }
                 />
@@ -581,7 +597,16 @@ export default function App() {
                 />
               </Route>
 
-              <Route path="*" element={<Navigate to="/landing" replace />} />
+              <Route element={<PublicLayout />}>
+                <Route
+                  path="*"
+                  element={
+                    <LazyRoute>
+                      <NotFoundPage />
+                    </LazyRoute>
+                  }
+                />
+              </Route>
             </Routes>
           </PartnerReferralProvider>
         </BrowserRouter>

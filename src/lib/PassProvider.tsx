@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "./supabaseClient";
 import { useSession } from "./useSession";
-import { PassContext, type PassState } from "./passContext";
+import { FREE_FOR_ALL, PassContext, type PassState } from "./passContext";
 
 function buildNoneState(isLoadingPass: boolean): PassState {
   return {
     hasActivePass: false,
+    hasAccess: false,
     passStatus: "none",
     passEndsAt: null,
     isLoadingPass,
@@ -16,9 +17,13 @@ function buildNoneState(isLoadingPass: boolean): PassState {
 export function PassProvider({ children }: { children: ReactNode }) {
   const { session, loading } = useSession();
   const [state, setState] = useState<PassState>(() => buildNoneState(true));
+  // On suit l'identifiant et non l'objet user : l'objet change a chaque
+  // rafraichissement de session, ce qui relancait la lecture du pass deux fois
+  // au chargement de chaque page.
+  const userId = session?.user?.id ?? null;
 
   const loadPass = useCallback(async () => {
-    if (!session?.user) {
+    if (!userId) {
       setState(buildNoneState(false));
       return;
     }
@@ -31,18 +36,19 @@ export function PassProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (error || !data) {
-      setState(buildNoneState(false));
+      setState({ ...buildNoneState(false), hasAccess: FREE_FOR_ALL });
       return;
     }
 
     setState({
       hasActivePass: true,
+      hasAccess: true,
       passStatus: "active",
       passEndsAt: (data as { ends_at?: string | null })?.ends_at ?? null,
       isLoadingPass: false,
       refreshPass: async () => {},
     });
-  }, [session?.user]);
+  }, [userId]);
 
   useEffect(() => {
     if (loading) {
@@ -50,13 +56,13 @@ export function PassProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (!session?.user) {
+    if (!userId) {
       setState(buildNoneState(false));
       return;
     }
 
     loadPass();
-  }, [loading, session?.user, loadPass]);
+  }, [loading, userId, loadPass]);
 
   const refreshPass = useCallback(async () => {
     await loadPass();

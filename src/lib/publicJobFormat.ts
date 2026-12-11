@@ -33,3 +33,34 @@ export function formatRelativeDate(iso: string | null): string | null {
   if (diffDays < 30) return `il y a ${diffDays} j`;
   return date.toLocaleDateString("fr-FR");
 }
+
+/**
+ * Nettoie le type de contrat tel que les sites sources le donnent
+ * ("CDD,Emploi", "STAGE DE QUALIFICATION", "Emploi"...). "Emploi" seul ne
+ * dit rien au lecteur : on le retire.
+ */
+export function formatContract(raw: string | null): string | null {
+  if (!raw) return null;
+  const parts = raw
+    .split(/[,;/]/)
+    .map((p) => p.trim())
+    .filter((p) => p && p.toLowerCase() !== "emploi");
+  if (parts.length === 0) return null;
+  const first = parts[0];
+  const isShout = first === first.toUpperCase() && first.length > 4;
+  const label = isShout ? first.charAt(0) + first.slice(1).toLowerCase() : first;
+  return label.replace(/^Interim$/i, "Intérim");
+}
+
+/** Date lisible : "posté le 9 décembre". */
+export function formatLongDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}

@@ -455,3 +455,16 @@
     flex: 1 1 180px;
   }
 }
+
+/* Partage de l'offre (11/12/2026) */
+.jd-share {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .jd-share,
+  .jd-share .shareJob__trigger {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { requestOpenConsentBanner } from "../lib/consent";
+import { TRUST_LINE } from "../lib/jobradarVoice";
 
 type Social = {
   label: string;
@@ -60,8 +61,8 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
           <section className="site-footer__brand" aria-label="JobRadar">
             <div className="site-footer__logoText">JobRadar</div>
             <p className="site-footer__desc">
-              JobRadar surveille les offres et met en avant celles qui correspondent à ton profil,
-              sans que tu aies à chercher chaque jour. Un produit Go4Job.
+              Des offres d'emploi de plusieurs pays, réunies chaque matin et lisibles gratuitement.
+              Ama, l'assistante de JobRadar, t'aide à postuler.
             </p>
 
             <div className="site-footer__socialIcons" aria-label="Réseaux sociaux">
@@ -107,8 +108,8 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
                     </Link>
                   </li>
                   <li>
-                    <Link className="site-footer__link" to="/pricing">
-                      Tarifs
+                    <Link className="site-footer__link" to="/services">
+                      Services
                     </Link>
                   </li>
                   <li>
@@ -133,8 +134,8 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
                     </Link>
                   </li>
                   <li>
-                    <Link className="site-footer__link" to="/pricing">
-                      Voir les pass
+                    <Link className="site-footer__link" to="/services#recruteurs">
+                      Publier une offre
                     </Link>
                   </li>
                 </ul>
@@ -246,7 +247,7 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
             Contact: <strong>contact@go4jobapp.com</strong>
           </div>
 
-          <div className="site-footer__note">Plateforme de recherche d'emploi assistée par l'IA.</div>
+          <div className="site-footer__note">{TRUST_LINE}</div>
         </div>
       </div>
     </footer>

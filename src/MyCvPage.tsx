@@ -6,26 +6,34 @@ import { NextStepCard } from "./components/GuidedUI";
 import { useToast } from "./components/useToast";
 import OnboardingStepper from "./components/OnboardingStepper";
 import "./MyCvPage.css";
-import { Document, Packer, Paragraph } from "docx";
-import { jsPDF } from "jspdf";
-
+// Lecture et creation de fichiers (PDF, Word) : ces bibliotheques pesent
+// environ 1,6 Mo. Elles ne sont plus chargees a l'ouverture de la page, mais
+// seulement au moment ou la personne envoie ou telecharge un CV, pour que la
+// page "Mon CV" s'ouvre vite sur un telephone.
+//
 // JR-0026 (09/08/2026) : ne pas remplacer ces @ts-ignore par @ts-expect-error.
 // ESLint le recommande (@typescript-eslint/ban-ts-comment) mais tsc -b ne
 // considere pas ces lignes en erreur dans cet environnement de build (types
 // absents seulement en dev local) : @ts-expect-error y echoue avec
 // TS2578 "Unused '@ts-expect-error' directive" et casse le build Netlify.
 // Deja tente et revert en production le 09/08/2026 (commits 95d327c/01cb380).
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: external module has no types in build environment
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: worker url module has no types
-import pdfWorker from "pdfjs-dist/legacy/build/pdf.worker?url";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: browser bundle has no types
-import * as mammoth from "mammoth/mammoth.browser";
+async function loadPdfjs() {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: external module has no types in build environment
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: worker url module has no types
+  const worker = await import("pdfjs-dist/legacy/build/pdf.worker?url");
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  return pdfjs;
+}
 
-GlobalWorkerOptions.workerSrc = pdfWorker;
+async function loadMammoth() {
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore: browser bundle has no types
+  const m = await import("mammoth/mammoth.browser");
+  return (m.extractRawText ? m : m.default) as { extractRawText: (o: { arrayBuffer: ArrayBuffer }) => Promise<{ value?: string }> };
+}
 
 type CvExtractResponse = {
   ok: boolean;
@@ -203,6 +211,7 @@ function isDocx(f: File) {
 
 async function extractTextFromPdf(f: File) {
   const buf = await f.arrayBuffer();
+  const { getDocument } = await loadPdfjs();
   const pdf = await getDocument({ data: buf }).promise;
   let out = "";
 
@@ -246,6 +255,7 @@ async function extractTextFromPdf(f: File) {
 
 async function extractTextFromDocx(f: File) {
   const buf = await f.arrayBuffer();
+  const mammoth = await loadMammoth();
   const res = await mammoth.extractRawText({ arrayBuffer: buf });
   return (res?.value ?? "").trim();
 }
@@ -767,6 +777,7 @@ export default function MyCvPage() {
     try {
       const base = safeFileName(label || cvFilename || fileMeta?.name || "cv");
       const lines = content.split(/\r?\n/);
+      const { Document, Packer, Paragraph } = await import("docx");
       const paragraphs = lines.map((line) => new Paragraph({ text: line || " " }));
       const doc = new Document({
         sections: [
@@ -798,7 +809,7 @@ export default function MyCvPage() {
     }
   }
 
-  function handleDownloadPdf() {
+  async function handleDownloadPdf() {
     const content = resultText.trim();
     if (!content) {
       pushToast({
@@ -811,6 +822,7 @@ export default function MyCvPage() {
 
     try {
       const base = safeFileName(label || cvFilename || fileMeta?.name || "cv");
+      const { jsPDF } = await import("jspdf");
       const doc = new jsPDF({ unit: "pt", format: "a4" });
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11);
@@ -973,7 +985,7 @@ export default function MyCvPage() {
                 <div>
                   <div className="cv-fileName">{cvFilename || "CV"}</div>
                   <div className="cv-fileMeta">
-                    Mis à jour {cvUpdatedAt ? new Date(cvUpdatedAt).toLocaleDateString("fr-FR") : "—"}
+                    {cvUpdatedAt ? `Mis à jour le ${new Date(cvUpdatedAt).toLocaleDateString("fr-FR")}` : "Date d'envoi inconnue"}
                   </div>
                 </div>
                 <div className="cv-fileActions">

@@ -23,7 +23,7 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
       return {
         eyebrow: DEFAULT_EYEBROW,
         title: "Bon début. On voit déjà plus clair sur ce que tu cherches.",
-        description: "J'ai préparé un premier profil de recherche à partir de tes réponses. Regarde s'il te correspond — tu peux l'ajuster en quelques secondes.",
+        description: "J'ai préparé un premier profil de recherche à partir de tes réponses. Regarde s'il te correspond. Tu peux l'ajuster en quelques secondes.",
         ctaLabel: "Voir mes offres",
         tone: "focus",
       };

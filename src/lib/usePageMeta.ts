@@ -23,7 +23,7 @@ import { useEffect } from "react";
 const SITE_URL = "https://jobradar.go4jobapp.com";
 const DEFAULT_TITLE = "JobRadar";
 const DEFAULT_DESCRIPTION =
-  "JobRadar - Trouve et suis les meilleures opportunites d emploi avec Go4Job et CapCarriere.";
+  "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
 
 function setMetaTag(attr: "name" | "property", key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);

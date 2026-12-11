@@ -11,8 +11,8 @@ export const PREMIUM_DISPLAY_PRICES: Record<string, PremiumDisplayPrice> = {
     eurLabel: "2,99 €",
   },
   pass_30d: {
-    displayEur: 6.99,
-    eurLabel: "6,99 €",
+    displayEur: 5.99,
+    eurLabel: "5,99 €",
   },
   pass_90d: {
     displayEur: 14.99,
@@ -38,7 +38,7 @@ export function getPremiumDisplayPrice(planCode: string, amountXof: number, mark
 
   return {
     primaryLabel,
-    ctaLabel: durationLabel ? `Activer ${durationLabel} — ${xofLabel}` : `Activer ce pass — ${xofLabel}`,
+    ctaLabel: durationLabel ? `Activer ${durationLabel} · ${xofLabel}` : `Activer ce pass · ${xofLabel}`,
     xofLabel,
     eurLabel: eurPrice?.eurLabel ?? null,
     paystackNotice: market === "eur" ? EUROPE_PAYSTACK_NOTICE : XOF_PAYSTACK_NOTICE,

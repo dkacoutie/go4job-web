@@ -123,7 +123,7 @@ export default function ObservatoirePage() {
           <div className="observatoire__headline">
             <div className="observatoire__stat">
               <span className="observatoire__statValue">{formatCount(snapshot.total_active)}</span>
-              <span className="observatoire__statLabel">offres actives{market !== "GLOBAL" ? ` — ${marketConfig.label}` : ""}</span>
+              <span className="observatoire__statLabel">offres actives{market !== "GLOBAL" ? ` · ${marketConfig.label}` : ""}</span>
             </div>
             <div className="observatoire__stat">
               <span className="observatoire__statValue">{formatCount(snapshot.new_last_7d)}</span>
@@ -200,7 +200,7 @@ export default function ObservatoirePage() {
                 affiché.
               </p>
               <p className="observatoire__salaryRange">
-                {Math.round(snapshot.salary_stats.median_min ?? 0).toLocaleString("fr-FR")} —{" "}
+                {Math.round(snapshot.salary_stats.median_min ?? 0).toLocaleString("fr-FR")} à{" "}
                 {Math.round(snapshot.salary_stats.median_max ?? 0).toLocaleString("fr-FR")}{" "}
                 {snapshot.salary_stats.currency} / an
               </p>
@@ -229,7 +229,7 @@ export default function ObservatoirePage() {
           <div className="observatoire__cta">
             {marketConfig.offersPath ? (
               <Link className="btn btnPrimary" to={marketConfig.offersPath}>
-                Voir les offres {marketConfig.label !== "Monde" ? `— ${marketConfig.label}` : ""}
+                Voir les offres {marketConfig.label !== "Monde" ? `· ${marketConfig.label}` : ""}
               </Link>
             ) : (
               <Link className="btn btnPrimary" to="/offres">

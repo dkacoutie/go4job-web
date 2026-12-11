@@ -1,0 +1,88 @@
+/* Partage d'une offre (11/12/2026), telephone d'abord */
+.shareJob {
+  position: relative;
+  display: inline-block;
+}
+
+.shareJob__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shareJob__panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--sand-200, #e7e2d8);
+  background: #fff;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.16);
+}
+
+.shareJob__intro {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(15, 23, 42, 0.78);
+}
+
+.shareJob__options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.shareJob__opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--sand-200, #e7e2d8);
+  background: var(--sand-50, #faf8f4);
+  color: var(--brand-900, #0b2a5c);
+  -webkit-text-fill-color: var(--brand-900, #0b2a5c);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shareJob__opt:hover {
+  background: var(--brand-50, #eef3fc);
+}
+
+.shareJob__opt--wa {
+  background: #e7f8ee;
+  border-color: #bfe8cf;
+  color: #0f6b3a;
+  -webkit-text-fill-color: #0f6b3a;
+}
+
+.shareJob__opt--tg {
+  background: #e8f3fc;
+  border-color: #c5def4;
+  color: #1a5f97;
+  -webkit-text-fill-color: #1a5f97;
+}
+
+/* Sur telephone, le panneau s'ouvre en bas de l'ecran, facile a atteindre au pouce. */
+@media (max-width: 640px) {
+  .shareJob__panel {
+    position: fixed;
+    z-index: 1000; /* au-dessus de la bulle d'Ama (900) */
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    padding: 16px;
+    box-shadow: 0 -6px 40px rgba(15, 23, 42, 0.25);
+  }
+}

@@ -1,3 +1,179 @@
+/* /offres : recherche publique (refaite le 11/12/2026). Les anciennes classes
+   offersPreview__* restent plus bas : PublicLocationPage et PublicPagination
+   s'en servent encore. */
+
+.offers {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 32px;
+}
+
+.offers-head {
+  padding: 26px 26px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--sand-50);
+  border: 1px solid var(--sand-200);
+}
+
+.offers-head h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.4vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--brand-900);
+}
+
+.offers-search {
+  display: flex;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.offers-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+
+.offers-search__input:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: var(--ring);
+}
+
+.offers-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.offers-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-100);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.offers-chip:hover {
+  background: var(--brand-100);
+}
+
+.offers-chip--soft {
+  border-color: var(--sand-200);
+  background: #fff;
+  color: rgba(15, 23, 42, 0.78);
+}
+
+.offers-chip--clear {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+}
+
+.offers-chip.is-on {
+  background: var(--brand-700);
+  border-color: var(--brand-700);
+  color: #fff;
+}
+
+.offers-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.offers-summary {
+  margin: 0;
+  font-weight: 650;
+  color: rgba(15, 23, 42, 0.78);
+}
+
+.offers-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.offers-skeleton {
+  height: 118px;
+  border-radius: var(--radius);
+  background: var(--sand-100);
+}
+
+.offers-note {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.offers-note p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.offers-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.offers-note__actions .btn {
+  text-decoration: none;
+}
+
+.offers-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-weight: 650;
+}
+
+.offers-places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.offers-places span {
+  color: var(--muted);
+}
+
+.offers-places a {
+  color: var(--brand-600);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.offers-places a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .offers-head {
+    padding: 20px 16px 16px;
+  }
+}
+
 .offersPreview{
   display: flex;
   flex-direction: column;
@@ -230,4 +406,44 @@
 .offersPreview__locationLink:hover{
   border-color: var(--brand-600);
   text-decoration: underline;
+}
+
+/* Choix du pays (11/12/2026) */
+.offers-country {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.offers-country label {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--brand-900);
+}
+
+.offers-country__select {
+  height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 34px 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--brand-900);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.offers-country__select:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: var(--ring);
+}
+
+.offers-hint {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: rgba(15, 23, 42, 0.7);
 }

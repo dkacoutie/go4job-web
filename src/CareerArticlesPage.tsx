@@ -22,7 +22,7 @@ export default function CareerArticlesPage() {
     <div className="app-narrow careerArticles">
       <h1>Conseils carrière</h1>
       <p className="careerArticles__lead">
-        Les guides CapCarrière pour transformer une offre repérée sur JobRadar en candidature solide — CV, entretien,
+        Les guides CapCarrière pour transformer une offre repérée sur JobRadar en candidature solide : CV, entretien,
         et d'autres sujets à venir. Pensés pour l'Afrique francophone et les candidatures remote à l'international.
       </p>
 

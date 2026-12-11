@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { EmptyState } from "./components/GuidedUI";
 import { useToast } from "./components/useToast";
+import { ReadyApplicationsList } from "./components/ready/ReadyApplicationsList";
 import "./ApplicationsPage.css";
 
 // Statuts réellement écrits en base, tous chemins confondus :
@@ -346,6 +347,8 @@ export default function ApplicationsPage() {
           </div>
         </section>
 
+        <ReadyApplicationsList />
+
         {errorMsg && <div className="app-error">Erreur : {errorMsg}</div>}
 
         {busy ? (
@@ -372,9 +375,9 @@ export default function ApplicationsPage() {
                   </div>
 
                   <div className="app-meta">
-                    {(job?.company_name ?? "—") +
+                    {(job?.company_name ?? "Entreprise non précisée") +
                       " · " +
-                      (job?.location ?? job?.country ?? "—") +
+                      (job?.location ?? job?.country ?? "Lieu non précisé") +
                       (job?.remote_type ? ` · ${job.remote_type}` : "")}
                   </div>
 

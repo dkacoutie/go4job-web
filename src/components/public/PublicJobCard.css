@@ -1,0 +1,103 @@
+.pjCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.pjCard:hover {
+  border-color: var(--brand-400);
+  transform: translateY(-1px);
+}
+
+.pjCard:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.pjCard__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pjCard__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.pjCard__when {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--leaf-700);
+  background: var(--leaf-100);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pjCard__company {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pjCard__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.pjCard__tag {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sand-100);
+  color: rgba(15, 23, 42, 0.78);
+}
+
+.pjCard__tag--contract {
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.pjCard__tag--salary {
+  background: var(--accent-50);
+  color: var(--accent-700);
+}
+
+.pjCard__source {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pjCard--compact {
+  padding: 12px 14px;
+}
+
+.pjCard--compact .pjCard__title {
+  font-size: 14.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pjCard,
+  .pjCard:hover {
+    transition: none;
+    transform: none;
+  }
+}

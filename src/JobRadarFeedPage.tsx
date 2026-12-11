@@ -2578,7 +2578,7 @@ export default function JobRadarFeedPage() {
               {widenedAccepted && widenedCandidates.length > 0 && (
                 <div className="jr-widenResults" aria-label="Résultats élargis">
                   <div className="jr-widenResultsLabel">
-                    Résultats élargis — en dehors de tes critères stricts, non enregistrés dans ton alerte
+                    Résultats élargis : en dehors de tes critères stricts, non enregistrés dans ton alerte
                   </div>
                   <div className="jr-grid">
                     {widenedCandidates.map((job, index) => {
@@ -2607,14 +2607,14 @@ export default function JobRadarFeedPage() {
                                 avatarClassName="jr-avatar"
                                 imgClassName="jr-avatarImg"
                               />
-                              <div className="jr-title">{job.title ?? "—"}</div>
+                              <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
                             </div>
                             <span className="jr-score jr-scoreWidened">Résultat élargi</span>
                           </div>
                           <div className="jr-meta">
-                            <span className="jr-company">{job.company_name ?? "—"}</span>
+                            <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
                             <span className="jr-metaSep">•</span>
-                            <span className="jr-location">{locationLabel || "—"}</span>
+                            <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                           </div>
                         </div>
                       );
@@ -2750,14 +2750,14 @@ export default function JobRadarFeedPage() {
                           avatarClassName="jr-avatar"
                           imgClassName="jr-avatarImg"
                         />
-                        <div className="jr-title">{job.title ?? "—"}</div>
+                        <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
                       </div>
                       <span className={scoreClass}>{relevanceLabel}</span>
                     </div>
                     <div className="jr-meta">
-                      <span className="jr-company">{job.company_name ?? "—"}</span>
+                      <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
                       <span className="jr-metaSep">•</span>
-                      <span className="jr-location">{locationLabel || "—"}</span>
+                      <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                     </div>
 
                     <div className="jr-whyBox">

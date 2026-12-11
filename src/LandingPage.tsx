@@ -1,205 +1,279 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { fetchPublicJobsCount } from "./lib/publicJobsPreview";
+import { Link, useNavigate } from "react-router-dom";
+import { fetchPublicJobsInCountry, type PublicJobSearchResult } from "./lib/publicJobsPreview";
+import { getSavedCountry } from "./lib/publicCountries";
 import { usePageMeta } from "./lib/usePageMeta";
+import { useSession } from "./lib/useSession";
+import {
+  GUIDE_NAME,
+  POPULAR_SEARCHES,
+  PRICES,
+  TRUST_LINE,
+  WHATSAPP_CHANNEL_URL,
+  whatsappLink,
+  whatsappOffersLink,
+  GUIDE_AVATAR_URL,
+} from "./lib/jobradarVoice";
+import PublicJobCard from "./components/public/PublicJobCard";
 import TestimonialsSection from "./components/TestimonialsSection";
+import { openGuide } from "./components/guide/guideEvents";
 import "./LandingPage.css";
+
+// Page d'accueil refaite le 11/12/2026 apres l'audit JobRadar : la Cote
+// d'Ivoire passe en premier, les offres se lisent sans compte et sans payer,
+// et le ton suit docs/voix-jobradar.md.
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const [jobCount, setJobCount] = useState<number | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const { session } = useSession();
+  const [query, setQuery] = useState("");
+  // Pays choisi par le visiteur sur /offres (Cote d'Ivoire par defaut).
+  const [country] = useState(getSavedCountry);
+  const [latest, setLatest] = useState<PublicJobSearchResult[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
 
   usePageMeta({
-    title: "Trouvez votre prochain emploi en Afrique, en Europe et a distance",
+    title: "Offres d'emploi en Côte d'Ivoire, gratuites et mises à jour chaque matin",
     description:
-      "JobRadar surveille les offres d'emploi en Afrique, en Europe, aux Etats-Unis et a distance, et les trie selon votre profil. Recherche gratuite, alertes ciblees.",
+      "Toutes les offres d'emploi et de stage en Côte d'Ivoire au même endroit : Abidjan, Bouaké, Yamoussoukro et plus. Lecture gratuite, sans compte, avec la source de chaque annonce.",
     path: "/landing",
   });
 
   useEffect(() => {
     let cancelled = false;
-    // Compteur public : jobs n'accorde aucun droit SELECT à anon (voir
-    // supabase/migrations/20260724060000_jobradar_public_offers_preview_rpc.sql),
-    // donc une requête directe sur la table échoue silencieusement pour un
-    // visiteur non connecté. On passe par la RPC dédiée, sûre pour anon.
-    fetchPublicJobsCount().then((count) => {
-      if (!cancelled && count !== null) setJobCount(count);
-    });
+    fetchPublicJobsInCountry("", 1, country, 6)
+      .then(({ jobs, total: count }) => {
+        if (cancelled) return;
+        setLatest(jobs);
+        setTotal(count);
+      })
+      .catch(() => {
+        if (!cancelled) setLatest([]);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country]);
 
-  const roundedJobCount = jobCount !== null ? Math.floor(jobCount / 1000) * 1000 : null;
-  // Accroche revue le 19/08/2026 : le chiffre passe du badge discret au titre,
-  // pour etre le premier truc que la personne lit (demande explicite : accroche
-  // plus courte, plus visible, plus agressive). Voir
-  // claude/jobradar-actions-ouvertes.md pour le contexte de la decision.
-  const badgeText = "Offres mises à jour en continu";
-  const heroTitle =
-    roundedJobCount !== null
-      ? `${roundedJobCount.toLocaleString("fr-FR")}+ offres t’attendent. Maintenant.`
-      : "Des offres t’attendent. Maintenant.";
-  const proofbarText =
-    roundedJobCount !== null
-      ? `Plus de ${roundedJobCount.toLocaleString("fr-FR")} offres mises à jour en continu`
-      : "Des milliers d’offres mises à jour en continu";
-
-  const goAuth = (query?: string) => {
-    const trimmed = query?.trim();
-    const from = trimmed ? `/jobradar/feed?q=${encodeURIComponent(trimmed)}` : "/jobradar/feed";
-    navigate("/auth", { state: { from } });
+  const goSearch = (value: string) => {
+    const trimmed = value.trim();
+    const params = new URLSearchParams();
+    if (country.code !== "CI") params.set("pays", country.code);
+    if (trimmed) params.set("q", trimmed);
+    const qs = params.toString();
+    navigate(qs ? `/offres?${qs}` : "/offres");
   };
 
-  const goPricing = () => {
-    navigate("/pricing");
-  };
-
-  const handleSearchSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    goAuth(searchQuery);
+    goSearch(query);
   };
+
+  const countLabel =
+    total !== null && total > 0
+      ? `${total.toLocaleString("fr-FR")} offres ouvertes en ce moment ${country.inName}`
+      : `Des centaines d'offres ouvertes ${country.inName}`;
 
   return (
-    <div className="landing-shell">
-      <section className="landing-hero">
-        <div className="landing-hero__content">
-          <div className="landing-badge">{badgeText}</div>
+    <div className="home">
+      <section className="home-hero">
+        <div className="home-hero__text">
+          <p className="home-hero__kicker">
+            <span className="home-dot" aria-hidden="true" />
+            {countLabel}
+          </p>
+          <h1 className="home-hero__title">
+            Les offres d'emploi {country.inName}, réunies chaque matin.
+          </h1>
+          <p className="home-hero__lead">
+            On relève chaque jour les annonces publiées sur les sites d'emploi et sur les sites des
+            entreprises. Tu lis l'offre en entier et tu postules, sans compte et sans payer.
+          </p>
+        </div>
 
-          <h1>{heroTitle}</h1>
-
-          <p>
-            JobRadar les trie pour toi, sur l’Afrique, l’Europe et les États-Unis. Tu n’as plus
-            qu’à choisir.
+        <div className="home-chat" aria-label={`Message de ${GUIDE_NAME}`}>
+          <div className="home-chat__who">
+            <span className="home-chat__avatar" aria-hidden="true">
+              <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
+            </span>
+            <span>
+              <strong>{GUIDE_NAME}</strong>
+              <small>assistante automatique de JobRadar</small>
+            </span>
+          </div>
+          <p className="home-chat__bubble">
+            Salut ! Dis-moi le poste que tu cherches, je te montre ce qui est ouvert aujourd'hui.
           </p>
 
-          <form className="landing-search" onSubmit={handleSearchSubmit}>
+          <form className="home-search" onSubmit={handleSubmit} role="search">
+            <label className="visually-hidden" htmlFor="home-search-input">
+              Poste, métier ou ville
+            </label>
             <input
-              type="text"
-              className="landing-search__input"
-              placeholder="Poste, mot-clé, ville…"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              aria-label="Rechercher une offre"
+              id="home-search-input"
+              type="search"
+              className="home-search__input"
+              placeholder={`Ex. comptable, stage, ${country.cities[0] ?? "Abidjan"}…`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoComplete="off"
+              enterKeyHint="search"
             />
-            <button type="submit" className="btn btnPrimary landing-search__submit">
-              Voir mes offres
+            <button type="submit" className="btn btnPrimary home-search__submit">
+              Chercher
             </button>
           </form>
 
-          <div className="landing-hero__secondary">
-            <button type="button" className="landing-link" onClick={goPricing}>
-              Découvrir les pass
-            </button>
+          <div className="home-chips" aria-label="Recherches rapides">
+            {country.cities.slice(0, 3).map((city) => (
+              <button key={city} type="button" className="home-chip" onClick={() => goSearch(city)}>
+                {city}
+              </button>
+            ))}
+            {POPULAR_SEARCHES.slice(0, 3).map((term) => (
+              <button key={term} type="button" className="home-chip home-chip--soft" onClick={() => goSearch(term)}>
+                {term}
+              </button>
+            ))}
           </div>
-
-          <div className="landing-micro">
-            Tu peux découvrir JobRadar gratuitement. Un pass permet ensuite de débloquer plus
-            d’opportunités et d’avancer plus loin dans ta recherche.
-          </div>
+          <p className="home-otherCountry">
+            Tu cherches dans un autre pays ? France, Canada, Belgique, Sénégal et d'autres sont sur{" "}
+            <Link to="/offres">la page des offres</Link>.
+          </p>
         </div>
       </section>
 
-      <section className="landing-proofbar" aria-label="Preuves">
-        <div className="landing-proofbar__item">{proofbarText}</div>
-        <div className="landing-proofbar__item">Afrique, Europe, États-Unis et offres à distance</div>
-        <div className="landing-proofbar__item">Offres utiles sauvegardées au même endroit</div>
+      <section className="home-section" aria-labelledby="home-latest-title">
+        <div className="home-section__head">
+          <h2 id="home-latest-title">Les dernières offres</h2>
+          <Link to="/offres" className="home-more">
+            Voir toutes les offres
+          </Link>
+        </div>
+
+        {latest === null && (
+          <div className="home-latest" aria-busy="true">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="home-skeleton" />
+            ))}
+          </div>
+        )}
+
+        {latest !== null && latest.length > 0 && (
+          <div className="home-latest">
+            {latest.map((job) => (
+              <PublicJobCard key={job.id} job={job} />
+            ))}
+          </div>
+        )}
+
+        {latest !== null && latest.length === 0 && (
+          <p className="home-empty">
+            Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes ou{" "}
+            <Link to="/offres">ouvre la page des offres</Link>.
+          </p>
+        )}
       </section>
 
-      <section className="landing-section landing-steps" aria-label="Comment ça marche">
-        <div className="landing-section__header">
-          <h2>Comment ça marche ?</h2>
-          <p>Un parcours simple pour passer plus vite des offres disponibles aux offres utiles.</p>
+      <section className="home-trust" aria-labelledby="home-trust-title">
+        <div>
+          <h2 id="home-trust-title">Personne ne doit te faire payer pour un emploi</h2>
+          <p>{TRUST_LINE}</p>
+          <p>
+            Chaque offre affiche sa source et sa date de publication. Si une annonce te paraît louche,
+            tu peux nous la signaler depuis la page de l'offre.
+          </p>
+        </div>
+        <button type="button" className="btn home-trust__btn" onClick={() => openGuide("scam")}>
+          Comment repérer une arnaque
+        </button>
+      </section>
+
+      <section className="home-split">
+        <div className="home-card home-card--whatsapp">
+          <h2>Les nouvelles offres sur ton WhatsApp</h2>
+          <p>
+            Chaque matin, une sélection des offres du jour en Côte d'Ivoire, directement dans
+            WhatsApp. Pas besoin d'ouvrir le site.
+          </p>
+          <a className="btn home-btn-whatsapp" href={whatsappOffersLink()} target="_blank" rel="noopener noreferrer">
+            {WHATSAPP_CHANNEL_URL ? "Rejoindre la chaîne WhatsApp" : "Recevoir les offres sur WhatsApp"}
+          </a>
         </div>
 
-        <div className="landing-steps__grid">
-          <div className="step-card">
-            <span>1</span>
-            <h3>Indique ce que tu recherches</h3>
-            <p>
-              Ajoute ton poste cible, ta zone, ton niveau d’expérience et tes préférences pour
-              donner un cap clair à JobRadar.
-            </p>
-          </div>
-
-          <div className="step-card">
-            <span>2</span>
-            <h3>JobRadar trie les offres pour toi</h3>
-            <p>
-              Tu évites de te perdre dans des recherches dispersées et tu vois d’abord les offres
-              les plus cohérentes avec ton projet.
-            </p>
-          </div>
-
-          <div className="step-card">
-            <span>3</span>
-            <h3>Tu choisis où postuler</h3>
-            <p>
-              Sauvegarde les opportunités intéressantes, reviens-y facilement et débloque plus
-              d’offres quand tu veux aller plus loin.
-            </p>
-          </div>
+        <div className="home-card">
+          <h2>Une alerte pour ton métier</h2>
+          <p>
+            Dis-nous le poste et la ville. Quand une offre qui colle sort, on t'envoie un e-mail. C'est
+            gratuit, il faut juste un compte.
+          </p>
+          <button
+            type="button"
+            className="btn btnPrimary"
+            onClick={() => navigate(session ? "/jobradar/alerts" : "/auth", { state: { from: "/jobradar/alerts" } })}
+          >
+            {session ? "Gérer mes alertes" : "Créer mon alerte"}
+          </button>
         </div>
       </section>
 
-      <section id="benefits" className="landing-section landing-benefits">
-        <div className="landing-section__header">
-          <h2>Pourquoi utiliser JobRadar ?</h2>
+      <section className="home-section" aria-labelledby="home-services-title">
+        <div className="home-section__head">
+          <h2 id="home-services-title">Besoin d'un coup de main ?</h2>
+          <Link to="/services" className="home-more">
+            Tous les services
+          </Link>
         </div>
-
-        <div className="landing-benefits__grid">
-          <div className="benefit-card">
-            <h3>Tu gagnes du temps</h3>
+        <div className="home-services">
+          <div className="home-service">
+            <h3>Ton CV relu par une personne</h3>
             <p>
-              JobRadar centralise des offres et t’aide à avancer sans passer tes journées à vérifier
-              plusieurs sites.
+              Tu nous envoies ton CV sur WhatsApp. Une personne le lit et te répond avec les corrections
+              à faire, point par point.
             </p>
+            <p className="home-service__price">{PRICES.cvReview}</p>
+            <a
+              className="home-service__link"
+              href={whatsappLink("Bonjour JobRadar, je voudrais faire relire mon CV.")}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Envoyer mon CV sur WhatsApp
+            </a>
           </div>
-
-          <div className="benefit-card">
-            <h3>Tu repères mieux les bonnes opportunités</h3>
+          <div className="home-service">
+            <h3>Tu recrutes ?</h3>
             <p>
-              Les offres sont présentées pour t’aider à identifier plus vite celles qui correspondent
-              à ton profil et à tes objectifs.
+              Publie ton offre gratuitement. Si tu veux qu'elle passe devant les autres, tu peux la
+              mettre à la une.
             </p>
+            <p className="home-service__price">Publication gratuite · À la une {PRICES.featuredOffer}</p>
+            <Link className="home-service__link" to="/services#recruteurs">
+              Publier une offre
+            </Link>
           </div>
-
-          <div className="benefit-card">
-            <h3>Tu explores plus largement</h3>
+          <div className="home-service">
+            <h3>Tu vises l'étranger ?</h3>
             <p>
-              Découvre des opportunités en Afrique, en Europe et à distance selon ton projet
-              professionnel.
+              JobRadar suit aussi les offres en France et à distance, pour ceux qui préparent un départ
+              ou qui sont déjà dans la diaspora.
             </p>
-          </div>
-
-          <div className="benefit-card">
-            <h3>Tu gardes le contrôle</h3>
-            <p>
-              JobRadar t’aide à organiser ta recherche, mais c’est toujours toi qui choisis les
-              offres à ouvrir, sauvegarder ou suivre.
-            </p>
+            <Link className="home-service__link" to="/offres/france">
+              Voir les offres en France
+            </Link>
           </div>
         </div>
       </section>
 
       <TestimonialsSection />
 
-      <section className="landing-cta-final">
-        <div>
-          <h2>Arrête de chercher partout. Laisse JobRadar surveiller pour toi.</h2>
-          <p>
-            Crée ton compte pour voir tes premières offres et comprendre plus vite quelles
-            opportunités valent ton attention.
-          </p>
-          <span className="landing-cta-final__note">
-            Tu peux commencer gratuitement, puis choisir un pass si tu veux débloquer plus
-            d’opportunités.
-          </span>
-        </div>
-
-        <button type="button" className="btn btnPrimary" onClick={() => goAuth()}>
-          Voir mes offres
+      <section className="home-last">
+        <p>
+          Une question sur ta recherche ? {GUIDE_NAME} peut t'orienter, et si ça dépasse ce qu'elle sait
+          faire, tu peux nous écrire directement.
+        </p>
+        <button type="button" className="btn btnPrimary" onClick={() => openGuide()}>
+          Parler à {GUIDE_NAME}
         </button>
       </section>
     </div>

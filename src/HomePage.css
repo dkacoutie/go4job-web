@@ -204,3 +204,109 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* =========================
+   Tableau de bord (refonte 11/12/2026) : accueil par Ama, étapes compactes,
+   chiffres cliquables. Téléphone d'abord.
+   ========================= */
+.dash { display: grid; gap: 14px; }
+
+.dash-hello {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+  padding: 18px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--brand-700) 0%, var(--brand-900) 100%);
+  color: #fff;
+  box-shadow: var(--shadow-md);
+}
+.dash-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f4eadf;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+.dash-title { margin: 0; font-size: 22px; font-weight: 760; letter-spacing: -0.02em; line-height: 1.2; }
+.dash-amaLine { margin: 4px 0 0; font-size: 14px; line-height: 1.5; opacity: 0.95; }
+.dash-amaName { font-weight: 700; }
+.dash-cta { grid-column: 1 / -1; justify-self: stretch; background: #fff; color: var(--brand-800, #0b2a5c); -webkit-text-fill-color: var(--brand-800, #0b2a5c); border: 0; font-weight: 700; }
+.dash-cta:hover { background: #eef3fc; }
+
+@media (min-width: 720px) {
+  .dash-hello { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 22px 24px; }
+  .dash-avatar { width: 64px; height: 64px; }
+  .dash-title { font-size: 26px; }
+  .dash-cta { grid-column: auto; justify-self: end; }
+}
+
+.dash-steps {
+  background: var(--panel, #fff);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 18px;
+  padding: 14px;
+}
+.dash-stepsHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dash-stepsTitle { font-weight: 750; font-size: 15px; color: var(--text); }
+.dash-stepsCount { font-size: 13px; color: var(--muted); }
+.dash-progress { margin: 10px 0 12px; height: 6px; border-radius: 999px; background: rgba(11, 76, 194, 0.1); overflow: hidden; }
+.dash-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--brand-700); transition: width 300ms ease; }
+
+.dash-stepGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 900px) { .dash-stepGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.dash-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(11, 76, 194, 0.18);
+  background: rgba(11, 76, 194, 0.04);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.dash-step:hover { border-color: rgba(11, 76, 194, 0.4); }
+.dash-step:focus-visible { outline: 3px solid rgba(11, 76, 194, 0.25); outline-offset: 2px; }
+.dash-step.is-done { border-color: rgba(15, 23, 42, 0.06); background: transparent; }
+.dash-stepDot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(11, 76, 194, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+.dash-step.is-done .dash-stepDot { border-color: transparent; background: rgba(34, 197, 94, 0.16); color: rgb(21, 128, 61); }
+.dash-stepText { display: grid; gap: 2px; min-width: 0; }
+.dash-stepLabel { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.dash-step.is-done .dash-stepLabel { color: var(--muted); font-weight: 600; }
+.dash-stepTodo { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+.dash-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dash-stat {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: var(--panel, #fff);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.dash-stat:hover { border-color: rgba(11, 76, 194, 0.3); }
+.dash-stat:focus-visible { outline: 3px solid rgba(11, 76, 194, 0.25); outline-offset: 2px; }
+.dash-statValue { font-size: 22px; font-weight: 780; color: var(--text); line-height: 1.15; overflow-wrap: anywhere; }
+.dash-statLabel { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 420px) { .dash-statValue { font-size: 18px; } }

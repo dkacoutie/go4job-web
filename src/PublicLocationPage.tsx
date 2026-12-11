@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { MouseEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   clampPublicJobsPage,
@@ -9,9 +8,7 @@ import {
   PUBLIC_JOBS_PAGE_SIZE,
   type PublicJobPreview,
 } from "./lib/publicJobsPreview";
-import { formatRelativeDate, formatSalary } from "./lib/publicJobFormat";
-import { trackSelectContent } from "./lib/analytics";
-import { useSession } from "./lib/useSession";
+import PublicJobCard from "./components/public/PublicJobCard";
 import { usePageMeta } from "./lib/usePageMeta";
 import { getPublicLocationConfig, PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import PublicPagination from "./PublicPagination";
@@ -21,11 +18,11 @@ import "./PublicOffersPreviewPage.css";
 // Réutilise le même composant pour les 8 pages du premier lot (JR-0133/0134) :
 // seule la config (pays/motif de localisation/textes) change par page, pas le
 // gabarit React lui-même. Même contrat de sécurité que PublicOffersPreviewPage
-// (JR-0072) : aperçu plafonné, pas de description, pas de lien de candidature.
+// (JR-0072). Depuis le 11/12/2026, chaque carte mene a l'offre complete
+// (PublicJobDetailPage), lisible sans compte.
 
 export default function PublicLocationPage({ slug }: { slug: string }) {
   const navigate = useNavigate();
-  const { session } = useSession();
   const config = getPublicLocationConfig(slug);
   const [searchParams] = useSearchParams();
   const page = clampPublicJobsPage(Number(searchParams.get("page")) || 1);
@@ -64,18 +61,8 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, page]);
 
-  function goSignUp(jobId?: string) {
-    if (jobId) trackSelectContent({ itemId: jobId });
-    const target = jobId ? `/jobradar/jobs/${jobId}` : "/jobradar/feed";
-    navigate("/auth", { state: { from: target } });
-  }
-
-  function handleCardClick(jobId: string, e: MouseEvent) {
-    if (session) {
-      e.preventDefault();
-      trackSelectContent({ itemId: jobId });
-      navigate(`/jobradar/jobs/${jobId}`);
-    }
+  function goAlert() {
+    navigate("/auth", { state: { from: "/jobradar/alerts" } });
   }
 
   if (!config) {
@@ -103,17 +90,14 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
                 config.locationPattern ? ` à ${config.breadcrumbLabel}` : ` en ${config.breadcrumbLabel}`
               } actuellement.`
             : config.introFallback}{" "}
-          Crée un compte gratuit pour voir la description complète, filtrer selon ton profil et candidater.
+          Chaque offre se lit en entier, gratuitement et sans compte.
         </p>
       </div>
 
       {error && (
         <p className="offersPreview__error">
-          L'aperçu n'est pas disponible pour le moment. Tu peux tout de même{" "}
-          <button type="button" className="offersPreview__inlineLink" onClick={() => goSignUp()}>
-            créer un compte gratuit
-          </button>{" "}
-          pour accéder à toutes les offres.
+          Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes ou{" "}
+          <Link to="/offres">cherche une offre ici</Link>.
         </p>
       )}
 
@@ -126,30 +110,10 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
       )}
 
       {!error && jobs !== null && jobs.length > 0 && (
-        <div className="offersPreview__grid">
-          {jobs.map((job) => {
-            const salary = formatSalary(job);
-            const relativeDate = formatRelativeDate(job.posted_at);
-            return (
-              <Link
-                key={job.id}
-                to={`/offres/${job.id}`}
-                className="offersPreview__card"
-                onClick={(e) => handleCardClick(job.id, e)}
-              >
-                <div className="offersPreview__cardTop">
-                  <h2>{job.title ?? "Offre d'emploi"}</h2>
-                  {relativeDate && <span className="offersPreview__badge">{relativeDate}</span>}
-                </div>
-                <p className="offersPreview__company">{job.company_name ?? "Entreprise non précisée"}</p>
-                <p className="offersPreview__meta">
-                  {[job.location, job.contract_type, job.remote_type].filter(Boolean).join(" · ") || "Lieu non précisé"}
-                </p>
-                {salary && <p className="offersPreview__salary">{salary}</p>}
-                <span className="offersPreview__cta">Voir l'offre complète →</span>
-              </Link>
-            );
-          })}
+        <div className="offers-list">
+          {jobs.map((job) => (
+            <PublicJobCard key={job.id} job={job} />
+          ))}
         </div>
       )}
 
@@ -180,8 +144,8 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
       </nav>
 
       <div className="offersPreview__footerCta">
-        <button type="button" className="btn btnPrimary" onClick={() => goSignUp()}>
-          Créer un compte gratuit
+        <button type="button" className="btn btnPrimary" onClick={goAlert}>
+          Être prévenu des nouvelles offres
         </button>
       </div>
     </div>

@@ -17,11 +17,11 @@ export type PaymentMethodBadge = {
 
 export const FEATURED_PLAN_CODE = "pass_30d";
 export const PRICING_SECTION_EYEBROW = "Plans JobRadar";
-export const PRICING_SECTION_TITLE = "Choisis le pass qui correspond à ton rythme";
+export const PRICING_SECTION_TITLE = "Le pass pour préparer tes candidatures sans compter";
 export const PRICING_SECTION_SUBTITLE =
-  "Tu paies une fois et tu accèdes à JobRadar pendant la durée choisie, sans renouvellement automatique.";
+  "Les offres restent gratuites. Le pass te donne des candidatures prêtes sans limite (30 par mois) pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
 export const PRICING_ACCESS_MESSAGE =
-  "Accès complet à JobRadar pendant toute la durée choisie.";
+  "Candidatures prêtes sans limite (30 par mois) pendant toute la durée choisie.";
 export const PRICING_PRICE_NOTE = "Sans renouvellement automatique";
 export const PRICING_REASSURANCE_MESSAGE =
   "Paiement unique · Carte ou Mobile Money · Aucun renouvellement automatique";
@@ -38,7 +38,7 @@ export const PRICING_CONVERSION_MESSAGE = PRICING_REASSURANCE_MESSAGE;
 
 export const PRICING_REASSURANCE_POINTS = [
   "Paiement sécurisé par carte ou Mobile Money",
-  "Ton pass est activé après confirmation du paiement",
+  "Ton pass démarre dès que le paiement est confirmé",
   "Paiement unique, sans renouvellement automatique",
 ];
 
@@ -56,9 +56,9 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass Découverte",
     durationLabel: "7 jours",
     shortLine: "Pour te faire ton propre avis",
-    headline: "7 jours pour explorer JobRadar sans engagement.",
+    headline: "7 jours de candidatures prêtes sans limite.",
     description:
-      "Accès complet aux offres et alertes. Idéal pour découvrir le service avant de te décider.",
+      "Pour une semaine où tu veux postuler à beaucoup d'offres d'un coup.",
     badge: "Disponible",
     badgeTone: "available",
     launchNote: PRICING_PRICE_NOTE,
@@ -68,8 +68,8 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass Actif",
     durationLabel: "30 jours",
     shortLine: "Pour une recherche active et organisée",
-    headline: "30 jours pour suivre tes opportunités plus facilement.",
-    description: "Reçois des alertes ciblées selon ton profil et ta zone de recherche.",
+    headline: "30 jours de candidatures prêtes, jusqu'à 30 par mois.",
+    description: "Pour chaque offre, l'e-mail est prêt : l'adresse, l'objet, le message et la relance à 7 jours.",
     badge: "Le plus choisi",
     badgeTone: "featured",
     launchNote: PRICING_PRICE_NOTE,
@@ -79,8 +79,8 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass Avantage",
     durationLabel: "90 jours",
     shortLine: "Pour suivre ta recherche sur la durée",
-    headline: "90 jours au meilleur rapport durée/prix.",
-    description: "Suis les opportunités pendant plusieurs semaines, sans devoir renouveler trop souvent.",
+    headline: "90 jours de candidatures prêtes, jusqu'à 30 par mois.",
+    description: "Pour une recherche qui prend plusieurs mois, au meilleur prix par jour.",
     badge: "Disponible",
     badgeTone: "available",
     launchNote: PRICING_PRICE_NOTE,

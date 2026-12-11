@@ -1,34 +1,48 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { fetchPublicJobDetail, type PublicJobDetail } from "./lib/publicJobsPreview";
-import { formatRelativeDate, formatSalary } from "./lib/publicJobFormat";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
+import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
+import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
+import { GUIDE_NAME, whatsappLink, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
+import { openGuide } from "./components/guide/guideEvents";
+import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import { isVerifiedOffer } from "./lib/readyApplication";
+import ShareJobButton from "./components/share/ShareJobButton";
 import "./PublicJobDetailPage.css";
 
-// JR-0131 : fiche publique d'une offre (teaser SEO / Google for Jobs).
-// Titre, entreprise, lieu, contrat, salaire si connu, et un extrait court
-// de la description (280 caractères, tronqué côté serveur — voir
-// supabase/migrations/.../jobradar_public_job_detail_rpc.sql). Le texte
-// intégral et la candidature restent réservés au compte connecté
-// (JobDetailsPage.tsx, sur /jobradar/jobs/:id, inchangé).
+// Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
+// entier sans compte : description complete, lien pour postuler, source et
+// date. Les personnes connectees gardent leur fiche habituelle dans l'app.
 
+const SITE_URL = "https://jobradar.go4jobapp.com";
 const DEFAULT_TITLE = "Offre d'emploi";
-const DEFAULT_DESCRIPTION =
-  "Découvre cette offre sur JobRadar. Crée un compte gratuit pour voir la description complète et candidater.";
+const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, avec sa source et le lien pour postuler.";
+
+function looksLikeHtml(text: string): boolean {
+  return /<(p|br|ul|ol|li|div|strong|b|h[1-6])\b/i.test(text);
+}
+
+function toSchemaInput(job: PublicJobFull, plainText: string): PublicJobDetail {
+  return {
+    ...job,
+    description_excerpt: plainText ? plainText.slice(0, 5000) : null,
+  };
+}
 
 export default function PublicJobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { session } = useSession();
-  const [job, setJob] = useState<PublicJobDetail | null | undefined>(undefined);
+  const location = useLocation();
+  // Arrivee par un lien de partage (?par=) : quelqu'un a pense a cette personne.
+  const viaShare = new URLSearchParams(location.search).has("par");
+  const [job, setJob] = useState<PublicJobFull | null | undefined>(undefined);
 
-  // Un visiteur déjà connecté qui atterrit ici (lien partagé, résultat de
-  // recherche) n'a aucune raison de voir la version teaser — on l'envoie
-  // directement à la fiche complète, comme le fait déjà goSignUp() dans
-  // PublicOffersPreviewPage pour le même cas.
+  // Une personne connectee retrouve la fiche de l'app (sauvegarde, suivi).
   useEffect(() => {
     if (session && id) navigate(`/jobradar/jobs/${id}`, { replace: true });
   }, [session, id, navigate]);
@@ -37,7 +51,7 @@ export default function PublicJobDetailPage() {
     if (!id || session) return;
     let cancelled = false;
     setJob(undefined);
-    fetchPublicJobDetail(id)
+    fetchPublicJobFull(id)
       .then((data) => {
         if (!cancelled) setJob(data);
       })
@@ -49,23 +63,23 @@ export default function PublicJobDetailPage() {
     };
   }, [id, session]);
 
+  const descriptionHtml = useMemo(() => {
+    const raw = job?.description_text?.trim();
+    if (!raw) return "";
+    return looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
+  }, [job?.description_text]);
+
+  const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
+  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText) : null), [job, plainText]);
+
   usePageMeta({
     title: job ? `${job.title ?? DEFAULT_TITLE} - ${job.company_name ?? "JobRadar"}` : DEFAULT_TITLE,
-    description: job?.description_excerpt ?? DEFAULT_DESCRIPTION,
+    description: plainText ? plainText.slice(0, 160) : DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
-    // JR-SEO-noindex-20260908 : job === null (offre expiree/introuvable, distinct
-    // de job === undefined qui est l'etat de chargement) affiche plus bas un texte
-    // generique identique sur toutes les fiches dans ce cas -- cause confirmee du
-    // "Page en double" remonte par Search Console le 05/09/2026 (11,6k URL).
     noindex: job === null,
   });
 
-  useJobPostingSchema(job ?? null);
-
-  function goSignUp() {
-    if (id) trackSelectContent({ itemId: id });
-    navigate("/auth", { state: { from: `/jobradar/jobs/${id}` } });
-  }
+  useJobPostingSchema(schemaInput);
 
   if (session) return null;
 
@@ -83,48 +97,134 @@ export default function PublicJobDetailPage() {
     return (
       <div className="jobDetail">
         <p className="jobDetail__notFound">
-          Cette offre n'est plus disponible — elle a peut-être expiré ou été retirée.
+          Cette offre n'est plus en ligne. Elle a sans doute été pourvue ou retirée par le recruteur.
         </p>
         <Link to="/offres" className="jobDetail__backLink">
-          ← Voir d'autres offres
+          Voir les offres ouvertes
         </Link>
       </div>
     );
   }
 
   const salary = formatSalary(job);
-  const relativeDate = formatRelativeDate(job.posted_at);
+  const contract = formatContract(job.contract_type);
+  const posted = formatLongDate(job.posted_at);
+  const pageUrl = `${SITE_URL}/offres/${job.id}`;
+  const applyHref = job.apply_url ?? job.source_url;
+  const title = job.title ?? "Offre d'emploi";
+
+  const reportHref = whatsappLink(`Bonjour JobRadar, je veux signaler cette offre : ${title} (${pageUrl})`);
 
   return (
-    <div className="jobDetail">
+    <article className="jobDetail">
       <Link to="/offres" className="jobDetail__backLink">
-        ← Toutes les offres
+        Toutes les offres
       </Link>
 
-      <div className="jobDetail__header">
-        <h1>{job.title ?? "Offre d'emploi"}</h1>
-        {relativeDate && <span className="jobDetail__badge">{relativeDate}</span>}
-      </div>
-
-      <p className="jobDetail__company">{job.company_name ?? "Entreprise non précisée"}</p>
-      <p className="jobDetail__meta">
-        {[job.location, job.contract_type, job.remote_type].filter(Boolean).join(" · ") || "Lieu non précisé"}
-      </p>
-      {salary && <p className="jobDetail__salary">{salary}</p>}
-
-      {job.description_excerpt && (
-        <p className="jobDetail__excerpt">
-          {job.description_excerpt}
-          {job.description_excerpt.length >= 280 ? "…" : ""}
-        </p>
+      {viaShare && (
+        <div className="jobDetail__shared">
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={40} height={40} decoding="async" />
+          <div>
+            <p>
+              <strong>Quelqu'un a pensé à toi pour cette offre.</strong> Tu peux la lire en entier et postuler
+              gratuitement, sans compte.
+            </p>
+            <p className="jobDetail__sharedMore">
+              Avec un compte gratuit, je te préviens des offres comme celle-ci et je prépare ta candidature.
+            </p>
+            <Link className="btn btnPrimary jobDetail__sharedCta" to="/auth" state={{ from: `/jobradar/jobs/${job.id}` }}>
+              Créer mon compte gratuit
+            </Link>
+          </div>
+        </div>
       )}
 
-      <div className="jobDetail__ctaBlock">
-        <button type="button" className="btn btnPrimary" onClick={goSignUp}>
-          Voir l'offre complète et candidater
-        </button>
-        <p className="jobDetail__ctaHint">Gratuit — crée un compte pour lire la description entière.</p>
+      <header className="jobDetail__head">
+        <h1>{title}</h1>
+        <p className="jobDetail__company">{job.company_name ?? "Entreprise non précisée"}</p>
+        <div className="jobDetail__tags">
+          {job.location && <span>{job.location}</span>}
+          {contract && <span className="is-contract">{contract}</span>}
+          {salary && <span className="is-salary">{salary}</span>}
+        </div>
+        <p className="jobDetail__origin">
+          {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
+          {job.source_name ? ` · Source : ${job.source_name}` : ""}
+        </p>
+        {isVerifiedOffer({
+          publishedAt: job.posted_at,
+          sourceName: job.source_name,
+          hasApplyChannel: Boolean(applyHref),
+        }) && (
+          <p className="jobDetail__verified">
+            <VerifiedOfferBadge /> Ne paie jamais personne pour obtenir un emploi.
+          </p>
+        )}
+      </header>
+
+      {applyHref && (
+        <div className="jobDetail__apply">
+          <a
+            className="btn btnPrimary"
+            href={applyHref}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            onClick={() => trackSelectContent({ itemId: job.id })}
+          >
+            {job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+          </a>
+          <span>Le lien ouvre le site où l'offre a été publiée.</span>
+        </div>
+      )}
+
+      <div className="rap-teaser">
+        <p>
+          <strong>Candidature prête</strong> : crée ton compte gratuit et je prépare l'e-mail pour cette offre,
+          avec l'adresse du recruteur, l'objet et un court message adapté au poste. Tu le relis et tu
+          l'envoies toi-même. Une par semaine est offerte.
+        </p>
+        <Link className="btn btnGhost" to="/auth" state={{ from: `/jobradar/jobs/${job.id}` }}>
+          Préparer ma candidature
+        </Link>
       </div>
-    </div>
+
+      <section className="jobDetail__body" aria-label="Description de l'offre">
+        {descriptionHtml ? (
+          <div className="jobDetail__desc" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+        ) : (
+          <p className="jobDetail__noDesc">
+            Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
+            {applyHref ? "Ouvre l'annonce d'origine pour lire les détails avant de postuler." : ""}
+          </p>
+        )}
+      </section>
+
+      <aside className="jobDetail__guide" aria-label={`Conseil de ${GUIDE_NAME}`}>
+        <span className="jobDetail__guideAvatar" aria-hidden="true">
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
+        </span>
+        <div>
+          <p>
+            Avant d'envoyer ta candidature, vérifie que l'entreprise existe et adapte ton CV aux mots de
+            l'annonce. Et si on te demande de l'argent pour un entretien ou une formation, c'est une arnaque.
+          </p>
+          <div className="jobDetail__guideActions">
+            <button type="button" className="jobDetail__textBtn" onClick={() => openGuide("cv")}>
+              Des conseils pour mon CV
+            </button>
+            <a className="jobDetail__textBtn" href={reportHref} target="_blank" rel="noopener noreferrer">
+              Signaler cette offre
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <div className="jobDetail__more">
+        <ShareJobButton job={job} />
+        <Link className="btn" to="/auth" state={{ from: "/jobradar/alerts" }}>
+          Être prévenu des offres similaires
+        </Link>
+      </div>
+    </article>
   );
 }
