@@ -412,7 +412,7 @@
   .actions {
     position: sticky;
     bottom: 8px;
-    padding: 10px 0;
+    padding: 10px 64px 10px 0; /* place pour la bulle d'Ama, à droite */
     background: var(--panel);
   }
 }
