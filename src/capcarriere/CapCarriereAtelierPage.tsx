@@ -115,7 +115,7 @@ export default function CapCarriereAtelierPage() {
   const analyserOffre = () =>
     run("Lecture de l'offre…", async () => {
       setDossier(null);
-      const r = await call<{ analyse: CcAnalyse }>("capcarriere_dossier", { etape: "analyser", ...base });
+      const r = await call<{ analyse: CcAnalyse }>("capcarriere_outil", { etape: "analyser", ...base });
       setAnalyse(r.analyse);
       setReponses({});
     });
@@ -124,13 +124,13 @@ export default function CapCarriereAtelierPage() {
     run("Préparation du dossier…", async () => {
       if (!analyse) return;
       const rep = analyse.questions.map((q) => ({ question: q.question, reponse: reponses[q.id] ?? "" })).filter((r) => r.reponse.trim());
-      const r = await call<{ dossier: CcDossierResult }>("capcarriere_dossier", { etape: "preparer", ...base, analyse, reponses: rep });
+      const r = await call<{ dossier: CcDossierResult }>("capcarriere_outil", { etape: "preparer", ...base, analyse, reponses: rep });
       setDossier(r.dossier);
     });
 
   const tirerQuestions = () =>
     run("Préparation des questions…", async () => {
-      const r = await call<{ deroulement: string; questions: CcQuestion[] }>("capcarriere_entretien", { etape: "questions", ...base });
+      const r = await call<{ deroulement: string; questions: CcQuestion[] }>("capcarriere_outil", { etape: "questions", ...base });
       setDeroulement(r.deroulement);
       setQuestions(r.questions);
       setOral({});
@@ -139,7 +139,7 @@ export default function CapCarriereAtelierPage() {
 
   const demanderRetour = (q: CcQuestion) =>
     run("Écoute de la réponse…", async () => {
-      const r = await call<Retour>("capcarriere_entretien", { etape: "retour", ...base, question: q.question, reponse: oral[q.id] ?? "" });
+      const r = await call<Retour>("capcarriere_outil", { etape: "retour", ...base, question: q.question, reponse: oral[q.id] ?? "" });
       setRetours((prev) => ({ ...prev, [q.id]: r }));
     });
 

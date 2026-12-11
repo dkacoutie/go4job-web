@@ -1,0 +1,52 @@
+// Outil IA CapCarriere : prepare le dossier de candidature et l'entrainement
+// a l'entretien, selon les normes du pays ou de l'organisation vises.
+//
+// POST { etape: "analyser", cible, offre, parcours, identite? }  -> { analyse }
+// POST { etape: "preparer", ..., analyse, reponses? }             -> { dossier }
+// POST { etape: "questions", cible, offre, parcours }              -> { deroulement, questions }
+// POST { etape: "retour", ..., question, reponse }                 -> { note, ... }
+//
+// Le candidat relit et envoie lui-meme : rien ne part chez un recruteur.
+// Voir docs/capcarriere/cahier-ia.md.
+import { cors, guard, handleError, json, type CcKind } from "../_shared/capcarriere/edge.ts";
+import { analyser, preparer, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
+
+const KIND: Record<string, CcKind> = { analyser: "analyse", preparer: "dossier", questions: "entretien", retour: "retour" };
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+
+  // deno-lint-ignore no-explicit-any
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return json(400, { error: "BAD_REQUEST" });
+  }
+  const etape = String(body?.etape ?? "");
+  const kind = KIND[etape];
+  if (!kind) return json(400, { error: "BAD_REQUEST" });
+
+  const g = await guard(req, kind);
+  if (g instanceof Response) return g;
+
+  try {
+    const base = {
+      cible: String(body.cible ?? ""),
+      offre: String(body.offre ?? ""),
+      parcours: String(body.parcours ?? ""),
+      identite: body.identite && typeof body.identite === "object" ? body.identite : {},
+    };
+    if (etape === "analyser") return json(200, { analyse: await analyser(g.llm, base) });
+    if (etape === "preparer") {
+      if (!body.analyse || !Array.isArray(body.analyse.motsCles)) return json(400, { error: "BAD_REQUEST", message: "analyse manquante" });
+      const dossier = await preparer(g.llm, { ...base, analyse: body.analyse, reponses: Array.isArray(body.reponses) ? body.reponses : [] });
+      return json(200, { dossier });
+    }
+    if (etape === "questions") return json(200, await questionsEntretien(g.llm, base));
+    return json(200, await retourEntretien(g.llm, { ...base, question: String(body.question ?? ""), reponse: String(body.reponse ?? "") }));
+  } catch (e) {
+    return handleError(e);
+  }
+});
