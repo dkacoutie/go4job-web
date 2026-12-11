@@ -12,6 +12,7 @@ import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
+import CapCarrierePromoCard from "./capcarriere/CapCarrierePromoCard";
 import "./PublicJobDetailPage.css";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
@@ -187,6 +188,8 @@ export default function PublicJobDetailPage() {
           Préparer ma candidature
         </Link>
       </div>
+
+      <CapCarrierePromoCard job={job} />
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
         {descriptionHtml ? (

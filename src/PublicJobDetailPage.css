@@ -266,3 +266,13 @@
     width: 100%;
   }
 }
+
+/* Proposition CapCarriere (src/capcarriere/CapCarrierePromoCard.tsx), eteinte par defaut */
+.ccPromo {
+  background: #eef3ff;
+  color: #0d1f45;
+}
+.ccPromo .ccPromo__price {
+  margin-top: 8px;
+  font-weight: 700;
+}
