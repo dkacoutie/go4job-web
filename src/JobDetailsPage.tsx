@@ -262,7 +262,9 @@ export default function JobDetailsPage() {
     }
 
     if (!isActive()) return;
-    setBusy(true);
+    // Rechargement de la meme offre (le pass vient d'etre confirme) : on garde
+    // l'offre affichee au lieu de repasser par "Chargement de l'offre".
+    if (!job || job.id !== id) setBusy(true);
     setErrorMsg(null);
 
     try {
@@ -339,18 +341,19 @@ export default function JobDetailsPage() {
   };
 
   useEffect(() => {
-    // On attend que le statut du pass soit connu avant de charger l'offre :
-    // le select ci-dessus dépend de allowPremium pour décider quels champs
-    // demander au serveur, un chargement prématuré donnerait la version
-    // gratuite même à un compte payant le temps que isLoadingPass se résolve.
-    if (loading || !id || isLoadingPass) return;
+    // On n'attend plus le statut du pass pour afficher l'offre (il pouvait
+    // prendre plusieurs secondes) : on charge d'abord les champs publics, puis
+    // les champs du pass une fois l'acces confirme (allowPremium passe a vrai
+    // et relance ce chargement). Un compte gratuit ne recoit toujours jamais
+    // les champs reserves au pass.
+    if (loading || !id) return;
     let active = true;
     load(() => active);
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, id, userId, isLoadingPass, allowPremium]);
+  }, [loading, id, userId, allowPremium]);
 
   const date = useMemo(() => (job ? firstDate(job) : null), [job]);
 
@@ -717,6 +720,8 @@ export default function JobDetailsPage() {
             </div>
             {renderActions("bottom")}
               </>
+            ) : isLoadingPass ? (
+              <div className="jd-empty">Un instant, je vérifie ton accès…</div>
             ) : (
               <div className="jd-locked">
                 <div className="jd-lockedTitle">Accès complet</div>

@@ -17,9 +17,13 @@ function buildNoneState(isLoadingPass: boolean): PassState {
 export function PassProvider({ children }: { children: ReactNode }) {
   const { session, loading } = useSession();
   const [state, setState] = useState<PassState>(() => buildNoneState(true));
+  // On suit l'identifiant et non l'objet user : l'objet change a chaque
+  // rafraichissement de session, ce qui relancait la lecture du pass deux fois
+  // au chargement de chaque page.
+  const userId = session?.user?.id ?? null;
 
   const loadPass = useCallback(async () => {
-    if (!session?.user) {
+    if (!userId) {
       setState(buildNoneState(false));
       return;
     }
@@ -44,7 +48,7 @@ export function PassProvider({ children }: { children: ReactNode }) {
       isLoadingPass: false,
       refreshPass: async () => {},
     });
-  }, [session?.user]);
+  }, [userId]);
 
   useEffect(() => {
     if (loading) {
@@ -52,13 +56,13 @@ export function PassProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (!session?.user) {
+    if (!userId) {
       setState(buildNoneState(false));
       return;
     }
 
     loadPass();
-  }, [loading, session?.user, loadPass]);
+  }, [loading, userId, loadPass]);
 
   const refreshPass = useCallback(async () => {
     await loadPass();
