@@ -31,7 +31,7 @@ export const NODES: Record<string, GuideNode> = {
     replies: [
       { label: "Un emploi", next: "askJob" },
       { label: "Un stage", search: "stage" },
-      { label: "Faire relire mon CV", next: "cv" },
+      { label: "Améliorer mon CV", next: "cv" },
       { label: "Je recrute", next: "recruiter" },
     ],
   },
@@ -79,7 +79,6 @@ export const NODES: Record<string, GuideNode> = {
     text: "Un recruteur lit un CV très vite. Mets en haut le poste que tu vises, puis tes expériences les plus proches de l'offre, avec des résultats concrets. Si tu as moins de cinq ans d'expérience, une page suffit.",
     replies: [
       { label: "Le guide CV gratuit", to: "/cv-ats" },
-      { label: `Faire relire mon CV (${PRICES.cvReview})`, href: whatsappLink("Bonjour JobRadar, je voudrais faire relire mon CV.") },
       { label: "Autre chose", next: "menu" },
     ],
   },
@@ -105,7 +104,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   price: {
-    text: `Chercher et lire les offres, c'est gratuit, et tu as une candidature prête offerte chaque semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA) pour plus de candidatures prêtes, la relecture de CV (${PRICES.cvReview}) et la mise à la une pour les recruteurs.`,
+    text: `Chercher et lire les offres, c'est gratuit, et tu as une candidature prête offerte chaque semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA) pour plus de candidatures prêtes, et la mise à la une pour les recruteurs.`,
     replies: [
       { label: "C'est quoi une candidature prête ?", next: "apply" },
       { label: "Voir les services", to: "/services" },
@@ -123,7 +122,7 @@ export const NODES: Record<string, GuideNode> = {
   services: {
     text: "Ici, tu trouves les services payants de JobRadar. Les offres, elles, restent gratuites pour tout le monde.",
     replies: [
-      { label: "Faire relire mon CV", next: "cv" },
+      { label: "Améliorer mon CV", next: "cv" },
       { label: "Je recrute", next: "recruiter" },
       { label: "Une autre question", next: "menu" },
     ],

@@ -10,7 +10,6 @@ import {
   PRICES,
   TRUST_LINE,
   WHATSAPP_CHANNEL_URL,
-  whatsappLink,
   whatsappOffersLink,
   GUIDE_AVATAR_URL,
 } from "./lib/jobradarVoice";
@@ -226,20 +225,15 @@ export default function LandingPage() {
         </div>
         <div className="home-services">
           <div className="home-service">
-            <h3>Ton CV relu par une personne</h3>
+            <h3>Le guide CV gratuit</h3>
             <p>
-              Tu nous envoies ton CV sur WhatsApp. Une personne le lit et te répond avec les corrections
-              à faire, point par point.
+              Ce qui bloque la lecture d'un CV par les recruteurs et leurs logiciels de tri, et comment le
+              corriger toi-même, point par point.
             </p>
-            <p className="home-service__price">{PRICES.cvReview}</p>
-            <a
-              className="home-service__link"
-              href={whatsappLink("Bonjour JobRadar, je voudrais faire relire mon CV.")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Envoyer mon CV sur WhatsApp
-            </a>
+            <p className="home-service__price">Gratuit</p>
+            <Link className="home-service__link" to="/cv-ats">
+              Lire le guide
+            </Link>
           </div>
           <div className="home-service">
             <h3>Tu recrutes ?</h3>
