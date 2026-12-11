@@ -5,6 +5,8 @@ import {
   CC_OFFER_LIST,
   CC_OFFERS,
   CC_PAYMENT_LINE,
+  CC_SHOWN_DURATIONS,
+  ccDurationXof,
   ccOfferWhatsappLink,
   ccPriceEur,
   ccPriceXof,
@@ -34,7 +36,7 @@ export default function CapCarriereHomePage() {
   usePageMeta({
     title: "Dossier de candidature pour l'étranger, les ONG et les concours",
     description:
-      "CV au format du pays visé, lettre et entraînement à l'entretien, relus par une personne. À l'unité ou en formule 30 jours, dès 2 500 FCFA.",
+      "CV au format du pays visé, lettre et entraînement à l'entretien, sans limite pendant 1, 3 ou 6 mois, avec des relectures par une personne. Dès 9 900 FCFA.",
     path: "/",
     site: "capcarriere",
   });
@@ -53,9 +55,9 @@ export default function CapCarriereHomePage() {
             personne le relit avant que vous l'envoyiez.
           </p>
           <div className="cc-actions">
-            <a className="cc-btn" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">
-              Préparer mon dossier
-            </a>
+            <Link className="cc-btn" to={CC_OFFERS.formule.path}>
+              Voir la formule
+            </Link>
             <a className="cc-btn cc-btn--ghost" href="#offres">
               Voir les offres et les prix
             </a>
@@ -81,15 +83,20 @@ export default function CapCarriereHomePage() {
         <div className="cc-container">
           <h2>Nos offres</h2>
           <p className="cc-sectionLead">
-            Un dossier suffit pour une offre précise. Si vous postulez à plusieurs offres dans le mois, la formule
-            30 jours revient moins cher dès le deuxième dossier.
+            La formule vous laisse postuler autant que vous voulez, sur 1, 3 ou 6 mois. Plus la durée est longue,
+            moins le mois coûte cher. Si vous n'avez qu'une offre en vue, un dossier relu suffit.
           </p>
-          <div className="cc-cards cc-cards--three">
+          <div className="cc-cards cc-cards--two">
             {CC_OFFER_LIST.map((offer) => (
               <article key={offer.code} className={offer.code === "formule" ? "cc-card cc-card--main" : "cc-card"}>
-                {offer.code === "formule" && <p className="cc-card__flag">Pour plusieurs candidatures</p>}
+                {offer.code === "formule" && <p className="cc-card__flag">Candidatures illimitées</p>}
                 <h3>{offer.name}</h3>
                 <CcPrice offer={offer} />
+                {offer.code === "formule" && (
+                  <p className="cc-card__delay">
+                    Aussi sur {CC_SHOWN_DURATIONS.slice(1).map((d) => `${d.label} (${ccDurationXof(d)})`).join(" et ")}.
+                  </p>
+                )}
                 <p>{offer.summary}</p>
                 <p className="cc-card__delay">{offer.cardDelay}</p>
                 <div className="cc-card__actions">
@@ -99,10 +106,10 @@ export default function CapCarriereHomePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Commander sur WhatsApp
+                    {offer.code === "formule" ? "Prendre la formule" : "Commander sur WhatsApp"}
                   </a>
                   <Link className="cc-link" to={offer.path}>
-                    Le détail
+                    {offer.code === "formule" ? "Voir les durées" : "Le détail"}
                   </Link>
                 </div>
               </article>
@@ -114,7 +121,7 @@ export default function CapCarriereHomePage() {
 
       <section className="cc-section">
         <div className="cc-container">
-          <h2>Comment se passe un dossier</h2>
+          <h2>Comment se passe un dossier relu</h2>
           <ol className="cc-steps">
             <li>
               <strong>Vous nous écrivez sur WhatsApp</strong> avec l'offre visée et votre CV actuel, en PDF ou en

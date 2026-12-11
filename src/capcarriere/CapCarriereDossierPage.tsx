@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/usePageMeta";
-import { CC_OFFERS, CC_PAYMENT_LINE, ccOfferWhatsappLink, ccQuestionWhatsappLink } from "./capcarriereContent";
+import { CC_OFFERS, CC_PAYMENT_LINE, ccOfferWhatsappLink, ccPriceXof, ccQuestionWhatsappLink } from "./capcarriereContent";
 import CcPrice from "./CcPrice";
 
 const OFFER = CC_OFFERS.dossier;
@@ -30,7 +30,7 @@ const FORMATS = [
 
 export default function CapCarriereDossierPage() {
   usePageMeta({
-    title: "Dossier de candidature pour une offre : CV au format du pays et lettre",
+    title: "Dossier relu pour une offre : CV au format du pays et lettre",
     description:
       "Pour un poste à l'étranger, une organisation internationale ou un concours : CV au format attendu et lettre écrite pour l'offre, relus par une personne.",
     path: OFFER.path,
@@ -39,7 +39,7 @@ export default function CapCarriereDossierPage() {
 
   return (
     <div className="cc-container cc-page">
-      <p className="cc-eyebrow">Dossier pour une offre</p>
+      <p className="cc-eyebrow">Dossier relu pour une offre</p>
       <h1>Un dossier préparé pour une offre précise, aux normes de ceux qui vont le lire</h1>
       <p className="cc-lead">
         Vous nous donnez l'offre et votre CV actuel. Nous vous rendons un CV au format du pays ou de l'organisation
@@ -90,8 +90,9 @@ export default function CapCarriereDossierPage() {
 
       <h2>Vous postulez à plusieurs offres ?</h2>
       <p>
-        La <Link to={CC_OFFERS.formule.path}>formule 30 jours</Link> regroupe jusqu'à trois dossiers, votre profil
-        LinkedIn et cinq entraînements à l'entretien. Elle revient moins cher dès le deuxième dossier.
+        La <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> vous laisse préparer autant de dossiers
+        et d'entraînements que vous voulez, avec des relectures par une personne. Elle coûte{" "}
+        {ccPriceXof(CC_OFFERS.formule)} pour un mois.
       </p>
 
       <h2>Et après le dossier ?</h2>

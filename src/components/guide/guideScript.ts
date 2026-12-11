@@ -91,10 +91,9 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   premium: {
-    text: `Pour un poste à l'étranger, une organisation internationale, un concours ou une bourse, il y a CapCarrière, notre service premium. On met ton CV au format du pays ou de l'organisation, on écrit ta lettre pour l'offre, et une personne relit tout. Un dossier coûte ${ccPriceXof(CC_OFFERS.dossier)}, ou ${ccPriceEur(CC_OFFERS.dossier)} depuis l'étranger. Si tu postules à plusieurs offres, la formule 30 jours coûte ${ccPriceXof(CC_OFFERS.formule)}.`,
+    text: `Pour un poste à l'étranger, une organisation internationale, un concours ou une bourse, il y a CapCarrière, notre service premium. On met ton CV au format du pays ou de l'organisation, on écrit ta lettre pour l'offre, et une personne relit tout. La formule coûte ${ccPriceXof(CC_OFFERS.formule)} pour un mois, ou ${ccPriceEur(CC_OFFERS.formule)} depuis l'étranger, et tu postules autant que tu veux.`,
     replies: [
-      { label: "Voir le dossier", href: capcarriereHref(CC_OFFERS.dossier.path) },
-      { label: "Voir la formule 30 jours", href: capcarriereHref(CC_OFFERS.formule.path) },
+      { label: "Voir la formule", href: capcarriereHref(CC_OFFERS.formule.path) },
       { label: "M'entraîner à l'entretien", href: capcarriereHref(CC_OFFERS.entretien.path) },
       { label: "Une autre question", next: "menu" },
     ],

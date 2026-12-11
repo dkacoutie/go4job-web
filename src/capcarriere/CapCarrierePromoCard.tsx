@@ -15,7 +15,7 @@ export default function CapCarrierePromoCard({ job }: Props) {
   const reason = highStakesReason(job);
   if (!reason) return null;
 
-  const dossier = CC_OFFERS.dossier;
+  const formule = CC_OFFERS.formule;
 
   return (
     <aside className="jobDetail__guide ccPromo" aria-label={`Proposition de ${GUIDE_NAME}`}>
@@ -25,16 +25,16 @@ export default function CapCarrierePromoCard({ job }: Props) {
       <div>
         <p>{promoMessage(reason)}</p>
         <p className="ccPromo__price">
-          Dossier pour cette offre : {ccPriceXof(dossier)}, ou {ccPriceEur(dossier)} depuis l'étranger.
+          Candidatures illimitées pendant un mois : {ccPriceXof(formule)}, ou {ccPriceEur(formule)} depuis l'étranger.
         </p>
         <div className="jobDetail__guideActions">
           <a
             className="jobDetail__textBtn"
-            href={capcarriereHref(dossier.path)}
+            href={capcarriereHref(formule.path)}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Voir le dossier
+            Voir la formule
           </a>
           <a
             className="jobDetail__textBtn"

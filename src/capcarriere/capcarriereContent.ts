@@ -41,32 +41,37 @@ function formatXof(amount: number): string {
   return `${digits} FCFA`;
 }
 
-// Grille du 11/12/2026 (proposee, a valider) : une petite entree a l'unite,
-// un dossier pour une offre, et une formule 30 jours qui regroupe tout avec
-// des limites, pour garder le temps de relecture humaine sous controle.
-// Aucune formule ne se renouvelle seule : le candidat repaie s'il veut continuer.
+// Grille du 11/12/2026, version 3 (proposee, a valider) : une formule 30 jours
+// ou l'IA travaille sans limite de nombre (dossiers, lettres, entrainements a
+// l'entretien), et ou seule la relecture par une personne est comptee, pour
+// proteger le temps humain. A cote, un dossier relu a l'unite pour ceux qui
+// n'ont qu'une offre en vue. Aucune formule ne se renouvelle seule.
 export const CC_LIMITS = {
-  formuleDossiers: 3,
-  formuleEntretiens: 5,
+  /** Relectures par une personne comprises dans la formule d'un mois. */
+  humanReviews: 2,
+  /** Prix d'une relecture humaine en plus, en FCFA. */
+  extraReviewXof: 2500,
+  /** Garde-fou contre les abus (robots, comptes partages), par jour. */
+  dossiersPerDay: 10,
+  entretiensPerDay: 3,
 } as const;
 
 export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
-  entretien: {
-    code: "entretien",
-    name: "Entraînement à l'entretien",
-    path: "/entretien",
-    xof: 2500,
-    eur: 5,
-    eurChargedXof: eurToXof(5),
-    delay: "sous 24 heures",
-    cardDelay: "Retour écrit sous 24 heures après vos réponses.",
-    summary:
-      "Huit questions préparées pour le poste, vos réponses en messages vocaux sur WhatsApp, puis un retour écrit sur chacune.",
-    whatsappText: "Bonjour CapCarrière, je voudrais m'entraîner pour un entretien.",
+  formule: {
+    code: "formule",
+    name: "Formule 30 jours, candidatures illimitées",
+    path: "/formule-30-jours",
+    xof: 9900,
+    eur: 15,
+    eurChargedXof: eurToXof(15),
+    delay: "en quelques minutes pour chaque dossier préparé par l'outil",
+    cardDelay: "Valable 30 jours, sans renouvellement automatique.",
+    summary: `Autant de dossiers que vous voulez, au format du pays et pour chaque offre, des entraînements à l'entretien sans limite de nombre, et ${CC_LIMITS.humanReviews} dossiers relus par une personne.`,
+    whatsappText: "Bonjour CapCarrière, je voudrais la formule 30 jours.",
   },
   dossier: {
     code: "dossier",
-    name: "Dossier pour une offre",
+    name: "Dossier relu pour une offre",
     path: "/dossier-complet",
     xof: 6900,
     eur: 12,
@@ -77,21 +82,94 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
       "Votre CV mis au format du pays ou de l'organisation visés et une lettre écrite pour l'offre, relus par une personne avant l'envoi.",
     whatsappText: "Bonjour CapCarrière, je voudrais un dossier de candidature pour une offre.",
   },
-  formule: {
-    code: "formule",
-    name: "Formule 30 jours",
-    path: "/formule-30-jours",
-    xof: 12900,
-    eur: 22,
-    eurChargedXof: eurToXof(22),
-    delay: "sous 48 heures pour chaque dossier",
-    cardDelay: "Valable 30 jours, sans renouvellement automatique.",
-    summary: `Jusqu'à ${CC_LIMITS.formuleDossiers} dossiers pour ${CC_LIMITS.formuleDossiers} offres, votre profil LinkedIn revu et ${CC_LIMITS.formuleEntretiens} entraînements à l'entretien.`,
-    whatsappText: "Bonjour CapCarrière, je voudrais la formule 30 jours.",
+  entretien: {
+    code: "entretien",
+    name: "Entraînement à l'entretien",
+    path: "/entretien",
+    // Compris dans la formule, plus vendu seul : le prix affiche est celui de la formule.
+    xof: 9900,
+    eur: 15,
+    eurChargedXof: eurToXof(15),
+    delay: "dès que vous avez répondu",
+    cardDelay: "Compris dans la formule 30 jours.",
+    summary:
+      "Des questions préparées pour le poste, vos réponses à voix haute, puis un retour écrit sur chacune.",
+    whatsappText: "Bonjour CapCarrière, je voudrais m'entraîner pour un entretien.",
   },
 };
 
-export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.entretien, CC_OFFERS.dossier, CC_OFFERS.formule];
+export type CcDuration = {
+  months: 1 | 3 | 6 | 12;
+  label: string;
+  xof: number;
+  eur: number;
+  eurChargedXof: number;
+  /** Relectures par une personne sur toute la duree. */
+  humanReviews: number;
+  /** Avantages en plus, qui ne demandent pas de temps humain en plus. */
+  perks: string[];
+  /** Affichee sur le site ? La formule 12 mois reste en reserve. */
+  shown: boolean;
+};
+
+function duration(
+  months: CcDuration["months"],
+  label: string,
+  xof: number,
+  eur: number,
+  humanReviews: number,
+  perks: string[],
+  shown = true,
+): CcDuration {
+  return { months, label, xof, eur, eurChargedXof: eurToXof(eur), humanReviews, perks, shown };
+}
+
+// Plus la duree est longue, plus le mois coute moins cher, et plus il y a de
+// relectures humaines. Les bonus choisis ne prennent pas de temps en plus.
+export const CC_DURATIONS: CcDuration[] = [
+  duration(1, "1 mois", 9900, 15, 2, []),
+  duration(3, "3 mois", 24900, 38, 7, ["Votre profil LinkedIn relu par une personne"]),
+  duration(6, "6 mois", 44900, 69, 14, [
+    "Votre profil LinkedIn relu par une personne",
+    "Une pause d'un mois possible, si vous partez ou décrochez un entretien long",
+  ]),
+  duration(
+    12,
+    "12 mois",
+    79900,
+    119,
+    30,
+    [
+      "Votre profil LinkedIn relu par une personne",
+      "Deux pauses d'un mois possibles",
+    ],
+    false,
+  ),
+];
+
+export const CC_SHOWN_DURATIONS: CcDuration[] = CC_DURATIONS.filter((d) => d.shown);
+
+/** « 8 300 FCFA par mois » : prix mensuel moyen, arrondi a la centaine. */
+export function ccMonthlyXof(d: CcDuration): string {
+  return `${formatXof(Math.round(d.xof / d.months / 100) * 100)} par mois`;
+}
+
+/** Economie par rapport au meme nombre de mois pris un par un, en pourcentage. */
+export function ccSavingPct(d: CcDuration): number {
+  const base = CC_DURATIONS[0].xof * d.months;
+  return Math.round(((base - d.xof) / base) * 100);
+}
+
+export function ccDurationXof(d: CcDuration): string {
+  return formatXof(d.xof);
+}
+
+export function ccDurationWhatsappLink(d: CcDuration): string {
+  return whatsappLink(`Bonjour CapCarrière, je voudrais la formule ${d.label}.`);
+}
+
+/** Offres vendues, dans l'ordre d'affichage. L'entretien est compris dans la formule. */
+export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.formule, CC_OFFERS.dossier];
 
 /** « 6 900 FCFA », pour la zone franc CFA. */
 export function ccPriceXof(offer: CcOffer): string {

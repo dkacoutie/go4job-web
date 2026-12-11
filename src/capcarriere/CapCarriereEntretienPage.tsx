@@ -7,9 +7,9 @@ const OFFER = CC_OFFERS.entretien;
 
 export default function CapCarriereEntretienPage() {
   usePageMeta({
-    title: "Entraînement à l'entretien par messages vocaux WhatsApp",
+    title: "Entraînement à l'entretien, à voix haute depuis votre téléphone",
     description:
-      "Des questions adaptées au poste, vos réponses en messages vocaux sur WhatsApp, puis un retour écrit sur chacune. Pour arriver prêt à l'entretien.",
+      "Des questions adaptées au poste, vos réponses à voix haute, puis un retour écrit sur chacune. Compris dans la formule CapCarrière.",
     path: OFFER.path,
     site: "capcarriere",
   });
@@ -25,12 +25,13 @@ export default function CapCarriereEntretienPage() {
       </p>
 
       <div className="cc-priceBox">
-        <CcPrice offer={OFFER} />
+        <CcPrice offer={CC_OFFERS.formule} />
         <p>
-          Huit questions pour un poste, et un retour écrit {OFFER.delay} après vos réponses. {CC_PAYMENT_LINE}
+          L'entraînement est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link>, sans
+          limite de nombre : un entraînement pour chaque entretien. {CC_PAYMENT_LINE}
         </p>
-        <a className="cc-btn" href={ccOfferWhatsappLink("entretien")} target="_blank" rel="noopener noreferrer">
-          M'entraîner sur WhatsApp
+        <a className="cc-btn" href={ccOfferWhatsappLink("formule")} target="_blank" rel="noopener noreferrer">
+          Prendre la formule
         </a>
       </div>
 
@@ -40,10 +41,10 @@ export default function CapCarriereEntretienPage() {
           <strong>Vous nous envoyez l'offre</strong> et, si vous l'avez, la convocation.
         </li>
         <li>
-          <strong>Vous recevez huit questions</strong> sur WhatsApp, choisies pour ce poste et ce type de recruteur.
+          <strong>Vous recevez huit questions</strong>, choisies pour ce poste et ce type de recruteur.
         </li>
         <li>
-          <strong>Vous répondez par messages vocaux</strong>, à votre rythme, une question après l'autre.
+          <strong>Vous répondez à voix haute</strong>, depuis votre téléphone, une question après l'autre.
         </li>
         <li>
           <strong>Vous recevez un retour écrit</strong> sur chaque réponse : ce qui convainc, ce qui manque, et une
@@ -60,8 +61,8 @@ export default function CapCarriereEntretienPage() {
 
       <h2>Vous n'avez pas encore de dossier prêt ?</h2>
       <p>
-        Le <Link to={CC_OFFERS.dossier.path}>dossier pour une offre</Link> prépare d'abord le CV et la lettre. La{" "}
-        <Link to={CC_OFFERS.formule.path}>formule 30 jours</Link> comprend cinq entraînements.
+        La même <Link to={CC_OFFERS.formule.path}>formule</Link> prépare aussi le CV et la lettre pour chaque
+        offre.
         Une question ?{" "}
         <a href={ccQuestionWhatsappLink()} target="_blank" rel="noopener noreferrer">
           Écrivez-nous sur WhatsApp

@@ -4,70 +4,107 @@ import {
   CC_LIMITS,
   CC_OFFERS,
   CC_PAYMENT_LINE,
-  ccOfferWhatsappLink,
+  CC_SHOWN_DURATIONS,
+  ccDurationWhatsappLink,
+  ccDurationXof,
+  ccMonthlyXof,
   ccPriceXof,
   ccQuestionWhatsappLink,
+  ccSavingPct,
 } from "./capcarriereContent";
-import CcPrice from "./CcPrice";
 
-const OFFER = CC_OFFERS.formule;
 const DOSSIER = CC_OFFERS.dossier;
+const FIRST = CC_SHOWN_DURATIONS[0];
 
 export default function CapCarriereFormulePage() {
   usePageMeta({
-    title: "Formule 30 jours : dossiers, LinkedIn et entraînement à l'entretien",
-    description: `Jusqu'à ${CC_LIMITS.formuleDossiers} dossiers de candidature, votre profil LinkedIn et ${CC_LIMITS.formuleEntretiens} entraînements à l'entretien pendant 30 jours, pour ${ccPriceXof(OFFER)}.`,
-    path: OFFER.path,
+    title: "Formule CapCarrière : candidatures illimitées pendant 1, 3 ou 6 mois",
+    description: `Dossiers au format du pays et entraînements à l'entretien sans limite de nombre, avec des relectures par une personne. Dès ${ccDurationXof(FIRST)} pour un mois.`,
+    path: CC_OFFERS.formule.path,
     site: "capcarriere",
   });
 
   return (
     <div className="cc-container cc-page">
-      <p className="cc-eyebrow">Formule 30 jours</p>
-      <h1>Un mois pour postuler sérieusement, du dossier à l'entretien</h1>
+      <p className="cc-eyebrow">Formule CapCarrière</p>
+      <h1>Postulez autant que vous voulez, avec un dossier soigné à chaque fois</h1>
       <p className="cc-lead">
         Une candidature à l'étranger ou dans une organisation internationale se joue rarement sur une seule offre.
-        La formule vous accompagne pendant 30 jours sur plusieurs candidatures, avec la même personne qui relit vos
-        dossiers.
+        Pendant toute la durée de la formule, vous préparez un dossier pour chaque offre qui vous intéresse et vous
+        vous entraînez avant chaque entretien, sans compter.
       </p>
 
-      <div className="cc-priceBox">
-        <CcPrice offer={OFFER} />
-        <p>
-          Un seul paiement pour 30 jours, sans renouvellement automatique. {CC_PAYMENT_LINE}
-        </p>
-        <a className="cc-btn" href={ccOfferWhatsappLink("formule")} target="_blank" rel="noopener noreferrer">
-          Prendre la formule sur WhatsApp
-        </a>
-      </div>
-
-      <h2>Ce qui est compris</h2>
+      <h2>Ce qui est compris, quelle que soit la durée</h2>
       <ul className="cc-list">
         <li>
-          <strong>Jusqu'à {CC_LIMITS.formuleDossiers} dossiers</strong>, un par offre : le CV au format du pays ou de
-          l'organisation et la lettre, relus par une personne et livrés {DOSSIER.delay}.
+          <strong>Des dossiers sans limite de nombre</strong> : pour chaque offre, votre CV remis au format du pays
+          ou de l'organisation et une lettre écrite pour le poste, prêts en quelques minutes.
         </li>
         <li>
-          <strong>Votre profil LinkedIn</strong> : le titre, le résumé et les expériences, prêts à copier dans votre
-          compte.
+          <strong>Des entraînements à l'entretien sans limite de nombre</strong> : des questions préparées pour le
+          poste, vos réponses à voix haute, puis un retour écrit sur chacune.
         </li>
         <li>
-          <strong>{CC_LIMITS.formuleEntretiens} entraînements à l'entretien</strong> sur WhatsApp, avec un retour
-          écrit sur chaque réponse.
+          <strong>Des relectures par une personne</strong> pour les dossiers qui comptent le plus, livrées{" "}
+          {DOSSIER.delay}. Leur nombre dépend de la durée choisie.
         </li>
       </ul>
 
-      <h2>Pourquoi une limite</h2>
+      <h2>Choisissez la durée</h2>
+      <div className="cc-cards cc-cards--three">
+        {CC_SHOWN_DURATIONS.map((d) => {
+          const saving = ccSavingPct(d);
+          const main = d.months === 3;
+          return (
+            <article key={d.months} className={main ? "cc-card cc-card--main" : "cc-card"}>
+              {main && <p className="cc-card__flag">Le plus choisi pour l'étranger</p>}
+              <h3>{d.label}</h3>
+              <p className="cc-price">
+                <span className="cc-price__main">{ccDurationXof(d)}</span>
+                <span className="cc-price__alt">ou {d.eur} € depuis l'étranger</span>
+              </p>
+              <p>
+                {d.months > 1 ? `Soit ${ccMonthlyXof(d)}, ${saving} % de moins qu'au mois.` : "Pour une recherche courte."}
+              </p>
+              <ul className="cc-list cc-list--compact">
+                <li>{d.humanReviews} relectures par une personne</li>
+                {d.perks.map((perk) => (
+                  <li key={perk}>{perk}</li>
+                ))}
+              </ul>
+              <div className="cc-card__actions">
+                <a
+                  className={main ? "cc-btn" : "cc-btn cc-btn--ghost"}
+                  href={ccDurationWhatsappLink(d)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Choisir {d.label}
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <p className="cc-note">
+        Un seul paiement, sans renouvellement automatique. {CC_PAYMENT_LINE}
+      </p>
+
+      <h2>Pourquoi les relectures sont comptées</h2>
       <p>
-        Chaque dossier est relu par une personne, et cette relecture prend du temps. La limite garantit que le
-        troisième dossier du mois est soigné comme le premier. Trois dossiers à l'unité coûteraient{" "}
-        {ccPriceXof({ ...DOSSIER, xof: DOSSIER.xof * CC_LIMITS.formuleDossiers })} : la formule revient moins cher
-        dès le deuxième.
+        L'outil prépare les dossiers et les entraînements sans limite. La relecture, elle, est faite par une
+        personne, et c'est elle qui demande du temps. Les compter garantit que chaque relecture reste soignée. Si
+        vous en voulez une de plus, elle coûte {ccPriceXof({ ...DOSSIER, xof: CC_LIMITS.extraReviewXof })}.
+      </p>
+      <p>
+        Pour éviter les abus, un compte prépare au plus {CC_LIMITS.dossiersPerDay} dossiers et{" "}
+        {CC_LIMITS.entretiensPerDay} entraînements par jour. Un candidat sérieux n'atteint jamais ce plafond.
       </p>
 
       <h2>Une seule offre en vue ?</h2>
       <p>
-        Le <Link to={DOSSIER.path}>dossier pour une offre</Link> suffit. Une question avant de choisir ?{" "}
+        Le <Link to={DOSSIER.path}>dossier relu pour une offre</Link> suffit, à {ccPriceXof(DOSSIER)}. Une question
+        avant de choisir ?{" "}
         <a href={ccQuestionWhatsappLink()} target="_blank" rel="noopener noreferrer">
           Écrivez-nous sur WhatsApp
         </a>
