@@ -167,7 +167,7 @@ export async function fetchPublicJobFull(id: string): Promise<PublicJobFull | nu
 }
 
 // --- Recherche par pays (11/12/2026) -----------------------------------------
-// Utilise jobradar_public_jobs_search_pays (migration 20261211190000) quand elle
+// Utilise jobradar_public_jobs_search_pays (supabase/pending/20261211190000, a appliquer apres accord) quand elle
 // existe dans la base. Tant qu'elle n'y est pas, on se rabat sur ce qui existe :
 // - petits pays deja connus de jobradar_public_jobs_search : recherche par mot ;
 // - autres pays : dernieres offres du pays, le mot tape servant de filtre de ville.
