@@ -10,6 +10,7 @@ import {
   mailtoLink,
   markApplicationSent,
   prepareApplication,
+  improveApplicationText,
   type ReadyApplication,
   type ReadyQuota,
 } from "../../lib/readyApplication";
@@ -62,8 +63,13 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       const res = await prepareApplication(jobId);
       if (res.quota) setQuota(res.quota);
       if ((res.status === "created" || res.status === "existing") && res.application) {
-        setApp(res.application);
-        setBody(res.application.body);
+        let ready = res.application;
+        if (res.status === "created" && ready.generation_model === "modele-redige-v1") {
+          const better = await improveApplicationText(ready.id);
+          if (better) ready = better;
+        }
+        setApp(ready);
+        setBody(ready.body);
         setPhase("ready");
       } else if (res.status === "quota_reached") {
         setPhase("quota");

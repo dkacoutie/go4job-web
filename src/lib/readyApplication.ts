@@ -126,3 +126,21 @@ export function formatDateFr(iso: string | null | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
+
+/**
+ * Demande à l'IA de réécrire le message (Gemini, côté serveur).
+ * Renvoie null si l'IA n'est pas branchée ou ne répond pas : le message
+ * rédigé par la base reste alors en place.
+ */
+export async function improveApplicationText(id: string): Promise<ReadyApplication | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{ status: string; application?: ReadyApplication }>(
+      "jobradar_application_message",
+      { body: { id } },
+    );
+    if (error || !data || data.status !== "ok" || !data.application) return null;
+    return data.application;
+  } catch {
+    return null;
+  }
+}

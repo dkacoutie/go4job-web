@@ -1,18 +1,20 @@
-// Message de candidature rédigé par l'IA pour une candidature prête.
+// Message de candidature réécrit par l'IA (Google Gemini, formule gratuite)
+// pour une candidature prête.
 //
-// NON DÉPLOYÉE. Elle attend l'accord du porteur du projet pour ouvrir un
-// compte API Anthropic avec du crédit prépayé. Sans clé ANTHROPIC_API_KEY,
-// elle répond 503 AI_NOT_CONFIGURED et le site garde le message rédigé
-// par la base (modele-redige-v1).
+// Sans secret GEMINI_API_KEY, la fonction répond 503 AI_NOT_CONFIGURED et le
+// site garde le message rédigé par la base (modele-redige-v1).
 //
-// Règle : JobRadar n'envoie jamais de mail. Cette fonction réécrit seulement
-// le texte que le candidat relira et enverra lui-même.
+// Règles :
+// - JobRadar n'envoie jamais de mail. Cette fonction réécrit seulement le texte
+//   que le candidat relira et enverra lui-même.
+// - Sur la formule gratuite, Google peut lire les textes reçus. On n'envoie donc
+//   ni nom, ni téléphone, ni e-mail du candidat : la signature est ajoutée ici,
+//   après la réponse de l'IA.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import Anthropic from "npm:@anthropic-ai/sdk";
 
-const MODEL = Deno.env.get("JOBRADAR_AI_MODEL") ?? "claude-opus-5-5";
+const MODEL = Deno.env.get("JOBRADAR_AI_MODEL") ?? "gemini-flash-latest";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -27,17 +29,17 @@ function json(status: number, body: unknown) {
 const SYSTEM = `Tu rédiges le corps d'un e-mail de candidature en français, pour un candidat en Côte d'Ivoire.
 Règles :
 - 120 mots au plus, ton poli et simple, vouvoiement du recruteur.
-- Commence par "Madame, Monsieur," et finis par une formule de politesse courte, puis la signature fournie.
+- Commence par "Madame, Monsieur," et finis par une formule de politesse courte. N'écris ni nom ni signature : elle sera ajoutée après.
 - N'invente rien : seulement les faits du profil et de l'offre fournis. Si une information manque, n'en parle pas.
 - Dis que le CV est joint.
-- Pas de tiret cadratin, pas de liste.
+- Pas de tiret cadratin, pas de liste, pas de mise en forme.
 Réponds uniquement avec le texte de l'e-mail.`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json(503, { error: "AI_NOT_CONFIGURED" });
 
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -61,7 +63,7 @@ serve(async (req) => {
   const admin = createClient(url, service);
   const { data: app } = await admin
     .from("jobradar_ready_applications")
-    .select("id, user_id, job_id, job_title, company_name, reference, generation_model")
+    .select("id, user_id, job_id, reference, generation_model")
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
@@ -80,47 +82,64 @@ serve(async (req) => {
 
   const description = String(job.description_text ?? job.official_desc ?? "")
     .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
     .slice(0, 6000);
-  const signature = [prof?.full_name, prof?.phone, prof?.email].filter(Boolean).join("\n");
+  const signature = [prof?.full_name, prof?.phone, prof?.email]
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .filter(Boolean)
+    .join("\n");
   const profile = {
     titre: prof?.headline ?? null,
     annees_experience: prof?.experience_years ?? prof?.years_experience ?? null,
     competences: (prof?.cv_skills?.length ? prof.cv_skills : prof?.skills ?? []).slice(0, 15),
   };
 
-  const client = new Anthropic({ apiKey });
-  // Repli automatique sur un autre modèle si le premier refuse la demande.
-  const msg = await client.beta.messages.create({
-    model: MODEL,
-    max_tokens: 1200,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low" },
-    system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content:
-          `Offre : ${job.title ?? ""} chez ${job.company_name ?? "entreprise non précisée"}` +
-          (app.reference ? ` (référence ${app.reference})` : "") +
-          `\nTexte de l'offre :\n${description}\n\nProfil du candidat : ${JSON.stringify(profile)}\n\nSignature :\n${signature}`,
-      },
-    ],
-  } as never);
+  const prompt =
+    `Offre : ${job.title ?? ""} chez ${job.company_name ?? "entreprise non précisée"}` +
+    (app.reference ? ` (référence ${app.reference})` : "") +
+    `\nTexte de l'offre :\n${description}\n\nProfil du candidat : ${JSON.stringify(profile)}`;
+
+  let res: Response;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
+      }),
+    });
+  } catch {
+    return json(502, { error: "AI_UNREACHABLE" });
+  }
+  if (res.status === 429) return json(429, { error: "AI_RATE_LIMITED" });
+  if (!res.ok) {
+    console.error("gemini_error", res.status, (await res.text()).slice(0, 500));
+    return json(502, { error: "AI_ERROR" });
+  }
 
   // deno-lint-ignore no-explicit-any
-  const m = msg as any;
-  if (m.stop_reason === "refusal") return json(422, { error: "AI_REFUSED" });
-  const text = (m.content ?? [])
-    .filter((b: { type: string }) => b.type === "text")
-    .map((b: { text: string }) => b.text)
+  const data: any = await res.json();
+  const cand = data?.candidates?.[0];
+  if (!cand || cand.finishReason === "SAFETY" || cand.finishReason === "PROHIBITED_CONTENT") {
+    return json(422, { error: "AI_REFUSED" });
+  }
+  const text = (cand.content?.parts ?? [])
+    // deno-lint-ignore no-explicit-any
+    .filter((p: any) => typeof p.text === "string" && !p.thought)
+    // deno-lint-ignore no-explicit-any
+    .map((p: any) => p.text)
     .join("")
+    .replace(/—/g, ",")
     .trim();
-  if (!text) return json(502, { error: "AI_EMPTY" });
+  if (text.length < 40) return json(502, { error: "AI_EMPTY" });
+
+  const finalBody = signature ? `${text}\n\n${signature}` : text;
 
   const { data: updated, error } = await admin
     .from("jobradar_ready_applications")
-    .update({ body: text, generation_model: m.model ?? MODEL, updated_at: new Date().toISOString() })
+    .update({ body: finalBody, generation_model: `gemini:${MODEL}`, updated_at: new Date().toISOString() })
     .eq("id", app.id)
     .eq("user_id", userId)
     .select("*")
