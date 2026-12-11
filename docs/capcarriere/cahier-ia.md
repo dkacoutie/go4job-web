@@ -130,14 +130,22 @@ La note ATS sur 100 tient compte de la part des mots-clés de l'offre présents,
 
 Existe : `cv_extract` (lecture du CV), `job_extract` (lecture de l'offre), `jobradar_application_message` (message de candidature JobRadar), `create_capcarriere_application_draft` (brouillon validé par le candidat), la page « Mon CV ».
 
-À construire en janvier :
-- la fonction qui prépare le dossier (CV, lettre, note ATS, liste de vérification) à partir des fiches pays ;
+Écrit le 11 décembre 2026 (branche de l'aperçu, rien d'activé en ligne) :
+- les fiches pays et la note ATS : `supabase/functions/_shared/capcarriere/` (countries, ats, grounding) ;
+- la préparation du dossier en trois passes (lecture de l'offre avec questions au candidat, rédaction, relecture par une seconde passe de l'IA), puis un dernier filet sans IA qui retire tout chiffre ou employeur absent des informations du candidat : `pipeline.ts`, fonction `capcarriere_dossier` ;
+- l'entraînement à l'entretien (questions de ce recruteur, retour noté sur chaque réponse, réponse dictée dans le navigateur) : fonction `capcarriere_entretien` ;
+- le nom, le téléphone et l'e-mail retirés avant chaque appel à l'IA, remis ensuite en haut du CV (`privacy.ts`) ;
+- les limites par jour, en brouillon de migration non appliqué : `docs/capcarriere/migration-quotas-brouillon.sql` ;
+- l'atelier d'essai `/atelier`, visible seulement sur l'aperçu et réservé aux comptes admin ;
+- des tests sans IA : `node --experimental-strip-types --test supabase/functions/_shared/capcarriere/tests/pipeline.test.ts`.
+
+Reste à construire :
 - l'export Word et PDF ;
-- l'entraînement à l'entretien avec enregistrement de la voix et transcription ;
 - le suivi des candidatures et les relances prêtes à envoyer (formules 3 et 6 mois) ;
 - le calendrier des concours et des bourses avec rappels (formule 6 mois) ;
-- le compteur des limites par jour ;
-- un jeu d'essai d'une vingtaine de profils fictifs, pour tester chaque pays avant l'ouverture.
+- le profil LinkedIn réécrit ;
+- un jeu d'essai d'une vingtaine de profils fictifs, pour tester chaque pays avant l'ouverture ;
+- la vérification de chaque fiche pays sur sa source officielle (champ `verifiedOn`).
 
 ## 10. Coût
 

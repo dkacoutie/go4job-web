@@ -1,0 +1,85 @@
+// Controle sans IA : tout chiffre et tout employeur du dossier doit venir du
+// candidat. C'est le dernier filet apres la relecture faite par l'IA.
+import type { CcCv, CcLettre } from "./cvModel.ts";
+import { normalize } from "./text.ts";
+
+/** Nombres de l'ecrit : 2019, 35 %, 1 200, 3,5. */
+function numbersIn(s: string): string[] {
+  const out: string[] = [];
+  // Milliers separes par une espace (1 200 000) ou nombre simple (2019, 35, 3,5).
+  // Deux annees cote a cote (2019 2023) restent deux nombres.
+  const re = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+(?:[.,]\d+)?/g;
+  for (const m of s.matchAll(re)) {
+    const n = m[0].replace(/[ \u00a0\u202f]/g, "").replace(",", ".");
+    // Les petits nombres (1 a 12) servent souvent de mots (deux postes, 3 langues) :
+    // on les laisse passer, ils ne font pas un resultat invente.
+    if (/^\d+$/.test(n) && Number(n) <= 12) continue;
+    out.push(n);
+  }
+  return out;
+}
+
+function sourceNumbers(source: string): Set<string> {
+  return new Set(numbersIn(source));
+}
+
+export type GroundingIssue = { where: string; text: string; reason: string };
+
+export function checkGrounding(cv: CcCv, lettre: CcLettre, candidateSource: string): GroundingIssue[] {
+  const nums = sourceNumbers(candidateSource);
+  const src = normalize(candidateSource);
+  const issues: GroundingIssue[] = [];
+
+  const checkNumbers = (where: string, text: string) => {
+    const bad = numbersIn(text).filter((n) => !nums.has(n));
+    if (bad.length) issues.push({ where, text, reason: `chiffre absent des informations du candidat : ${bad.join(", ")}` });
+  };
+
+  cv.experiences.forEach((e, i) => {
+    const employer = normalize(e.employeur);
+    if (employer && !src.includes(employer)) {
+      // Tolere une abreviation : le premier mot significatif doit etre present.
+      const first = employer.split(" ").find((w) => w.length > 3);
+      if (!first || !src.includes(first)) {
+        issues.push({ where: `experience ${i + 1}`, text: e.employeur, reason: "employeur absent des informations du candidat" });
+      }
+    }
+    checkNumbers(`experience ${i + 1} dates`, `${e.debut} ${e.fin}`);
+    e.realisations.forEach((r) => checkNumbers(`experience ${i + 1}`, r));
+  });
+  cv.formation.forEach((f, i) => checkNumbers(`formation ${i + 1}`, `${f.diplome} ${f.annee}`));
+  checkNumbers("profil", cv.profil);
+  lettre.paragraphes.forEach((p, i) => checkNumbers(`lettre paragraphe ${i + 1}`, p));
+  return issues;
+}
+
+/**
+ * Retire du CV les realisations qui portent un chiffre invente, et renvoie le
+ * texte retire. Les autres alertes (lettre, dates, employeur) vont dans les
+ * points a verifier du candidat.
+ */
+export function applyGrounding(cv: CcCv, lettre: CcLettre, candidateSource: string) {
+  const issues = checkGrounding(cv, lettre, candidateSource);
+  const removed: string[] = [];
+  const warnings: string[] = [];
+  for (const issue of issues) {
+    const exp = /^experience (\d+)$/.exec(issue.where);
+    if (exp) {
+      const e = cv.experiences[Number(exp[1]) - 1];
+      const idx = e?.realisations.indexOf(issue.text) ?? -1;
+      if (e && idx >= 0) {
+        e.realisations.splice(idx, 1);
+        removed.push(issue.text);
+        continue;
+      }
+    }
+    if (issue.where.startsWith("lettre")) {
+      warnings.push(`Lettre : vérifiez ce chiffre, il ne figure pas dans ce que vous avez donné (« ${issue.text.slice(0, 90)}… »).`);
+    } else if (issue.reason.startsWith("employeur")) {
+      warnings.push(`Vérifiez le nom de l'employeur « ${issue.text} ».`);
+    } else {
+      warnings.push(`Vérifiez ${issue.where} : ${issue.reason}.`);
+    }
+  }
+  return { cv, lettre, removed, warnings };
+}

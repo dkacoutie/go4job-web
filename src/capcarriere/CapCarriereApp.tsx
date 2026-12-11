@@ -16,6 +16,15 @@ const CapCarriereHomePage = lazy(() => import("./CapCarriereHomePage"));
 const CapCarriereFormulePage = lazy(() => import("./CapCarriereFormulePage"));
 const CapCarriereDossierPage = lazy(() => import("./CapCarriereDossierPage"));
 const CapCarriereEntretienPage = lazy(() => import("./CapCarriereEntretienPage"));
+const CapCarriereAtelierPage = lazy(() => import("./CapCarriereAtelierPage"));
+
+// Atelier d'essai de l'outil IA : jamais sur le vrai site, seulement sur un
+// apercu Netlify ou en local.
+const ATELIER_VISIBLE =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname.startsWith("deploy-preview-"));
 const CvAtsLandingPage = lazy(() => import("../CvAtsLandingPage"));
 const CvAtsThankYouPage = lazy(() => import("../CvAtsThankYouPage"));
 const ContactPage = lazy(() => import("../ContactPage"));
@@ -68,6 +77,7 @@ export default function CapCarriereApp() {
             <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
             <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
             <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
+            {ATELIER_VISIBLE && <Route path="/atelier" element={<Lazy><CapCarriereAtelierPage /></Lazy>} />}
             <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />
             <Route path="/legal" element={<Lazy><LegalPage /></Lazy>} />
             <Route path="/privacy" element={<Lazy><PrivacyPage /></Lazy>} />

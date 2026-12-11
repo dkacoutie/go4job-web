@@ -27,8 +27,8 @@ export default function CapCarriereEntretienPage() {
       <div className="cc-priceBox">
         <CcPrice offer={CC_OFFERS.formule} />
         <p>
-          L'entraînement est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link>, sans
-          limite de nombre : un entraînement pour chaque entretien. {CC_PAYMENT_LINE}
+          L'entraînement est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> : un
+          entraînement pour chaque entretien, jusqu'à deux séances par jour. {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("formule")} target="_blank" rel="noopener noreferrer">
           Prendre la formule
@@ -41,7 +41,7 @@ export default function CapCarriereEntretienPage() {
           <strong>Vous nous envoyez l'offre</strong> et, si vous l'avez, la convocation.
         </li>
         <li>
-          <strong>Vous recevez huit questions</strong>, choisies pour ce poste et ce type de recruteur.
+          <strong>Vous recevez huit à douze questions</strong>, choisies pour ce poste et ce type de recruteur.
         </li>
         <li>
           <strong>Vous répondez à voix haute</strong>, depuis votre téléphone, une question après l'autre.

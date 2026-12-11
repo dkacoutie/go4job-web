@@ -1,0 +1,410 @@
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { supabase } from "../lib/supabaseClient";
+import { usePageMeta } from "../lib/usePageMeta";
+import { CC_TARGET_LIST, type CcTargetCode } from "../../supabase/functions/_shared/capcarriere/countries.ts";
+import { cvToText, lettreToText } from "../../supabase/functions/_shared/capcarriere/cvModel.ts";
+import type { CcAnalyse, CcDossierResult, CcQuestion } from "../../supabase/functions/_shared/capcarriere/pipeline.ts";
+
+// Atelier d'essai de l'outil IA CapCarriere.
+// Visible seulement sur un apercu Netlify ou en local (voir CapCarriereApp),
+// et la fonction Supabase refuse tout compte non admin tant que CapCarriere
+// n'est pas ouvert. A utiliser avec des profils fictifs.
+
+type Retour = {
+  note: number;
+  pointsForts: string[];
+  aAmeliorer: string[];
+  star: { situation: boolean; tache: boolean; action: boolean; resultat: boolean };
+  reponseRetravaillee: string;
+  dureeConseillee: string;
+};
+
+const EXEMPLE_OFFRE = `Chargé(e) de suivi-évaluation, ONG Horizon Santé (organisation fictive), Dakar. Référence HS-2027-04.
+Missions : concevoir le cadre de suivi-évaluation des projets de santé communautaire, collecter et analyser les données avec KoboToolbox et Excel, rédiger les rapports trimestriels pour les bailleurs, former les équipes terrain à la collecte.
+Profil recherché : master en statistique, démographie ou santé publique ; au moins 3 ans d'expérience en suivi-évaluation ; maîtrise de KoboToolbox ; Power BI apprécié ; anglais courant à l'écrit.
+Dossier : CV, lettre de motivation et copies des diplômes, avant le 31 janvier.`;
+
+const EXEMPLE_PARCOURS = `Assistante suivi-évaluation, ONG Lumière Rurale (fictive), Bouaké, depuis mars 2021.
+- J'ai mis en place les questionnaires KoboToolbox pour 4 projets d'eau et d'hygiène, et le suivi de 1 200 ménages.
+- Je prépare les tableaux de bord Excel et les rapports trimestriels envoyés au bailleur.
+- J'ai formé les 12 enquêteurs de l'équipe à la collecte sur tablette.
+Stagiaire statistique, Institut fictif de la statistique, Abidjan, de janvier à décembre 2020 : nettoyage et analyse des données d'une enquête emploi.
+Master en statistique appliquée, École fictive de statistique d'Abidjan, 2020.
+Licence de mathématiques, Université fictive de Bouaké, 2018.
+Langues : français (langue maternelle), anglais (intermédiaire, je lis bien les rapports).
+Outils : Excel, KoboToolbox, SPSS, notions de Stata.`;
+
+async function call<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>(fn, { body });
+  if (error) {
+    let msg = error.message;
+    const ctx = (error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      try {
+        const j = (await ctx.json()) as { error?: string; message?: string };
+        msg = [j.error, j.message].filter(Boolean).join(" : ") || msg;
+      } catch {
+        // garde le message d'origine
+      }
+    }
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+function copy(text: string) {
+  void navigator.clipboard?.writeText(text);
+}
+
+type SpeechRec = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+function speechCtor(): (new () => SpeechRec) | null {
+  const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+const box: CSSProperties = { border: "1px solid #d8e0ee", borderRadius: 12, padding: 16, margin: "12px 0", background: "#fff" };
+const area: CSSProperties = { width: "100%", minHeight: 160, padding: 10, borderRadius: 8, border: "1px solid #c5cfe0", font: "inherit" };
+const input: CSSProperties = { padding: 8, borderRadius: 8, border: "1px solid #c5cfe0", font: "inherit", width: "100%" };
+
+export default function CapCarriereAtelierPage() {
+  usePageMeta({ title: "Atelier d'essai", description: "Essai interne de l'outil CapCarrière.", path: "/atelier", site: "capcarriere" });
+
+  const [onglet, setOnglet] = useState<"dossier" | "entretien">("dossier");
+  const [cible, setCible] = useState<CcTargetCode>("ong");
+  const [offre, setOffre] = useState("");
+  const [parcours, setParcours] = useState("");
+  const [identite, setIdentite] = useState({ nom: "", ville: "", telephone: "", email: "" });
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+
+  const [analyse, setAnalyse] = useState<CcAnalyse | null>(null);
+  const [reponses, setReponses] = useState<Record<string, string>>({});
+  const [dossier, setDossier] = useState<CcDossierResult | null>(null);
+
+  const [deroulement, setDeroulement] = useState("");
+  const [questions, setQuestions] = useState<CcQuestion[]>([]);
+  const [oral, setOral] = useState<Record<string, string>>({});
+  const [retours, setRetours] = useState<Record<string, Retour>>({});
+  const [dictee, setDictee] = useState("");
+  const recRef = useRef<SpeechRec | null>(null);
+
+  const target = useMemo(() => CC_TARGET_LIST.find((t) => t.code === cible)!, [cible]);
+  const base = { cible, offre, parcours, identite };
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setErr("");
+    setBusy(label);
+    try {
+      await fn();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const analyserOffre = () =>
+    run("Lecture de l'offre…", async () => {
+      setDossier(null);
+      const r = await call<{ analyse: CcAnalyse }>("capcarriere_dossier", { etape: "analyser", ...base });
+      setAnalyse(r.analyse);
+      setReponses({});
+    });
+
+  const preparerDossier = () =>
+    run("Préparation du dossier…", async () => {
+      if (!analyse) return;
+      const rep = analyse.questions.map((q) => ({ question: q.question, reponse: reponses[q.id] ?? "" })).filter((r) => r.reponse.trim());
+      const r = await call<{ dossier: CcDossierResult }>("capcarriere_dossier", { etape: "preparer", ...base, analyse, reponses: rep });
+      setDossier(r.dossier);
+    });
+
+  const tirerQuestions = () =>
+    run("Préparation des questions…", async () => {
+      const r = await call<{ deroulement: string; questions: CcQuestion[] }>("capcarriere_entretien", { etape: "questions", ...base });
+      setDeroulement(r.deroulement);
+      setQuestions(r.questions);
+      setOral({});
+      setRetours({});
+    });
+
+  const demanderRetour = (q: CcQuestion) =>
+    run("Écoute de la réponse…", async () => {
+      const r = await call<Retour>("capcarriere_entretien", { etape: "retour", ...base, question: q.question, reponse: oral[q.id] ?? "" });
+      setRetours((prev) => ({ ...prev, [q.id]: r }));
+    });
+
+  function dicter(id: string) {
+    const Ctor = speechCtor();
+    if (!Ctor) {
+      setErr("La dictée n'est pas disponible dans ce navigateur. Essayez Chrome sur Android, ou tapez la réponse.");
+      return;
+    }
+    if (dictee) {
+      recRef.current?.stop();
+      return;
+    }
+    const rec = new Ctor();
+    rec.lang = target.language === "en" ? "en-US" : "fr-FR";
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = (e) => {
+      let text = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) text += e.results[i][0].transcript + " ";
+      if (text) setOral((prev) => ({ ...prev, [id]: `${prev[id] ?? ""}${text}` }));
+    };
+    rec.onend = () => setDictee("");
+    recRef.current = rec;
+    setDictee(id);
+    rec.start();
+  }
+
+  const exemple = () => {
+    setOffre(EXEMPLE_OFFRE);
+    setParcours(EXEMPLE_PARCOURS);
+    setIdentite({ nom: "Awa Exemple", ville: "Abidjan", telephone: "+225 00 00 00 00 00", email: "awa.exemple@example.com" });
+    setCible("ong");
+  };
+
+  return (
+    <div className="cc-container cc-page" style={{ maxWidth: 960 }}>
+      <p className="cc-eyebrow">Atelier d'essai, visible seulement sur l'aperçu</p>
+      <h1>Outil IA CapCarrière</h1>
+      <p>
+        Réservé aux comptes admin tant que CapCarrière n'est pas ouvert. Utilisez uniquement des profils fictifs : la
+        clé d'IA actuelle est sur la formule gratuite de Google.
+      </p>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+        <button className={onglet === "dossier" ? "cc-btn" : "cc-btn cc-btn--ghost"} onClick={() => setOnglet("dossier")}>
+          Dossier
+        </button>
+        <button className={onglet === "entretien" ? "cc-btn" : "cc-btn cc-btn--ghost"} onClick={() => setOnglet("entretien")}>
+          Entretien
+        </button>
+        <button className="cc-btn cc-btn--ghost" onClick={exemple}>
+          Remplir avec le profil fictif
+        </button>
+      </div>
+
+      <div style={box}>
+        <label>
+          <strong>Pays ou organisation visés</strong>
+          <select style={input} value={cible} onChange={(e) => setCible(e.target.value as CcTargetCode)}>
+            {CC_TARGET_LIST.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p style={{ fontSize: 14 }}>
+          {target.maxPages} page{target.maxPages > 1 ? "s" : ""} au plus · {target.interviewStyle}
+        </p>
+        <label>
+          <strong>Texte de l'offre</strong>
+          <textarea style={area} value={offre} onChange={(e) => setOffre(e.target.value)} />
+        </label>
+        <label>
+          <strong>Parcours (CV collé ou postes décrits)</strong>
+          <textarea style={area} value={parcours} onChange={(e) => setParcours(e.target.value)} />
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+          {(["nom", "ville", "telephone", "email"] as const).map((k) => (
+            <input key={k} style={input} placeholder={k} value={identite[k]} onChange={(e) => setIdentite({ ...identite, [k]: e.target.value })} />
+          ))}
+        </div>
+        <p style={{ fontSize: 13 }}>Nom, téléphone et e-mail ne partent pas vers l'IA : ils sont retirés avant, puis remis en haut du CV.</p>
+      </div>
+
+      {busy && <p><strong>{busy}</strong></p>}
+      {err && <p style={{ color: "#b42318" }}>Erreur : {err}</p>}
+
+      {onglet === "dossier" && (
+        <>
+          <button className="cc-btn" disabled={!!busy} onClick={analyserOffre}>
+            1. Lire l'offre
+          </button>
+
+          {analyse && (
+            <div style={box}>
+              <h2>{analyse.intitulePoste || "Offre"}{analyse.organisation ? `, ${analyse.organisation}` : ""}</h2>
+              <p>Mots-clés : {analyse.motsCles.join(", ")}</p>
+              <ul className="cc-list">
+                {analyse.exigences.map((x, i) => (
+                  <li key={i}>
+                    {x.couverte === "oui" ? "✔" : x.couverte === "partiel" ? "◐" : "✘"} {x.exigence}
+                    {x.obligatoire ? " (obligatoire)" : ""}
+                    {x.preuve ? ` : ${x.preuve}` : ""}
+                  </li>
+                ))}
+              </ul>
+              {analyse.questions.length > 0 && <h3>Questions au candidat</h3>}
+              {analyse.questions.map((q) => (
+                <label key={q.id} style={{ display: "block", margin: "8px 0" }}>
+                  <strong>{q.question}</strong>
+                  <br />
+                  <small>{q.pourquoi}</small>
+                  <textarea style={{ ...area, minHeight: 60 }} value={reponses[q.id] ?? ""} onChange={(e) => setReponses({ ...reponses, [q.id]: e.target.value })} />
+                </label>
+              ))}
+              <button className="cc-btn" disabled={!!busy} onClick={preparerDossier}>
+                2. Préparer le dossier
+              </button>
+            </div>
+          )}
+
+          {dossier && (
+            <>
+              <div style={box}>
+                <h2>Note de lecture : {dossier.ats.score} / 100</h2>
+                {dossier.ats.motsClesManquants.length > 0 && <p>Mots de l'offre absents : {dossier.ats.motsClesManquants.join(", ")}</p>}
+                <ul className="cc-list">
+                  {dossier.ats.corrections.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+              <div style={box}>
+                <h2>Points à vérifier avant d'envoyer</h2>
+                <ul className="cc-list">
+                  {dossier.pointsAVerifier.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+                {dossier.informationsManquantes.length > 0 && (
+                  <>
+                    <h3>Pour un dossier plus fort</h3>
+                    <ul className="cc-list">
+                      {dossier.informationsManquantes.map((c, i) => (
+                        <li key={i}>{c}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {dossier.piecesAJoindre.length > 0 && <p>Pièces à joindre : {dossier.piecesAJoindre.join(", ")}</p>}
+                {dossier.retraits.length > 0 && (
+                  <>
+                    <h3>Retiré ou corrigé parce que ce n'était pas dans vos informations</h3>
+                    <ul className="cc-list">
+                      {dossier.retraits.map((c, i) => (
+                        <li key={i}>{c}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+              <div style={box}>
+                <h2>CV</h2>
+                <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => copy([...dossier.entete, "", cvToText(dossier.cv)].join("\n"))}>
+                  Copier le texte
+                </button>
+                {dossier.entete.map((l, i) => (
+                  <p key={i} style={{ margin: 0, fontWeight: i === 0 ? 800 : 400 }}>{l}</p>
+                ))}
+                <h3>{dossier.cv.titre}</h3>
+                <p>{dossier.cv.profil}</p>
+                {dossier.cv.experiences.map((e, i) => (
+                  <div key={i}>
+                    <p style={{ marginBottom: 0 }}>
+                      <strong>{e.poste}</strong>, {e.employeur}, {e.lieu} · {e.debut} à {e.fin}
+                    </p>
+                    <ul className="cc-list">
+                      {e.realisations.map((r, j) => (
+                        <li key={j}>{r}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {dossier.cv.formation.map((f, i) => (
+                  <p key={i} style={{ margin: 0 }}>
+                    {f.diplome}, {f.etablissement}, {f.lieu}, {f.annee}
+                  </p>
+                ))}
+                <p>Compétences : {dossier.cv.competences.join(", ")}</p>
+                <p>Langues : {dossier.cv.langues.map((l) => `${l.langue} (${l.niveau})`).join(", ")}</p>
+                {dossier.cv.certifications.length > 0 && <p>Certifications : {dossier.cv.certifications.join(", ")}</p>}
+                {dossier.cv.autres.map((a, i) => (
+                  <p key={i}>
+                    <strong>{a.titre}</strong> : {a.contenu}
+                  </p>
+                ))}
+              </div>
+              <div style={box}>
+                <h2>Lettre</h2>
+                <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => copy(lettreToText(dossier.lettre))}>
+                  Copier le texte
+                </button>
+                <p><strong>Objet : {dossier.lettre.objet}</strong></p>
+                {dossier.lettre.paragraphes.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+                <p>{dossier.lettre.formule}</p>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {onglet === "entretien" && (
+        <>
+          <button className="cc-btn" disabled={!!busy} onClick={tirerQuestions}>
+            Préparer les questions
+          </button>
+          {deroulement && <p>{deroulement}</p>}
+          {questions.map((q, i) => (
+            <div key={q.id} style={box}>
+              <p style={{ marginTop: 0 }}>
+                <strong>
+                  {i + 1}. {q.question}
+                </strong>
+              </p>
+              <small>
+                Ce que cherche le recruteur : {q.ceQueCherche}
+                {q.pistes.length > 0 ? ` · Appuyez-vous sur : ${q.pistes.join(" ; ")}` : ""}
+              </small>
+              <textarea style={{ ...area, minHeight: 90 }} value={oral[q.id] ?? ""} onChange={(e) => setOral({ ...oral, [q.id]: e.target.value })} />
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => dicter(q.id)} disabled={!!dictee && dictee !== q.id}>
+                  {dictee === q.id ? "Arrêter la dictée" : "Répondre à voix haute"}
+                </button>
+                <button className="cc-btn cc-btn--small" disabled={!!busy} onClick={() => demanderRetour(q)}>
+                  Avoir un retour
+                </button>
+              </div>
+              {retours[q.id] && (
+                <div style={{ marginTop: 10 }}>
+                  <p>
+                    <strong>{retours[q.id].note} / 10</strong> · Situation {retours[q.id].star.situation ? "✔" : "✘"} · Tâche{" "}
+                    {retours[q.id].star.tache ? "✔" : "✘"} · Action {retours[q.id].star.action ? "✔" : "✘"} · Résultat{" "}
+                    {retours[q.id].star.resultat ? "✔" : "✘"} · {retours[q.id].dureeConseillee}
+                  </p>
+                  <ul className="cc-list">
+                    {retours[q.id].pointsForts.map((c, j) => (
+                      <li key={`f${j}`}>{c}</li>
+                    ))}
+                    {retours[q.id].aAmeliorer.map((c, j) => (
+                      <li key={`a${j}`}>{c}</li>
+                    ))}
+                  </ul>
+                  <p>
+                    <em>Mieux dit : {retours[q.id].reponseRetravaillee}</em>
+                  </p>
+                </div>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
