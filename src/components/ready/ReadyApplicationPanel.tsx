@@ -16,6 +16,7 @@ import {
 } from "../../lib/readyApplication";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import "./ReadyApplicationPanel.css";
+import { passPriceLabel } from "../../lib/passPrice";
 
 type Props = {
   jobId: string;
@@ -172,7 +173,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
           {phase === "idle" && quota && !quota.has_pass && quota.free_left === 0 && (
             <p className="rap-muted">
-              Avec le <Link to="/pass">pass 30 jours</Link> (3 900 FCFA), tu en prépares autant que tu veux, jusqu'à 30 par mois.
+              Avec le <Link to="/pass">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares autant que tu veux, jusqu'à 30 par mois.
             </p>
           )}
         </div>
@@ -182,7 +183,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
         <div className="rap-start">
           <p>{freeLine}</p>
           <Link className="btn btnPrimary" to="/pass">
-            Voir le pass 30 jours (3 900 FCFA)
+            Voir le pass 30 jours ({passPriceLabel()})
           </Link>
         </div>
       )}

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
 import { GUIDE_NAME, PRICES, TRUST_LINE, whatsappLink, whatsappOffersLink } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
+import { passPriceLabel } from "./lib/passPrice";
 import "./ServicesPage.css";
 
 // Remplace l'ancienne page des pass (audit du 11/12/2026) : les offres sont
@@ -56,7 +57,7 @@ export default function ServicesPage() {
             Sept jours après, je te prépare la relance.
           </p>
           <p className="services-card__extra">
-            <strong>Pass 30 jours</strong> : 3 900 FCFA pour en préparer autant que tu veux, jusqu'à 30 par mois.
+            <strong>Pass 30 jours</strong> : {passPriceLabel()} pour en préparer autant que tu veux, jusqu'à 30 par mois.
           </p>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/offres">
