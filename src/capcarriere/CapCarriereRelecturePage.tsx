@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/usePageMeta";
-import { CC_PRICES, ccQuestionWhatsappLink, ccReviewWhatsappLink } from "./capcarriereContent";
+import { CC_OFFERS, CC_PAYMENT_LINE, ccPriceXof, ccQuestionWhatsappLink, ccReviewWhatsappLink } from "./capcarriereContent";
+import CcPrice from "./CcPrice";
+
+const OFFER = CC_OFFERS.relecture;
 
 export default function CapCarriereRelecturePage() {
   usePageMeta({
-    title: `Relecture de CV par une personne, ${CC_PRICES.cvReview}`,
+    title: `Relecture de CV par une personne, ${ccPriceXof(OFFER)}`,
     description:
       "Envoyez votre CV sur WhatsApp. Une personne le lit en entier et vous renvoie les corrections à faire, avec des exemples de phrases.",
     path: "/relecture-cv",
@@ -22,8 +25,10 @@ export default function CapCarriereRelecturePage() {
       </p>
 
       <div className="cc-priceBox">
-        <p className="cc-priceBox__price">{CC_PRICES.cvReview}</p>
-        <p>Une relecture complète de votre CV. On vous explique comment payer quand vous nous écrivez.</p>
+        <CcPrice offer={OFFER} />
+        <p>
+          Une relecture complète de votre CV, renvoyée {OFFER.delay}. {CC_PAYMENT_LINE}
+        </p>
         <a className="cc-btn" href={ccReviewWhatsappLink()} target="_blank" rel="noopener noreferrer">
           Envoyer mon CV sur WhatsApp
         </a>
@@ -42,6 +47,13 @@ export default function CapCarriereRelecturePage() {
         Une liste de corrections classées de la plus utile à la moins urgente. Pour les points importants, nous
         vous proposons une phrase que vous pouvez reprendre telle quelle ou adapter. Vous gardez la main sur votre
         CV : c'est vous qui faites les changements.
+      </p>
+
+      <h2>Vous visez une offre précise ?</h2>
+      <p>
+        Pour un poste à l'étranger, une organisation internationale ou un concours, le{" "}
+        <Link to={CC_OFFERS.dossier.path}>dossier complet</Link> va plus loin : nous mettons votre CV au format
+        attendu, puis nous préparons la lettre et le profil LinkedIn pour cette offre.
       </p>
 
       <h2>Avant de commander</h2>

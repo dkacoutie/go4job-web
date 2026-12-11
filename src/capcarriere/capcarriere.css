@@ -377,3 +377,77 @@
     padding-top: 36px;
   }
 }
+
+/* Offre premium : prix, cartes, formats */
+.cc-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 10px !important;
+}
+.cc-price__main {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--cc-navy);
+}
+.cc-price__alt {
+  font-size: 14px;
+  color: var(--cc-muted);
+}
+.cc-card__flag {
+  align-self: flex-start;
+  margin: 0 0 8px !important;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cc-blue);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cc-card__delay {
+  font-size: 14px;
+  color: var(--cc-muted) !important;
+}
+.cc-sectionLead {
+  max-width: 720px;
+  color: var(--cc-muted);
+  margin: -8px 0 24px;
+}
+.cc-note {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: var(--cc-muted);
+}
+.cc-cards--targets .cc-card h3 {
+  margin-top: 0;
+}
+.cc-formats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+.cc-format {
+  border: 1px solid var(--cc-border, #dfe6f3);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: #fff;
+}
+.cc-format h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--cc-navy);
+}
+.cc-format p {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 15px;
+}
+.cc-cards--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 960px) {
+  .cc-cards--three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

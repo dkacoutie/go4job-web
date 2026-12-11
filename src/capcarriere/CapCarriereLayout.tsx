@@ -1,8 +1,12 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import capCarriereLogo from "../assets/capcarriere-logo.png";
 import { requestOpenConsentBanner } from "../lib/consent";
-import { CC_LINKS, CC_TRUST_LINE, ccReviewWhatsappLink } from "./capcarriereContent";
+import { CC_LINKS, CC_TRUST_LINE, ccOfferWhatsappLink } from "./capcarriereContent";
 import "./capcarriere.css";
+
+function navClass({ isActive }: { isActive: boolean }) {
+  return isActive ? "is-active" : undefined;
+}
 
 export default function CapCarriereLayout() {
   const year = new Date().getFullYear();
@@ -15,15 +19,20 @@ export default function CapCarriereLayout() {
             <img src={capCarriereLogo} alt="CapCarrière" width={70} height={53} />
           </Link>
           <nav className="cc-header__nav" aria-label="Navigation CapCarrière">
-            <NavLink to="/relecture-cv" className={({ isActive }) => (isActive ? "is-active" : undefined)}>
+            <NavLink to="/dossier-complet" className={navClass}>
+              Dossier complet
+            </NavLink>
+            <NavLink to="/entretien" className={navClass}>
+              Entretien
+            </NavLink>
+            <NavLink to="/relecture-cv" className={navClass}>
               Relecture de CV
             </NavLink>
             <NavLink to="/guide-cv">Guide CV gratuit</NavLink>
-            <a href={CC_LINKS.blog}>Conseils</a>
             <a href={CC_LINKS.offers}>Offres d'emploi</a>
           </nav>
-          <a className="cc-btn cc-btn--small" href={ccReviewWhatsappLink()} target="_blank" rel="noopener noreferrer">
-            Faire relire mon CV
+          <a className="cc-btn cc-btn--small" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">
+            Préparer mon dossier
           </a>
         </div>
       </header>
@@ -42,8 +51,11 @@ export default function CapCarriereLayout() {
             <p className="cc-footer__trust">{CC_TRUST_LINE}</p>
           </div>
           <nav className="cc-footer__links" aria-label="Liens utiles">
+            <Link to="/dossier-complet">Dossier complet</Link>
+            <Link to="/entretien">Entraînement à l'entretien</Link>
             <Link to="/relecture-cv">Relecture de CV</Link>
             <Link to="/guide-cv">Guide CV gratuit</Link>
+            <a href={CC_LINKS.blog}>Conseils carrière</a>
             <a href={CC_LINKS.offers}>JobRadar, les offres d'emploi</a>
             <Link to="/contact">Contact</Link>
             <Link to="/legal">Mentions légales</Link>

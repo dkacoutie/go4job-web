@@ -14,6 +14,8 @@ import CapCarriereLayout from "./CapCarriereLayout";
 
 const CapCarriereHomePage = lazy(() => import("./CapCarriereHomePage"));
 const CapCarriereRelecturePage = lazy(() => import("./CapCarriereRelecturePage"));
+const CapCarriereDossierPage = lazy(() => import("./CapCarriereDossierPage"));
+const CapCarriereEntretienPage = lazy(() => import("./CapCarriereEntretienPage"));
 const CvAtsLandingPage = lazy(() => import("../CvAtsLandingPage"));
 const CvAtsThankYouPage = lazy(() => import("../CvAtsThankYouPage"));
 const ContactPage = lazy(() => import("../ContactPage"));
@@ -62,6 +64,8 @@ export default function CapCarriereApp() {
           <Route element={<CapCarriereLayout />}>
             <Route path="/" element={<Lazy><CapCarriereHomePage /></Lazy>} />
             <Route path="/relecture-cv" element={<Lazy><CapCarriereRelecturePage /></Lazy>} />
+            <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
+            <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
             <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />
             <Route path="/legal" element={<Lazy><LegalPage /></Lazy>} />
             <Route path="/privacy" element={<Lazy><PrivacyPage /></Lazy>} />
