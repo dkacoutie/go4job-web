@@ -37,7 +37,7 @@ export const NODES: Record<string, GuideNode> = {
     replies: [
       { label: "Un emploi", next: "askJob" },
       { label: "Un stage", search: "stage" },
-      { label: "Faire relire mon CV", next: "cv" },
+      { label: "Améliorer mon CV", next: "cv" },
       { label: "Je recrute", next: "recruiter" },
     ],
   },
@@ -137,7 +137,7 @@ export const NODES: Record<string, GuideNode> = {
   services: {
     text: "Ici, tu trouves les services payants de JobRadar. Les offres, elles, restent gratuites pour tout le monde.",
     replies: [
-      { label: "Faire relire mon CV", next: "cv" },
+      { label: "Améliorer mon CV", next: "cv" },
       { label: "Je recrute", next: "recruiter" },
       { label: "Une autre question", next: "menu" },
     ],
