@@ -57,12 +57,57 @@ export async function guard(req: Request, kind: CcKind): Promise<{ llm: CcLlm; u
   return { llm: geminiLlm(apiKey, model), userId };
 }
 
-export function handleError(e: unknown): Response {
-  if (e instanceof CcInputError) return json(400, { error: "BAD_INPUT", message: e.message });
+/** Code d'erreur et statut HTTP pour une erreur levee pendant le travail de l'IA. */
+export function errorBody(e: unknown): { status: number; body: { error: string; message?: string } } {
+  if (e instanceof CcInputError) return { status: 400, body: { error: "BAD_INPUT", message: e.message } };
   if (e instanceof CcAiError) {
     console.error("capcarriere_ai", e.message);
-    return json(e.code === "AI_RATE_LIMITED" ? 429 : 502, { error: e.code });
+    return { status: e.code === "AI_RATE_LIMITED" ? 429 : e.code === "AI_BUSY" ? 503 : 502, body: { error: e.code } };
   }
   console.error("capcarriere_unexpected", e);
-  return json(500, { error: "INTERNAL" });
+  return { status: 500, body: { error: "INTERNAL" } };
+}
+
+export function handleError(e: unknown): Response {
+  const { status, body } = errorBody(e);
+  return json(status, body);
+}
+
+/**
+ * Reponse envoyee tout de suite, puis tenue ouverte pendant que l'IA travaille.
+ * Un espace part toutes les 10 secondes : sans cela, Supabase coupe la requete
+ * au bout de 150 secondes sans octet envoye, et la preparation du dossier
+ * (redaction puis relecture) peut durer plus longtemps.
+ * Le JSON final arrive a la fin. Les espaces en tete ne genent pas JSON.parse.
+ * Une erreur arrive dans le corps, { error, status }, avec le statut HTTP 200.
+ */
+export function keepAlive(work: () => Promise<unknown>): Response {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const tick = setInterval(() => {
+        try {
+          controller.enqueue(enc.encode(" "));
+        } catch {
+          // flux deja ferme
+        }
+      }, 10_000);
+      let out: unknown;
+      try {
+        out = await work();
+      } catch (e) {
+        const { status, body } = errorBody(e);
+        out = { ...body, status };
+      } finally {
+        clearInterval(tick);
+      }
+      try {
+        controller.enqueue(enc.encode(JSON.stringify(out)));
+        controller.close();
+      } catch {
+        // le client est parti
+      }
+    },
+  });
+  return new Response(stream, { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
 }

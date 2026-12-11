@@ -15,7 +15,7 @@ export type CcLlmCall = {
 /** Fonction d'IA injectable : la vraie appelle Gemini, les tests en passent une fausse. */
 export type CcLlm = (call: CcLlmCall) => Promise<unknown>;
 
-export type CcAiCode = "AI_UNREACHABLE" | "AI_RATE_LIMITED" | "AI_ERROR" | "AI_REFUSED" | "AI_EMPTY" | "AI_BAD_JSON";
+export type CcAiCode = "AI_UNREACHABLE" | "AI_RATE_LIMITED" | "AI_BUSY" | "AI_ERROR" | "AI_REFUSED" | "AI_EMPTY" | "AI_BAD_JSON";
 
 export class CcAiError extends Error {
   code: CcAiCode;
@@ -25,28 +25,50 @@ export class CcAiError extends Error {
   }
 }
 
-export function geminiLlm(apiKey: string, model: string, fetchImpl: typeof fetch = fetch): CcLlm {
+/** Statuts ou Gemini demande de reessayer plus tard (surcharge passagere). */
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
+export function geminiLlm(
+  apiKey: string,
+  model: string,
+  fetchImpl: typeof fetch = fetch,
+  // Attente avant chaque nouvel essai, en millisecondes. Les tests passent [].
+  backoffMs: number[] = [3000, 8000],
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): CcLlm {
   return async (call) => {
-    let res: Response;
-    try {
-      res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: call.system }] },
-          contents: [{ role: "user", parts: [{ text: call.user }] }],
-          generationConfig: {
-            temperature: call.temperature,
-            maxOutputTokens: 16384,
-            responseMimeType: "application/json",
-            responseSchema: call.schema,
-          },
-        }),
-      });
-    } catch (e) {
-      throw new CcAiError("AI_UNREACHABLE", String(e));
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: call.system }] },
+      contents: [{ role: "user", parts: [{ text: call.user }] }],
+      generationConfig: {
+        temperature: call.temperature,
+        maxOutputTokens: 16384,
+        responseMimeType: "application/json",
+        responseSchema: call.schema,
+      },
+    });
+    let res!: Response;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body,
+        });
+      } catch (e) {
+        if (attempt < backoffMs.length) {
+          await sleep(backoffMs[attempt]);
+          continue;
+        }
+        throw new CcAiError("AI_UNREACHABLE", String(e));
+      }
+      if (!RETRYABLE.has(res.status) || attempt >= backoffMs.length) break;
+      await res.body?.cancel();
+      console.warn("capcarriere_ai retry", call.step, res.status, attempt + 1);
+      await sleep(backoffMs[attempt]);
     }
     if (res.status === 429) throw new CcAiError("AI_RATE_LIMITED");
+    if (res.status === 503) throw new CcAiError("AI_BUSY", call.step);
     if (!res.ok) throw new CcAiError("AI_ERROR", `${call.step} ${res.status} ${(await res.text()).slice(0, 300)}`);
 
     // deno-lint-ignore no-explicit-any

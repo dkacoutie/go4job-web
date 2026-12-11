@@ -49,8 +49,20 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T> {
     }
     throw new Error(msg);
   }
+  // Les etapes d'IA repondent avec le statut 200 et mettent l'erreur dans le corps
+  // (la reponse est tenue ouverte pendant le travail de l'IA).
+  const err = (data as { error?: unknown; message?: unknown } | null)?.error;
+  if (typeof err === "string") {
+    const m = (data as { message?: unknown }).message;
+    throw new Error(MESSAGES[err] ?? [err, typeof m === "string" ? m : ""].filter(Boolean).join(" : "));
+  }
   return data as T;
 }
+
+const MESSAGES: Record<string, string> = {
+  AI_BUSY: "Le service d'IA est très demandé en ce moment. Réessayez dans une minute.",
+  AI_RATE_LIMITED: "Trop de demandes envoyées à l'IA en peu de temps. Réessayez dans une minute.",
+};
 
 function copy(text: string) {
   void navigator.clipboard?.writeText(text);

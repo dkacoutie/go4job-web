@@ -8,7 +8,7 @@
 //
 // Le candidat relit et envoie lui-meme : rien ne part chez un recruteur.
 // Voir docs/capcarriere/cahier-ia.md.
-import { cors, guard, handleError, json, type CcKind } from "../_shared/capcarriere/edge.ts";
+import { cors, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
 import { analyser, preparer, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
 
 const KIND: Record<string, CcKind> = { analyser: "analyse", preparer: "dossier", questions: "entretien", retour: "retour" };
@@ -31,22 +31,24 @@ Deno.serve(async (req) => {
   const g = await guard(req, kind);
   if (g instanceof Response) return g;
 
-  try {
-    const base = {
-      cible: String(body.cible ?? ""),
-      offre: String(body.offre ?? ""),
-      parcours: String(body.parcours ?? ""),
-      identite: body.identite && typeof body.identite === "object" ? body.identite : {},
-    };
-    if (etape === "analyser") return json(200, { analyse: await analyser(g.llm, base) });
-    if (etape === "preparer") {
-      if (!body.analyse || !Array.isArray(body.analyse.motsCles)) return json(400, { error: "BAD_REQUEST", message: "analyse manquante" });
-      const dossier = await preparer(g.llm, { ...base, analyse: body.analyse, reponses: Array.isArray(body.reponses) ? body.reponses : [] });
-      return json(200, { dossier });
-    }
-    if (etape === "questions") return json(200, await questionsEntretien(g.llm, base));
-    return json(200, await retourEntretien(g.llm, { ...base, question: String(body.question ?? ""), reponse: String(body.reponse ?? "") }));
-  } catch (e) {
-    return handleError(e);
+  const base = {
+    cible: String(body.cible ?? ""),
+    offre: String(body.offre ?? ""),
+    parcours: String(body.parcours ?? ""),
+    identite: body.identite && typeof body.identite === "object" ? body.identite : {},
+  };
+  if (etape === "preparer" && (!body.analyse || !Array.isArray(body.analyse.motsCles))) {
+    return json(400, { error: "BAD_REQUEST", message: "analyse manquante" });
   }
+
+  // La reponse part tout de suite et reste ouverte : voir keepAlive.
+  return keepAlive(async () => {
+    if (etape === "analyser") return { analyse: await analyser(g.llm, base) };
+    if (etape === "preparer") {
+      const dossier = await preparer(g.llm, { ...base, analyse: body.analyse, reponses: Array.isArray(body.reponses) ? body.reponses : [] });
+      return { dossier };
+    }
+    if (etape === "questions") return await questionsEntretien(g.llm, base);
+    return await retourEntretien(g.llm, { ...base, question: String(body.question ?? ""), reponse: String(body.reponse ?? "") });
+  });
 });
