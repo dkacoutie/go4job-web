@@ -8,6 +8,7 @@ import {
   ccDurationWhatsappLink,
   ccDurationXof,
   ccMonthlyXof,
+  CC_LINKS,
   ccPriceXof,
   ccQuestionWhatsappLink,
   ccSavingPct,
@@ -19,7 +20,7 @@ const FIRST = CC_SHOWN_DURATIONS[0];
 export default function CapCarriereFormulePage() {
   usePageMeta({
     title: "Formule CapCarrière : candidatures illimitées pendant 1, 3 ou 6 mois",
-    description: `Dossiers au format du pays et entraînements à l'entretien sans limite de nombre, avec des relectures par une personne. Dès ${ccDurationXof(FIRST)} pour un mois.`,
+    description: `Dossiers au format du pays, note de lecture par les logiciels de tri et entraînements à l'entretien sans limite de nombre. Dès ${ccDurationXof(FIRST)} pour un mois.`,
     path: CC_OFFERS.formule.path,
     site: "capcarriere",
   });
@@ -45,8 +46,8 @@ export default function CapCarriereFormulePage() {
           poste, vos réponses à voix haute, puis un retour écrit sur chacune.
         </li>
         <li>
-          <strong>Des relectures par une personne</strong> pour les dossiers qui comptent le plus, livrées{" "}
-          {DOSSIER.delay}. Leur nombre dépend de la durée choisie.
+          <strong>Une note de lecture pour chaque CV</strong> : l'outil vérifie que les logiciels de tri des
+          recruteurs lisent bien votre CV, et vous dit quoi corriger s'il bloque.
         </li>
       </ul>
 
@@ -67,7 +68,7 @@ export default function CapCarriereFormulePage() {
                 {d.months > 1 ? `Soit ${ccMonthlyXof(d)}, ${saving} % de moins qu'au mois.` : "Pour une recherche courte."}
               </p>
               <ul className="cc-list cc-list--compact">
-                <li>{d.humanReviews} relectures par une personne</li>
+                {d.perks.length === 0 && <li>Tout ce qui est compris ci-dessus</li>}
                 {d.perks.map((perk) => (
                   <li key={perk}>{perk}</li>
                 ))}
@@ -90,20 +91,27 @@ export default function CapCarriereFormulePage() {
         Un seul paiement, sans renouvellement automatique. {CC_PAYMENT_LINE}
       </p>
 
-      <h2>Pourquoi les relectures sont comptées</h2>
+      <h2>Avant d'envoyer, c'est vous qui relisez</h2>
       <p>
-        L'outil prépare les dossiers et les entraînements sans limite. La relecture, elle, est faite par une
-        personne, et c'est elle qui demande du temps. Les compter garantit que chaque relecture reste soignée. Si
-        vous en voulez une de plus, elle coûte {ccPriceXof({ ...DOSSIER, xof: CC_LIMITS.extraReviewXof })}.
+        L'outil travaille à partir de ce que vous lui donnez. Il n'invente ni diplôme, ni expérience, ni chiffre.
+        Quand une information manque pour bien répondre à l'offre, il vous la demande au lieu de la deviner. Chaque
+        dossier arrive avec une courte liste de points à vérifier, puis c'est vous qui l'envoyez.
       </p>
       <p>
         Pour éviter les abus, un compte prépare au plus {CC_LIMITS.dossiersPerDay} dossiers et{" "}
         {CC_LIMITS.entretiensPerDay} entraînements par jour. Un candidat sérieux n'atteint jamais ce plafond.
       </p>
 
+      <h2>Vous cherchez un emploi en Côte d'Ivoire ?</h2>
+      <p>
+        Le <a href={CC_LINKS.pass}>pass JobRadar</a> suffit : il vous trouve les offres d'ici et prépare un message
+        de candidature pour chacune. CapCarrière sert quand le recruteur attend un dossier complet aux codes d'un
+        autre pays ou d'une organisation internationale.
+      </p>
+
       <h2>Une seule offre en vue ?</h2>
       <p>
-        Le <Link to={DOSSIER.path}>dossier relu pour une offre</Link> suffit, à {ccPriceXof(DOSSIER)}. Une question
+        Le <Link to={DOSSIER.path}>dossier pour une offre</Link> suffit, à {ccPriceXof(DOSSIER)}. Une question
         avant de choisir ?{" "}
         <a href={ccQuestionWhatsappLink()} target="_blank" rel="noopener noreferrer">
           Écrivez-nous sur WhatsApp

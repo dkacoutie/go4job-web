@@ -8,8 +8,6 @@ import {
   CC_SHOWN_DURATIONS,
   ccDurationXof,
   ccOfferWhatsappLink,
-  ccPriceEur,
-  ccPriceXof,
 } from "./capcarriereContent";
 import CcPrice from "./CcPrice";
 
@@ -36,12 +34,11 @@ export default function CapCarriereHomePage() {
   usePageMeta({
     title: "Dossier de candidature pour l'étranger, les ONG et les concours",
     description:
-      "CV au format du pays visé, lettre et entraînement à l'entretien, sans limite pendant 1, 3 ou 6 mois, avec des relectures par une personne. Dès 9 900 FCFA.",
+      "CV au format du pays visé, lettre et entraînement à l'entretien, sans limite pendant 1, 3 ou 6 mois, préparés selon les codes du recruteur. Dès 9 900 FCFA.",
     path: "/",
     site: "capcarriere",
   });
 
-  const dossier = CC_OFFERS.dossier;
 
   return (
     <>
@@ -51,8 +48,8 @@ export default function CapCarriereHomePage() {
           <h1>Pour les candidatures où un CV moyen coûte cher.</h1>
           <p className="cc-lead">
             Un poste au Canada, une offre des Nations unies, un concours, une bourse d'études. Ces dossiers sont lus
-            de près, et chaque pays ou organisation a ses codes. CapCarrière prépare le vôtre selon ces codes, et une
-            personne le relit avant que vous l'envoyiez.
+            de près, et chaque pays ou organisation a ses codes. CapCarrière prépare le vôtre selon ces codes, comme
+            le ferait un recruteur qui connaît le pays. Vous relisez, puis vous l'envoyez.
           </p>
           <div className="cc-actions">
             <Link className="cc-btn" to={CC_OFFERS.formule.path}>
@@ -84,7 +81,7 @@ export default function CapCarriereHomePage() {
           <h2>Nos offres</h2>
           <p className="cc-sectionLead">
             La formule vous laisse postuler autant que vous voulez, sur 1, 3 ou 6 mois. Plus la durée est longue,
-            moins le mois coûte cher. Si vous n'avez qu'une offre en vue, un dossier relu suffit.
+            moins le mois coûte cher. Si vous n'avez qu'une offre en vue, un dossier à l'unité suffit.
           </p>
           <div className="cc-cards cc-cards--two">
             {CC_OFFER_LIST.map((offer) => (
@@ -121,23 +118,23 @@ export default function CapCarriereHomePage() {
 
       <section className="cc-section">
         <div className="cc-container">
-          <h2>Comment se passe un dossier relu</h2>
+          <h2>Comment se prépare un dossier</h2>
           <ol className="cc-steps">
             <li>
-              <strong>Vous nous écrivez sur WhatsApp</strong> avec l'offre visée et votre CV actuel, en PDF ou en
-              Word.
+              <strong>Vous donnez l'offre visée et votre CV actuel</strong>, en PDF ou en Word, avec le pays ou
+              l'organisation qui recrute.
             </li>
             <li>
-              <strong>Vous réglez {ccPriceXof(dossier)}</strong>, ou {ccPriceEur(dossier)} depuis l'étranger, par
-              Mobile Money ou par carte.
+              <strong>L'outil vous pose les questions qui manquent</strong> : un résultat chiffré, une langue, une
+              date. Il n'invente rien à votre place.
             </li>
             <li>
-              <strong>Nous préparons le CV et la lettre</strong> au format attendu par le pays ou
-              l'organisation.
+              <strong>Il prépare le CV et la lettre</strong> au format attendu, avec une note de lecture par les
+              logiciels de tri des recruteurs.
             </li>
             <li>
-              <strong>Une personne relit l'ensemble</strong>, puis vous recevez les fichiers prêts à envoyer. Vous
-              pouvez demander une correction.
+              <strong>Vous relisez la liste des points à vérifier</strong>, vous corrigez si besoin, puis vous
+              envoyez votre candidature vous-même.
             </li>
           </ol>
           <a className="cc-btn" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">

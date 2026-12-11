@@ -108,9 +108,9 @@ export function highStakesReason(job: {
 export function promoMessage(reason: HighStakesReason): string {
   switch (reason) {
     case "abroad":
-      return "Pour un poste dans un autre pays, le recruteur attend un CV aux normes de son pays. CapCarrière, notre service premium, peut préparer ton CV et ta lettre pour cette offre, relus par une personne.";
+      return "Pour un poste dans un autre pays, le recruteur attend un CV aux normes de son pays. CapCarrière, notre service premium, peut préparer ton CV et ta lettre pour cette offre, aux normes de ce pays.";
     case "international":
-      return "Les organisations internationales et les grandes ONG ont leurs propres formats et leurs propres mots. CapCarrière, notre service premium, peut préparer ton dossier pour cette offre, relu par une personne.";
+      return "Les organisations internationales et les grandes ONG ont leurs propres formats et leurs propres mots. CapCarrière, notre service premium, peut préparer ton dossier pour cette offre, dans le format qu'elles attendent.";
     case "contest":
       return "Un concours ou une bourse se joue sur le dossier. CapCarrière, notre service premium, peut le préparer avec toi et t'entraîner pour l'oral.";
     case "senior":

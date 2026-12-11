@@ -85,13 +85,12 @@ export const NODES: Record<string, GuideNode> = {
     text: "Un recruteur lit un CV très vite. Mets en haut le poste que tu vises, puis tes expériences les plus proches de l'offre, avec des résultats concrets. Si tu as moins de cinq ans d'expérience, une page suffit.",
     replies: [
       { label: "Le guide CV gratuit", to: "/cv-ats" },
-      { label: `Faire relire mon CV (${PRICES.cvReview})`, href: whatsappLink("Bonjour JobRadar, je voudrais faire relire mon CV.") },
       ...(CC_PROMO_ON ? [{ label: "Je vise l'étranger ou une ONG", next: "premium" }] : []),
       { label: "Autre chose", next: "menu" },
     ],
   },
   premium: {
-    text: `Pour un poste à l'étranger, une organisation internationale, un concours ou une bourse, il y a CapCarrière, notre service premium. On met ton CV au format du pays ou de l'organisation, on écrit ta lettre pour l'offre, et une personne relit tout. La formule coûte ${ccPriceXof(CC_OFFERS.formule)} pour un mois, ou ${ccPriceEur(CC_OFFERS.formule)} depuis l'étranger, et tu postules autant que tu veux.`,
+    text: `Pour un poste à l'étranger, une organisation internationale, un concours ou une bourse, il y a CapCarrière, notre service premium. On met ton CV au format du pays ou de l'organisation, on écrit ta lettre pour l'offre et on t'entraîne à l'entretien. La formule coûte ${ccPriceXof(CC_OFFERS.formule)} pour un mois, ou ${ccPriceEur(CC_OFFERS.formule)} depuis l'étranger, et tu postules autant que tu veux.`,
     replies: [
       { label: "Voir la formule", href: capcarriereHref(CC_OFFERS.formule.path) },
       { label: "M'entraîner à l'entretien", href: capcarriereHref(CC_OFFERS.entretien.path) },
@@ -120,7 +119,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   price: {
-    text: `Chercher et lire les offres, c'est gratuit, et tu as une candidature prête offerte chaque semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA) pour plus de candidatures prêtes, la relecture de CV (${PRICES.cvReview}) et la mise à la une pour les recruteurs.`,
+    text: `Chercher et lire les offres, c'est gratuit, et tu as une candidature prête offerte chaque semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA) pour plus de candidatures prêtes, et la mise à la une pour les recruteurs.`,
     replies: [
       { label: "C'est quoi une candidature prête ?", next: "apply" },
       { label: "Voir les services", to: "/services" },

@@ -64,7 +64,7 @@ export default function CapCarriereApp() {
           <Route element={<CapCarriereLayout />}>
             <Route path="/" element={<Lazy><CapCarriereHomePage /></Lazy>} />
             <Route path="/formule-30-jours" element={<Lazy><CapCarriereFormulePage /></Lazy>} />
-            {/* La relecture de CV seule reste vendue par JobRadar. */}
+            {/* Ancienne page : plus aucune relecture par une personne. */}
             <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
             <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
             <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />

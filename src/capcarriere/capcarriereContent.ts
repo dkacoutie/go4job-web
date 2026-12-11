@@ -41,45 +41,43 @@ function formatXof(amount: number): string {
   return `${digits} FCFA`;
 }
 
-// Grille du 11/12/2026, version 3 (proposee, a valider) : une formule 30 jours
-// ou l'IA travaille sans limite de nombre (dossiers, lettres, entrainements a
-// l'entretien), et ou seule la relecture par une personne est comptee, pour
-// proteger le temps humain. A cote, un dossier relu a l'unite pour ceux qui
+// Grille du 11/12/2026, version 4 (proposee, a valider). Decision de
+// Dieudonne : aucune relecture par une personne, jamais. L'IA prepare le
+// dossier comme un recruteur experimente, aux normes du pays et des logiciels
+// de tri (ATS), et le candidat relit lui-meme avant d'envoyer. Une formule ou
+// l'IA travaille sans limite de nombre, et un dossier a l'unite pour ceux qui
 // n'ont qu'une offre en vue. Aucune formule ne se renouvelle seule.
 export const CC_LIMITS = {
-  /** Relectures par une personne comprises dans la formule d'un mois. */
-  humanReviews: 2,
-  /** Prix d'une relecture humaine en plus, en FCFA. */
-  extraReviewXof: 2500,
   /** Garde-fou contre les abus (robots, comptes partages), par jour. */
-  dossiersPerDay: 10,
-  entretiensPerDay: 3,
+  dossiersPerDay: 5,
+  entretiensPerDay: 2,
 } as const;
 
 export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
   formule: {
     code: "formule",
-    name: "Formule 30 jours, candidatures illimitées",
+    name: "Formule CapCarrière, candidatures illimitées",
     path: "/formule-30-jours",
     xof: 9900,
-    eur: 15,
-    eurChargedXof: eurToXof(15),
-    delay: "en quelques minutes pour chaque dossier préparé par l'outil",
-    cardDelay: "Valable 30 jours, sans renouvellement automatique.",
-    summary: `Autant de dossiers que vous voulez, au format du pays et pour chaque offre, des entraînements à l'entretien sans limite de nombre, et ${CC_LIMITS.humanReviews} dossiers relus par une personne.`,
-    whatsappText: "Bonjour CapCarrière, je voudrais la formule 30 jours.",
+    eur: 19,
+    eurChargedXof: eurToXof(19),
+    delay: "en quelques minutes pour chaque dossier",
+    cardDelay: "Dès 1 mois, sans renouvellement automatique.",
+    summary:
+      "Autant de dossiers que vous voulez, au format du pays et pour chaque offre, avec une note de lecture par les logiciels de tri, et des entraînements à l'entretien sans limite de nombre.",
+    whatsappText: "Bonjour CapCarrière, je voudrais la formule.",
   },
   dossier: {
     code: "dossier",
-    name: "Dossier relu pour une offre",
+    name: "Dossier pour une offre",
     path: "/dossier-complet",
-    xof: 6900,
-    eur: 12,
-    eurChargedXof: eurToXof(12),
-    delay: "sous 48 heures",
-    cardDelay: "Livré sous 48 heures.",
+    xof: 4900,
+    eur: 9,
+    eurChargedXof: eurToXof(9),
+    delay: "en quelques minutes",
+    cardDelay: "Prêt en quelques minutes.",
     summary:
-      "Votre CV mis au format du pays ou de l'organisation visés et une lettre écrite pour l'offre, relus par une personne avant l'envoi.",
+      "Votre CV mis au format du pays ou de l'organisation visés et une lettre écrite pour l'offre, avec la liste des points à vérifier avant l'envoi.",
     whatsappText: "Bonjour CapCarrière, je voudrais un dossier de candidature pour une offre.",
   },
   entretien: {
@@ -88,10 +86,10 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     path: "/entretien",
     // Compris dans la formule, plus vendu seul : le prix affiche est celui de la formule.
     xof: 9900,
-    eur: 15,
-    eurChargedXof: eurToXof(15),
+    eur: 19,
+    eurChargedXof: eurToXof(19),
     delay: "dès que vous avez répondu",
-    cardDelay: "Compris dans la formule 30 jours.",
+    cardDelay: "Compris dans la formule CapCarrière.",
     summary:
       "Des questions préparées pour le poste, vos réponses à voix haute, puis un retour écrit sur chacune.",
     whatsappText: "Bonjour CapCarrière, je voudrais m'entraîner pour un entretien.",
@@ -104,9 +102,7 @@ export type CcDuration = {
   xof: number;
   eur: number;
   eurChargedXof: number;
-  /** Relectures par une personne sur toute la duree. */
-  humanReviews: number;
-  /** Avantages en plus, qui ne demandent pas de temps humain en plus. */
+  /** Avantages en plus de la base. Tous sont faits par l'outil, sans temps humain. */
   perks: string[];
   /** Affichee sur le site ? La formule 12 mois reste en reserve. */
   shown: boolean;
@@ -117,32 +113,33 @@ function duration(
   label: string,
   xof: number,
   eur: number,
-  humanReviews: number,
   perks: string[],
   shown = true,
 ): CcDuration {
-  return { months, label, xof, eur, eurChargedXof: eurToXof(eur), humanReviews, perks, shown };
+  return { months, label, xof, eur, eurChargedXof: eurToXof(eur), perks, shown };
 }
 
-// Plus la duree est longue, plus le mois coute moins cher, et plus il y a de
-// relectures humaines. Les bonus choisis ne prennent pas de temps en plus.
+const PERK_SUIVI = "Le suivi de vos candidatures, avec la relance prête à envoyer au bon moment";
+const PERK_LINKEDIN = "Votre profil LinkedIn réécrit pour les recruteurs du pays visé";
+const PERK_CALENDRIER = "Le calendrier des concours et des bourses, avec un rappel avant chaque date limite";
+
+// Plus la duree est longue, plus le mois coute moins cher, et plus l'outil en
+// fait. Aucun avantage ne demande de temps humain.
 export const CC_DURATIONS: CcDuration[] = [
-  duration(1, "1 mois", 9900, 15, 2, []),
-  duration(3, "3 mois", 24900, 38, 7, ["Votre profil LinkedIn relu par une personne"]),
-  duration(6, "6 mois", 44900, 69, 14, [
-    "Votre profil LinkedIn relu par une personne",
-    "Une pause d'un mois possible, si vous partez ou décrochez un entretien long",
+  duration(1, "1 mois", 9900, 19, []),
+  duration(3, "3 mois", 24900, 45, [PERK_SUIVI, PERK_LINKEDIN]),
+  duration(6, "6 mois", 44900, 79, [
+    PERK_SUIVI,
+    PERK_LINKEDIN,
+    PERK_CALENDRIER,
+    "Une pause d'un mois possible, si vous partez ou attendez une réponse longue",
   ]),
   duration(
     12,
     "12 mois",
     79900,
-    119,
-    30,
-    [
-      "Votre profil LinkedIn relu par une personne",
-      "Deux pauses d'un mois possibles",
-    ],
+    129,
+    [PERK_SUIVI, PERK_LINKEDIN, PERK_CALENDRIER, "Deux pauses d'un mois possibles"],
     false,
   ),
 ];
@@ -171,12 +168,12 @@ export function ccDurationWhatsappLink(d: CcDuration): string {
 /** Offres vendues, dans l'ordre d'affichage. L'entretien est compris dans la formule. */
 export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.formule, CC_OFFERS.dossier];
 
-/** « 6 900 FCFA », pour la zone franc CFA. */
+/** « 4 900 FCFA », pour la zone franc CFA. */
 export function ccPriceXof(offer: CcOffer): string {
   return formatXof(offer.xof);
 }
 
-/** « 12 € », pour les candidats hors zone franc CFA. */
+/** « 9 € », pour les candidats hors zone franc CFA. */
 export function ccPriceEur(offer: CcOffer): string {
   return `${offer.eur} €`;
 }

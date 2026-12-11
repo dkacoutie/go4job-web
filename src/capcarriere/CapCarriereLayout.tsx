@@ -52,7 +52,7 @@ export default function CapCarriereLayout() {
           </div>
           <nav className="cc-footer__links" aria-label="Liens utiles">
             <Link to="/formule-30-jours">Formule CapCarrière</Link>
-            <Link to="/dossier-complet">Dossier relu pour une offre</Link>
+            <Link to="/dossier-complet">Dossier pour une offre</Link>
             <Link to="/entretien">Entraînement à l'entretien</Link>
             <Link to="/guide-cv">Guide CV gratuit</Link>
             <a href={CC_LINKS.blog}>Conseils carrière</a>

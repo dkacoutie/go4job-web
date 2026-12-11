@@ -30,26 +30,26 @@ const FORMATS = [
 
 export default function CapCarriereDossierPage() {
   usePageMeta({
-    title: "Dossier relu pour une offre : CV au format du pays et lettre",
+    title: "Dossier pour une offre : CV au format du pays et lettre",
     description:
-      "Pour un poste à l'étranger, une organisation internationale ou un concours : CV au format attendu et lettre écrite pour l'offre, relus par une personne.",
+      "Pour un poste à l'étranger, une organisation internationale ou un concours : CV au format attendu et lettre écrite pour l'offre, prêts en quelques minutes.",
     path: OFFER.path,
     site: "capcarriere",
   });
 
   return (
     <div className="cc-container cc-page">
-      <p className="cc-eyebrow">Dossier relu pour une offre</p>
+      <p className="cc-eyebrow">Dossier pour une offre</p>
       <h1>Un dossier préparé pour une offre précise, aux normes de ceux qui vont le lire</h1>
       <p className="cc-lead">
-        Vous nous donnez l'offre et votre CV actuel. Nous vous rendons un CV au format du pays ou de l'organisation
-        et une lettre écrite pour ce poste. Une personne relit les deux avant de vous les envoyer.
+        Vous nous donnez l'offre et votre CV actuel. L'outil vous rend un CV au format du pays ou de
+        l'organisation et une lettre écrite pour ce poste. Vous les relisez avant de les envoyer.
       </p>
 
       <div className="cc-priceBox">
         <CcPrice offer={OFFER} />
         <p>
-          CV et lettre pour une offre, livrés {OFFER.delay}, avec une correction incluse.{" "}
+          CV et lettre pour une offre, prêts {OFFER.delay}, que vous pouvez faire reprendre autant que besoin.{" "}
           {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">
@@ -66,6 +66,14 @@ export default function CapCarriereDossierPage() {
         <li>
           <strong>La lettre</strong>, écrite pour ce poste, avec des exemples tirés de votre parcours.
         </li>
+        <li>
+          <strong>Une note de lecture</strong> qui dit si les logiciels de tri des recruteurs lisent bien votre CV,
+          et quoi corriger sinon.
+        </li>
+        <li>
+          <strong>La liste des points à vérifier</strong> avant l'envoi : les informations à confirmer et celles
+          qui manquent encore.
+        </li>
       </ul>
 
       <h2>Les formats que nous connaissons</h2>
@@ -78,20 +86,20 @@ export default function CapCarriereDossierPage() {
         ))}
       </div>
       <p>
-        Vous visez un autre pays ou un concours précis ? Dites-le-nous en écrivant, nous vous répondons avant que
-        vous payiez.
+        Vous visez un autre pays ou un concours précis ? L'outil vous indique avant le paiement s'il connaît ses
+        règles.
       </p>
 
       <h2>Ce que nous ne faisons pas</h2>
       <p>
-        Nous n'inventons ni diplôme ni expérience, et nous n'envoyons rien à votre place. Personne ne peut vous
+        L'outil n'invente ni diplôme, ni expérience, ni chiffre, et il n'envoie rien à votre place. Personne ne peut vous
         promettre un poste ou un visa : un bon dossier augmente vos chances d'être lu, la suite dépend du recruteur.
       </p>
 
       <h2>Vous postulez à plusieurs offres ?</h2>
       <p>
         La <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> vous laisse préparer autant de dossiers
-        et d'entraînements que vous voulez, avec des relectures par une personne. Elle coûte{" "}
+        et d'entraînements que vous voulez. Elle coûte{" "}
         {ccPriceXof(CC_OFFERS.formule)} pour un mois.
       </p>
 
