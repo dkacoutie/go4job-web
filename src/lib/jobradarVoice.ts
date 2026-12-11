@@ -8,6 +8,10 @@ export const GUIDE_NAME = "Ama";
 /** Sous-titre affiche sous le prenom : on dit clairement que c'est automatique. */
 export const GUIDE_ROLE = "assistante automatique de JobRadar";
 
+// Portrait illustre d'Ama (illustration, pas une photo : Ama est un guide
+// automatique, on ne la fait pas passer pour une vraie personne).
+export const GUIDE_AVATAR_URL = "/ama/ama-avatar.webp";
+
 /** Numero WhatsApp de JobRadar (format international sans +). */
 export const WHATSAPP_PHONE = "2250151676767";
 

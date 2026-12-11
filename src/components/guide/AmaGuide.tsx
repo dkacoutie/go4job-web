@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { GUIDE_NAME, GUIDE_ROLE } from "../../lib/jobradarVoice";
+import { GUIDE_NAME, GUIDE_ROLE, GUIDE_AVATAR_URL } from "../../lib/jobradarVoice";
 import { fetchPublicJobsSearch, type PublicJobSearchResult } from "../../lib/publicJobsPreview";
 import { formatContract, formatRelativeDate } from "../../lib/publicJobFormat";
 import {
@@ -294,7 +294,7 @@ export default function AmaGuide() {
         <section className="ama-panel" role="dialog" aria-label={`${GUIDE_NAME}, ${GUIDE_ROLE}`}>
           <header className="ama-panel__head">
             <span className="ama-avatar" aria-hidden="true">
-              {GUIDE_NAME.charAt(0)}
+              <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
             </span>
             <div className="ama-panel__who">
               <strong>{GUIDE_NAME}</strong>
@@ -433,7 +433,7 @@ export default function AmaGuide() {
           }}
         >
           <span className="ama-avatar" aria-hidden="true">
-            {GUIDE_NAME.charAt(0)}
+            <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
           </span>
           <span className="ama-launcher__text">Une question ?</span>
         </button>

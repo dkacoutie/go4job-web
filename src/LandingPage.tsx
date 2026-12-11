@@ -12,6 +12,7 @@ import {
   WHATSAPP_CHANNEL_URL,
   whatsappLink,
   whatsappOffersLink,
+  GUIDE_AVATAR_URL,
 } from "./lib/jobradarVoice";
 import PublicJobCard from "./components/public/PublicJobCard";
 import TestimonialsSection from "./components/TestimonialsSection";
@@ -87,7 +88,7 @@ export default function LandingPage() {
         <div className="home-chat" aria-label={`Message de ${GUIDE_NAME}`}>
           <div className="home-chat__who">
             <span className="home-chat__avatar" aria-hidden="true">
-              {GUIDE_NAME.charAt(0)}
+              <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
             </span>
             <span>
               <strong>{GUIDE_NAME}</strong>

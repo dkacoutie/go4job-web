@@ -7,7 +7,7 @@ import { usePageMeta } from "./lib/usePageMeta";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
-import { GUIDE_NAME, whatsappLink } from "./lib/jobradarVoice";
+import { GUIDE_NAME, whatsappLink, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
@@ -180,7 +180,7 @@ export default function PublicJobDetailPage() {
 
       <aside className="jobDetail__guide" aria-label={`Conseil de ${GUIDE_NAME}`}>
         <span className="jobDetail__guideAvatar" aria-hidden="true">
-          {GUIDE_NAME.charAt(0)}
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
         </span>
         <div>
           <p>

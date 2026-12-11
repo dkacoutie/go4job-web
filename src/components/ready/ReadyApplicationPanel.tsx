@@ -14,6 +14,7 @@ import {
   type ReadyApplication,
   type ReadyQuota,
 } from "../../lib/readyApplication";
+import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import "./ReadyApplicationPanel.css";
 
 type Props = {
@@ -137,11 +138,19 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
     <section className="rap" aria-labelledby={`rap-title-${jobId}`}>
       <div className="rap-head">
         <h3 id={`rap-title-${jobId}`}>Candidature prête</h3>
-        <p className="rap-lead">
-          Je prépare l'e-mail pour toi : l'adresse du recruteur, l'objet avec la référence et un court
-          message adapté au poste. Tu le relis, tu ajoutes ton CV et tu l'envoies depuis ta propre boîte.
-          JobRadar n'envoie jamais rien à ta place.
-        </p>
+        <div className="rap-ama">
+          <span className="ama-avatar" aria-hidden="true">
+            <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
+          </span>
+          <div>
+            <strong className="rap-amaName">{GUIDE_NAME}</strong>
+            <p className="rap-lead">
+              Je prépare l'e-mail pour toi : l'adresse du recruteur, l'objet avec la référence et un court
+              message adapté au poste. Tu le relis, tu ajoutes ton CV et tu l'envoies depuis ta propre boîte.
+              JobRadar n'envoie jamais rien à ta place.
+            </p>
+          </div>
+        </div>
       </div>
 
       {phase === "loading" && <p className="rap-muted">Un instant…</p>}
