@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BRAND, BRAND_NAME, siteUrl, type Brand } from "./brand";
 
 // JR-0072 : meta par page (title, description, canonical, Open Graph, Twitter Card).
 // L'app est une SPA sans SSR (voir netlify.toml, catch-all vers index.html) : ce hook
@@ -20,10 +21,16 @@ import { useEffect } from "react";
 // qu'une page suivante n'hérite jamais du noindex d'une page précédente lors
 // d'une navigation cote client (SPA).
 
-const SITE_URL = "https://jobradar.go4jobapp.com";
-const DEFAULT_TITLE = "JobRadar";
+// Le nom affiche suit l'adresse du site (JobRadar ou CapCarriere, voir brand.ts).
+// L'adresse canonique reste celle de JobRadar, sauf pour les pages propres a
+// CapCarriere qui passent site: "capcarriere" : une page commune (contact,
+// mentions legales...) n'a ainsi qu'une seule adresse pour Google.
+const SITE_NAME = BRAND_NAME[BRAND];
+const DEFAULT_TITLE = SITE_NAME;
 const DEFAULT_DESCRIPTION =
-  "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
+  BRAND === "capcarriere"
+    ? "CapCarrière vous aide à préparer vos candidatures : relecture de CV par une personne et e-mails de candidature prêts à envoyer."
+    : "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
 
 function setMetaTag(attr: "name" | "property", key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -59,12 +66,14 @@ export type PageMetaOptions = {
    * false (page indexable normalement).
    */
   noindex?: boolean;
+  /** Site de l'adresse canonique. Par defaut JobRadar. */
+  site?: Brand;
 };
 
-export function usePageMeta({ title, description, path, image, noindex = false }: PageMetaOptions) {
+export function usePageMeta({ title, description, path, image, noindex = false, site = "jobradar" }: PageMetaOptions) {
   useEffect(() => {
-    const fullTitle = `${title} | JobRadar`;
-    const url = `${SITE_URL}${path}`;
+    const fullTitle = `${title} | ${SITE_NAME}`;
+    const url = `${siteUrl(site)}${path}`;
 
     document.title = fullTitle;
     setMetaTag("name", "description", description);
@@ -74,7 +83,7 @@ export function usePageMeta({ title, description, path, image, noindex = false }
     setMetaTag("property", "og:description", description);
     setMetaTag("property", "og:url", url);
     setMetaTag("property", "og:type", "website");
-    setMetaTag("property", "og:site_name", "JobRadar");
+    setMetaTag("property", "og:site_name", SITE_NAME);
     if (image) setMetaTag("property", "og:image", image);
     setMetaTag("name", "twitter:card", "summary_large_image");
     setMetaTag("name", "twitter:title", fullTitle);
@@ -88,5 +97,5 @@ export function usePageMeta({ title, description, path, image, noindex = false }
       setMetaTag("name", "description", DEFAULT_DESCRIPTION);
       setMetaTag("name", "robots", "index, follow");
     };
-  }, [title, description, path, image, noindex]);
+  }, [title, description, path, image, noindex, site]);
 }

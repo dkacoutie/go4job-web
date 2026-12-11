@@ -31,7 +31,8 @@ const GA_MEASUREMENT_ID = "G-EET5B96SX7";
 // Domaine réel de production, vérifié le 24/07/2026 (voir rapport d'audit) :
 // go4jobapp.com redirige vers jobradar.go4jobapp.com, qui sert l'application.
 // go4job.org (autre domaine) ne fait pas partie du produit.
-const PRODUCTION_HOSTNAMES = new Set(["jobradar.go4jobapp.com", "go4jobapp.com"]);
+// capcarriere.go4jobapp.com (11/12/2026) : meme site, meme propriete GA4.
+const PRODUCTION_HOSTNAMES = new Set(["jobradar.go4jobapp.com", "go4jobapp.com", "capcarriere.go4jobapp.com"]);
 
 const PURCHASE_DEDUPE_STORAGE_KEY = "jr_ga_tracked_purchases";
 const PURCHASE_DEDUPE_MAX = 50;
