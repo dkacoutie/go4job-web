@@ -24,6 +24,8 @@ export type CcOffer = {
   eurChargedXof: number;
   /** Delai annonce au client, a valider avant la mise en ligne. */
   delay: string;
+  /** Phrase courte affichée sur la carte de l'offre. */
+  cardDelay: string;
   summary: string;
   whatsappText: string;
 };
@@ -48,6 +50,7 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     eur: 15,
     eurChargedXof: eurToXof(15),
     delay: "sous 48 heures",
+    cardDelay: "Livré sous 48 heures.",
     summary:
       "Une personne lit votre CV en entier et vous renvoie les corrections à faire, avec des exemples de phrases.",
     whatsappText: "Bonjour CapCarrière, je voudrais faire relire mon CV.",
@@ -60,6 +63,7 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     eur: 39,
     eurChargedXof: eurToXof(39),
     delay: "en 3 jours ouvrés",
+    cardDelay: "Livré en 3 jours ouvrés.",
     summary:
       "Votre CV mis au format du pays ou de l'organisation visés, une lettre et votre profil LinkedIn, alignés sur une offre précise et relus par une personne.",
     whatsappText: "Bonjour CapCarrière, je voudrais un dossier de candidature complet pour une offre.",
@@ -72,6 +76,7 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     eur: 19,
     eurChargedXof: eurToXof(19),
     delay: "retour écrit sous 48 heures",
+    cardDelay: "Retour écrit sous 48 heures après vos réponses.",
     summary:
       "Des questions adaptées au poste, vos réponses en messages vocaux sur WhatsApp, puis un retour écrit sur chacune.",
     whatsappText: "Bonjour CapCarrière, je voudrais m'entraîner pour un entretien.",

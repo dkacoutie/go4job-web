@@ -91,7 +91,7 @@ export default function CapCarriereHomePage() {
                 <h3>{offer.name}</h3>
                 <CcPrice offer={offer} />
                 <p>{offer.summary}</p>
-                <p className="cc-card__delay">Livré {offer.delay}.</p>
+                <p className="cc-card__delay">{offer.cardDelay}</p>
                 <div className="cc-card__actions">
                   <a
                     className={offer.code === "dossier" ? "cc-btn" : "cc-btn cc-btn--ghost"}
