@@ -101,3 +101,151 @@
   padding-top: 24px;
   border-top: 1px solid var(--border-strong);
 }
+
+/* Blog emploi (voix d'Ama) */
+.careerArticles__hero {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.careerArticles__hero h1 {
+  margin-top: 0;
+}
+
+.careerArticles__heroAvatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.careerArticles__category {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--brand-50, #eef4ff);
+  color: var(--brand-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.careerArticles__previewNote {
+  margin: 16px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff7e6;
+  color: #7a4b00;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.careerArticles__quote {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--brand-700);
+  background: var(--surface-2, #f6f7f9);
+  border-radius: 0 10px 10px 0;
+}
+
+.careerArticles__quote p {
+  margin: 4px 0;
+  line-height: 1.6;
+}
+
+.careerArticles__cta {
+  margin-top: 36px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+}
+
+.careerArticles__cta p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.careerArticles__ctaButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.careerArticles__ctaButton {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--brand-700);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+
+.careerArticles__ctaButton--ghost {
+  background: transparent;
+  color: var(--brand-700);
+  border: 1px solid var(--brand-700);
+}
+
+.blogByline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 20px;
+}
+
+.blogByline__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.blogByline__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.blogByline__name {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.blogByline__meta {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.blogShare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.blogShare__label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin-right: 4px;
+}
+
+.blogShare__button {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.blogShare__button:hover {
+  border-color: var(--brand-700);
+  color: var(--brand-700);
+}

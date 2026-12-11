@@ -104,7 +104,7 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
                   </li>
                   <li>
                     <Link className="site-footer__link" to="/conseils-carriere">
-                      Conseils carrière
+                      Blog emploi
                     </Link>
                   </li>
                   <li>

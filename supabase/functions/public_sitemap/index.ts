@@ -83,6 +83,12 @@ const STATIC_PAGES: Array<{ loc: string; lastmod: string; priority: string }> = 
   { loc: "/conseils-carriere", lastmod: "2026-08-13", priority: "0.6" },
   { loc: "/conseils-carriere/guide-cv-afrique-francophone", lastmod: "2026-08-13", priority: "0.5" },
   { loc: "/conseils-carriere/reussir-entretien-embauche", lastmod: "2026-08-13", priority: "0.5" },
+  // Blog emploi (articles d'Ama). Chacun n'entre dans le sitemap qu'a partir
+  // de sa date de sortie, comme sur le site (voir pagesXml).
+  { loc: "/conseils-carriere/reconnaitre-fausse-offre-emploi", lastmod: "2026-12-17", priority: "0.5" },
+  { loc: "/conseils-carriere/cv-ats-logiciel-recrutement", lastmod: "2026-12-23", priority: "0.5" },
+  { loc: "/conseils-carriere/premier-cv-sans-experience", lastmod: "2027-01-07", priority: "0.5" },
+  { loc: "/conseils-carriere/candidature-par-email", lastmod: "2027-01-14", priority: "0.5" },
   { loc: "/devenir-partenaire", lastmod: "2026-08-09", priority: "0.5" },
   { loc: "/contact", lastmod: "2026-08-09", priority: "0.4" },
   { loc: "/privacy", lastmod: "2026-08-09", priority: "0.2" },
@@ -100,7 +106,9 @@ const STATIC_PAGES: Array<{ loc: string; lastmod: string; priority: string }> = 
 ];
 
 function pagesXml(): string {
-  const urls = STATIC_PAGES.map(
+  // Une page dont la date (lastmod) est dans le futur n'est pas encore sortie.
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = STATIC_PAGES.filter((p) => p.lastmod <= today).map(
     (p) =>
       `  <url>\n    <loc>${escapeXml(SITE_URL + p.loc)}</loc>\n    <lastmod>${p.lastmod}</lastmod>\n    <priority>${p.priority}</priority>\n  </url>`,
   ).join("\n");
