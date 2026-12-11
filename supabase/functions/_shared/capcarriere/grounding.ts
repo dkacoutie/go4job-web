@@ -1,7 +1,7 @@
 // Controle sans IA : tout chiffre et tout employeur du dossier doit venir du
 // candidat. C'est le dernier filet apres la relecture faite par l'IA.
 import type { CcCv, CcLettre } from "./cvModel.ts";
-import { normalize } from "./text.ts";
+import { normalize, stem } from "./text.ts";
 
 /** Nombres de l'ecrit : 2019, 35 %, 1 200, 3,5. */
 function numbersIn(s: string): string[] {
@@ -144,4 +144,39 @@ export function groundOral(text: string, candidateSource: string): { text: strin
 
   out = out.replace(/ {2,}/g, " ").replace(/ ([,.])/g, "$1");
   return { text: out, changes };
+}
+
+// ---------------------------------------------------------------------------
+// Entretien : les pistes proposees doivent reprendre le parcours, pas l'enrichir.
+
+const PISTE_STOP = new Set(
+  ["dans", "avec", "pour", "entre", "chez", "lors", "comme", "depuis", "sous", "leur", "leurs", "cette", "votre", "vous", "notre", "aupres", "ainsi", "dont", "plus",
+   // mots de liaison qui n'ajoutent aucun fait
+   "experience", "acquise", "acquis", "redaction", "preparation", "transmis", "fonds", "stage", "regulier", "reguliere", "mise", "place"].map(stem),
+);
+
+function pisteWords(s: string): string[] {
+  return normalize(s)
+    .split(" ")
+    .map((w) => stem(w.replace(/[^a-z0-9+#]/g, "")))
+    .filter((w) => w.length >= 4 && !/^\d+$/.test(w) && !PISTE_STOP.has(w));
+}
+
+/**
+ * Garde les pistes dont presque tous les mots viennent du parcours. Une piste
+ * qui ajoute une methode, un outil ou un niveau que le candidat n'a pas donnes
+ * est retiree.
+ */
+export function groundPistes(pistes: string[], candidateSource: string, minCoverage = 0.7): { kept: string[]; removed: string[] } {
+  const src = new Set(pisteWords(candidateSource));
+  const kept: string[] = [];
+  const removed: string[] = [];
+  for (const p of pistes) {
+    const words = pisteWords(p);
+    if (words.length === 0) continue;
+    const found = words.filter((w) => src.has(w)).length;
+    if (found / words.length >= minCoverage) kept.push(p);
+    else removed.push(p);
+  }
+  return { kept, removed };
 }

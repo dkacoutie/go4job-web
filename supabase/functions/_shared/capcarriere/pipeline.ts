@@ -8,7 +8,7 @@
 //      qui n'est pas prouve, calcule la note ATS et la liste a verifier.
 import { ccTarget, type CcTarget } from "./countries.ts";
 import type { CcCv, CcDossier, CcLettre } from "./cvModel.ts";
-import { applyGrounding, groundOral } from "./grounding.ts";
+import { applyGrounding, groundOral, groundPistes } from "./grounding.ts";
 import { scoreAts } from "./ats.ts";
 import { anonymize, headerLines, stripLeaks, type CcIdentite } from "./privacy.ts";
 import type { CcLlm } from "./gemini.ts";
@@ -296,9 +296,13 @@ export async function questionsEntretien(llm: CcLlm, input: CcDossierInput) {
     temperature: 0.5,
   })) as Record<string, unknown>;
   const r = cleanDeep(raw ?? {});
+  // Dernier filet, sans IA : une piste doit reprendre le parcours, sans rien y ajouter.
+  const questions = asArray<CcQuestion>(r.questions)
+    .slice(0, 12)
+    .map((q) => ({ ...q, pistes: groundPistes(asArray<unknown>(q.pistes).map(str).filter(Boolean), parcours).kept }));
   return {
     deroulement: str(r.deroulement),
-    questions: asArray<CcQuestion>(r.questions).slice(0, 12),
+    questions,
   };
 }
 

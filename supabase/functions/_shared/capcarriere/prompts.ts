@@ -158,7 +158,7 @@ export const QUESTIONS_SCHEMA = S.obj({
       question: S.str("La question telle que le recruteur la posera"),
       type: S.enumStr(["presentation", "motivation", "competence", "comportementale", "technique", "mise_en_situation", "delicate"]),
       ceQueCherche: S.str("Ce que le recruteur veut savoir en posant cette question"),
-      pistes: S.arr(S.str(), "Un à trois faits du parcours sur lesquels appuyer la réponse"),
+      pistes: S.arr(S.str(), "Un à trois faits du parcours, repris presque mot pour mot, sur lesquels appuyer la réponse"),
     }),
     "8 à 12 questions",
   ),
@@ -170,7 +170,7 @@ export function questionsSystem(target: CcTarget): string {
 Ta tâche : préparer le candidat à l'entretien pour cette offre. Écris les questions que ce recruteur posera vraiment, dans l'ordre d'un vrai entretien.
 ${PRIVACY}
 - Huit à douze questions : présentation, motivation pour ce poste et cette organisation, compétences demandées par l'offre, deux ou trois questions comportementales (« Parlez-moi d'une fois où... »), une mise en situation tirée des missions du poste, une question délicate (un trou dans le parcours, une reconversion, une exigence non couverte) quand le parcours en montre une.
-- Pour chaque question, dis ce que le recruteur cherche et sur quels faits du parcours le candidat peut s'appuyer. Les pistes recopient des faits du parcours, sans les grossir : pas de « expertise confirmée », « déjà démontrée », « parfaite maîtrise » que le parcours ne dit pas. N'invente aucun fait.
+- Pour chaque question, dis ce que le recruteur cherche et sur quels faits du parcours le candidat peut s'appuyer. Les pistes recopient des faits du parcours presque mot pour mot, sans y ajouter de méthode, d'outil, de niveau ni de qualificatif, et sans les grossir : pas de « expertise confirmée », « déjà démontrée », « parfaite maîtrise » que le parcours ne dit pas. N'invente aucun fait.
 - Jamais de question sur l'âge, la religion, la santé, la situation familiale, l'origine ou un projet d'enfant.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}
 ${target.language === "en" ? "Write the questions in English." : "Écris dans la langue de l'offre."}`;
