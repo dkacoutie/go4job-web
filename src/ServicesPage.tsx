@@ -10,9 +10,9 @@ import "./ServicesPage.css";
 
 export default function ServicesPage() {
   usePageMeta({
-    title: "Services JobRadar : gratuit pour les candidats, relecture de CV, offres pour recruteurs",
+    title: "Services JobRadar : gratuit pour les candidats, guide CV, offres pour recruteurs",
     description:
-      "JobRadar est gratuit pour chercher un emploi en Côte d'Ivoire. Relecture de CV par une personne et mise à la une des offres pour les recruteurs.",
+      "JobRadar est gratuit pour chercher un emploi en Côte d'Ivoire. Guide CV gratuit, candidatures prêtes et mise à la une des offres pour les recruteurs.",
     path: "/services",
   });
 
@@ -71,23 +71,15 @@ export default function ServicesPage() {
 
         <article className="services-card">
           <p className="services-card__label">Candidats</p>
-          <h2>Relecture de CV</h2>
-          <p className="services-card__price">{PRICES.cvReview}</p>
+          <h2>Guide CV gratuit</h2>
+          <p className="services-card__price">Gratuit</p>
           <p>
-            Tu nous envoies ton CV sur WhatsApp. Une personne le lit en entier et te renvoie la liste des
-            corrections à faire, avec des exemples de phrases. On t'explique comment payer quand tu nous écris.
+            Le guide te montre ce qui empêche un recruteur ou son logiciel de tri de bien lire ton CV, avec des
+            exemples de phrases à reprendre. Tu corriges ton CV toi-même, à ton rythme.
           </p>
           <div className="services-card__actions">
-            <a
-              className="btn btnPrimary"
-              href={whatsappLink("Bonjour JobRadar, je voudrais faire relire mon CV.")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Envoyer mon CV
-            </a>
-            <Link className="services-link" to="/cv-ats">
-              Le guide CV gratuit
+            <Link className="btn btnPrimary" to="/cv-ats">
+              Lire le guide
             </Link>
           </div>
         </article>
