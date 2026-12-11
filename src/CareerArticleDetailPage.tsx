@@ -1,49 +1,129 @@
-import { Link, Navigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
-import { CAREER_ARTICLES, getCareerArticleBySlug } from "./lib/careerArticlesContent";
+import {
+  getCareerArticleBySlug,
+  isCareerArticlePublished,
+  listCareerArticles,
+  readingMinutes,
+} from "./lib/careerArticlesContent";
+import { WHATSAPP_CHANNEL_URL } from "./lib/jobradarVoice";
+import { SHARE_SITE_URL } from "./lib/jobShare";
+import { trackShare } from "./lib/analytics";
+import BlogAmaByline from "./components/BlogAmaByline";
 import "./App.css";
 import "./CareerArticles.css";
 
+function formatDate(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
 export default function CareerArticleDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const preview = searchParams.get("apercu") === "1";
   const article = getCareerArticleBySlug(slug);
+  const visible = !!article && (preview || isCareerArticlePublished(article));
+  const [copied, setCopied] = useState(false);
 
-  // Toujours appele (regle des hooks) ; usePageMeta gere en interne un
-  // titre/description par defaut si l'article n'existe pas -- la
-  // redirection juste apres empeche de toute facon ce cas de rester affiche.
+  // Toujours appele (regle des hooks). La redirection juste apres empeche
+  // un article absent ou pas encore sorti de rester affiche.
   usePageMeta({
-    title: article ? article.title : "Conseils carrière",
-    description: article ? article.description : "Guides CapCarrière pour préparer une candidature solide.",
+    title: visible && article ? article.title : "Le blog emploi",
+    description: visible && article ? article.description : "Conseils gratuits pour ta recherche d'emploi.",
     path: `/conseils-carriere/${slug ?? ""}`,
+    noindex: preview,
   });
 
-  if (!article) {
+  if (!article || !visible) {
     return <Navigate to="/conseils-carriere" replace />;
   }
 
-  const otherArticles = CAREER_ARTICLES.filter((a) => a.slug !== article.slug);
+  const url = `${SHARE_SITE_URL}/conseils-carriere/${article.slug}`;
+  const shareText = `${article.title}\n${url}`;
+  const scheduled = !isCareerArticlePublished(article);
+  const otherArticles = listCareerArticles(false)
+    .filter((a) => a.slug !== article.slug)
+    .slice(0, 3);
+
+  const note = (method: string) => trackShare({ method, itemId: article.slug, contentType: "article" });
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      note("copy_link");
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const share = (
+    <div className="blogShare" aria-label="Partager cet article">
+      <span className="blogShare__label">Partager</span>
+      <a
+        className="blogShare__button"
+        href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => note("whatsapp")}
+      >
+        WhatsApp
+      </a>
+      <a
+        className="blogShare__button"
+        href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => note("facebook")}
+      >
+        Facebook
+      </a>
+      <button type="button" className="blogShare__button" onClick={copyLink}>
+        {copied ? "Lien copié" : "Copier le lien"}
+      </button>
+    </div>
+  );
 
   return (
     <div className="app-narrow careerArticles">
-      <Link className="careerArticles__back" to="/conseils-carriere">
-        ← Tous les conseils carrière
+      <Link className="careerArticles__back" to={`/conseils-carriere${preview ? "?apercu=1" : ""}`}>
+        ← Tous les articles
       </Link>
 
+      {scheduled && (
+        <p className="careerArticles__previewNote">
+          Aperçu : cet article sortira le {formatDate(article.publishedAt)}. Les visiteurs ne le voient pas encore.
+        </p>
+      )}
+
+      {article.category && <span className="careerArticles__category">{article.category}</span>}
       <h1>{article.title}</h1>
-      <p className="careerArticles__itemDate careerArticles__publishedAt">
-        Publié le{" "}
-        {new Date(article.publishedAt).toLocaleDateString("fr-FR", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })}
-      </p>
+
+      {article.author === "ama" ? (
+        <BlogAmaByline>
+          {formatDate(article.publishedAt)} · {readingMinutes(article)} min de lecture
+        </BlogAmaByline>
+      ) : (
+        <p className="careerArticles__itemDate careerArticles__publishedAt">
+          Publié le {formatDate(article.publishedAt)}
+        </p>
+      )}
 
       <p className="careerArticles__lead">{article.intro}</p>
 
       {article.blocks.map((block, i) => {
         if (block.kind === "h2") return <h2 key={i}>{block.text}</h2>;
         if (block.kind === "p") return <p key={i}>{block.text}</p>;
+        if (block.kind === "quote")
+          return (
+            <blockquote key={i} className="careerArticles__quote">
+              {block.lines.map((line, j) => (
+                <p key={j}>{line}</p>
+              ))}
+            </blockquote>
+          );
         if (block.kind === "ol")
           return (
             <ol key={i} className="careerArticles__orderedList">
@@ -60,6 +140,27 @@ export default function CareerArticleDetailPage() {
           </ul>
         );
       })}
+
+      {share}
+
+      <div className="careerArticles__cta">
+        <p>Les offres vérifiées du jour t'attendent sur JobRadar. Les alertes sont gratuites.</p>
+        <div className="careerArticles__ctaButtons">
+          <Link className="careerArticles__ctaButton" to="/offres">
+            Voir les offres
+          </Link>
+          {WHATSAPP_CHANNEL_URL && (
+            <a
+              className="careerArticles__ctaButton careerArticles__ctaButton--ghost"
+              href={WHATSAPP_CHANNEL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Suivre la chaîne WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
 
       {otherArticles.length > 0 && (
         <div className="careerArticles__more">

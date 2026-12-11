@@ -355,8 +355,8 @@ export function trackSelectContent(params: { itemId: string }) {
   sendEvent("select_content", { content_type: "job", item_id: params.itemId });
 }
 
-export function trackShare(params: { method: string; itemId: string }) {
-  sendEvent("share", { method: params.method, content_type: "job", item_id: params.itemId });
+export function trackShare(params: { method: string; itemId: string; contentType?: "job" | "article" }) {
+  sendEvent("share", { method: params.method, content_type: params.contentType ?? "job", item_id: params.itemId });
 }
 
 export function trackSignUp(params: { method: "email" | "google" }) {

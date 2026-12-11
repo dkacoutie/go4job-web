@@ -6,7 +6,7 @@ import "./PublicHeader.css";
 const PUBLIC_NAV_ITEMS = [
   { label: "Offres", to: "/offres" },
   { label: "Services", to: "/services" },
-  { label: "Conseils", to: "/conseils-carriere" },
+  { label: "Blog", to: "/conseils-carriere" },
   { label: "Observatoire", to: "/observatoire-emploi" },
   { label: "Qui sommes-nous", to: "/qui-sommes-nous" },
 ] as const;

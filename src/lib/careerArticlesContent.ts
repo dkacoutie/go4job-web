@@ -15,24 +15,33 @@
 // pas besoin d'un moteur de rendu markdown pour 2 (puis quelques)
 // articles.
 
+import { AMA_BLOG_ARTICLES } from "./blogArticlesAma";
+
 export type CareerArticleBlock =
   | { kind: "p"; text: string }
   | { kind: "h2"; text: string }
   | { kind: "ol"; items: string[] }
-  | { kind: "ul"; items: string[] };
+  | { kind: "ul"; items: string[] }
+  // Exemple a recopier (modele de mail, de phrase) : une ligne par entree.
+  | { kind: "quote"; lines: string[] };
 
 export type CareerArticle = {
   slug: string;
   title: string;
   description: string;
-  publishedAt: string; // YYYY-MM-DD, affiche et utilise pour le sitemap
+  /** Rubrique affichee au-dessus du titre (ex. "CV", "Se protéger"). */
+  category?: string;
+  /** "ama" : article signe par Ama, l'assistante automatique. Absent : pas de signature. */
+  author?: "ama";
+  publishedAt: string; // YYYY-MM-DD : date de sortie sur le site, affichee et utilisee pour le sitemap
   intro: string;
   blocks: CareerArticleBlock[];
 };
 
-export const CAREER_ARTICLES: CareerArticle[] = [
+const LEGACY_ARTICLES: CareerArticle[] = [
   {
     slug: "guide-cv-afrique-francophone",
+    category: "CV",
     title: "Le guide du CV qui décroche des entretiens en Afrique francophone (et au-delà)",
     description:
       "Structure de CV, erreurs les plus fréquentes, et ce qui change pour une candidature remote depuis la Côte d'Ivoire ou le Sénégal.",
@@ -80,6 +89,7 @@ export const CAREER_ARTICLES: CareerArticle[] = [
   },
   {
     slug: "reussir-entretien-embauche",
+    category: "Entretien",
     title: "Réussir un entretien d'embauche en Afrique francophone (et pour un poste remote à l'international)",
     description:
       "Comment préparer un entretien en présentiel à Abidjan, Dakar ou Douala, ou un entretien vidéo avec un recruteur basé à Paris, Londres ou New York.",
@@ -123,7 +133,42 @@ export const CAREER_ARTICLES: CareerArticle[] = [
   },
 ];
 
+export const CAREER_ARTICLES: CareerArticle[] = [...AMA_BLOG_ARTICLES, ...LEGACY_ARTICLES];
+
+/** Date du jour au format YYYY-MM-DD, heure d'Abidjan (UTC). */
+export function todayIsoDate(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/** Un article programme n'est visible qu'a partir de sa date de sortie. */
+export function isCareerArticlePublished(article: CareerArticle, today: string = todayIsoDate()): boolean {
+  return article.publishedAt <= today;
+}
+
+/**
+ * Articles a afficher, du plus recent au plus ancien. Avec preview = true
+ * (adresse ?apercu=1), les articles programmes sont montres aussi, pour
+ * pouvoir les relire avant leur date.
+ */
+export function listCareerArticles(preview = false): CareerArticle[] {
+  return CAREER_ARTICLES.filter((a) => preview || isCareerArticlePublished(a)).sort((a, b) =>
+    a.publishedAt < b.publishedAt ? 1 : -1,
+  );
+}
+
 export function getCareerArticleBySlug(slug: string | undefined): CareerArticle | undefined {
   if (!slug) return undefined;
   return CAREER_ARTICLES.find((a) => a.slug === slug);
+}
+
+/** Temps de lecture approximatif, 200 mots par minute. */
+export function readingMinutes(article: CareerArticle): number {
+  const parts: string[] = [article.intro];
+  for (const b of article.blocks) {
+    if (b.kind === "p" || b.kind === "h2") parts.push(b.text);
+    else if (b.kind === "quote") parts.push(...b.lines);
+    else parts.push(...b.items);
+  }
+  const words = parts.join(" ").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
 }
