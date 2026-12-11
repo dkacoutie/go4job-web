@@ -832,7 +832,7 @@ export default function JobRadarFeedPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { session, loading } = useSession();
-  const { hasActivePass, isLoadingPass } = usePass();
+  const { hasAccess, isLoadingPass } = usePass();
   const userId = session?.user?.id ?? null;
   const paymentMarket = usePaymentMarket(userId);
   const initialFeedFilters = readFeedFiltersFromSearch(location.search);
@@ -859,7 +859,9 @@ export default function JobRadarFeedPage() {
   const FREE_ACTIVE_ALERT_LIMIT = 1;
   const FREE_ALERT_LIMIT_MESSAGE =
     "Ton alerte gratuite est déjà active. Active un pass JobRadar pour créer plusieurs alertes.";
-  const allowPremium = hasActivePass && !isLoadingPass;
+  // Offres gratuites pour tous depuis le 11/12/2026 (FREE_FOR_ALL) : le fil
+  // suit hasAccess, comme la fiche d offre et les alertes.
+  const allowPremium = hasAccess && !isLoadingPass;
   const isPreview = !allowPremium;
 
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
