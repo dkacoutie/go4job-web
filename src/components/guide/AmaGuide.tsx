@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GUIDE_NAME, GUIDE_ROLE, GUIDE_AVATAR_URL } from "../../lib/jobradarVoice";
-import { fetchPublicJobsSearch, type PublicJobSearchResult } from "../../lib/publicJobsPreview";
+import { fetchPublicJobsInCountry, type PublicJobSearchResult } from "../../lib/publicJobsPreview";
+import { getSavedCountry } from "../../lib/publicCountries";
 import { formatContract, formatRelativeDate } from "../../lib/publicJobFormat";
 import {
   NODES,
@@ -156,7 +157,8 @@ export default function AmaGuide() {
       setTyping(true);
       setReplies([]);
       try {
-        const { jobs, total } = await fetchPublicJobsSearch(query, 1, ["CI"], 3);
+        // Ama cherche dans le pays choisi par le visiteur (Cote d'Ivoire par defaut).
+        const { jobs, total } = await fetchPublicJobsInCountry(query, 1, getSavedCountry(), 3);
         if (total === 0) {
           say(
             `Je n'ai rien trouvé pour « ${query} » en ce moment. Essaie un mot plus court ou un métier proche. Je peux aussi te prévenir quand une offre sort.`,

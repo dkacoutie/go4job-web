@@ -407,3 +407,43 @@
   border-color: var(--brand-600);
   text-decoration: underline;
 }
+
+/* Choix du pays (11/12/2026) */
+.offers-country {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.offers-country label {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--brand-900);
+}
+
+.offers-country__select {
+  height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 34px 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--brand-900);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.offers-country__select:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: var(--ring);
+}
+
+.offers-hint {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: rgba(15, 23, 42, 0.7);
+}

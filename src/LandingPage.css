@@ -418,3 +418,14 @@
     animation: none;
   }
 }
+
+/* Lien vers les autres pays (11/12/2026) */
+.home-otherCountry {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  color: rgba(15, 23, 42, 0.7);
+}
+
+.home-otherCountry a {
+  font-weight: 650;
+}

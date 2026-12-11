@@ -165,3 +165,87 @@ export async function fetchPublicJobFull(id: string): Promise<PublicJobFull | nu
   const rows = (data ?? []) as PublicJobFull[];
   return rows[0] ?? null;
 }
+
+// --- Recherche par pays (11/12/2026) -----------------------------------------
+// Utilise jobradar_public_jobs_search_pays (migration 20261211190000) quand elle
+// existe dans la base. Tant qu'elle n'y est pas, on se rabat sur ce qui existe :
+// - petits pays deja connus de jobradar_public_jobs_search : recherche par mot ;
+// - autres pays : dernieres offres du pays, le mot tape servant de filtre de ville.
+
+export type CountrySearchResult = {
+  jobs: PublicJobSearchResult[];
+  total: number;
+  /** Le total est un plancher (on n'a pas tout compte). */
+  totalIsFloor: boolean;
+  /** Le mot tape a ete applique a la ville seulement. */
+  cityOnly: boolean;
+  maxPage: number;
+  pageSize: number;
+  /** La recherche par metier marche pour ce pays (sinon : par lieu seulement). */
+  keywordSearch: boolean;
+};
+
+let countrySearchRpcMissing = false;
+
+function isMissingFunction(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === "PGRST202" || /could not find the function/i.test(error.message ?? "");
+}
+
+export async function fetchPublicJobsInCountry(
+  query: string,
+  page: number,
+  country: { code: string; labels: string[]; legacySearch: boolean },
+  limit = PUBLIC_SEARCH_PAGE_SIZE
+): Promise<CountrySearchResult> {
+  const trimmed = query.trim();
+
+  if (!countrySearchRpcMissing) {
+    const safePage = Math.min(Math.max(Math.floor(page) || 1, 1), PUBLIC_SEARCH_MAX_PAGE);
+    const { data, error } = await supabase.rpc("jobradar_public_jobs_search_pays", {
+      p_query: trimmed || null,
+      p_country: country.code,
+      p_limit: limit,
+      p_page: safePage,
+    });
+    if (!error) {
+      const jobs = (data ?? []) as PublicJobSearchResult[];
+      const total = jobs.length > 0 ? Number(jobs[0].total_count) || jobs.length : 0;
+      return {
+        jobs,
+        total,
+        totalIsFloor: total >= 1000,
+        cityOnly: false,
+        maxPage: Math.min(Math.ceil(1000 / limit), PUBLIC_SEARCH_MAX_PAGE),
+        pageSize: limit,
+        keywordSearch: true,
+      };
+    }
+    if (!isMissingFunction(error)) throw error;
+    countrySearchRpcMissing = true;
+  }
+
+  if (country.legacySearch) {
+    const { jobs, total } = await fetchPublicJobsSearch(trimmed, page, [country.code], limit);
+    return { jobs, total, totalIsFloor: false, cityOnly: false, maxPage: PUBLIC_SEARCH_MAX_PAGE, pageSize: limit, keywordSearch: true };
+  }
+
+  const pattern = trimmed ? `%${trimmed.replace(/[%_\\]/g, "")}%` : null;
+  const [rows, count] = await Promise.all([
+    fetchPublicJobsByLocation(country.labels, pattern, page),
+    fetchPublicJobsByLocationCount(country.labels, pattern),
+  ]);
+  const jobs = rows
+    .slice(0, Math.min(limit, PUBLIC_JOBS_PAGE_SIZE))
+    .map((row) => ({ ...row, source_name: null, total_count: count ?? rows.length }));
+  const total = count ?? rows.length;
+  return {
+    jobs,
+    total,
+    totalIsFloor: total >= PUBLIC_JOBS_COUNT_CAP,
+    cityOnly: Boolean(trimmed),
+    maxPage: PUBLIC_JOBS_MAX_PAGE,
+    pageSize: Math.min(limit, PUBLIC_JOBS_PAGE_SIZE),
+    keywordSearch: false,
+  };
+}

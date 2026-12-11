@@ -1,21 +1,22 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  fetchPublicJobsSearch,
+  fetchPublicJobsInCountry,
+  PUBLIC_JOBS_PAGE_SIZE,
   PUBLIC_SEARCH_MAX_PAGE,
-  PUBLIC_SEARCH_PAGE_SIZE,
-  type PublicJobSearchResult,
+  type CountrySearchResult,
 } from "./lib/publicJobsPreview";
+import { findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry } from "./lib/publicCountries";
 import { PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import { usePageMeta } from "./lib/usePageMeta";
-import { CI_CITY_CHIPS, GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
+import { GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
 import PublicJobCard from "./components/public/PublicJobCard";
 import { openGuide } from "./components/guide/guideEvents";
 import "./PublicOffersPreviewPage.css";
 
-// /offres : recherche libre dans les offres de Cote d'Ivoire, sans compte
-// (audit JobRadar du 11/12/2026). Parametres d'URL : q (mots-cles, ville
-// comprise) et page.
+// /offres : recherche libre dans les offres d'un pays, sans compte
+// (audit JobRadar du 11/12/2026). Parametres d'URL : pays (code, Cote d'Ivoire
+// par defaut), q (mots-cles, ville comprise) et page.
 
 function clampPage(raw: string | null): number {
   const n = Number(raw);
@@ -27,17 +28,16 @@ export default function PublicOffersPreviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = (searchParams.get("q") ?? "").trim();
   const page = clampPage(searchParams.get("page"));
+  const country = findCountry(searchParams.get("pays")) ?? getSavedCountry();
 
   const [draft, setDraft] = useState(q);
-  const [jobs, setJobs] = useState<PublicJobSearchResult[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [result, setResult] = useState<CountrySearchResult | null>(null);
   const [error, setError] = useState(false);
 
   usePageMeta({
-    title: q ? `Offres « ${q} » en Côte d'Ivoire` : "Offres d'emploi et de stage en Côte d'Ivoire",
-    description:
-      "Cherche parmi les offres d'emploi et de stage publiées en Côte d'Ivoire. Lecture gratuite et sans compte, avec la source et la date de chaque annonce.",
-    path: q || page > 1 ? `/offres?${searchParams.toString()}` : "/offres",
+    title: q ? `Offres « ${q} » ${country.inName}` : `Offres d'emploi et de stage ${country.inName}`,
+    description: `Cherche parmi les offres d'emploi et de stage publiées ${country.inName}. Lecture gratuite et sans compte, avec la source et la date de chaque annonce.`,
+    path: q || page > 1 || searchParams.get("pays") ? `/offres?${searchParams.toString()}` : "/offres",
     // Les pages de resultats d'une recherche libre n'ont pas a etre indexees.
     noindex: Boolean(q),
   });
@@ -47,14 +47,16 @@ export default function PublicOffersPreviewPage() {
   }, [q]);
 
   useEffect(() => {
+    saveCountry(country.code);
+  }, [country.code]);
+
+  useEffect(() => {
     let cancelled = false;
-    setJobs(null);
+    setResult(null);
     setError(false);
-    fetchPublicJobsSearch(q, page)
-      .then(({ jobs: rows, total: count }) => {
-        if (cancelled) return;
-        setJobs(rows);
-        setTotal(count);
+    fetchPublicJobsInCountry(q, page, country, PUBLIC_JOBS_PAGE_SIZE)
+      .then((res) => {
+        if (!cancelled) setResult(res);
       })
       .catch(() => {
         if (!cancelled) setError(true);
@@ -62,15 +64,30 @@ export default function PublicOffersPreviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [q, page]);
+    // country est derive de l'URL et du stockage : son code suffit comme dependance
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, page, country.code]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [page]);
 
+  const buildParams = (next: { q?: string; page?: number; pays?: string }) => {
+    const params: Record<string, string> = {};
+    const pays = next.pays ?? country.code;
+    if (pays !== "CI") params.pays = pays;
+    if (next.q) params.q = next.q;
+    if (next.page && next.page > 1) params.page = String(next.page);
+    return params;
+  };
+
   const search = (value: string) => {
-    const trimmed = value.trim();
-    setSearchParams(trimmed ? { q: trimmed } : {});
+    setSearchParams(buildParams({ q: value.trim() }));
+  };
+
+  const changeCountry = (code: string) => {
+    saveCountry(code);
+    setSearchParams(buildParams({ pays: code }));
   };
 
   const onSubmit = (event: FormEvent) => {
@@ -79,25 +96,46 @@ export default function PublicOffersPreviewPage() {
   };
 
   const goPage = (next: number) => {
-    const params: Record<string, string> = {};
-    if (q) params.q = q;
-    if (next > 1) params.page = String(next);
-    setSearchParams(params);
+    setSearchParams(buildParams({ q, page: next }));
   };
 
-  const lastPage = Math.min(Math.max(Math.ceil(total / PUBLIC_SEARCH_PAGE_SIZE), 1), PUBLIC_SEARCH_MAX_PAGE);
+  const jobs = result?.jobs ?? null;
+  const total = result?.total ?? 0;
+  const lastPage = result
+    ? Math.min(Math.max(Math.ceil(total / result.pageSize), 1), result.maxPage)
+    : 1;
+  const totalLabel = result?.totalIsFloor
+    ? `Plus de ${total.toLocaleString("fr-FR")}`
+    : total.toLocaleString("fr-FR");
 
   let summary: string;
   if (jobs === null) summary = "Je regarde ce qui est ouvert…";
-  else if (total === 0 && q) summary = `Rien pour « ${q} » pour l'instant.`;
-  else if (total === 0) summary = "Aucune offre à afficher pour le moment.";
-  else if (q) summary = `${total.toLocaleString("fr-FR")} offre${total > 1 ? "s" : ""} pour « ${q} ».`;
-  else summary = `${total.toLocaleString("fr-FR")} offres ouvertes en Côte d'Ivoire, les plus récentes en premier.`;
+  else if (total === 0 && q && result?.cityOnly) summary = `Aucune offre à « ${q} » ${country.inName} pour l'instant.`;
+  else if (total === 0 && q) summary = `Rien pour « ${q} » ${country.inName} pour l'instant.`;
+  else if (total === 0) summary = `Aucune offre à afficher ${country.inName} pour le moment.`;
+  else if (q && result?.cityOnly) summary = `${totalLabel} offre${total > 1 ? "s" : ""} à « ${q} » ${country.inName}.`;
+  else if (q) summary = `${totalLabel} offre${total > 1 ? "s" : ""} pour « ${q} » ${country.inName}.`;
+  else summary = `${totalLabel} offres ouvertes ${country.inName}, les plus récentes en premier.`;
 
   return (
     <div className="offers">
       <header className="offers-head">
-        <h1>Offres d'emploi en Côte d'Ivoire</h1>
+        <h1>Offres d'emploi {country.inName}</h1>
+        <div className="offers-country">
+          <label htmlFor="offers-country-select">Pays</label>
+          <select
+            id="offers-country-select"
+            className="offers-country__select"
+            value={country.code}
+            onChange={(event) => changeCountry(event.target.value)}
+          >
+            {PUBLIC_COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <form className="offers-search" onSubmit={onSubmit} role="search">
           <label className="visually-hidden" htmlFor="offers-search-input">
             Poste, métier ou ville
@@ -106,7 +144,7 @@ export default function PublicOffersPreviewPage() {
             id="offers-search-input"
             type="search"
             className="offers-search__input"
-            placeholder="Poste, métier ou ville"
+            placeholder={result && !result.keywordSearch ? "Ville ou région" : "Poste, métier ou ville"}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             autoComplete="off"
@@ -117,7 +155,7 @@ export default function PublicOffersPreviewPage() {
           </button>
         </form>
         <div className="offers-chips" aria-label="Recherches rapides">
-          {CI_CITY_CHIPS.map((city) => (
+          {country.cities.map((city) => (
             <button
               key={city}
               type="button"
@@ -127,7 +165,7 @@ export default function PublicOffersPreviewPage() {
               {city}
             </button>
           ))}
-          {POPULAR_SEARCHES.map((term) => (
+          {(!result || result.keywordSearch) && POPULAR_SEARCHES.map((term) => (
             <button
               key={term}
               type="button"
@@ -148,6 +186,13 @@ export default function PublicOffersPreviewPage() {
       <p className="offers-summary" aria-live="polite">
         {summary}
       </p>
+
+      {result && !result.keywordSearch && (
+        <p className="offers-hint">
+          {country.name} : pour l'instant, je cherche ton mot dans le lieu de l'offre (ville, région). La
+          recherche par métier arrive bientôt pour ce pays.
+        </p>
+      )}
 
       {error && (
         <div className="offers-note">

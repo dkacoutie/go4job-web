@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { fetchPublicJobsSearch, type PublicJobSearchResult } from "./lib/publicJobsPreview";
+import { fetchPublicJobsInCountry, type PublicJobSearchResult } from "./lib/publicJobsPreview";
+import { getSavedCountry } from "./lib/publicCountries";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useSession } from "./lib/useSession";
 import {
-  CI_CITY_CHIPS,
   GUIDE_NAME,
   POPULAR_SEARCHES,
   PRICES,
@@ -27,6 +27,8 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const { session } = useSession();
   const [query, setQuery] = useState("");
+  // Pays choisi par le visiteur sur /offres (Cote d'Ivoire par defaut).
+  const [country] = useState(getSavedCountry);
   const [latest, setLatest] = useState<PublicJobSearchResult[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
 
@@ -39,7 +41,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchPublicJobsSearch("", 1, ["CI"], 6)
+    fetchPublicJobsInCountry("", 1, country, 6)
       .then(({ jobs, total: count }) => {
         if (cancelled) return;
         setLatest(jobs);
@@ -51,11 +53,15 @@ export default function LandingPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [country]);
 
   const goSearch = (value: string) => {
     const trimmed = value.trim();
-    navigate(trimmed ? `/offres?q=${encodeURIComponent(trimmed)}` : "/offres");
+    const params = new URLSearchParams();
+    if (country.code !== "CI") params.set("pays", country.code);
+    if (trimmed) params.set("q", trimmed);
+    const qs = params.toString();
+    navigate(qs ? `/offres?${qs}` : "/offres");
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -65,8 +71,8 @@ export default function LandingPage() {
 
   const countLabel =
     total !== null && total > 0
-      ? `${total.toLocaleString("fr-FR")} offres ouvertes en ce moment en Côte d'Ivoire`
-      : "Des centaines d'offres ouvertes en Côte d'Ivoire";
+      ? `${total.toLocaleString("fr-FR")} offres ouvertes en ce moment ${country.inName}`
+      : `Des centaines d'offres ouvertes ${country.inName}`;
 
   return (
     <div className="home">
@@ -77,11 +83,11 @@ export default function LandingPage() {
             {countLabel}
           </p>
           <h1 className="home-hero__title">
-            Les offres d'emploi en Côte d'Ivoire, réunies chaque matin.
+            Les offres d'emploi {country.inName}, réunies chaque matin.
           </h1>
           <p className="home-hero__lead">
-            On relève chaque jour les annonces publiées sur les sites d'emploi ivoiriens et sur les
-            sites des entreprises. Tu lis l'offre en entier et tu postules, sans compte et sans payer.
+            On relève chaque jour les annonces publiées sur les sites d'emploi et sur les sites des
+            entreprises. Tu lis l'offre en entier et tu postules, sans compte et sans payer.
           </p>
         </div>
 
@@ -107,7 +113,7 @@ export default function LandingPage() {
               id="home-search-input"
               type="search"
               className="home-search__input"
-              placeholder="Ex. comptable, stage, Abidjan…"
+              placeholder={`Ex. comptable, stage, ${country.cities[0] ?? "Abidjan"}…`}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               autoComplete="off"
@@ -119,7 +125,7 @@ export default function LandingPage() {
           </form>
 
           <div className="home-chips" aria-label="Recherches rapides">
-            {CI_CITY_CHIPS.slice(0, 3).map((city) => (
+            {country.cities.slice(0, 3).map((city) => (
               <button key={city} type="button" className="home-chip" onClick={() => goSearch(city)}>
                 {city}
               </button>
@@ -130,6 +136,10 @@ export default function LandingPage() {
               </button>
             ))}
           </div>
+          <p className="home-otherCountry">
+            Tu cherches dans un autre pays ? France, Canada, Belgique, Sénégal et d'autres sont sur{" "}
+            <Link to="/offres">la page des offres</Link>.
+          </p>
         </div>
       </section>
 
