@@ -293,7 +293,9 @@ export default function JobDetailsPage() {
           ai_description_error,
           job_json`
         : "";
-      const { data: jData, error: jErr } = await supabase
+      // Les deux lectures partent en meme temps (avant : l'une apres l'autre),
+      // pour que l'offre et le bloc "candidature prete" s'affichent plus vite.
+      const jobQuery = supabase
         .from("jobs")
         .select(
           `
@@ -313,22 +315,21 @@ export default function JobDetailsPage() {
         )
         .eq("id", id)
         .maybeSingle();
+      const appQuery = userId
+        ? supabase
+            .from("applications")
+            .select("id, job_id, status, created_at, submitted_at, error_message")
+            .eq("user_id", userId)
+            .eq("job_id", id)
+            .maybeSingle()
+        : null;
 
-      if (jErr) throw jErr;
-      if (isActive()) setJob((jData ?? null) as JobRow | null);
-
-      if (userId) {
-        const { data: aData, error: aErr } = await supabase
-          .from("applications")
-          .select("id, job_id, status, created_at, submitted_at, error_message")
-          .eq("user_id", userId)
-          .eq("job_id", id)
-          .maybeSingle();
-
-        if (aErr) throw aErr;
-        if (isActive()) setApp((aData ?? null) as AppRow | null);
-      } else if (isActive()) {
-        setApp(null);
+      const [jRes, aRes] = await Promise.all([jobQuery, appQuery]);
+      if (jRes.error) throw jRes.error;
+      if (aRes?.error) throw aRes.error;
+      if (isActive()) {
+        setJob((jRes.data ?? null) as JobRow | null);
+        setApp(aRes ? ((aRes.data ?? null) as AppRow | null) : null);
       }
     } catch {
       if (isActive()) setErrorMsg(GENERIC_SERVER_ERROR);
