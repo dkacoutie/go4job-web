@@ -208,6 +208,42 @@ type Block =
   | { type: "list"; items: string[]; ordered: boolean }
   | { type: "paragraph"; text: string };
 
+
+// Marqueur interne (caractere invisible) qui signale une ligne d'intitule
+// reconstruite a partir de Markdown aplati. Jamais affiche : retire au rendu.
+const MD_HEADING = "\u2063";
+
+/**
+ * Certaines sources envoient du Markdown dont les retours a la ligne ont ete
+ * perdus : "### 2. MISSIONS PRINCIPALES La stagiaire participera..." ou
+ * "**A. Assistance a la Direction**". Sans traitement, les "###" et "**"
+ * s'affichent tels quels au milieu du texte. On les transforme en intitules
+ * sur leur propre ligne. Pour "#", l'intitule s'arrete au premier mot qui
+ * contient une minuscule (les intitules observes sont en capitales) ; s'il
+ * n'y a aucun mot en capitales, on retire juste les "#".
+ */
+function reflowFlattenedMarkdown(text: string): string {
+  if (!/(^|\s)#{1,4}\s|\*\*[^*\n]{2,160}\*\*/.test(text)) return text;
+
+  let out = text.replace(/\*\*([^*\n]{2,160}?)\*\*/g, (_m, inner: string) => `\n${MD_HEADING}${inner.trim()}\n`);
+  out = out.replace(/\*\*/g, "");
+
+  out = out.replace(/(?<=^|\s)#{1,4}[ \t]+([^\n#]*)/g, (_m, rest: string, offset: number) => {
+    // Garde l'espace de fin pour qu'un "###" suivant reste reconnaissable.
+    const tail = /\s$/.test(rest) ? " " : "";
+    const words = rest.trim().split(/\s+/);
+    let n = 0;
+    while (n < words.length && !/[a-zà-ÿ]/.test(words[n])) n += 1;
+    const lead = offset === 0 ? "" : "\n";
+    if (n === 0) return `${lead}${rest.trim()}${tail}`;
+    const heading = words.slice(0, n).join(" ");
+    const remainder = words.slice(n).join(" ");
+    return `${lead}${MD_HEADING}${heading}${remainder ? `\n${remainder}` : ""}${tail}`;
+  });
+
+  return out;
+}
+
 /**
  * Segmente un texte déjà pourvu de vrais retours à la ligne (source qui les
  * préserve, ou texte réparé) en blocs paragraphe / liste / rubrique.
@@ -237,6 +273,14 @@ function segmentLines(lines: string[]): Block[] {
     if (!line) {
       flushParagraph();
       flushList();
+      continue;
+    }
+
+    if (line.startsWith(MD_HEADING)) {
+      flushParagraph();
+      flushList();
+      const text = line.slice(MD_HEADING.length).replace(/\s*:$/, "").trim();
+      if (text) blocks.push({ type: "heading", text });
       continue;
     }
 
@@ -419,7 +463,7 @@ export function formatPlainDescriptionToHtml(rawText: string): string {
   // avec seulement quelques \n épars (un par champ, par exemple) restait
   // sinon un unique bloc pour tout le corps de l'offre, faute de repli sur
   // les listes/rubriques aplaties qu'il contient malgré tout.
-  const bulletsJoined = joinLoneBulletMarkerWithNextLine(text);
+  const bulletsJoined = joinLoneBulletMarkerWithNextLine(reflowFlattenedMarkdown(text));
   const bulletsFixed = reflowFlattenedDashes(reflowFlattenedAsterisks(bulletsJoined));
   const prepared = reflowFlattenedSectionLabels(bulletsFixed);
 
