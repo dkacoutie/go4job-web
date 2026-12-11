@@ -145,7 +145,12 @@ export default function AuthPage() {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) {
-          setErrorMsg(GENERIC_SERVER_ERROR);
+          // Selon la configuration, GoTrue peut aussi repondre par une erreur
+          // explicite "User already registered" (code user_already_exists).
+          const alreadyExists =
+            (error as { code?: string }).code === "user_already_exists" ||
+            /already registered|already exists/i.test(error.message ?? "");
+          setErrorMsg(alreadyExists ? ACCOUNT_EXISTS_ERROR : GENERIC_SERVER_ERROR);
           return;
         }
 
