@@ -177,14 +177,14 @@ export default function AlertsPage() {
   const onboardingFlow = searchParams.get("flow") === "onboarding";
   const prefillOnboarding = searchParams.get("prefill") === "onboarding";
   const { session, loading } = useSession();
-  const { hasActivePass, isLoadingPass } = usePass();
+  const { hasAccess, isLoadingPass } = usePass();
   const onboarding = useJobRadarOnboarding();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const FREE_ACTIVE_ALERT_LIMIT = 1;
   const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
   const FREE_ALERT_LIMIT_MESSAGE =
     "Ton alerte gratuite est déjà active. Active un pass JobRadar pour créer plusieurs alertes.";
-  const allowPremium = hasActivePass && !isLoadingPass;
+  const allowPremium = hasAccess && !isLoadingPass;
   const userId = session?.user?.id ?? null;
   const MENU_WIDTH = 220;
   const MENU_HEIGHT = 120;

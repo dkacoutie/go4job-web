@@ -6,6 +6,7 @@ import { FREE_FOR_ALL, PassContext, type PassState } from "./passContext";
 function buildNoneState(isLoadingPass: boolean): PassState {
   return {
     hasActivePass: false,
+    hasAccess: false,
     passStatus: "none",
     passEndsAt: null,
     isLoadingPass,
@@ -23,17 +24,6 @@ export function PassProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (FREE_FOR_ALL) {
-      setState({
-        hasActivePass: true,
-        passStatus: "active",
-        passEndsAt: null,
-        isLoadingPass: false,
-        refreshPass: async () => {},
-      });
-      return;
-    }
-
     setState((prev) => ({ ...prev, isLoadingPass: true }));
 
     const { data, error } = await supabase
@@ -42,12 +32,13 @@ export function PassProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (error || !data) {
-      setState(buildNoneState(false));
+      setState({ ...buildNoneState(false), hasAccess: FREE_FOR_ALL });
       return;
     }
 
     setState({
       hasActivePass: true,
+      hasAccess: true,
       passStatus: "active",
       passEndsAt: (data as { ends_at?: string | null })?.ends_at ?? null,
       isLoadingPass: false,

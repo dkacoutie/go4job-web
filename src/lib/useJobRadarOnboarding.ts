@@ -76,7 +76,9 @@ function computeNextStep(params: {
 
 export function useJobRadarOnboarding() {
   const { session, loading: sessionLoading } = useSession();
-  const { hasActivePass, isLoadingPass } = usePass();
+  // Les offres etant gratuites, l'etape « debloquer » compte comme faite des
+  // que l'acces est ouvert, pass ou non.
+  const { hasAccess: hasActivePass, isLoadingPass } = usePass();
   const [snapshot, setSnapshot] = useState<Snapshot>(() => buildEmptySnapshot(true));
   const [saving, setSaving] = useState(false);
   const autoCompletedRef = useRef(false);
