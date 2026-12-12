@@ -19,14 +19,17 @@ export type OffreChamps = {
   titre: string;
   entreprise: string;
   ville: string;
+  modalite: string;
   contrat: string;
   presentation: string;
+  objectif: string;
   missions: string;
   profil: string;
   date_limite: string;
   candidature_email: string;
   candidature_url: string;
   candidature_consignes: string;
+  candidature_objet: string;
 };
 
 export type RecruteurOffre = Partial<Record<keyof OffreChamps, string | null>> & {
@@ -47,7 +50,7 @@ export type QuotaIa = {
   essais_par_jour: number;
 };
 
-export type QuestionAma = { champ: "contrat" | "ville" | "experience" | "date_limite" | "candidature"; libelle: string; question: string };
+export type QuestionAma = { champ: "contrat" | "ville" | "modalite" | "experience" | "date_limite" | "candidature"; libelle: string; question: string };
 
 export type RedactionResponse = {
   offre: RecruteurOffre;

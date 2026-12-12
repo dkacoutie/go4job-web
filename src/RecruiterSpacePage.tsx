@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
 import { GUIDE_NAME, PRICES } from "./lib/jobradarVoice";
@@ -14,6 +14,7 @@ import {
   type RecruteurOffre,
   type RedactionResponse,
 } from "./lib/recruiterApi";
+import { extractTextFromFile, isDocx, isPdf } from "./lib/extractFileText";
 import "./RecruiterSpacePage.css";
 
 // Espace recruteur (12/12/2026) : un recruteur dépose son offre gratuitement.
@@ -25,15 +26,29 @@ const VIDE: OffreChamps = {
   titre: "",
   entreprise: "",
   ville: "",
+  modalite: "",
   contrat: "",
   presentation: "",
+  objectif: "",
   missions: "",
   profil: "",
   date_limite: "",
   candidature_email: "",
   candidature_url: "",
   candidature_consignes: "",
+  candidature_objet: "",
 };
+
+const MODALITES: { code: string; label: string }[] = [
+  { code: "sur_place", label: "Sur place" },
+  { code: "hybride", label: "Hybride" },
+  { code: "distance", label: "À distance" },
+];
+
+const VILLES = [
+  "Abidjan", "Bouaké", "San-Pédro", "Yamoussoukro", "Daloa", "Korhogo", "Man", "Gagnoa",
+  "Abengourou", "Divo", "Soubré", "Bondoukou", "Odienné", "Séguéla", "Grand-Bassam", "Toute la Côte d'Ivoire",
+];
 
 const CONTRATS = ["", "CDI", "CDD", "Stage", "Consultance", "Freelance", "Intérim"];
 
@@ -63,18 +78,16 @@ function formatDate(d?: string | null) {
   });
 }
 
-// Une ligne des missions ou du profil. suggestion = ajoutée par Ama à partir
-// d'offres proches : le recruteur la garde ou la retire d'un clic.
-type Ligne = { id: number; texte: string; suggestion: boolean };
+// Une ligne des missions ou du profil, modifiable dans le document.
+type Ligne = { id: number; texte: string };
 let prochainId = 1;
 
-function versLignes(texte: string, suggestions: string[] = []): Ligne[] {
-  const s = new Set(suggestions.map((x) => x.trim().toLowerCase()));
+function versLignes(texte: string): Ligne[] {
   return texte
     .split("\n")
     .map((l) => l.replace(/^\s*[-•*]\s*/, "").trim())
     .filter(Boolean)
-    .map((t) => ({ id: prochainId++, texte: t, suggestion: s.has(t.toLowerCase()) }));
+    .map((t) => ({ id: prochainId++, texte: t }));
 }
 
 function versTexte(lignes: Ligne[]): string {
@@ -141,7 +154,11 @@ export default function RecruiterSpacePage() {
     <Tableau
       moi={moi}
       onNouvelle={() => setVue({ type: "editeur", offre: null })}
-      onOuvrir={(o) => setVue({ type: "editeur", offre: o })}
+      onOuvrir={async (o) => {
+        // La liste ne contient qu'un résumé : on charge l'offre entière.
+        const r = await recruiterCall<{ offre: RecruteurOffre }>("offre", { offre_id: o.id });
+        setVue({ type: "editeur", offre: r.ok ? r.data.offre : o });
+      }}
       onChange={recharger}
       onDeconnexion={async () => {
         await recruiterCall("deconnexion");
@@ -414,6 +431,8 @@ function Tableau({
 
 // ------------------------------------------------------------ éditeur
 
+type Partie = "entete" | "cadre" | "contexte" | "objectif" | "missions" | "profil" | "candidature";
+
 function Editeur({
   offre,
   quota,
@@ -443,17 +462,22 @@ function Editeur({
   const [experience, setExperience] = useState("");
   const [references, setReferences] = useState<number | null>(null);
   const [raisons, setRaisons] = useState<string[]>(offre?.refus_raisons ?? []);
-  const [occupe, setOccupe] = useState<null | "rediger" | "enregistrer" | "publier">(null);
+  const [occupe, setOccupe] = useState<null | "rediger" | "enregistrer" | "publier" | "fichier">(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [publiee, setPubliee] = useState<{ essai: boolean; lien?: string } | null>(null);
+  const [edition, setEdition] = useState<Partie | null>(null);
   // Vrai si Ama a rédigé ce brouillon : on demande alors l'avis du recruteur.
   const [parAma, setParAma] = useState(Boolean(offre?.texte_source));
+  const docRef = useRef<HTMLElement | null>(null);
 
   const restant = Math.max(0, quotaCourant.offres_par_mois - quotaCourant.offres_ce_mois);
   const peutRediger = courante ? true : restant > 0;
+  const aUnDocument = Boolean(champs.titre || champs.presentation || lignes.missions.length || lignes.profil.length);
 
   function maj<K extends keyof OffreChamps>(k: K, v: string) {
     setChamps((c) => ({ ...c, [k]: v }));
+    setInfo(null);
   }
 
   function majLignes(k: "missions" | "profil", l: Ligne[]) {
@@ -464,21 +488,46 @@ function Editeur({
   function ajouterExperience() {
     const t = experience.trim();
     if (!t) return;
-    const ligne = { id: prochainId++, texte: `Expérience : ${t}`, suggestion: false };
+    const ligne = { id: prochainId++, texte: `Expérience : ${t}` };
     const sansAncienne = lignes.profil.filter((l) => !l.texte.startsWith("Expérience : "));
     majLignes("profil", [ligne, ...sansAncienne]);
     setQuestions((q) => q.filter((x) => x.champ !== "experience"));
+    setExperience("");
   }
 
-  // Une question disparaît dès que le champ correspondant est rempli.
-  const questionsOuvertes = questions.filter((q) => {
+  // Ce qui reste à préciser : un point disparaît dès qu'il est rempli.
+  const aPreciser = questions.filter((q) => {
     if (q.champ === "contrat") return !champs.contrat;
     if (q.champ === "ville") return !champs.ville.trim();
+    if (q.champ === "modalite") return !champs.modalite;
     if (q.champ === "date_limite") return !champs.date_limite;
     if (q.champ === "candidature") return !champs.candidature_email.trim() && !champs.candidature_url.trim();
-    return true;
+    return !lignes.profil.some((l) => l.texte.startsWith("Expérience : "));
   });
-  const nbSuggestions = lignes.missions.filter((l) => l.suggestion).length + lignes.profil.filter((l) => l.suggestion).length;
+  const partieDe = (champ: QuestionAma["champ"]): Partie =>
+    champ === "candidature" || champ === "date_limite" ? "candidature" : champ === "experience" ? "profil" : "cadre";
+
+  function ouvrir(p: Partie) {
+    setEdition(p);
+    window.setTimeout(() => {
+      document.getElementById(`recr-partie-${p}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 30);
+  }
+
+  async function importerFichier(f: File | undefined) {
+    if (!f) return;
+    if (!isPdf(f) && !isDocx(f)) return setErreur("Choisissez un fichier PDF ou Word (.docx).");
+    setErreur(null);
+    setOccupe("fichier");
+    try {
+      const t = (await extractTextFromFile(f)).slice(0, 12000);
+      if (t.length < 40) setErreur("Ce fichier ne contient pas de texte lisible. Collez le texte à la place.");
+      else setTexte((x) => (x.trim() ? `${x.trim()}\n\n${t}` : t));
+    } catch {
+      setErreur("Ce fichier n'a pas pu être lu. Collez le texte à la place.");
+    }
+    setOccupe(null);
+  }
 
   async function rediger() {
     setErreur(null);
@@ -497,18 +546,22 @@ function Editeur({
     setParAma(true);
     setChamps(champsDe(r.data.offre));
     setLignes({
-      missions: versLignes(r.data.offre.missions ?? "", r.data.suggestions?.missions),
-      profil: versLignes(r.data.offre.profil ?? "", r.data.suggestions?.profil),
+      missions: versLignes(r.data.offre.missions ?? ""),
+      profil: versLignes(r.data.offre.profil ?? ""),
     });
     setQuestions(r.data.questions ?? []);
     setExperience("");
+    setEdition(null);
     setReferences(typeof r.data.references === "number" ? r.data.references : null);
     setQuota(r.data.quota);
     setRaisons([]);
+    window.setTimeout(() => docRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
   async function envoyer(action: "enregistrer" | "publier") {
     setErreur(null);
+    setInfo(null);
+    setEdition(null);
     setOccupe(action);
     const r = await recruiterCall<{ status: string; offre: RecruteurOffre; raisons?: string[]; lien?: string }>(action, {
       offre_id: courante?.id,
@@ -526,7 +579,7 @@ function Editeur({
       setPubliee({ essai: r.data.status === "publiee_essai", lien: r.data.lien });
       return;
     }
-    if (r.data.status === "enregistree") setErreur(null);
+    if (r.data.status === "enregistree") setInfo("Brouillon enregistré.");
   }
 
   if (publiee) {
@@ -555,17 +608,20 @@ function Editeur({
     );
   }
 
+  const modaliteLabel = MODALITES.find((m) => m.code === champs.modalite)?.label ?? "";
+  const vide = (t: string) => <span className="recr-doc__vide">{t}</span>;
+
   return (
     <div className="recr recr--narrow">
-      <button className="recr-linkbtn recr-back" type="button" onClick={() => void onRetour()}>
+      <button className="recr-linkbtn recr-back recr-noprint" type="button" onClick={() => void onRetour()}>
         ← Mes offres
       </button>
-      <h1 className="recr-title">{courante ? "Votre offre" : "Déposer une offre"}</h1>
+      <h1 className="recr-title recr-noprint">{courante ? "Votre offre" : "Déposer une offre"}</h1>
 
       {raisons.length > 0 && (
-        <section className="recr-refus" role="alert">
+        <section className="recr-refus recr-noprint" role="alert">
           <h2>L'offre n'a pas pu être publiée</h2>
-          <p>Corrigez ces points, puis cliquez à nouveau sur Publier :</p>
+          <p>Corrigez ces points dans le document, puis cliquez à nouveau sur Publier :</p>
           <ul>
             {raisons.map((r) => (
               <li key={r}>{r}</li>
@@ -574,20 +630,32 @@ function Editeur({
         </section>
       )}
 
-      <section className="recr-card">
-        <h2>1. Collez vos TDR ou votre fiche de poste</h2>
+      <section className="recr-card recr-noprint">
+        <h2>1. Donnez l'idée du poste</h2>
         <p className="recr-muted">
-          Quelques lignes suffisent. {GUIDE_NAME} les complète avec ce que demandent les offres proches déjà publiées
-          sur JobRadar, et marque chacun de ses ajouts. Le salaire, l'expérience exigée et les conditions du poste
-          restent à vous : elle vous les demande.
+          Quelques lignes suffisent, ou vos TDR complets. {GUIDE_NAME} rédige le document entier en s'appuyant sur les
+          offres proches déjà publiées sur JobRadar. Le salaire et l'expérience exigée restent à vous : elle ne les
+          invente pas.
         </p>
         <textarea
           className="recr-textarea recr-textarea--source"
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
-          placeholder="Collez ici le texte de votre offre, vos termes de référence ou quelques lignes sur le poste."
-          rows={8}
+          placeholder="Par exemple : nous cherchons un commercial senior à Abidjan, sur place, en CDI, pour vendre nos abonnements en ligne. Candidatures à recrutement@exemple.ci, objet « Commercial senior », avant le 15 janvier."
+          rows={7}
         />
+        <label className="recr-fichier">
+          <input
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            disabled={occupe !== null}
+            onChange={(e) => {
+              void importerFichier(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <span>{occupe === "fichier" ? "Lecture du fichier…" : "Ou importez vos TDR (PDF ou Word)"}</span>
+        </label>
         <div className="recr-row">
           <button
             className="btn btnPrimary"
@@ -595,12 +663,12 @@ function Editeur({
             disabled={occupe !== null || texte.trim().length < 40 || !peutRediger}
             onClick={() => void rediger()}
           >
-            {occupe === "rediger" ? `${GUIDE_NAME} rédige…` : courante ? `Rédiger à nouveau avec ${GUIDE_NAME}` : `Rédiger avec ${GUIDE_NAME}`}
+            {occupe === "rediger" ? `${GUIDE_NAME} rédige…` : courante ? `Rédiger à nouveau avec ${GUIDE_NAME}` : `Rédiger les TDR avec ${GUIDE_NAME}`}
           </button>
           <span className="recr-muted">
             {peutRediger
               ? `${restant} rédaction${restant > 1 ? "s" : ""} offerte${restant > 1 ? "s" : ""} restante${restant > 1 ? "s" : ""} ce mois-ci`
-              : "Rédactions du mois utilisées : remplissez l'offre ci-dessous, la publication reste gratuite."}
+              : "Rédactions du mois utilisées : remplissez le document ci-dessous, la publication reste gratuite."}
           </span>
         </div>
         {occupe === "rediger" && (
@@ -612,43 +680,183 @@ function Editeur({
           <p className="recr-muted recr-small">
             {references > 0
               ? `${GUIDE_NAME} s'est appuyée sur ${references} offre${references > 1 ? "s" : ""} proche${references > 1 ? "s" : ""} publiée${references > 1 ? "s" : ""} sur JobRadar.`
-              : `${GUIDE_NAME} n'a pas trouvé d'offre proche sur JobRadar : elle a complété avec les missions habituelles de ce métier.`}
+              : `${GUIDE_NAME} n'a pas trouvé d'offre proche sur JobRadar : elle a rédigé avec les missions habituelles de ce métier.`}
           </p>
         )}
+        {erreur && occupe === null && !aUnDocument && <p className="recr-error">{erreur}</p>}
       </section>
 
-      {questionsOuvertes.length > 0 && (
-        <section className="recr-card recr-questions">
-          <h2>{GUIDE_NAME} a besoin de quelques précisions</h2>
-          <p className="recr-muted">Elle ne fixe pas ces points à votre place.</p>
-          <div className="recr-form recr-questions__list">
-            {questionsOuvertes.map((q) => (
-              <label key={q.champ}>
-                {q.question}
-                {q.champ === "contrat" && (
-                  <select value={champs.contrat} onChange={(e) => maj("contrat", e.target.value)}>
-                    {CONTRATS.map((c) => (
-                      <option key={c} value={c}>
-                        {c || "Choisir"}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {q.champ === "ville" && (
-                  <input value={champs.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Abidjan" />
-                )}
-                {q.champ === "date_limite" && (
-                  <input type="date" value={champs.date_limite} onChange={(e) => maj("date_limite", e.target.value)} />
-                )}
-                {q.champ === "candidature" && (
-                  <input
-                    type="email"
-                    value={champs.candidature_email}
-                    onChange={(e) => maj("candidature_email", e.target.value)}
-                    placeholder="recrutement@votre-structure.com"
-                  />
-                )}
-                {q.champ === "experience" && (
+      <div className="recr-doc-bar recr-noprint">
+        <h2>2. Vos TDR</h2>
+        <span className="recr-muted recr-small">Touchez une partie pour la modifier.</span>
+        {aUnDocument && (
+          <button className="recr-linkbtn" type="button" onClick={() => window.print()}>
+            Imprimer ou enregistrer en PDF
+          </button>
+        )}
+      </div>
+
+      {aPreciser.length > 0 && (
+        <section className="recr-apreciser recr-noprint">
+          <p>
+            <strong>
+              {aPreciser.length === 1 ? "Un point reste à préciser" : `${aPreciser.length} points restent à préciser`}
+            </strong>{" "}
+            : {GUIDE_NAME} ne les fixe pas à votre place.
+          </p>
+          <div className="recr-chips">
+            {aPreciser.map((q) => (
+              <button key={q.champ} className="recr-chip" type="button" onClick={() => ouvrir(partieDe(q.champ))}>
+                {q.libelle.charAt(0).toUpperCase() + q.libelle.slice(1)}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <article className="recr-doc" ref={docRef}>
+        <PartieDoc
+          id="entete"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={
+            <header className="recr-doc__head">
+              <p className="recr-doc__kicker">Termes de référence</p>
+              <h2 className="recr-doc__titre">{champs.titre || vide("Intitulé du poste")}</h2>
+              <p className="recr-doc__structure">{champs.entreprise || vide("Structure qui recrute")}</p>
+            </header>
+          }
+          editeur={
+            <div className="recr-fields">
+              <label>
+                Intitulé du poste
+                <input value={champs.titre} onChange={(e) => maj("titre", e.target.value)} autoFocus />
+              </label>
+              <label>
+                Structure
+                <input value={champs.entreprise} onChange={(e) => maj("entreprise", e.target.value)} />
+              </label>
+            </div>
+          }
+        />
+
+        <PartieDoc
+          id="cadre"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={
+            <dl className="recr-doc__fiche">
+              <div>
+                <dt>Lieu</dt>
+                <dd>{champs.ville || vide("À préciser")}</dd>
+              </div>
+              <div>
+                <dt>Travail</dt>
+                <dd>{modaliteLabel || vide("À préciser")}</dd>
+              </div>
+              <div>
+                <dt>Contrat</dt>
+                <dd>{champs.contrat || vide("À préciser")}</dd>
+              </div>
+              <div>
+                <dt>Date limite</dt>
+                <dd>{champs.date_limite ? formatDate(champs.date_limite) : vide("À préciser")}</dd>
+              </div>
+            </dl>
+          }
+          editeur={
+            <div className="recr-fields">
+              <label>
+                Ville
+                <input list="recr-villes" value={champs.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Abidjan" />
+                <datalist id="recr-villes">
+                  {VILLES.map((v) => (
+                    <option key={v} value={v} />
+                  ))}
+                </datalist>
+              </label>
+              <div className="recr-field">
+                <span>Lieu de travail</span>
+                <div className="recr-chips">
+                  {MODALITES.map((m) => (
+                    <button
+                      key={m.code}
+                      type="button"
+                      className={champs.modalite === m.code ? "recr-chip is-on" : "recr-chip"}
+                      onClick={() => maj("modalite", champs.modalite === m.code ? "" : m.code)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label>
+                Type de contrat
+                <select value={champs.contrat} onChange={(e) => maj("contrat", e.target.value)}>
+                  {CONTRATS.map((c) => (
+                    <option key={c} value={c}>
+                      {c || "À préciser"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Date limite de candidature
+                <input type="date" value={champs.date_limite} onChange={(e) => maj("date_limite", e.target.value)} />
+              </label>
+            </div>
+          }
+        />
+
+        <PartieDoc
+          id="contexte"
+          titre="Contexte"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={<Paragraphes texte={champs.presentation} vide="Présentez la structure et la raison du recrutement." />}
+          editeur={
+            <textarea className="recr-textarea" rows={5} value={champs.presentation} onChange={(e) => maj("presentation", e.target.value)} autoFocus />
+          }
+        />
+
+        <PartieDoc
+          id="objectif"
+          titre="Objectif du poste"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={<Paragraphes texte={champs.objectif} vide="Dites ce que la personne recrutée doit apporter." />}
+          editeur={
+            <textarea className="recr-textarea" rows={3} value={champs.objectif} onChange={(e) => maj("objectif", e.target.value)} autoFocus />
+          }
+        />
+
+        <PartieDoc
+          id="missions"
+          titre="Missions et responsabilités"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={<ListeDoc lignes={lignes.missions} vide="Ajoutez les missions du poste." />}
+          editeur={<LignesEditeur titre="Mission" lignes={lignes.missions} onChange={(l) => majLignes("missions", l)} />}
+        />
+
+        <PartieDoc
+          id="profil"
+          titre="Profil recherché"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={
+            <>
+              {!lignes.profil.some((l) => l.texte.startsWith("Expérience : ")) && questions.some((q) => q.champ === "experience") && (
+                <p>{vide("Expérience demandée : à préciser")}</p>
+              )}
+              <ListeDoc lignes={lignes.profil} vide="Décrivez la formation, l'expérience et les compétences attendues." />
+            </>
+          }
+          editeur={
+            <>
+              {!lignes.profil.some((l) => l.texte.startsWith("Expérience : ")) && (
+                <label className="recr-field">
+                  Expérience demandée
                   <span className="recr-row recr-row--tight">
                     <input
                       value={experience}
@@ -662,86 +870,99 @@ function Editeur({
                       }}
                     />
                     <button className="btn" type="button" disabled={!experience.trim()} onClick={ajouterExperience}>
-                      Ajouter au profil
+                      Ajouter
                     </button>
                   </span>
+                </label>
+              )}
+              <LignesEditeur titre="Point du profil" lignes={lignes.profil} onChange={(l) => majLignes("profil", l)} />
+            </>
+          }
+        />
+
+        <PartieDoc
+          id="candidature"
+          titre="Comment postuler"
+          edition={edition}
+          setEdition={setEdition}
+          apercu={
+            <div className="recr-doc__postuler">
+              {champs.candidature_consignes && <p>{champs.candidature_consignes}</p>}
+              <p>
+                {champs.candidature_email ? (
+                  <>
+                    Envoyez votre dossier à <strong>{champs.candidature_email}</strong>
+                    {champs.candidature_url ? (
+                      <>
+                        {" "}
+                        ou postulez en ligne : <strong>{champs.candidature_url}</strong>
+                      </>
+                    ) : null}
+                    .
+                  </>
+                ) : champs.candidature_url ? (
+                  <>
+                    Postulez en ligne : <strong>{champs.candidature_url}</strong>
+                  </>
+                ) : (
+                  vide("Adresse e-mail de candidature à préciser")
                 )}
+              </p>
+              {champs.candidature_objet && (
+                <p>
+                  Objet du mail : <strong>{champs.candidature_objet}</strong>
+                </p>
+              )}
+              <p>
+                Date limite : {champs.date_limite ? <strong>{formatDate(champs.date_limite)}</strong> : vide("à préciser")}
+              </p>
+            </div>
+          }
+          editeur={
+            <div className="recr-fields">
+              <label>
+                E-mail de candidature
+                <input
+                  type="email"
+                  value={champs.candidature_email}
+                  onChange={(e) => maj("candidature_email", e.target.value)}
+                  placeholder="recrutement@votre-structure.com"
+                  autoFocus
+                />
               </label>
-            ))}
-          </div>
-        </section>
-      )}
+              <label>
+                Objet du mail exigé
+                <input
+                  value={champs.candidature_objet}
+                  onChange={(e) => maj("candidature_objet", e.target.value)}
+                  placeholder="Candidature au poste de …"
+                />
+              </label>
+              <label>
+                Ou lien vers votre formulaire
+                <input type="url" value={champs.candidature_url} onChange={(e) => maj("candidature_url", e.target.value)} placeholder="https://" />
+              </label>
+              <label>
+                Date limite
+                <input type="date" value={champs.date_limite} onChange={(e) => maj("date_limite", e.target.value)} />
+              </label>
+              <label className="recr-fields__full">
+                Pièces à envoyer
+                <textarea
+                  className="recr-textarea"
+                  rows={2}
+                  value={champs.candidature_consignes}
+                  onChange={(e) => maj("candidature_consignes", e.target.value)}
+                  placeholder="Envoyez un CV à jour et une lettre de motivation."
+                />
+              </label>
+            </div>
+          }
+        />
+        <p className="recr-doc__pied">Postuler est gratuit : ne payez jamais personne pour obtenir un emploi.</p>
+      </article>
 
-      <section className="recr-card recr-form">
-        <h2>2. Relisez et corrigez</h2>
-        <div className="recr-fields">
-          <label>
-            Intitulé du poste
-            <input value={champs.titre} onChange={(e) => maj("titre", e.target.value)} />
-          </label>
-          <label>
-            Structure
-            <input value={champs.entreprise} onChange={(e) => maj("entreprise", e.target.value)} />
-          </label>
-          <label>
-            Ville
-            <input value={champs.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Abidjan" />
-          </label>
-          <label>
-            Type de contrat
-            <select value={champs.contrat} onChange={(e) => maj("contrat", e.target.value)}>
-              {CONTRATS.map((c) => (
-                <option key={c} value={c}>
-                  {c || "À préciser"}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <label>
-          Présentation du poste
-          <textarea className="recr-textarea" rows={3} value={champs.presentation} onChange={(e) => maj("presentation", e.target.value)} />
-        </label>
-        {nbSuggestions > 0 && (
-          <p className="recr-hint">
-            Les lignes marquées « Ajout d'{GUIDE_NAME} » viennent d'offres proches. Gardez celles qui correspondent à votre
-            poste et retirez les autres. Elles sont publiées si vous ne les retirez pas.
-          </p>
-        )}
-        <LignesEditeur titre="Missions" lignes={lignes.missions} onChange={(l) => majLignes("missions", l)} />
-        <LignesEditeur titre="Profil recherché" lignes={lignes.profil} onChange={(l) => majLignes("profil", l)} />
-        <div className="recr-fields">
-          <label>
-            Date limite
-            <input type="date" value={champs.date_limite} onChange={(e) => maj("date_limite", e.target.value)} />
-          </label>
-          <label>
-            E-mail de candidature
-            <input type="email" value={champs.candidature_email} onChange={(e) => maj("candidature_email", e.target.value)} />
-          </label>
-          <label>
-            Ou lien vers votre formulaire
-            <input
-              type="url"
-              value={champs.candidature_url}
-              onChange={(e) => maj("candidature_url", e.target.value)}
-              placeholder="https://"
-            />
-          </label>
-        </div>
-        <label>
-          Pièces à envoyer et objet du mail
-          <textarea
-            className="recr-textarea"
-            rows={2}
-            value={champs.candidature_consignes}
-            onChange={(e) => maj("candidature_consignes", e.target.value)}
-            placeholder="CV et lettre de motivation, objet : référence du poste"
-          />
-        </label>
-      </section>
-
-      <section className="recr-card">
+      <section className="recr-card recr-noprint">
         <h2>3. Publiez</h2>
         <p className="recr-muted">
           Avant la mise en ligne, un contrôle automatique vérifie que l'offre décrit un vrai poste et ne demande
@@ -752,7 +973,8 @@ function Editeur({
           En publiant, vous acceptez les <Link to="/terms#recruteurs">conditions de l'espace recruteur</Link>, dont
           l'usage anonymisé de vos corrections pour améliorer {GUIDE_NAME}.
         </p>
-        {erreur && <p className="recr-error">{erreur}</p>}
+        {erreur && (occupe !== null || aUnDocument) && <p className="recr-error">{erreur}</p>}
+        {info && <p className="recr-muted">{info}</p>}
         <div className="recr-row">
           <button className="btn btnPrimary" type="button" disabled={occupe !== null} onClick={() => void envoyer("publier")}>
             {occupe === "publier" ? "Contrôle en cours…" : "Publier l'offre"}
@@ -766,57 +988,132 @@ function Editeur({
   );
 }
 
-// ------------------------------------------------------------ lignes
+// ------------------------------------------------------------ document
+
+// Une partie du document : affichée comme dans l'offre publiée, elle passe
+// en modification quand on la touche.
+function PartieDoc({
+  id,
+  titre,
+  edition,
+  setEdition,
+  apercu,
+  editeur,
+}: {
+  id: Partie;
+  titre?: string;
+  edition: Partie | null;
+  setEdition: (p: Partie | null) => void;
+  apercu: ReactNode;
+  editeur: ReactNode;
+}) {
+  const ouverte = edition === id;
+  return (
+    <section id={`recr-partie-${id}`} className={ouverte ? "recr-doc__partie is-edit" : "recr-doc__partie"}>
+      {titre && <h3>{titre}</h3>}
+      {ouverte ? (
+        <div className="recr-doc__edit">
+          {editeur}
+          <div className="recr-row recr-row--tight">
+            <button className="btn btnPrimary" type="button" onClick={() => setEdition(null)}>
+              Terminé
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          className="recr-doc__apercu"
+          role="button"
+          tabIndex={0}
+          aria-label={`Modifier : ${titre ?? (id === "entete" ? "intitulé et structure" : "lieu, travail, contrat et date")}`}
+          onClick={() => setEdition(id)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setEdition(id);
+            }
+          }}
+        >
+          {apercu}
+          <span className="recr-doc__modifier recr-noprint">Modifier</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Paragraphes({ texte, vide }: { texte: string; vide: string }) {
+  const paras = texte.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  if (!paras.length) return <p className="recr-doc__vide">{vide}</p>;
+  return (
+    <>
+      {paras.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+    </>
+  );
+}
+
+function ListeDoc({ lignes, vide }: { lignes: Ligne[]; vide: string }) {
+  const pleines = lignes.filter((l) => l.texte.trim());
+  if (!pleines.length) return <p className="recr-doc__vide">{vide}</p>;
+  return (
+    <ul>
+      {pleines.map((l) => (
+        <li key={l.id}>{l.texte}</li>
+      ))}
+    </ul>
+  );
+}
 
 function LignesEditeur({ titre, lignes, onChange }: { titre: string; lignes: Ligne[]; onChange: (l: Ligne[]) => void }) {
-  const ajouts = lignes.filter((l) => l.suggestion).length;
+  function deplacer(i: number, d: -1 | 1) {
+    const j = i + d;
+    if (j < 0 || j >= lignes.length) return;
+    const copie = [...lignes];
+    [copie[i], copie[j]] = [copie[j], copie[i]];
+    onChange(copie);
+  }
   return (
-    <fieldset className="recr-lignes">
-      <legend>{titre}</legend>
-      {lignes.length === 0 && <p className="recr-muted recr-small">Aucune ligne pour l'instant.</p>}
+    <div className="recr-lignes">
       <ul>
-        {lignes.map((l) => (
-          <li key={l.id} className={l.suggestion ? "recr-ligne recr-ligne--ajout" : "recr-ligne"}>
-            <input
-              aria-label={`${titre} : ligne`}
+        {lignes.map((l, i) => (
+          <li key={l.id} className="recr-ligne">
+            <textarea
+              aria-label={`${titre} ${i + 1}`}
+              rows={2}
               value={l.texte}
               onChange={(e) => onChange(lignes.map((x) => (x.id === l.id ? { ...x, texte: e.target.value } : x)))}
             />
-            {l.suggestion && <span className="recr-badge">Ajout d'{GUIDE_NAME}</span>}
-            {l.suggestion && (
+            <span className="recr-ligne__actions">
+              <button type="button" className="recr-ligne__btn" aria-label="Monter" disabled={i === 0} onClick={() => deplacer(i, -1)}>
+                ↑
+              </button>
               <button
                 type="button"
                 className="recr-ligne__btn"
-                onClick={() => onChange(lignes.map((x) => (x.id === l.id ? { ...x, suggestion: false } : x)))}
+                aria-label="Descendre"
+                disabled={i === lignes.length - 1}
+                onClick={() => deplacer(i, 1)}
               >
-                Garder
+                ↓
               </button>
-            )}
-            <button
-              type="button"
-              className="recr-ligne__btn recr-ligne__btn--retirer"
-              onClick={() => onChange(lignes.filter((x) => x.id !== l.id))}
-            >
-              Retirer
-            </button>
+              <button
+                type="button"
+                className="recr-ligne__btn recr-ligne__btn--retirer"
+                aria-label="Supprimer la ligne"
+                onClick={() => onChange(lignes.filter((x) => x.id !== l.id))}
+              >
+                Supprimer
+              </button>
+            </span>
           </li>
         ))}
       </ul>
-      <div className="recr-row recr-row--tight">
-        <button
-          type="button"
-          className="recr-linkbtn"
-          onClick={() => onChange([...lignes, { id: prochainId++, texte: "", suggestion: false }])}
-        >
-          + Ajouter une ligne
-        </button>
-        {ajouts > 1 && (
-          <button type="button" className="recr-linkbtn" onClick={() => onChange(lignes.map((x) => ({ ...x, suggestion: false })))}>
-            Garder les {ajouts} ajouts
-          </button>
-        )}
-      </div>
-    </fieldset>
+      <button type="button" className="recr-linkbtn" onClick={() => onChange([...lignes, { id: prochainId++, texte: "" }])}>
+        + Ajouter une ligne
+      </button>
+    </div>
   );
 }
 
