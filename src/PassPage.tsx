@@ -3,12 +3,12 @@ import PricingPlansBlock from "./components/PricingPlansBlock";
 import { usePageMeta } from "./lib/usePageMeta";
 import "./ServicesPage.css";
 
-// Le pass ne bloque plus les offres : il donne des candidatures prêtes sans limite.
+// Le pass ne bloque plus les offres : il donne jusqu'à 30 candidatures prêtes.
 export default function PassPage() {
   usePageMeta({
-    title: "Pass JobRadar : candidatures prêtes sans limite",
+    title: "Pass JobRadar : jusqu'à 30 candidatures prêtes",
     description:
-      "Les offres JobRadar sont gratuites. Le pass donne des candidatures prêtes sans limite (30 par mois) pendant sa durée.",
+      "Les offres JobRadar sont gratuites. Le pass donne jusqu'à 30 candidatures prêtes pendant sa durée.",
     path: "/pass",
   });
   return (

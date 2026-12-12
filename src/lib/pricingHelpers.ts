@@ -19,9 +19,9 @@ export const FEATURED_PLAN_CODE = "pass_30d";
 export const PRICING_SECTION_EYEBROW = "Plans JobRadar";
 export const PRICING_SECTION_TITLE = "Le pass pour préparer tes candidatures sans compter";
 export const PRICING_SECTION_SUBTITLE =
-  "Les offres restent gratuites. Le pass te donne des candidatures prêtes sans limite (30 par mois) pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
+  "Les offres restent gratuites. Le pass te donne jusqu'à 30 candidatures prêtes pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
 export const PRICING_ACCESS_MESSAGE =
-  "Candidatures prêtes sans limite (30 par mois) pendant toute la durée choisie.";
+  "Jusqu'à 30 candidatures prêtes pendant toute la durée choisie.";
 export const PRICING_PRICE_NOTE = "Sans renouvellement automatique";
 export const PRICING_REASSURANCE_MESSAGE =
   "Paiement unique · Carte ou Mobile Money · Aucun renouvellement automatique";
@@ -56,7 +56,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass Découverte",
     durationLabel: "7 jours",
     shortLine: "Pour te faire ton propre avis",
-    headline: "7 jours de candidatures prêtes sans limite.",
+    headline: "7 jours de candidatures prêtes, jusqu'à 30.",
     description:
       "Pour une semaine où tu veux postuler à beaucoup d'offres d'un coup.",
     badge: "Disponible",

@@ -280,7 +280,7 @@ export default function PricingPage() {
   usePageMeta({
     title: "Tarifs JobRadar - Pass et abonnements",
     description:
-      "Decouvrez les pass JobRadar pour acceder a toutes les offres d'emploi et candidater sans limite.",
+      "Les offres JobRadar sont gratuites. Les pass donnent jusqu'à 30 candidatures prêtes pendant la durée choisie.",
     path: "/pricing",
   });
   const cardsLogoSrc = `${import.meta.env.BASE_URL}logo-visa-mastercard.png`;

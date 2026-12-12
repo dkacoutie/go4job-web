@@ -57,7 +57,7 @@ export default function ServicesPage() {
             Sept jours après, je te prépare la relance.
           </p>
           <p className="services-card__extra">
-            <strong>Pass 30 jours</strong> : {passPriceLabel()} pour en préparer autant que tu veux, jusqu'à 30 par mois.
+            <strong>Pass 30 jours</strong> : {passPriceLabel()} pour en préparer jusqu'à 30 par mois.
           </p>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/offres">
@@ -107,8 +107,8 @@ export default function ServicesPage() {
       <section className="services-note">
         <h2>Tu avais acheté un pass ?</h2>
         <p>
-          Les offres sont maintenant ouvertes à tout le monde. Jusqu'à la fin de ton pass, tu prépares des
-          candidatures prêtes sans limite (30 par mois). Ton compte, tes offres sauvegardées et tes alertes
+          Les offres sont maintenant ouvertes à tout le monde. Jusqu'à la fin de ton pass, tu prépares jusqu'à
+          30 candidatures prêtes. Ton compte, tes offres sauvegardées et tes alertes
           restent en place. Pour toute question,{" "}
           <Link to="/contact">écris-nous</Link>.
         </p>
