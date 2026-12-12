@@ -17,7 +17,7 @@ export type PaymentMethodBadge = {
 
 export const FEATURED_PLAN_CODE = "pass_30d";
 export const PRICING_SECTION_EYEBROW = "Plans JobRadar";
-export const PRICING_SECTION_TITLE = "Le pass pour préparer tes candidatures sans compter";
+export const PRICING_SECTION_TITLE = "Le pass pour préparer jusqu'à 30 candidatures";
 export const PRICING_SECTION_SUBTITLE =
   "Les offres restent gratuites. Le pass te donne jusqu'à 30 candidatures prêtes pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
 export const PRICING_ACCESS_MESSAGE =
