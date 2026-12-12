@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
-import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
@@ -68,8 +68,9 @@ export default function PublicJobDetailPage() {
   const descriptionHtml = useMemo(() => {
     const raw = job?.description_text?.trim();
     if (!raw) return "";
-    return looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
-  }, [job?.description_text]);
+    const html = looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
+    return lierMotPostuler(html, job?.apply_url ?? job?.source_url);
+  }, [job?.description_text, job?.apply_url, job?.source_url]);
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
   const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText) : null), [job, plainText]);
@@ -163,7 +164,7 @@ export default function PublicJobDetailPage() {
       </header>
 
       {applyHref && (
-        <div className="jobDetail__apply">
+        <div className="jobDetail__apply" id="postuler">
           <a
             className="btn btnPrimary"
             href={applyHref}
@@ -190,7 +191,20 @@ export default function PublicJobDetailPage() {
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
         {descriptionHtml ? (
-          <div className="jobDetail__desc" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+          <div
+            className="jobDetail__desc"
+            onClick={(e) => {
+              const lien = (e.target as HTMLElement).closest("a[data-postuler]");
+              if (!lien) return;
+              if (lien.getAttribute("href") === "#postuler") {
+                e.preventDefault();
+                document.getElementById("postuler")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+              }
+              trackSelectContent({ itemId: job.id });
+            }}
+            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+          />
         ) : (
           <p className="jobDetail__noDesc">
             Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
