@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/usePageMeta";
-import { CC_OFFERS, CC_PAYMENT_LINE, ccOfferWhatsappLink, ccQuestionWhatsappLink } from "./capcarriereContent";
+import { CC_LIMITS, CC_OFFERS, CC_PAYMENT_LINE, ccOfferWhatsappLink, ccQuestionWhatsappLink } from "./capcarriereContent";
 import CcPrice from "./CcPrice";
 
 const OFFER = CC_OFFERS.entretien;
@@ -28,7 +28,7 @@ export default function CapCarriereEntretienPage() {
         <CcPrice offer={CC_OFFERS.formule} />
         <p>
           L'entraînement est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> : jusqu'à
-          10 séances par semaine. {CC_PAYMENT_LINE}
+          {CC_LIMITS.mois.entretiens} séances par mois, avec tout JobRadar. {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("formule")} target="_blank" rel="noopener noreferrer">
           Prendre la formule

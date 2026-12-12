@@ -1,6 +1,16 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/usePageMeta";
-import { CC_OFFERS, CC_PAYMENT_LINE, ccOfferWhatsappLink, ccPriceXof, ccQuestionWhatsappLink } from "./capcarriereContent";
+import {
+  CC_DURATIONS,
+  CC_LIMITS,
+  CC_OFFERS,
+  CC_PAYMENT_LINE,
+  ccDurationXof,
+  ccRechargeLine,
+  ccOfferWhatsappLink,
+  ccPriceXof,
+  ccQuestionWhatsappLink,
+} from "./capcarriereContent";
 import CcPrice from "./CcPrice";
 
 const OFFER = CC_OFFERS.dossier;
@@ -47,13 +57,14 @@ export default function CapCarriereDossierPage() {
       </p>
 
       <div className="cc-priceBox">
-        <CcPrice offer={OFFER} />
+        <CcPrice offer={CC_OFFERS.formule} />
         <p>
-          CV et lettre pour une offre, prêts {OFFER.delay}, que vous relisez et corrigez vous-même avant l'envoi.{" "}
-          {CC_PAYMENT_LINE}
+          Le dossier est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> : jusqu'à{" "}
+          {CC_LIMITS.mois.dossiers} dossiers par mois, prêts {OFFER.delay}, que vous relisez et corrigez vous-même
+          avant l'envoi. Tout JobRadar est compris. {CC_PAYMENT_LINE}
         </p>
-        <a className="cc-btn" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">
-          Préparer mon dossier sur WhatsApp
+        <a className="cc-btn" href={ccOfferWhatsappLink("formule")} target="_blank" rel="noopener noreferrer">
+          Choisir la formule sur WhatsApp
         </a>
       </div>
 
@@ -98,9 +109,11 @@ export default function CapCarriereDossierPage() {
 
       <h2>Vous postulez à plusieurs offres ?</h2>
       <p>
-        La <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> vous laisse préparer jusqu'à 10 dossiers
-        et 10 entraînements par semaine. Elle coûte{" "}
-        {ccPriceXof(CC_OFFERS.formule)} pour un mois, ou 1 500 FCFA pour une semaine.
+        La <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> vous laisse préparer jusqu'à{" "}
+        {CC_LIMITS.mois.dossiers} dossiers et {CC_LIMITS.mois.entretiens} entraînements par mois. Elle coûte{" "}
+        {ccPriceXof(CC_OFFERS.formule)} pour un mois, ou {ccDurationXof(CC_DURATIONS[0])} pour une semaine avec{" "}
+        {CC_LIMITS.semaine.dossiers} dossiers. Si vous avez tout utilisé, une recharge coûte{" "}
+        {ccRechargeLine()}.
       </p>
 
       <h2>Et après le dossier ?</h2>

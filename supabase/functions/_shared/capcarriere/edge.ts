@@ -48,7 +48,7 @@ export async function guard(req: Request, kind: CcKind, opts: { adminSeulement?:
     const { data: isAdmin } = await userClient.rpc("is_admin_user");
     if (isAdmin !== true) return json(403, { error: "NOT_OPEN_YET" });
   } else {
-    // Formule active et limites (semaine pour dossier et entretien), verifiees en base
+    // Formule active et limites (par periode de la formule pour dossier et entretien, 10 la semaine, 40 par 30 jours), verifiees en base
     // (docs/capcarriere/migration-quotas-brouillon.sql, pas encore appliquee).
     const { data, error } = await userClient.rpc("capcarriere_take_quota", { p_kind: kind });
     if (error) return json(500, { error: "QUOTA_CHECK_FAILED" });

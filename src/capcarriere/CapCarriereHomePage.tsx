@@ -34,7 +34,7 @@ export default function CapCarriereHomePage() {
   usePageMeta({
     title: "Dossier de candidature pour l'étranger, les ONG et les concours",
     description:
-      "CV au format du pays visé, lettre et entraînement à l'entretien, préparés selon les codes du recruteur. À la semaine, au mois ou sur 3 mois, dès 1 500 FCFA.",
+      "CV au format du pays visé, lettre et entraînement à l'entretien, préparés selon les codes du recruteur. À la semaine, au mois ou sur 3 mois, avec tout JobRadar, dès 2 900 FCFA.",
     path: "/",
     site: "capcarriere",
   });
@@ -80,13 +80,13 @@ export default function CapCarriereHomePage() {
         <div className="cc-container">
           <h2>Nos offres</h2>
           <p className="cc-sectionLead">
-            La formule prépare jusqu'à 10 dossiers par semaine, pour une semaine, un mois ou 3 mois. Sur 3 mois,
-            le mois coûte moins cher. Si vous n'avez qu'une offre en vue, un dossier à l'unité suffit.
+            La formule prépare jusqu'à 40 dossiers par mois, pour une semaine, un mois ou 3 mois, et comprend tout
+            JobRadar pour la même durée. Sur 3 mois, le mois coûte moins cher.
           </p>
-          <div className="cc-cards cc-cards--two">
+          <div className="cc-cards">
             {CC_OFFER_LIST.map((offer) => (
               <article key={offer.code} className={offer.code === "formule" ? "cc-card cc-card--main" : "cc-card"}>
-                {offer.code === "formule" && <p className="cc-card__flag">Dès 1 500 FCFA la semaine</p>}
+                {offer.code === "formule" && <p className="cc-card__flag">Dès {ccDurationXof(CC_SHOWN_DURATIONS[0])} la semaine</p>}
                 <h3>{offer.name}</h3>
                 <CcPrice offer={offer} />
                 {offer.code === "formule" && (

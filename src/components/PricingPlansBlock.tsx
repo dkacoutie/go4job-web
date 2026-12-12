@@ -116,7 +116,8 @@ export default function PricingPlansBlock({
       )
       .order("sort_order", { ascending: true });
     if (pErr) setErrorMsg((prev) => prev ?? GENERIC_SERVER_ERROR);
-    setPlans((pData as BillingPlan[]) ?? []);
+    // Les formules CapCarriere (codes cc_*) se vendent sur le site CapCarriere, pas ici.
+    setPlans(((pData as BillingPlan[]) ?? []).filter((p) => !p.code.startsWith("cc_")));
 
     setLoading(false);
   };

@@ -41,19 +41,27 @@ function formatXof(amount: number): string {
   return `${digits} FCFA`;
 }
 
-// Grille du 12/12/2026, version 5 (proposee, le prix final reste le choix de
-// Dieudonne a la mise en ligne). Decision de Dieudonne : aucune relecture par
-// une personne, jamais. L'IA prepare le dossier comme un recruteur
-// experimente, aux normes du pays et des logiciels de tri (ATS), et le
-// candidat relit lui-meme avant d'envoyer. Une formule a la semaine, au mois
-// ou sur 3 mois, et un dossier a l'unite pour ceux qui n'ont qu'une offre en
-// vue. Aucune formule ne se renouvelle seule.
-// Seul ce qui est construit est promis : pas de calendrier des concours, pas
-// de reecriture LinkedIn, pas de pause, tant que ces outils n'existent pas.
+// Grille du 12/12/2026, version 6, choisie par Dieudonne le 12/12 a 15 h 09.
+// Decision de Dieudonne : aucune relecture par une personne, jamais. L'IA
+// prepare le dossier comme un recruteur experimente, aux normes du pays et des
+// logiciels de tri (ATS), et le candidat relit lui-meme avant d'envoyer.
+// Chaque formule comprend tout JobRadar pour la meme duree. Plus de dossier
+// vendu a l'unite : un abonne qui a tout utilise prend une recharge de
+// 10 dossiers. Aucune formule ne se renouvelle seule.
+// Seul ce qui est construit est promis : pas de reecriture LinkedIn, pas de
+// pause, tant que ces outils n'existent pas.
 export const CC_LIMITS = {
-  /** Limites de la formule, par semaine (lundi a dimanche, heure d'Abidjan). */
-  dossiersPerWeek: 10,
-  entretiensPerWeek: 10,
+  /** Formule d'une semaine : pour les 7 jours. */
+  semaine: { dossiers: 10, entretiens: 10 },
+  /** Formules d'un mois et de 3 mois : par periode de 30 jours. */
+  mois: { dossiers: 40, entretiens: 40 },
+} as const;
+
+/** Recharge : 10 dossiers de plus, seulement pour un abonne qui a tout utilise. */
+export const CC_RECHARGE = {
+  dossiers: 10,
+  xof: 1000,
+  eur: 2,
 } as const;
 
 export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
@@ -62,36 +70,37 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     name: "Formule CapCarrière",
     path: "/formule-30-jours",
     // Prix affiche pour la formule : celui du mois.
-    xof: 4900,
-    eur: 9,
-    eurChargedXof: eurToXof(9),
+    xof: 6900,
+    eur: 11,
+    eurChargedXof: eurToXof(11),
     delay: "en quelques minutes pour chaque dossier",
-    cardDelay: "À la semaine, au mois ou sur 3 mois, sans renouvellement automatique.",
+    cardDelay: "À la semaine, au mois ou sur 3 mois, avec tout JobRadar, sans renouvellement automatique.",
     summary:
-      "Jusqu'à 10 dossiers par semaine, au format du pays et pour chaque offre, avec une note de lecture par les logiciels de tri, et jusqu'à 10 entraînements à l'entretien par semaine.",
+      "Jusqu'à 40 dossiers et 40 entraînements à l'entretien par mois, au format du pays et pour chaque offre, avec une note de lecture par les logiciels de tri. Tout JobRadar est compris.",
     whatsappText: "Bonjour CapCarrière, je voudrais la formule.",
   },
   dossier: {
     code: "dossier",
     name: "Dossier pour une offre",
     path: "/dossier-complet",
-    xof: 1000,
-    eur: 2,
-    eurChargedXof: eurToXof(2),
+    // Compris dans la formule, plus vendu seul : le prix affiche est celui de la formule.
+    xof: 6900,
+    eur: 11,
+    eurChargedXof: eurToXof(11),
     delay: "en quelques minutes",
-    cardDelay: "Prêt en quelques minutes.",
+    cardDelay: "Compris dans la formule CapCarrière.",
     summary:
       "Votre CV mis au format du pays ou de l'organisation visés et une lettre écrite pour l'offre, avec la liste des points à vérifier avant l'envoi.",
-    whatsappText: "Bonjour CapCarrière, je voudrais un dossier de candidature pour une offre.",
+    whatsappText: "Bonjour CapCarrière, je voudrais la formule pour préparer mes dossiers.",
   },
   entretien: {
     code: "entretien",
     name: "Entraînement à l'entretien",
     path: "/entretien",
     // Compris dans la formule, plus vendu seul : le prix affiche est celui de la formule.
-    xof: 4900,
-    eur: 9,
-    eurChargedXof: eurToXof(9),
+    xof: 6900,
+    eur: 11,
+    eurChargedXof: eurToXof(11),
     delay: "dès que vous avez répondu",
     cardDelay: "Compris dans la formule CapCarrière.",
     summary:
@@ -111,6 +120,12 @@ export type CcDuration = {
   xof: number;
   eur: number;
   eurChargedXof: number;
+  /** Dossiers et entrainements compris, et la periode qu'ils couvrent. */
+  dossiers: number;
+  entretiens: number;
+  periode: string;
+  /** Pass JobRadar compris, en jours. */
+  jobradarDays: number;
   /** Phrase sous le prix. */
   note: string;
   /** Affichee sur le site ? */
@@ -127,13 +142,28 @@ function duration(
   note: string,
   shown = true,
 ): CcDuration {
-  return { code, label, days, months, xof, eur, eurChargedXof: eurToXof(eur), note, shown };
+  const q = code === "semaine" ? CC_LIMITS.semaine : CC_LIMITS.mois;
+  return {
+    code,
+    label,
+    days,
+    months,
+    xof,
+    eur,
+    eurChargedXof: eurToXof(eur),
+    dossiers: q.dossiers,
+    entretiens: q.entretiens,
+    periode: code === "semaine" ? "pour la semaine" : code === "mois" ? "pour le mois" : "chaque mois",
+    jobradarDays: days,
+    note,
+    shown,
+  };
 }
 
 export const CC_DURATIONS: CcDuration[] = [
-  duration("semaine", "1 semaine", 7, 0, 1500, 3, "Pour une offre à rendre vite, ou pour essayer."),
-  duration("mois", "1 mois", 30, 1, 4900, 9, "Pour une recherche active."),
-  duration("trimestre", "3 mois", 90, 3, 12900, 22, ""),
+  duration("semaine", "1 semaine", 7, 0, 2900, 5, "Pour une offre à rendre vite, ou pour essayer."),
+  duration("mois", "1 mois", 30, 1, 6900, 11, "Pour une recherche active."),
+  duration("trimestre", "3 mois", 90, 3, 16900, 26, ""),
 ];
 
 export const CC_SHOWN_DURATIONS: CcDuration[] = CC_DURATIONS.filter((d) => d.shown);
@@ -165,10 +195,15 @@ export function ccDurationWhatsappLink(d: CcDuration): string {
   return whatsappLink(`Bonjour CapCarrière, je voudrais la formule ${d.label}.`);
 }
 
-/** Offres vendues, dans l'ordre d'affichage. L'entretien est compris dans la formule. */
-export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.formule, CC_OFFERS.dossier];
+/** Offres vendues, dans l'ordre d'affichage. Le dossier et l'entretien sont compris dans la formule. */
+export const CC_OFFER_LIST: CcOffer[] = [CC_OFFERS.formule];
 
-/** « 4 900 FCFA », pour la zone franc CFA. */
+/** « 1 000 FCFA les 10 dossiers de plus » : la recharge, pour les abonnes. */
+export function ccRechargeLine(): string {
+  return `${formatXof(CC_RECHARGE.xof)} les ${CC_RECHARGE.dossiers} dossiers de plus`;
+}
+
+/** « 6 900 FCFA », pour la zone franc CFA. */
 export function ccPriceXof(offer: CcOffer): string {
   return formatXof(offer.xof);
 }

@@ -2,26 +2,26 @@ import { Link } from "react-router-dom";
 import { usePageMeta } from "../lib/usePageMeta";
 import {
   CC_LIMITS,
+  CC_RECHARGE,
   CC_OFFERS,
   CC_PAYMENT_LINE,
   CC_SHOWN_DURATIONS,
   ccDurationWhatsappLink,
   ccDurationXof,
   CC_LINKS,
-  ccPriceXof,
   ccQuestionWhatsappLink,
   ccDurationNote,
+  ccRechargeLine,
 } from "./capcarriereContent";
 
-const DOSSIER = CC_OFFERS.dossier;
 const FIRST = CC_SHOWN_DURATIONS[0];
-const LIMITE_DOSSIERS = CC_LIMITS.dossiersPerWeek;
-const LIMITE_ENTRETIENS = CC_LIMITS.entretiensPerWeek;
+const MOIS = CC_LIMITS.mois;
+const SEMAINE = CC_LIMITS.semaine;
 
 export default function CapCarriereFormulePage() {
   usePageMeta({
     title: "Formule CapCarrière : une semaine, un mois ou 3 mois",
-    description: `Jusqu'à ${LIMITE_DOSSIERS} dossiers au format du pays et ${LIMITE_ENTRETIENS} entraînements à l'entretien par semaine, avec une note de lecture par les logiciels de tri. Dès ${ccDurationXof(FIRST)} pour une semaine.`,
+    description: `Jusqu'à ${MOIS.dossiers} dossiers au format du pays et ${MOIS.entretiens} entraînements à l'entretien par mois, avec une note de lecture par les logiciels de tri et tout JobRadar compris. Dès ${ccDurationXof(FIRST)} pour une semaine.`,
     path: CC_OFFERS.formule.path,
     site: "capcarriere",
   });
@@ -32,24 +32,29 @@ export default function CapCarriereFormulePage() {
       <h1>Un dossier soigné pour chaque offre qui compte</h1>
       <p className="cc-lead">
         Une candidature à l'étranger ou dans une organisation internationale se joue rarement sur une seule offre.
-        Pendant la durée de la formule, vous préparez jusqu'à {LIMITE_DOSSIERS} dossiers par semaine, un pour chaque
-        offre qui vous intéresse, et vous vous entraînez avant vos entretiens.
+        Pendant la durée de la formule, vous préparez jusqu'à {MOIS.dossiers} dossiers par mois, un pour chaque
+        offre qui vous intéresse, et vous vous entraînez avant vos entretiens. JobRadar est compris : vous recevez
+        aussi les offres et tout ce que donne le pass JobRadar, pour la même durée.
       </p>
 
       <h2>Ce qui est compris, quelle que soit la durée</h2>
       <ul className="cc-list">
         <li>
-          <strong>Jusqu'à {LIMITE_DOSSIERS} dossiers par semaine</strong> : pour chaque offre, votre CV remis au format du pays
-          ou de l'organisation et une lettre écrite pour le poste, prêts en quelques minutes.
+          <strong>Des dossiers pour chaque offre</strong> : votre CV remis au format du pays ou de l'organisation et une
+          lettre écrite pour le poste, prêts en quelques minutes.
         </li>
         <li>
-          <strong>Jusqu'à {LIMITE_ENTRETIENS} entraînements à l'entretien par semaine</strong> : des questions préparées pour le
+          <strong>Des entraînements à l'entretien</strong> : des questions préparées pour le
           poste, vos réponses à voix haute, puis un retour écrit sur chacune. Vos notes sont gardées d'une séance
           à l'autre.
         </li>
         <li>
           <strong>Une note de lecture pour chaque CV</strong> : l'outil vérifie que les logiciels de tri des
           recruteurs lisent bien votre CV, et vous dit quoi corriger s'il bloque.
+        </li>
+        <li>
+          <strong>Tout JobRadar, pour la même durée</strong> : les offres du jour, les alertes et tout ce que comprend
+          le <a href={CC_LINKS.pass}>pass JobRadar</a>. Vous ne payez pas les deux.
         </li>
       </ul>
 
@@ -67,7 +72,10 @@ export default function CapCarriereFormulePage() {
               </p>
               <p>{ccDurationNote(d)}</p>
               <ul className="cc-list cc-list--compact">
-                <li>Tout ce qui est compris ci-dessus</li>
+                <li>
+                  {d.dossiers} dossiers et {d.entretiens} entraînements {d.periode}
+                </li>
+                <li>Tout JobRadar pendant {d.label}</li>
               </ul>
               <div className="cc-card__actions">
                 <a
@@ -94,8 +102,16 @@ export default function CapCarriereFormulePage() {
         dossier arrive avec une courte liste de points à vérifier, puis c'est vous qui l'envoyez.
       </p>
       <p>
-        Les limites comptent du lundi au dimanche : {LIMITE_DOSSIERS} dossiers et {LIMITE_ENTRETIENS} entraînements
-        par semaine et par compte. Le compteur repart à zéro chaque lundi.
+        Les nombres de dossiers et d'entraînements comptent par compte. Sur la formule d'une semaine, vous avez{" "}
+        {SEMAINE.dossiers} dossiers et {SEMAINE.entretiens} entraînements pour les 7 jours. Sur un mois ou 3 mois,
+        vous en avez {MOIS.dossiers} de chaque par période de 30 jours, et le compteur repart à zéro au début de
+        chaque période.
+      </p>
+
+      <h2>Vous avez utilisé tous vos dossiers ?</h2>
+      <p>
+        Pendant votre formule, une recharge vous en donne {CC_RECHARGE.dossiers} de plus : {ccRechargeLine()}. Elle
+        sert seulement aux abonnés qui ont tout utilisé, et vaut jusqu'à la fin de la formule.
       </p>
 
       <h2>Vous cherchez un emploi en Côte d'Ivoire ?</h2>
@@ -107,8 +123,8 @@ export default function CapCarriereFormulePage() {
 
       <h2>Une seule offre en vue ?</h2>
       <p>
-        Le <Link to={DOSSIER.path}>dossier pour une offre</Link> suffit, à {ccPriceXof(DOSSIER)}. Une question
-        avant de choisir ?{" "}
+        La formule d'une semaine, à {ccDurationXof(FIRST)}, prépare le <Link to={CC_OFFERS.dossier.path}>dossier</Link>{" "}
+        de cette offre et vous laisse vous entraîner pour l'entretien. Une question avant de choisir ?{" "}
         <a href={ccQuestionWhatsappLink()} target="_blank" rel="noopener noreferrer">
           Écrivez-nous sur WhatsApp
         </a>

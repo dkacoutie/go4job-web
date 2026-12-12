@@ -25,7 +25,7 @@ export default function CapCarrierePromoCard({ job }: Props) {
       <div>
         <p>{promoMessage(reason)}</p>
         <p className="ccPromo__price">
-          Jusqu'à 10 dossiers par semaine : {ccPriceXof(formule)} le mois, ou {ccPriceEur(formule)} depuis l'étranger.
+          Jusqu'à 40 dossiers par mois et tout JobRadar : {ccPriceXof(formule)} le mois, ou {ccPriceEur(formule)} depuis l'étranger.
         </p>
         <div className="jobDetail__guideActions">
           <a
