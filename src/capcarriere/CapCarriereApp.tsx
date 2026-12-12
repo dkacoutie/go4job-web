@@ -1,0 +1,99 @@
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { ToastProvider } from "../components/ToastCenter";
+import AnalyticsTracker from "../components/AnalyticsTracker";
+import MetaPixelTracker from "../components/MetaPixelTracker";
+import ConsentBanner from "../components/ConsentBanner";
+import { JOBRADAR_URL } from "../lib/brand";
+import CapCarriereLayout from "./CapCarriereLayout";
+
+// Site CapCarriere : servi par le meme build que JobRadar, choisi selon
+// l'adresse (voir src/lib/brand.ts). Toute adresse que CapCarriere ne
+// connait pas (connexion, offres, espace candidat...) part vers JobRadar,
+// ou le compte du candidat existe deja.
+
+const CapCarriereHomePage = lazy(() => import("./CapCarriereHomePage"));
+const CapCarriereFormulePage = lazy(() => import("./CapCarriereFormulePage"));
+const CapCarriereDossierPage = lazy(() => import("./CapCarriereDossierPage"));
+const CapCarriereEntretienPage = lazy(() => import("./CapCarriereEntretienPage"));
+const CapCarriereAtelierPage = lazy(() => import("./CapCarriereAtelierPage"));
+
+// Atelier d'essai de l'outil IA : jamais sur le vrai site, seulement sur un
+// apercu Netlify ou en local.
+const ATELIER_VISIBLE =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname.startsWith("deploy-preview-"));
+const CvAtsLandingPage = lazy(() => import("../CvAtsLandingPage"));
+const CvAtsThankYouPage = lazy(() => import("../CvAtsThankYouPage"));
+const ContactPage = lazy(() => import("../ContactPage"));
+const LegalPage = lazy(() => import("../LegalPage"));
+const PrivacyPage = lazy(() => import("../PrivacyPage"));
+const TermsPage = lazy(() => import("../TermsPage"));
+const AboutPage = lazy(() => import("../AboutPage"));
+
+function Loader() {
+  return (
+    <div style={{ minHeight: "40vh", display: "grid", placeItems: "center", padding: 24 }}>
+      <div style={{ opacity: 0.75, fontWeight: 700 }}>Chargement…</div>
+    </div>
+  );
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<Loader />}>{children}</Suspense>;
+}
+
+function ToJobRadar() {
+  const location = useLocation();
+  useEffect(() => {
+    window.location.replace(`${JOBRADAR_URL}${location.pathname}${location.search}${location.hash}`);
+  }, [location]);
+  return <Loader />;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+export default function CapCarriereApp() {
+  return (
+    <ToastProvider>
+      <BrowserRouter>
+        <AnalyticsTracker />
+        <MetaPixelTracker />
+        <ConsentBanner />
+        <ScrollToTop />
+        <Routes>
+          <Route element={<CapCarriereLayout />}>
+            <Route path="/" element={<Lazy><CapCarriereHomePage /></Lazy>} />
+            <Route path="/formule-30-jours" element={<Lazy><CapCarriereFormulePage /></Lazy>} />
+            {/* Ancienne page : plus aucune relecture par une personne. */}
+            <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
+            <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
+            <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
+            {ATELIER_VISIBLE && <Route path="/atelier" element={<Lazy><CapCarriereAtelierPage /></Lazy>} />}
+            <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />
+            <Route path="/legal" element={<Lazy><LegalPage /></Lazy>} />
+            <Route path="/privacy" element={<Lazy><PrivacyPage /></Lazy>} />
+            <Route path="/terms" element={<Lazy><TermsPage /></Lazy>} />
+            <Route path="/qui-sommes-nous" element={<Lazy><AboutPage /></Lazy>} />
+          </Route>
+
+          {/* Page du guide CV gratuit : elle a deja son propre habillage CapCarriere. */}
+          <Route path="/guide-cv" element={<Lazy><CvAtsLandingPage /></Lazy>} />
+          <Route path="/cv-ats" element={<Lazy><CvAtsLandingPage /></Lazy>} />
+          <Route path="/cv-ats/merci" element={<Lazy><CvAtsThankYouPage /></Lazy>} />
+          <Route path="/guide-cv/merci" element={<Navigate to="/cv-ats/merci" replace />} />
+
+          <Route path="*" element={<ToJobRadar />} />
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
+  );
+}

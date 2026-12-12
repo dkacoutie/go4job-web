@@ -5,6 +5,12 @@
 // sujet, ajouter un noeud et, si besoin, une regle dans INTENTS.
 
 import { GUIDE_NAME, PRICES, whatsappLink, whatsappOffersLink } from "../../lib/jobradarVoice";
+import { CC_OFFERS, ccPriceEur, ccPriceXof } from "../../capcarriere/capcarriereContent";
+import { capcarriereHref, isCapCarrierePromoOn } from "../../capcarriere/capcarrierePromo";
+
+// Proposition CapCarriere (offre premium). Eteinte tant que
+// CAPCARRIERE_PROMO_ENABLED vaut false dans capcarrierePromo.ts.
+const CC_PROMO_ON = isCapCarrierePromoOn();
 
 export type GuideReply = {
   label: string;
@@ -79,7 +85,16 @@ export const NODES: Record<string, GuideNode> = {
     text: "Un recruteur lit un CV très vite. Mets en haut le poste que tu vises, puis tes expériences les plus proches de l'offre, avec des résultats concrets. Si tu as moins de cinq ans d'expérience, une page suffit.",
     replies: [
       { label: "Le guide CV gratuit", to: "/cv-ats" },
+      ...(CC_PROMO_ON ? [{ label: "Je vise l'étranger ou une ONG", next: "premium" }] : []),
       { label: "Autre chose", next: "menu" },
+    ],
+  },
+  premium: {
+    text: `Pour un poste à l'étranger, une organisation internationale, un concours ou une bourse, il y a CapCarrière, notre service premium. On met ton CV au format du pays ou de l'organisation, on écrit ta lettre pour l'offre et on t'entraîne à l'entretien. La formule coûte ${ccPriceXof(CC_OFFERS.formule)} pour un mois, ou ${ccPriceEur(CC_OFFERS.formule)} depuis l'étranger, et tu postules autant que tu veux.`,
+    replies: [
+      { label: "Voir la formule", href: capcarriereHref(CC_OFFERS.formule.path) },
+      { label: "M'entraîner à l'entretien", href: capcarriereHref(CC_OFFERS.entretien.path) },
+      { label: "Une autre question", next: "menu" },
     ],
   },
   alerts: {
@@ -196,6 +211,9 @@ const INTENTS: Array<{ node: string; pattern: RegExp }> = [
   { node: "recruiter", pattern: /(je recrute|recruteur|publier (une|mon|l.) ?(offre|annonce)|deposer une offre|employeur|on recrute)/ },
   { node: "apply", pattern: /(candidature prete|postuler|candidater|envoyer (ma|une) candidature|relance)/ },
   { node: "price", pattern: /(c.est (gratuit|payant)|combien|prix|tarif|pass\b|abonnement|ca coute)/ },
+  ...(CC_PROMO_ON
+    ? [{ node: "premium", pattern: /(capcarriere|dossier complet|cv (canadien|quebecois|europass|pour l.etranger)|(postuler|candidater) (a l.etranger|a l.onu|dans une ong)|preparer (un|mon) concours|bourse d.etudes)/ }]
+    : []),
   { node: "cv", pattern: /(\bcv\b|curriculum|lettre de motivation|entretien d.embauche|entretien)/ },
   { node: "alerts", pattern: /(alerte|me prevenir|prevenez|notification|par mail|par e-mail)/ },
   { node: "whatsapp", pattern: /(whatsapp|chaine|groupe)/ },
