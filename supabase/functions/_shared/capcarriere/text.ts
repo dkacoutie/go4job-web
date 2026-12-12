@@ -30,3 +30,18 @@ export function containsTerm(haystackStemmed: string, term: string): boolean {
   if (!t) return false;
   return (" " + haystackStemmed + " ").includes(" " + t + " ");
 }
+
+function motsRacines(s: string): string[] {
+  return normalize(s)
+    .split(" ")
+    .map((w) => stem(w.replace(/[^a-z0-9+#]/g, "")))
+    .filter((w) => w.length >= 3);
+}
+
+/** Part des mots de la citation presents dans la source, de 0 a 1. */
+export function couverture(citation: string, source: string): number {
+  const w = motsRacines(citation);
+  if (w.length === 0) return 0;
+  const src = new Set(motsRacines(source));
+  return w.filter((x) => src.has(x)).length / w.length;
+}

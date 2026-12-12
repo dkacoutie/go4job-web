@@ -1,0 +1,160 @@
+// Calendrier des concours et des bourses : controles sans IA. Pages fictives.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  aVenir,
+  collecterSource,
+  construireDate,
+  controler,
+  dateDansTexte,
+  joursRestants,
+  pageEnTexte,
+  surLaPage,
+  type CcCalEntree,
+} from "../calendrier.ts";
+import { CC_CAL_SOURCES } from "../calendrierSources.ts";
+
+const AUJ = "2026-12-12";
+const BOURSE = CC_CAL_SOURCES.find((s) => s.id === "mandela-washington")!;
+const LISTE = CC_CAL_SOURCES.find((s) => s.id === "ena-communiques")!;
+
+const HTML_BOURSE = `<html><head><title>x</title><script>var a = "October 1, 2099";</script></head><body>
+<h1>Apply to the Fellowship</h1>
+<p>Applications for the 2027 Fellowship close on October 13, 2026 at 12:00 p.m. Eastern Time.</p>
+<p>Applicants must be between the ages of 25 and 35 at the time of application.</p>
+<p>Applicants must be citizens of a Sub-Saharan African country.</p>
+<p>The Fellowship covers travel, lodging and a stipend.</p>
+${"<p>Leadership, civic engagement and public management in a six-week institute.</p>".repeat(6)}
+</body></html>`;
+
+test("pageEnTexte retire les scripts et garde les liens utiles", () => {
+  const p = pageEnTexte(`${HTML_BOURSE}<a href="/details/concours-2027">Communiqué concours direct 2027</a><a href="/x">Ok</a>`, "https://exemple.org/apply");
+  assert.ok(!p.texte.includes("2099"));
+  assert.ok(p.texte.includes("October 13, 2026"));
+  assert.deepEqual(p.liens, [{ texte: "Communiqué concours direct 2027", url: "https://exemple.org/details/concours-2027" }]);
+});
+
+test("surLaPage accepte une citation exacte et refuse une citation inventee", () => {
+  const { texte } = pageEnTexte(HTML_BOURSE, BOURSE.url);
+  assert.ok(surLaPage("Applications for the 2027 Fellowship close on October 13, 2026", texte));
+  assert.ok(!surLaPage("Applications close on November 30, 2026 for all candidates worldwide", texte));
+});
+
+test("dateDansTexte exige jour, mois et annee ecrits", () => {
+  assert.ok(dateDansTexte("close on October 13, 2026", 13, 10, 2026));
+  assert.ok(dateDansTexte("Inscriptions du 16 mars au 30 avril 2026", 30, 4, 2026));
+  assert.ok(dateDansTexte("date limite : 30/04/2026", 30, 4, 2026));
+  assert.ok(dateDansTexte("deadline 2026-04-30", 30, 4, 2026));
+  assert.ok(!dateDansTexte("close on October 13, 2026", 14, 10, 2026));
+  assert.ok(!dateDansTexte("close on October 13, 2026", 13, 11, 2026));
+  assert.ok(!dateDansTexte("close on October 13", 13, 10, 2026));
+  assert.ok(!dateDansTexte("la maison est grande", 0, 5, 0));
+});
+
+test("construireDate : fin de mois, annee suivante et date habituelle", () => {
+  assert.deepEqual(construireDate(0, 2, 2027, AUJ), { date: "2027-02-28", habituelle: false });
+  assert.deepEqual(construireDate(20, 2, 0, AUJ), { date: "2027-02-20", habituelle: true });
+  assert.deepEqual(construireDate(31, 12, 0, AUJ), { date: "2026-12-31", habituelle: true });
+  assert.deepEqual(construireDate(1, 12, 0, AUJ), { date: "2027-12-01", habituelle: true });
+});
+
+test("controler garde ce qui est ecrit et retire date, age et pays inventes", () => {
+  const page = pageEnTexte(HTML_BOURSE, BOURSE.url);
+  const ok = controler(
+    BOURSE,
+    { entrees: [{ intitule: "Apply to the Fellowship", organisme: "", dateTexte: "Applications for the 2027 Fellowship close on October 13, 2026", jour: 13, mois: 10, annee: 2026, ageMax: 35, diplome: "", paysEligibles: "citizens of a Sub-Saharan African country", financement: "covers travel, lodging and a stipend", lien: "" }] },
+    page,
+    "2026-09-01",
+  );
+  assert.equal(ok.entrees.length, 1);
+  const e = ok.entrees[0];
+  assert.equal(e.dateLimite, "2026-10-13");
+  assert.equal(e.dateHabituelle, false);
+  assert.equal(e.ageMax, 35);
+  assert.equal(e.lien, BOURSE.url);
+  assert.deepEqual(ok.retraits, []);
+
+  const faux = controler(
+    BOURSE,
+    { entrees: [{ intitule: "Apply to the Fellowship", dateTexte: "Deadline: 30 November 2026", jour: 30, mois: 11, annee: 2026, ageMax: 40, paysEligibles: "Open to all nationalities including Europe and Asia", diplome: "PhD in physics required" }] },
+    page,
+    "2026-09-01",
+  );
+  const f = faux.entrees[0];
+  assert.equal(f.dateLimite, "");
+  assert.equal(f.ageMax, 0);
+  assert.equal(f.paysEligibles, "");
+  assert.equal(f.diplome, "");
+  assert.equal(faux.retraits.length, 4);
+});
+
+test("controler : une page de liste refuse un lien hors page et une annonce vide", () => {
+  const html = `<p>Communiqué : ouverture du concours direct d'entrée à l'ENA, session 2027. Inscriptions jusqu'au 15 janvier 2027.</p>
+<a href="https://www.ena.ci/communique/2027">Ouverture du concours direct ENA 2027</a>${"<p>Autres communiqués de l'école.</p>".repeat(10)}`;
+  const page = pageEnTexte(html, LISTE.url);
+  const r = controler(
+    LISTE,
+    {
+      entrees: [
+        { intitule: "Ouverture du concours direct d'entrée à l'ENA, session 2027", dateTexte: "Inscriptions jusqu'au 15 janvier 2027", jour: 15, mois: 1, annee: 2027, lien: "https://www.ena.ci/communique/2027" },
+        { intitule: "Autres communiqués de l'école", dateTexte: "", jour: 0, mois: 0, annee: 0, lien: "https://ailleurs.example/piege" },
+      ],
+    },
+    page,
+    AUJ,
+  );
+  assert.equal(r.entrees.length, 1);
+  assert.equal(r.entrees[0].dateLimite, "2027-01-15");
+  assert.equal(r.entrees[0].lien, "https://www.ena.ci/communique/2027");
+  assert.ok(r.retraits.some((x) => x.includes("sans date ni lien")));
+});
+
+test("collecterSource signale une page refusee ou vide sans appeler l'IA", async () => {
+  let appels = 0;
+  const llm = async () => {
+    appels++;
+    return { entrees: [] };
+  };
+  const refus = await collecterSource(llm, async () => ({ ok: false, status: 403, text: async () => "" }), BOURSE.id, AUJ);
+  assert.equal(refus.rapport.etat, "erreur");
+  const vide = await collecterSource(llm, async () => ({ ok: true, status: 200, text: async () => "<div id=root></div>" }), BOURSE.id, AUJ);
+  assert.equal(vide.rapport.etat, "illisible");
+  assert.equal(appels, 0);
+  const lue = await collecterSource(llm, async () => ({ ok: true, status: 200, text: async () => HTML_BOURSE }), BOURSE.id, AUJ);
+  assert.equal(lue.rapport.etat, "lu");
+  assert.equal(appels, 1);
+});
+
+const ent = (id: string, dateLimite: string, habituelle = false, extra: Partial<CcCalEntree> = {}): CcCalEntree => ({
+  id,
+  sourceId: "x",
+  type: "bourse",
+  intitule: id,
+  organisme: "",
+  destination: "France",
+  dateLimite,
+  dateHabituelle: habituelle,
+  dateTexte: "",
+  ageMax: 0,
+  diplome: "",
+  paysEligibles: "",
+  financement: "",
+  lien: "https://exemple.org",
+  vuLe: AUJ,
+  ...extra,
+});
+
+test("aVenir retire les dates passees, trie par date et filtre", () => {
+  const liste = [
+    ent("passee", "2026-12-01"),
+    ent("sans-date", ""),
+    ent("fevrier-habituel", "2027-02-20", true),
+    ent("janvier", "2027-01-08"),
+    ent("mars", "2027-03-01", false, { type: "concours_ci", destination: "Côte d'Ivoire", ageMax: 35 }),
+  ];
+  assert.deepEqual(aVenir(liste, AUJ).map((e) => e.id), ["janvier", "fevrier-habituel", "mars", "sans-date"]);
+  assert.deepEqual(aVenir(liste, AUJ, { type: "concours_ci" }).map((e) => e.id), ["mars"]);
+  assert.deepEqual(aVenir(liste, AUJ, { age: 40, type: "concours_ci" }).map((e) => e.id), []);
+  assert.deepEqual(aVenir(liste, AUJ, { texte: "fevrier" }).map((e) => e.id), ["fevrier-habituel"]);
+  assert.equal(joursRestants("2027-01-08", AUJ), 27);
+});

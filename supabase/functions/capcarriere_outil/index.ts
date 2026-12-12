@@ -5,11 +5,15 @@
 // POST { etape: "preparer", ..., analyse, reponses? }             -> { dossier }
 // POST { etape: "questions", cible, offre, parcours }              -> { deroulement, questions }
 // POST { etape: "retour", ..., question, reponse }                 -> { note, ... }
+// POST { etape: "calendrier", sourceId }                           -> { entrees, rapport }
+//   (administrateur seulement : collecte d'une source du calendrier des concours et des bourses)
 //
 // Le candidat relit et envoie lui-meme : rien ne part chez un recruteur.
 // Voir docs/capcarriere/cahier-ia.md.
 import { cors, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
 import { analyser, preparer, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
+import { collecterSource } from "../_shared/capcarriere/calendrier.ts";
+import { CC_CAL_SOURCES } from "../_shared/capcarriere/calendrierSources.ts";
 
 const KIND: Record<string, CcKind> = { analyser: "analyse", preparer: "dossier", questions: "entretien", retour: "retour" };
 
@@ -25,6 +29,22 @@ Deno.serve(async (req) => {
     return json(400, { error: "BAD_REQUEST" });
   }
   const etape = String(body?.etape ?? "");
+
+  if (etape === "calendrier") {
+    const sourceId = String(body?.sourceId ?? "");
+    if (!CC_CAL_SOURCES.some((s) => s.id === sourceId)) return json(400, { error: "BAD_REQUEST", message: "source inconnue" });
+    const ga = await guard(req, "analyse", { adminSeulement: true });
+    if (ga instanceof Response) return ga;
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const lire = (url: string) =>
+      fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; CapCarriere-Calendrier/1.0)", Accept: "text/html,application/xhtml+xml" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(20_000),
+      });
+    return keepAlive(async () => await collecterSource(ga.llm, lire, sourceId, aujourdhui));
+  }
+
   const kind = KIND[etape];
   if (!kind) return json(400, { error: "BAD_REQUEST" });
 

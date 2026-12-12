@@ -22,9 +22,10 @@ export type CcKind = "analyse" | "dossier" | "entretien" | "retour";
 
 /**
  * Verifie la session, le droit d acces et les limites de la formule.
- * Rend l'IA a utiliser, ou une Response d'erreur.
+ * Rend l'IA a utiliser, ou une Response d'erreur. Avec adminSeulement
+ * (collecte du calendrier), seul un administrateur passe, meme site ouvert.
  */
-export async function guard(req: Request, kind: CcKind): Promise<{ llm: CcLlm; userId: string } | Response> {
+export async function guard(req: Request, kind: CcKind, opts: { adminSeulement?: boolean } = {}): Promise<{ llm: CcLlm; userId: string } | Response> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json(503, { error: "AI_NOT_CONFIGURED" });
   const model = Deno.env.get("CAPCARRIERE_AI_MODEL") ?? "gemini-flash-latest";
@@ -43,7 +44,7 @@ export async function guard(req: Request, kind: CcKind): Promise<{ llm: CcLlm; u
   if (!userId) return json(401, { error: "AUTH_REQUIRED" });
 
   const ouvert = Deno.env.get("CAPCARRIERE_OUVERT") === "1";
-  if (!ouvert) {
+  if (!ouvert || opts.adminSeulement) {
     const { data: isAdmin } = await userClient.rpc("is_admin_user");
     if (isAdmin !== true) return json(403, { error: "NOT_OPEN_YET" });
   } else {

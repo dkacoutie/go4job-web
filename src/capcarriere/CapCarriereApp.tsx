@@ -17,6 +17,7 @@ const CapCarriereFormulePage = lazy(() => import("./CapCarriereFormulePage"));
 const CapCarriereDossierPage = lazy(() => import("./CapCarriereDossierPage"));
 const CapCarriereEntretienPage = lazy(() => import("./CapCarriereEntretienPage"));
 const CapCarriereAtelierPage = lazy(() => import("./CapCarriereAtelierPage"));
+const CapCarriereCalendrierPage = lazy(() => import("./CapCarriereCalendrierPage"));
 
 // Atelier d'essai de l'outil IA : jamais sur le vrai site, seulement sur un
 // apercu Netlify ou en local.
@@ -78,6 +79,8 @@ export default function CapCarriereApp() {
             <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
             <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
             {ATELIER_VISIBLE && <Route path="/atelier" element={<Lazy><CapCarriereAtelierPage /></Lazy>} />}
+            {/* Calendrier : sur l'apercu seulement tant qu'il n'est pas valide et mis en ligne. */}
+            {ATELIER_VISIBLE && <Route path="/calendrier" element={<Lazy><CapCarriereCalendrierPage /></Lazy>} />}
             <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />
             <Route path="/legal" element={<Lazy><LegalPage /></Lazy>} />
             <Route path="/privacy" element={<Lazy><PrivacyPage /></Lazy>} />
