@@ -90,7 +90,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   whatsapp: {
-    text: "Chaque matin, on partage une sélection des nouvelles offres de Côte d'Ivoire sur WhatsApp. Ça consomme très peu de données.",
+    text: "On partage une sélection des nouvelles offres de Côte d'Ivoire sur notre chaîne WhatsApp. Ça consomme très peu de données.",
     replies: [
       { label: "Recevoir les offres", href: whatsappOffersLink() },
       { label: "Autre chose", next: "menu" },
