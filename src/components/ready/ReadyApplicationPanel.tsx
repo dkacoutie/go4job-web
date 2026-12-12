@@ -173,7 +173,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
           {phase === "idle" && quota && !quota.has_pass && quota.free_left === 0 && (
             <p className="rap-muted">
-              Avec le <Link to="/pass">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares autant que tu veux, jusqu'à 30 par mois.
+              Avec le <Link to="/pass">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares jusqu'à 30 par mois.
             </p>
           )}
         </div>
