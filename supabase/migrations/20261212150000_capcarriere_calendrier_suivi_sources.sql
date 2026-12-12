@@ -29,7 +29,7 @@ update public.capcarriere_calendrier_sources set echecs = 1 where etat in ('erre
 --     job_id := (select jobid from cron.job where jobname = 'capcarriere-calendrier-nuit'),
 --     schedule := '*/20 2-3 * * *');
 
--- 2026-12-12 apres-midi : 36 sources (bourses d'Etat et concours d'autres pays
+-- 2026-12-12 apres-midi : 42 sources (bourses d'Etat et concours d'autres pays
 -- d'Afrique francophone ajoutes). Les lectures sont etalees sur 4 heures, une
 -- toutes les 20 minutes (12 par nuit), pour rester sous la limite d'appels de
 -- l'IA. Fait a la main :
