@@ -1,10 +1,44 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { usePageMeta } from "../lib/usePageMeta";
 import { CC_TARGET_LIST, type CcTargetCode } from "../../supabase/functions/_shared/capcarriere/countries.ts";
 import { cvToText, lettreToText } from "../../supabase/functions/_shared/capcarriere/cvModel.ts";
 import type { CcAnalyse, CcDossierResult, CcQuestion } from "../../supabase/functions/_shared/capcarriere/pipeline.ts";
 import { cvBlocks, exportLang, fileBase, lettreBlocks, saveDocx, savePdf } from "./dossierExport";
+import {
+  SEUIL_A_RETRAVAILLER,
+  aRetravailler,
+  cleOffre,
+  debuterSeance,
+  elaguer,
+  historique,
+  lireSuivis,
+  noter,
+  nouveauSuivi,
+  planSeance,
+  progression,
+  seanceDeReprise,
+  type Suivis,
+} from "./entretienSuivi";
+
+// Notes d'entretien gardees sur cet appareil, offre par offre (voir entretienSuivi).
+const SUIVI_KEY = "capcarriere.suivi-entretien.v1";
+
+function chargerSuivis(): Suivis {
+  try {
+    return lireSuivis(window.localStorage.getItem(SUIVI_KEY));
+  } catch {
+    return {};
+  }
+}
+
+function enregistrerSuivis(all: Suivis) {
+  try {
+    window.localStorage.setItem(SUIVI_KEY, JSON.stringify(elaguer(all)));
+  } catch {
+    // stockage plein ou refuse : le suivi reste pour cette visite
+  }
+}
 
 // Atelier d'essai de l'outil IA CapCarriere.
 // Visible seulement sur un apercu Netlify ou en local (voir CapCarriereApp),
@@ -109,10 +143,31 @@ export default function CapCarriereAtelierPage() {
   const [oral, setOral] = useState<Record<string, string>>({});
   const [retours, setRetours] = useState<Record<string, Retour>>({});
   const [dictee, setDictee] = useState("");
+  const [suivis, setSuivis] = useState<Suivis>(() => chargerSuivis());
   const recRef = useRef<SpeechRec | null>(null);
 
   const target = useMemo(() => CC_TARGET_LIST.find((t) => t.code === cible)!, [cible]);
   const base = { cible, offre, parcours, identite };
+  const cle = offre.trim().length >= 150 ? cleOffre(cible, offre) : "";
+  const suivi = cle ? suivis[cle] : undefined;
+  const prog = progression(suivi);
+  const faibles = aRetravailler(suivi);
+
+  useEffect(() => enregistrerSuivis(suivis), [suivis]);
+
+  function majSuivi(fn: (s: NonNullable<typeof suivi>) => NonNullable<typeof suivi>) {
+    if (!cle) return;
+    const now = new Date().toISOString();
+    setSuivis((all) => ({ ...all, [cle]: fn(all[cle] ?? nouveauSuivi(cible, offre, now)) }));
+  }
+
+  function ouvrirSeance(qs: CcQuestion[], intro: string) {
+    setDeroulement(intro);
+    setQuestions(qs);
+    setOral({});
+    setRetours({});
+    majSuivi((s) => debuterSeance(s, new Date().toISOString()));
+  }
 
   async function run(label: string, fn: () => Promise<void>) {
     setErr("");
@@ -145,16 +200,18 @@ export default function CapCarriereAtelierPage() {
   const tirerQuestions = () =>
     run("Préparation des questions…", async () => {
       const r = await call<{ deroulement: string; questions: CcQuestion[] }>("capcarriere_outil", { etape: "questions", ...base });
-      setDeroulement(r.deroulement);
-      setQuestions(r.questions);
-      setOral({});
-      setRetours({});
+      ouvrirSeance(planSeance(suivi, r.questions), r.deroulement);
     });
+
+  // Sans appel a l'IA : on repose seulement les questions mal notees.
+  const reprendre = () =>
+    ouvrirSeance(seanceDeReprise(suivi), "Séance de reprise : les questions où votre note était sous 7 sur 10, la plus faible d'abord.");
 
   const demanderRetour = (q: CcQuestion) =>
     run("Écoute de la réponse…", async () => {
       const r = await call<Retour>("capcarriere_outil", { etape: "retour", ...base, question: q.question, reponse: oral[q.id] ?? "" });
       setRetours((prev) => ({ ...prev, [q.id]: r }));
+      majSuivi((s) => noter(s, q, r.note, new Date().toISOString()));
     });
 
   function dicter(id: string) {
@@ -392,8 +449,36 @@ export default function CapCarriereAtelierPage() {
 
       {onglet === "entretien" && (
         <>
+          {prog.questionsTravaillees > 0 && (
+            <div style={box}>
+              <p style={{ marginTop: 0 }}>
+                <strong>Votre progression pour cette offre</strong>
+              </p>
+              <p>
+                {prog.seances} séance{prog.seances > 1 ? "s" : ""} · {prog.questionsTravaillees} question{prog.questionsTravaillees > 1 ? "s" : ""} travaillée
+                {prog.questionsTravaillees > 1 ? "s" : ""} · moyenne {prog.moyenneDepart} / 10 au départ, {prog.moyenneActuelle} / 10 aujourd'hui
+              </p>
+              {faibles.length > 0 ? (
+                <>
+                  <p>À retravailler ({faibles.length}) :</p>
+                  <ul className="cc-list">
+                    {faibles.map((f) => (
+                      <li key={f.question}>
+                        {f.question} <small>({f.notes.map((n) => n.note).join(" → ")} / 10)</small>
+                      </li>
+                    ))}
+                  </ul>
+                  <button className="cc-btn cc-btn--small cc-btn--ghost" disabled={!!busy} onClick={reprendre}>
+                    Reprendre ces questions
+                  </button>
+                </>
+              ) : (
+                <p>Toutes vos réponses sont à {SEUIL_A_RETRAVAILLER} sur 10 ou plus. Préparez de nouvelles questions pour continuer.</p>
+              )}
+            </div>
+          )}
           <button className="cc-btn" disabled={!!busy} onClick={tirerQuestions}>
-            Préparer les questions
+            {faibles.length > 0 ? "Nouvelle séance (questions à retravailler d'abord)" : "Préparer les questions"}
           </button>
           {deroulement && <p>{deroulement}</p>}
           {questions.map((q, i) => (
@@ -419,7 +504,12 @@ export default function CapCarriereAtelierPage() {
               {retours[q.id] && (
                 <div style={{ marginTop: 10 }}>
                   <p>
-                    <strong>{retours[q.id].note} / 10</strong> · Situation {retours[q.id].star.situation ? "✔" : "✘"} · Tâche{" "}
+                    <strong>{retours[q.id].note} / 10</strong>
+                    {(() => {
+                      const h = historique(suivi, q.question);
+                      return h.length > 1 ? ` (avant : ${h.slice(0, -1).join(" → ")})` : "";
+                    })()}{" "}
+                    · Situation {retours[q.id].star.situation ? "✔" : "✘"} · Tâche{" "}
                     {retours[q.id].star.tache ? "✔" : "✘"} · Action {retours[q.id].star.action ? "✔" : "✘"} · Résultat{" "}
                     {retours[q.id].star.resultat ? "✔" : "✘"} · {retours[q.id].dureeConseillee}
                   </p>

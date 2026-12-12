@@ -91,7 +91,7 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     delay: "dès que vous avez répondu",
     cardDelay: "Compris dans la formule CapCarrière.",
     summary:
-      "Des questions préparées pour le poste, vos réponses à voix haute, puis un retour écrit sur chacune.",
+      "Des questions préparées pour le poste, vos réponses à voix haute, puis un retour écrit sur chacune. Vos notes sont gardées et les questions ratées reviennent à la séance suivante.",
     whatsappText: "Bonjour CapCarrière, je voudrais m'entraîner pour un entretien.",
   },
 };

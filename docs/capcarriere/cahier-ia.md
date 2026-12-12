@@ -102,6 +102,7 @@ La note ATS sur 100 tient compte de la part des mots-clés de l'offre présents,
 - Pour les organisations internationales, des questions par compétences, avec la méthode STAR (situation, tâche, action, résultat).
 - Le candidat répond à voix haute depuis son téléphone. La réponse est transcrite.
 - Retour sur chaque réponse : structure, preuve donnée, durée, ce qu'il faut ajouter ou couper. Jamais de remarque sur l'accent.
+- Suivi d'une séance à l'autre : la note de chaque réponse est gardée, offre par offre. Une question notée sous 7 sur 10 revient en tête de la séance suivante, et le candidat peut reprendre seulement ces questions sans nouvel appel à l'IA. Il voit sa moyenne de départ et sa moyenne du jour. Le texte des réponses n'est pas gardé. Pour l'instant le suivi reste sur l'appareil du candidat ; la table qui le fera suivre d'un appareil à l'autre est en brouillon (docs/capcarriere/migration-suivi-entretien-brouillon.sql).
 
 ## 7. Les conventions par secteur
 
