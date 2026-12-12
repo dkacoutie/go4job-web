@@ -166,3 +166,20 @@ test("typeSelonIntitule : une bourse annoncée sur une page de concours devient 
   assert.equal(typeSelonIntitule(mfp, "BOURSES D'ÉTUDES OFFERT PAR LE GOUVERNEMENT CORÉEN"), "bourse");
   assert.equal(typeSelonIntitule(mfp, "Concours direct d'entrée à l'ENS"), "concours_ci");
 });
+
+test("depuisLaBase : masque ce que la page ne montrait plus a la derniere lecture", async () => {
+  const { depuisLaBase } = await import("../calendrier.ts");
+  const ligne = (id: string, vu: string) => ({
+    id, source_id: "ena-communiques", type: "concours_ci" as const, intitule: id, organisme: "ENA", destination: "Côte d'Ivoire",
+    date_limite: null, date_habituelle: false, date_texte: "", age_max: 0, diplome: "", pays_eligibles: "", financement: "", lien: "https://www.ena.ci/", vu_le: vu,
+  });
+  const r = depuisLaBase(
+    [ligne("ancienne", "2026-12-01"), ligne("actuelle", "2026-12-12")],
+    [{ source_id: "ena-communiques", etat: "lu", entrees: 1, message: "", lu_le: "2026-12-12T02:40:00+00:00" }],
+  );
+  assert.deepEqual(r.entrees.map((e) => e.id), ["actuelle"]);
+  assert.equal(r.collecteLe, "2026-12-12");
+  // Source en erreur : les entrees deja connues restent visibles.
+  const r2 = depuisLaBase([ligne("ancienne", "2026-12-01")], [{ source_id: "ena-communiques", etat: "erreur", entrees: 0, message: "page refusée (403)", lu_le: "2026-12-12T02:40:00+00:00" }]);
+  assert.equal(r2.entrees.length, 1);
+});

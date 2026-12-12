@@ -157,5 +157,5 @@ Au prix de Gemini Flash payant en vigueur à partir du 1er janvier 2027, un doss
 - Sans jour annoncé : dernier jour du mois. Sans année : prochaine occurrence, affichée « date habituelle ».
 - Une bourse annoncée sur une page de concours est classée bourse d'après son intitulé (typeSelonIntitule). Corrigé dans le code et dans l'instantané ; la fonction déployée (v6) aura la correction au prochain déploiement.
 - Première collecte (12/12) : 8 sources lues, 10 entrées, 8 à venir affichées. Non lues : annonces de l'AIP (délai dépassé), Mandela Washington (page refusée 404 au robot), jeunes professionnels BAD (403).
-- Brouillon de table et de tâche de nuit : migration-calendrier-brouillon.sql, non appliqué.
+- Table capcarriere_calendrier et fonction capcarriere_calendrier_nuit en place (accord du 12/12), deux passages par nuit, rien n'est effacé, aucun e-mail. La page lit la table et garde l'instantané en secours.
 - Rappels proposés : glisser les dates limites des 14 prochains jours dans les alertes JobRadar déjà envoyées, donc aucun e-mail en plus sur le quota Resend.

@@ -1,7 +1,7 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { CC_CAL_SOURCES, CC_CAL_TYPES, type CcCalType } from "../../supabase/functions/_shared/capcarriere/calendrierSources.ts";
-import { aVenir, joursRestants, type CcCalEntree, type CcCalRapport } from "../../supabase/functions/_shared/capcarriere/calendrier.ts";
+import { aVenir, depuisLaBase, joursRestants, type CcCalEntree, type CcCalLigne, type CcCalLigneSource, type CcCalRapport } from "../../supabase/functions/_shared/capcarriere/calendrier.ts";
 import instantane from "./calendrierInstantane.json";
 
 // Calendrier des concours et des bourses. Les dates sont lues sur les pages
@@ -69,6 +69,25 @@ export default function CapCarriereCalendrierPage() {
   const [age, setAge] = useState("");
   const [texte, setTexte] = useState("");
   const [busy, setBusy] = useState("");
+
+  // La table est mise a jour chaque nuit ; l'instantane du 12/12 sert si elle ne repond pas.
+  useEffect(() => {
+    let actif = true;
+    (async () => {
+      const [l, s] = await Promise.all([
+        supabase.from("capcarriere_calendrier").select("*"),
+        supabase.from("capcarriere_calendrier_sources").select("*"),
+      ]);
+      if (!actif || l.error || s.error || !l.data?.length) return;
+      const r = depuisLaBase(l.data as CcCalLigne[], (s.data ?? []) as CcCalLigneSource[]);
+      setEntrees(r.entrees);
+      setRapports(r.rapports);
+      setCollecteLe(r.collecteLe);
+    })();
+    return () => {
+      actif = false;
+    };
+  }, []);
 
   const destinations = useMemo(() => Array.from(new Set(entrees.map((e) => e.destination))).sort((a, b) => a.localeCompare(b, "fr")), [entrees]);
   const liste = aVenir(entrees, auj, { type, destination, age: Number(age) || 0, texte });

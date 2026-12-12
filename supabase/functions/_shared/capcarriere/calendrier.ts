@@ -323,3 +323,56 @@ export function aVenir(entrees: CcCalEntree[], aujourdhui: string, filtre: CcCal
 export function joursRestants(dateLimite: string, aujourdhui: string): number {
   return Math.round((Date.parse(`${dateLimite}T00:00:00Z`) - Date.parse(`${aujourdhui}T00:00:00Z`)) / 86_400_000);
 }
+
+// ---------------------------------------------------------------------------
+// Lecture de la table capcarriere_calendrier (mise a jour chaque nuit).
+
+export type CcCalLigne = {
+  id: string;
+  source_id: string;
+  type: CcCalType;
+  intitule: string;
+  organisme: string;
+  destination: string;
+  date_limite: string | null;
+  date_habituelle: boolean;
+  date_texte: string;
+  age_max: number;
+  diplome: string;
+  pays_eligibles: string;
+  financement: string;
+  lien: string;
+  vu_le: string;
+};
+export type CcCalLigneSource = { source_id: string; etat: CcCalRapport["etat"]; entrees: number; message: string; lu_le: string };
+
+/**
+ * Lignes de la base vers entrees affichables. Rien n'est efface en base :
+ * une entree que sa page officielle ne montrait plus a la derniere lecture
+ * reussie est masquee ici.
+ */
+export function depuisLaBase(lignes: CcCalLigne[], sources: CcCalLigneSource[]): { entrees: CcCalEntree[]; rapports: CcCalRapport[]; collecteLe: string } {
+  const lu = new Map(sources.filter((s) => s.etat === "lu").map((s) => [s.source_id, s.lu_le.slice(0, 10)]));
+  const entrees = lignes
+    .filter((l) => !lu.has(l.source_id) || l.vu_le >= (lu.get(l.source_id) as string))
+    .map((l) => ({
+      id: l.id,
+      sourceId: l.source_id,
+      type: l.type,
+      intitule: l.intitule,
+      organisme: l.organisme,
+      destination: l.destination,
+      dateLimite: l.date_limite ?? "",
+      dateHabituelle: l.date_habituelle,
+      dateTexte: l.date_texte,
+      ageMax: l.age_max,
+      diplome: l.diplome,
+      paysEligibles: l.pays_eligibles,
+      financement: l.financement,
+      lien: l.lien,
+      vuLe: l.vu_le,
+    }));
+  const rapports = sources.map((s) => ({ sourceId: s.source_id, etat: s.etat, entrees: s.entrees, retraits: [], ...(s.message ? { message: s.message } : {}) }));
+  const collecteLe = sources.map((s) => s.lu_le.slice(0, 10)).sort().at(-1) ?? "";
+  return { entrees, rapports, collecteLe };
+}

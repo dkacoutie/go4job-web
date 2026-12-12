@@ -25,6 +25,7 @@ import {
   type SelectedJob,
 } from "../preview_job_alert_digest/_lib.ts";
 import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
+import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
 /** Colonnes du vivier d'offres. Partagees par la requete recente et la requete ciblee. */
 const JOB_SELECT_COLUMNS = `
@@ -196,6 +197,7 @@ function buildHtml(params: {
   blocks: DigestBlock[];
   appUrl: string;
   unsubscribeUrl: string;
+  calendrierHtml?: string;
 }) {
   const primaryUrl = `${params.appUrl}/jobradar/feed?source=email_digest_v2`;
   const editUrl = `${params.appUrl}/jobradar/onboarding?source=email_digest_v2`;
@@ -237,6 +239,7 @@ function buildHtml(params: {
             </tr>
             <tr><td style="padding:0 24px 8px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr>
             ${blockLabels ? `<tr><td style="padding:8px 24px 20px 24px;color:#111827;"><ul style="margin:0;padding-left:18px;">${blockLabels}</ul></td></tr>` : ""}
+            ${params.calendrierHtml ?? ""}
             <tr>
               <td style="padding:16px 24px;border-top:1px solid #e5e7eb;color:#64748b;font-size:12px;text-align:center;">
                 <a href="${editUrl}" style="color:#64748b;text-decoration:underline;">Modifier mes criteres</a> ·
@@ -256,6 +259,7 @@ function buildText(params: {
   jobs: SelectedJob[];
   appUrl: string;
   unsubscribeUrl: string;
+  calendrierTexte?: string[];
 }) {
   const lines = params.jobs.slice(0, 5).flatMap((job) => [
     `- ${job.title || "Offre JobRadar"}${job.company_name ? ` - ${job.company_name}` : ""}`,
@@ -268,6 +272,7 @@ function buildText(params: {
     params.preheader,
     "",
     ...lines,
+    ...(params.calendrierTexte ?? []),
     "",
     `Voir mes offres selectionnees: ${params.appUrl}/jobradar/feed?source=email_digest_v2`,
     `Modifier mes criteres: ${params.appUrl}/jobradar/onboarding?source=email_digest_v2`,
@@ -719,8 +724,21 @@ serve(async (req) => {
       return json(200, { ok: true, ...responseBase });
     }
 
-    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl });
-    const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl });
+    // Dates limites du calendrier CapCarriere, dans le meme e-mail (aucun envoi en plus).
+    // Coupe tant que JOBRADAR_DIGEST_CALENDRIER ne vaut pas "1" (accord de Dieudonne attendu).
+    let calendrierHtml = "";
+    let calendrierTexte: string[] = [];
+    if (Deno.env.get("JOBRADAR_DIGEST_CALENDRIER") === "1") {
+      const { data: cal } = await supabase
+        .from("capcarriere_calendrier")
+        .select("intitule, organisme, date_limite, date_habituelle, lien")
+        .not("date_limite", "is", null);
+      const rappels = rappelsAVenir(cal ?? [], new Date().toISOString().slice(0, 10));
+      calendrierHtml = rappelsHtml(rappels);
+      calendrierTexte = rappelsTexte(rappels);
+    }
+    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml });
+    const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,
       to: email,
