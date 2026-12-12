@@ -2,23 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
-import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
-import { GUIDE_NAME, whatsappLink, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
+import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
 import "./PublicJobDetailPage.css";
+import { countRecruiterOfferView } from "./lib/recruiterOffers";
+import ReportJobButton from "./components/report/ReportJobButton";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
 // date. Les personnes connectees gardent leur fiche habituelle dans l'app.
 
-const SITE_URL = "https://jobradar.go4jobapp.com";
 const DEFAULT_TITLE = "Offre d'emploi";
 const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, avec sa source et le lien pour postuler.";
 
@@ -54,6 +55,7 @@ export default function PublicJobDetailPage() {
     fetchPublicJobFull(id)
       .then((data) => {
         if (!cancelled) setJob(data);
+        if (data) countRecruiterOfferView(id);
       })
       .catch(() => {
         if (!cancelled) setJob(null);
@@ -66,8 +68,9 @@ export default function PublicJobDetailPage() {
   const descriptionHtml = useMemo(() => {
     const raw = job?.description_text?.trim();
     if (!raw) return "";
-    return looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
-  }, [job?.description_text]);
+    const html = looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
+    return lierMotPostuler(html, job?.apply_url ?? job?.source_url);
+  }, [job?.description_text, job?.apply_url, job?.source_url]);
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
   const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText) : null), [job, plainText]);
@@ -109,11 +112,9 @@ export default function PublicJobDetailPage() {
   const salary = formatSalary(job);
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
-  const pageUrl = `${SITE_URL}/offres/${job.id}`;
   const applyHref = job.apply_url ?? job.source_url;
+  const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
   const title = job.title ?? "Offre d'emploi";
-
-  const reportHref = whatsappLink(`Bonjour JobRadar, je veux signaler cette offre : ${title} (${pageUrl})`);
 
   return (
     <article className="jobDetail">
@@ -163,7 +164,7 @@ export default function PublicJobDetailPage() {
       </header>
 
       {applyHref && (
-        <div className="jobDetail__apply">
+        <div className="jobDetail__apply" id="postuler">
           <a
             className="btn btnPrimary"
             href={applyHref}
@@ -171,9 +172,9 @@ export default function PublicJobDetailPage() {
             rel="noopener noreferrer nofollow"
             onClick={() => trackSelectContent({ itemId: job.id })}
           >
-            {job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
           </a>
-          <span>Le lien ouvre le site où l'offre a été publiée.</span>
+          <span>{isMail ? "Le lien ouvre ta messagerie avec l'adresse du recruteur." : "Le lien ouvre le site où l'offre a été publiée."}</span>
         </div>
       )}
 
@@ -190,7 +191,20 @@ export default function PublicJobDetailPage() {
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
         {descriptionHtml ? (
-          <div className="jobDetail__desc" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+          <div
+            className="jobDetail__desc"
+            onClick={(e) => {
+              const lien = (e.target as HTMLElement).closest("a[data-postuler]");
+              if (!lien) return;
+              if (lien.getAttribute("href") === "#postuler") {
+                e.preventDefault();
+                document.getElementById("postuler")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+              }
+              trackSelectContent({ itemId: job.id });
+            }}
+            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+          />
         ) : (
           <p className="jobDetail__noDesc">
             Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
@@ -212,10 +226,8 @@ export default function PublicJobDetailPage() {
             <button type="button" className="jobDetail__textBtn" onClick={() => openGuide("cv")}>
               Des conseils pour mon CV
             </button>
-            <a className="jobDetail__textBtn" href={reportHref} target="_blank" rel="noopener noreferrer">
-              Signaler cette offre
-            </a>
           </div>
+          <ReportJobButton jobId={job.id} />
         </div>
       </aside>
 

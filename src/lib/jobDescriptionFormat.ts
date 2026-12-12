@@ -475,3 +475,61 @@ export function formatPlainDescriptionToHtml(rawText: string): string {
   const html = renderBlocksToHtml(blocks);
   return sanitizeHtmlBasic(html);
 }
+
+// Beaucoup d'annonces reprises des sites d'origine finissent par « cliquer
+// sur le bouton Postuler ». Ce bouton n'existe pas dans notre page : on met
+// donc un lien sur le mot « Postuler » (ou « Postulez », « Candidater ») quand
+// le texte le désigne comme un bouton ou un lien, entre guillemets ou après
+// « bouton », « lien », « onglet », « rubrique ».
+const MOT_POSTULER =
+  /((?:bouton|lien|onglet|rubrique)\s*(?:[«"“]\s*)?|[«"“]\s*)(postuler|postulez|candidater)/gi;
+
+function lienCandidatureSur(href: string): boolean {
+  return /^https?:\/\//i.test(href) || /^mailto:[^@\s]+@[^@\s]+$/i.test(href);
+}
+
+/**
+ * Pose un lien sur le mot « Postuler » de la description. `href` est le vrai
+ * moyen de postuler de l'offre (site ou e-mail). Sans href sûr, le lien garde
+ * l'attribut data-postuler pour que la page appelle son propre bouton.
+ */
+export function lierMotPostuler(html: string, href: string | null | undefined): string {
+  if (!html || !/postul|candidater/i.test(html)) return html;
+  const cible = href && lienCandidatureSur(href) ? href : "";
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    const noeuds: Text[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if ((n.parentElement?.closest("a") ?? null) === null) noeuds.push(n as Text);
+    }
+    for (const noeud of noeuds) {
+      const texte = noeud.data;
+      MOT_POSTULER.lastIndex = 0;
+      if (!MOT_POSTULER.test(texte)) continue;
+      MOT_POSTULER.lastIndex = 0;
+      const frag = doc.createDocumentFragment();
+      let dernier = 0;
+      for (let m = MOT_POSTULER.exec(texte); m; m = MOT_POSTULER.exec(texte)) {
+        const debutMot = m.index + m[1].length;
+        frag.append(texte.slice(dernier, debutMot));
+        const a = doc.createElement("a");
+        a.textContent = m[2];
+        a.setAttribute("class", "jobDesc__postuler");
+        a.setAttribute("data-postuler", "1");
+        a.setAttribute("href", cible || "#postuler");
+        if (cible && !cible.toLowerCase().startsWith("mailto:")) {
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener noreferrer nofollow");
+        }
+        frag.append(a);
+        dernier = debutMot + m[2].length;
+      }
+      frag.append(texte.slice(dernier));
+      noeud.replaceWith(frag);
+    }
+    return doc.body.innerHTML;
+  } catch {
+    return html;
+  }
+}

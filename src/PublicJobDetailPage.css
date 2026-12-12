@@ -266,3 +266,4 @@
     width: 100%;
   }
 }
+.jobDetail__desc a.jobDesc__postuler { font-weight: 700; color: var(--primary, #1d4ed8); text-decoration: underline; }

@@ -11,6 +11,7 @@ import { PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import { usePageMeta } from "./lib/usePageMeta";
 import { GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
 import PublicJobCard from "./components/public/PublicJobCard";
+import FeaturedOffers from "./components/FeaturedOffers";
 import { openGuide } from "./components/guide/guideEvents";
 import "./PublicOffersPreviewPage.css";
 
@@ -182,6 +183,8 @@ export default function PublicOffersPreviewPage() {
           )}
         </div>
       </header>
+
+      {!q && page === 1 && <FeaturedOffers countryCode={country.code} />}
 
       <p className="offers-summary" aria-live="polite">
         {summary}

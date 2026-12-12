@@ -55,6 +55,7 @@ const JobRadarDigestDetailPage = lazy(() => import("./JobRadarDigestDetailPage")
 const MyCvPage = lazy(() => import("./MyCvPage"));
 const SubscriptionPage = lazy(() => import("./SubscriptionPage"));
 const ServicesPage = lazy(() => import("./ServicesPage"));
+const RecruiterSpacePage = lazy(() => import("./RecruiterSpacePage"));
 const AdminHealthPage = lazy(() => import("./AdminHealthPage"));
 const AdminSourcesPage = lazy(() => import("./AdminSourcesPage"));
 const AdminPartnersPage = lazy(() => import("./AdminPartnersPage"));
@@ -283,6 +284,14 @@ export default function App() {
                   element={
                     <LazyRoute>
                       <ServicesPage />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/recruteurs"
+                  element={
+                    <LazyRoute>
+                      <RecruiterSpacePage />
                     </LazyRoute>
                   }
                 />

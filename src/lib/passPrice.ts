@@ -1,9 +1,10 @@
 // Prix du pass 30 jours affiché dans les textes (11/12/2026).
 // Le paiement se fait en FCFA. Hors zone FCFA, on ajoute l'équivalent en euros,
-// calculé sur la parité fixe (1 € = 655,957 FCFA), donc toujours juste.
+// 5,99 €, le même prix que sur la page des tarifs.
 
 export const PASS_30_XOF = 3900;
-const XOF_PER_EUR = 655.957;
+// Prix en euros affiché partout hors zone FCFA (identique à premiumPricing.ts).
+export const PASS_30_EUR_LABEL = "5,99 €";
 
 // Pays de la zone franc CFA (UEMOA et CEMAC)
 const FCFA_COUNTRIES = new Set([
@@ -23,10 +24,10 @@ export function isOutsideFcfaZone(): boolean {
   return region !== null && !FCFA_COUNTRIES.has(region);
 }
 
-/** « 3 900 FCFA », ou « 3 900 FCFA, environ 6 € » hors zone FCFA. */
+/** « 3 900 FCFA », ou « 3 900 FCFA, soit 5,99 € » hors zone FCFA. */
 export function passPriceLabel(): string {
   const base = "3 900 FCFA";
   if (!isOutsideFcfaZone()) return base;
-  const eur = Math.round(PASS_30_XOF / XOF_PER_EUR);
-  return `${base}, environ ${eur} €`;
+  // Même montant que la page des tarifs (premiumPricing.ts) : 5,99 €.
+  return `${base}, soit ${PASS_30_EUR_LABEL}`;
 }

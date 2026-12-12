@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { usePass } from "./lib/usePass";
 import { trackApplicationStarted } from "./lib/analytics";
-import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import ShareJobButton from "./components/share/ShareJobButton";
+import ReportJobButton from "./components/report/ReportJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
+import { countRecruiterOfferView } from "./lib/recruiterOffers";
 
 type ApplicationStatus =
   | "saved"
@@ -250,6 +252,11 @@ export default function JobDetailsPage() {
     if (!loading && !session) navigate("/auth", { replace: true });
   }, [loading, session, navigate]);
 
+  // Vue comptée pour les offres déposées dans l'espace recruteur.
+  useEffect(() => {
+    if (id && isUuid(id)) countRecruiterOfferView(id);
+  }, [id]);
+
   const load = async (isActive: () => boolean = () => true) => {
     if (!id) return;
 
@@ -397,6 +404,8 @@ export default function JobDetailsPage() {
       baseText,
       html,
       formattedFromText,
+      htmlLie: lierMotPostuler(html, null),
+      texteLie: lierMotPostuler(formattedFromText, null),
       aiText,
       baseLen,
     };
@@ -566,6 +575,15 @@ export default function JobDetailsPage() {
     return null;
   };
 
+  // Le mot « Postuler » des descriptions mène au même bouton que la page,
+  // pour que la candidature soit suivie dans « Mes candidatures ».
+  const clicDescription = (e: MouseEvent<HTMLDivElement>) => {
+    const lien = (e.target as HTMLElement).closest("a[data-postuler]");
+    if (!lien) return;
+    e.preventDefault();
+    if (!actionBusy) void postuler();
+  };
+
   const renderActions = (placement: "top" | "bottom") => (
     <div className={`jd-actions jd-actions--${placement}`}>
       <button className="btn btnPrimary" disabled={actionBusy} onClick={() => postuler()}>
@@ -708,9 +726,9 @@ export default function JobDetailsPage() {
               <div className="jd-desc">
                 {desc.scrapedOk ? (
                   desc.html ? (
-                    <div className="jd-html" dangerouslySetInnerHTML={{ __html: desc.html }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: desc.htmlLie }} />
                   ) : desc.formattedFromText ? (
-                    <div className="jd-html" dangerouslySetInnerHTML={{ __html: desc.formattedFromText }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: desc.texteLie }} />
                   ) : (
                     <div className="jd-descPlain">{desc.baseText}</div>
                   )
@@ -739,6 +757,9 @@ export default function JobDetailsPage() {
               )}
             </div>
             {renderActions("bottom")}
+            <div className="jd-report">
+              <ReportJobButton jobId={job.id} />
+            </div>
               </>
             ) : isLoadingPass ? (
               <div className="jd-empty">Un instant, je vérifie ton accès…</div>
