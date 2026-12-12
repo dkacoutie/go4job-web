@@ -183,3 +183,45 @@ test("depuisLaBase : masque ce que la page ne montrait plus a la derniere lectur
   const r2 = depuisLaBase([ligne("ancienne", "2026-12-01")], [{ source_id: "ena-communiques", etat: "erreur", entrees: 0, message: "page refusée (403)", lu_le: "2026-12-12T02:40:00+00:00" }]);
   assert.equal(r2.entrees.length, 1);
 });
+
+test("lecture : adresse de secours apres une 404, jamais apres un refus 403, source mise de cote non lue", async () => {
+  const { lireSource } = await import("../calendrier.ts");
+  const longue = `<html><body><p>${"Programme officiel. ".repeat(30)}</p></body></html>`;
+  const vues: string[] = [];
+  const fetch404 = async (url: string) => {
+    vues.push(url);
+    return url.endsWith("/apply/")
+      ? { ok: false, status: 404, text: async () => "" }
+      : { ok: true, status: 200, text: async () => longue };
+  };
+  const mandela = CC_CAL_SOURCES.find((s) => s.id === "mandela-washington")!;
+  const r = await lireSource(fetch404, mandela);
+  assert.equal(r.ok, true);
+  assert.equal(r.ok && r.urlLue, "https://www.mandelawashingtonfellowship.org/");
+
+  const vues403: string[] = [];
+  const fetch403 = async (url: string) => {
+    vues403.push(url);
+    return { ok: false, status: 403, text: async () => "" };
+  };
+  const r2 = await lireSource(fetch403, { ...mandela });
+  assert.equal(r2.ok, false);
+  assert.deepEqual(vues403, ["https://www.mandelawashingtonfellowship.org/apply/"]);
+
+  const bad = await collecterSource(async () => ({}), fetch403, "bad-ypp", AUJ);
+  assert.equal(bad.rapport.etat, "a_verifier");
+});
+
+test("pageEnTexte lit les articles d'un flux RSS comme des liens", () => {
+  const rss = `<rss><channel><title>AIP</title><item><title><![CDATA[Ouverture du concours direct d'entrée à l'ENA 2027]]></title><link>https://www.aip.ci/concours-ena-2027/</link></item></channel></rss>`;
+  const p = pageEnTexte(rss, "https://www.aip.ci/?s=concours&feed=rss2");
+  assert.deepEqual(p.liens[0], { texte: "Ouverture du concours direct d'entrée à l'ENA 2027", url: "https://www.aip.ci/concours-ena-2027/" });
+});
+
+test("controler : un programme seul, lu sans date, reste au calendrier sans date", () => {
+  const page = { texte: "Mandela Washington Fellowship for Young African Leaders. " + "About the Fellowship. ".repeat(20), liens: [] };
+  const { entrees } = controler(BOURSE, { entrees: [] }, page, AUJ, "https://www.mandelawashingtonfellowship.org/");
+  assert.equal(entrees.length, 1);
+  assert.equal(entrees[0].dateLimite, "");
+  assert.equal(entrees[0].lien, "https://www.mandelawashingtonfellowship.org/");
+});

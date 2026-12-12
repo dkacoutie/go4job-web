@@ -32,7 +32,15 @@ export type CcCalEntree = {
   vuLe: string;
 };
 
-export type CcCalRapport = { sourceId: string; etat: "lu" | "illisible" | "erreur"; entrees: number; retraits: string[]; message?: string };
+export type CcCalRapport = {
+  sourceId: string;
+  etat: "lu" | "illisible" | "erreur" | "a_verifier";
+  entrees: number;
+  retraits: string[];
+  message?: string;
+  /** Adresse officielle effectivement lue (la premiere, ou une adresse de secours). */
+  urlLue?: string;
+};
 
 // ---------------------------------------------------------------------------
 // Page HTML vers texte, avec ses liens.
@@ -51,6 +59,16 @@ export function pageEnTexte(html: string, base: string): { texte: string; liens:
     .replace(/<(script|style|noscript|svg|head)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ");
   const liens: { texte: string; url: string }[] = [];
+  // Flux RSS : chaque article donne son titre et son lien.
+  for (const m of propre.matchAll(/<item\b[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>/gi)) {
+    const texte = decode(m[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    try {
+      const url = new URL(decode(m[2].replace(/<!\[CDATA\[|\]\]>/g, "").trim()), base);
+      if (texte.length >= 12 && (url.protocol === "https:" || url.protocol === "http:")) liens.push({ texte: texte.slice(0, 160), url: url.toString() });
+    } catch {
+      // adresse illisible
+    }
+  }
   for (const m of propre.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const texte = decode(m[2].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
     if (texte.length < 12) continue;
@@ -99,7 +117,7 @@ Règle absolue : tu recopies seulement ce qui est écrit sur la page. Tu n'ajout
 - Si la page donne seulement un mois (« October 2026 »), mets le jour à 0.
 ${src.liste
     ? "- La page est une liste d'annonces : garde seulement les annonces d'ouverture d'un concours, d'une inscription ou d'un appel à candidatures, pas les résultats ni les listes d'admis. Pour chaque annonce, choisis son lien dans la liste fournie."
-    : `- La page présente un seul programme (${src.nom}) : une seule entrée, ou aucune si la page ne parle pas de candidature.`}`;
+    : `- La page présente un seul programme (${src.nom}) : une seule entrée, ou aucune si la page ne parle pas de candidature.`}${src.consigne ? `\n- ${src.consigne}` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -192,6 +210,7 @@ export function controler(
   brut: unknown,
   page: { texte: string; liens: { texte: string; url: string }[] },
   aujourdhui: string,
+  urlLue: string = src.url,
 ): { entrees: CcCalEntree[]; retraits: string[] } {
   const entrees: CcCalEntree[] = [];
   const retraits: string[] = [];
@@ -225,9 +244,9 @@ export function controler(
     const ageMax = age && ageSurLaPage(age, page.texte) ? age : 0;
     if (age && !ageMax) retraits.push(`${intitule} : âge maximum non retrouvé sur la page`);
     const lienIa = str(it.lien);
-    const lien = lienIa && liens.has(lienIa) ? lienIa : src.url;
+    const lien = lienIa && liens.has(lienIa) ? lienIa : urlLue;
     // Une annonce de liste sans date ni lien propre n'apprend rien au candidat.
-    if (src.liste && !dateLimite && lien === src.url) {
+    if (src.liste && !dateLimite && lien === urlLue) {
       retraits.push(`${intitule} : annonce sans date ni lien`);
       continue;
     }
@@ -250,6 +269,27 @@ export function controler(
       vuLe: aujourdhui,
     });
   }
+  // Page d'un seul programme, lue sans date annoncee : le programme reste au
+  // calendrier, avec « date pas encore annoncée » et le lien de sa page officielle.
+  if (!src.liste && !entrees.length) {
+    entrees.push({
+      id: `${src.id}:${cle(src.nom)}`,
+      sourceId: src.id,
+      type: src.type,
+      intitule: src.nom,
+      organisme: src.organisme,
+      destination: src.destination,
+      dateLimite: "",
+      dateHabituelle: false,
+      dateTexte: "",
+      ageMax: 0,
+      diplome: "",
+      paysEligibles: "",
+      financement: "",
+      lien: urlLue,
+      vuLe: aujourdhui,
+    });
+  }
   return { entrees, retraits };
 }
 
@@ -263,7 +303,7 @@ export function typeSelonIntitule(src: CcCalSource, intitule: string): CcCalType
 // ---------------------------------------------------------------------------
 // Collecte d'une source.
 
-export type CcFetch = (url: string) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+export type CcFetch = (url: string, delaiMs?: number) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
 
 export async function collecterSource(
   llm: CcLlm,
@@ -273,28 +313,58 @@ export async function collecterSource(
 ): Promise<{ entrees: CcCalEntree[]; rapport: CcCalRapport }> {
   const src = CC_CAL_SOURCES.find((s) => s.id === sourceId);
   if (!src) return { entrees: [], rapport: { sourceId, etat: "erreur", entrees: 0, retraits: [], message: "source inconnue" } };
-  let html = "";
-  try {
-    const res = await fetchPage(src.url);
-    if (!res.ok) return { entrees: [], rapport: { sourceId, etat: "erreur", entrees: 0, retraits: [], message: `page refusée (${res.status})` } };
-    html = await res.text();
-  } catch (e) {
-    return { entrees: [], rapport: { sourceId, etat: "erreur", entrees: 0, retraits: [], message: `page injoignable (${String(e).slice(0, 80)})` } };
-  }
-  const page = pageEnTexte(html, src.url);
-  if (page.texte.length < 300) {
-    return { entrees: [], rapport: { sourceId, etat: "illisible", entrees: 0, retraits: [], message: "page vide sans navigateur (contenu chargé par script)" } };
-  }
+  if (src.aVerifier) return { entrees: [], rapport: { sourceId, etat: "a_verifier", entrees: 0, retraits: [], message: src.aVerifier } };
+  const lu = await lireSource(fetchPage, src);
+  if (!lu.ok) return { entrees: [], rapport: { sourceId, etat: lu.etat, entrees: 0, retraits: [], message: lu.message } };
+  const { page, urlLue } = lu;
   const liensTexte = src.liste ? `\n\nLIENS DE LA PAGE :\n${page.liens.map((l) => `- ${l.texte} : ${l.url}`).join("\n")}` : "";
   const brut = await llm({
     step: "calendrier",
     system: systemPrompt(src),
-    user: `ORGANISME : ${src.organisme}\nDATE DU JOUR : ${aujourdhui}\n\nTEXTE DE LA PAGE ${src.url} :\n${page.texte.slice(0, 18000)}${liensTexte}`,
+    user: `ORGANISME : ${src.organisme}\nDATE DU JOUR : ${aujourdhui}\n\nTEXTE DE LA PAGE ${urlLue} :\n${page.texte.slice(0, 18000)}${liensTexte}`,
     schema: CALENDRIER_SCHEMA,
     temperature: 0,
   });
-  const { entrees, retraits } = controler(src, brut, page, aujourdhui);
-  return { entrees, rapport: { sourceId, etat: "lu", entrees: entrees.length, retraits } };
+  const { entrees, retraits } = controler(src, brut, page, aujourdhui, urlLue);
+  return { entrees, rapport: { sourceId, etat: "lu", entrees: entrees.length, retraits, urlLue } };
+}
+
+type Lecture =
+  | { ok: true; page: { texte: string; liens: { texte: string; url: string }[] }; urlLue: string }
+  | { ok: false; etat: "erreur" | "illisible"; message: string };
+
+/**
+ * Lit l'adresse officielle, puis ses adresses de secours si elle a disparu
+ * (404, 410) ou ne repond pas. Un refus (401, 403, 429) arrete la lecture :
+ * il n'est jamais contourne.
+ */
+export async function lireSource(fetchPage: CcFetch, src: CcCalSource): Promise<Lecture> {
+  const adresses = [src.url, ...(src.secours ?? [])];
+  const delaiMs = (src.delai ?? 20) * 1000;
+  const echecs: string[] = [];
+  for (const url of adresses) {
+    let html = "";
+    try {
+      const res = await fetchPage(url, delaiMs);
+      if (!res.ok) {
+        echecs.push(`page refusée (${res.status})`);
+        if ([401, 403, 429].includes(res.status)) break;
+        continue;
+      }
+      html = await res.text();
+    } catch (e) {
+      echecs.push(`page injoignable (${String(e).slice(0, 60)})`);
+      continue;
+    }
+    const page = pageEnTexte(html, url);
+    if (page.texte.length < 300) {
+      echecs.push("page vide sans navigateur (contenu chargé par script)");
+      continue;
+    }
+    return { ok: true, page, urlLue: url };
+  }
+  const illisible = echecs.length > 0 && echecs.every((m) => m.startsWith("page vide"));
+  return { ok: false, etat: illisible ? "illisible" : "erreur", message: echecs.join(" ; ").slice(0, 280) };
 }
 
 // ---------------------------------------------------------------------------
