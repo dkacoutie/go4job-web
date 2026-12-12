@@ -7,19 +7,19 @@ import { usePageMeta } from "./lib/usePageMeta";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
-import { GUIDE_NAME, whatsappLink, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
+import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
 import "./PublicJobDetailPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
+import ReportJobButton from "./components/report/ReportJobButton";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
 // date. Les personnes connectees gardent leur fiche habituelle dans l'app.
 
-const SITE_URL = "https://jobradar.go4jobapp.com";
 const DEFAULT_TITLE = "Offre d'emploi";
 const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, avec sa source et le lien pour postuler.";
 
@@ -111,11 +111,9 @@ export default function PublicJobDetailPage() {
   const salary = formatSalary(job);
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
-  const pageUrl = `${SITE_URL}/offres/${job.id}`;
   const applyHref = job.apply_url ?? job.source_url;
+  const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
   const title = job.title ?? "Offre d'emploi";
-
-  const reportHref = whatsappLink(`Bonjour JobRadar, je veux signaler cette offre : ${title} (${pageUrl})`);
 
   return (
     <article className="jobDetail">
@@ -173,9 +171,9 @@ export default function PublicJobDetailPage() {
             rel="noopener noreferrer nofollow"
             onClick={() => trackSelectContent({ itemId: job.id })}
           >
-            {job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
           </a>
-          <span>Le lien ouvre le site où l'offre a été publiée.</span>
+          <span>{isMail ? "Le lien ouvre ta messagerie avec l'adresse du recruteur." : "Le lien ouvre le site où l'offre a été publiée."}</span>
         </div>
       )}
 
@@ -214,10 +212,8 @@ export default function PublicJobDetailPage() {
             <button type="button" className="jobDetail__textBtn" onClick={() => openGuide("cv")}>
               Des conseils pour mon CV
             </button>
-            <a className="jobDetail__textBtn" href={reportHref} target="_blank" rel="noopener noreferrer">
-              Signaler cette offre
-            </a>
           </div>
+          <ReportJobButton jobId={job.id} />
         </div>
       </aside>
 

@@ -8,6 +8,7 @@ import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from 
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import ShareJobButton from "./components/share/ShareJobButton";
+import ReportJobButton from "./components/report/ReportJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
@@ -745,6 +746,9 @@ export default function JobDetailsPage() {
               )}
             </div>
             {renderActions("bottom")}
+            <div className="jd-report">
+              <ReportJobButton jobId={job.id} />
+            </div>
               </>
             ) : isLoadingPass ? (
               <div className="jd-empty">Un instant, je vérifie ton accès…</div>
