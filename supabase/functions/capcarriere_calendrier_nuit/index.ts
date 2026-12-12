@@ -13,9 +13,11 @@
 //
 // POST {}                    -> relit la source la plus ancienne
 // POST { sourceId: "..." }   -> relit cette source
+// POST { sourceId: "...", verifier: true } -> lit seulement la page, sans IA
+//                               ni ecriture en base, pour voir si elle se lit
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { geminiLlm } from "../_shared/capcarriere/gemini.ts";
-import { collecterSource, type CcCalEntree } from "../_shared/capcarriere/calendrier.ts";
+import { collecterSource, lireSource, type CcCalEntree } from "../_shared/capcarriere/calendrier.ts";
 import { CC_CAL_SOURCES } from "../_shared/capcarriere/calendrierSources.ts";
 
 function json(status: number, body: unknown) {
@@ -110,6 +112,14 @@ Deno.serve(async (req) => {
       redirect: "follow",
       signal: AbortSignal.timeout(delaiMs),
     });
+
+  if (body?.verifier === true && body?.sourceId) {
+    const src = CC_CAL_SOURCES.find((s) => s.id === sourceId)!;
+    const lu = await lireSource(lire, src);
+    return json(200, lu.ok
+      ? { sourceId, lisible: true, urlLue: lu.urlLue, caracteres: lu.page.texte.length, liens: lu.page.liens.length }
+      : { sourceId, lisible: false, etat: lu.etat, message: lu.message });
+  }
 
   let resultat;
   // Une panne de l'IA (quota, surcharge) ne dit rien de la source : elle ne
