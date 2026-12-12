@@ -27,6 +27,10 @@ export type PublicJobPreview = {
 export type PublicJobDetail = PublicJobPreview & {
   country: string | null;
   description_excerpt: string | null;
+  /** Description complete en HTML, pour Google for Jobs (fiche publique). */
+  description_html?: string | null;
+  /** Date de fin de l'offre, quand la source la donne. */
+  expires_at?: string | null;
 };
 
 const PREVIEW_LIMIT = 24;

@@ -27,10 +27,12 @@ function looksLikeHtml(text: string): boolean {
   return /<(p|br|ul|ol|li|div|strong|b|h[1-6])\b/i.test(text);
 }
 
-function toSchemaInput(job: PublicJobFull, plainText: string): PublicJobDetail {
+function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
   return {
     ...job,
     description_excerpt: plainText ? plainText.slice(0, 5000) : null,
+    description_html: html || null,
+    expires_at: job.expires_at,
   };
 }
 
@@ -73,7 +75,7 @@ export default function PublicJobDetailPage() {
   }, [job?.description_text, job?.apply_url, job?.source_url]);
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
-  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText) : null), [job, plainText]);
+  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
 
   usePageMeta({
     title: job ? `${job.title ?? DEFAULT_TITLE} - ${job.company_name ?? "JobRadar"}` : DEFAULT_TITLE,

@@ -55,18 +55,39 @@ export function buildJobPostingSchema(job: PublicJobDetail): Record<string, unkn
   const remote = isFullyRemote(job.remote_type);
   if (!remote && !job.location) return null;
 
+  // 12/12/2026 : Google demande la description complete, en HTML de
+  // preference. On garde le texte brut en repli.
+  const description = job.description_html?.trim() || job.description_excerpt;
+
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org/",
     "@type": "JobPosting",
     title: job.title,
-    description: job.description_excerpt,
+    description,
     datePosted: job.posted_at,
     hiringOrganization: {
       "@type": "Organization",
       name: job.company_name,
     },
+    identifier: {
+      "@type": "PropertyValue",
+      name: "JobRadar",
+      value: job.id,
+    },
+    // La candidature se fait chez le recruteur ou sur la source, pas sur
+    // JobRadar : directApply reste a false.
+    directApply: false,
     url: `${SITE_URL}/offres/${job.id}`,
   };
+
+  // validThrough : seulement quand la source donne une vraie date de fin
+  // encore a venir. Une date passee ne doit jamais etre envoyee a Google.
+  if (job.expires_at) {
+    const end = new Date(job.expires_at);
+    if (!Number.isNaN(end.getTime()) && end.getTime() > Date.now()) {
+      schema.validThrough = end.toISOString();
+    }
+  }
 
   if (remote) {
     schema.jobLocationType = "TELECOMMUTE";
