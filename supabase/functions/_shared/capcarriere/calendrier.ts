@@ -235,7 +235,7 @@ export function controler(
     entrees.push({
       id: `${src.id}:${cle(intitule + (src.liste ? lien : ""))}`,
       sourceId: src.id,
-      type: src.type,
+      type: typeSelonIntitule(src, intitule),
       intitule: intitule.slice(0, 180),
       organisme: organisme && couverture(organisme, page.texte) >= 0.6 ? organisme.slice(0, 140) : src.organisme,
       destination: src.destination,
@@ -251,6 +251,13 @@ export function controler(
     });
   }
   return { entrees, retraits };
+}
+
+// Une page de communiqués publics mélange concours et bourses : l'intitulé dit
+// lequel des deux, sans IA.
+export function typeSelonIntitule(src: CcCalSource, intitule: string): CcCalType {
+  if (src.type === "concours_ci" && /\b(bourses?|scholarships?)\b/i.test(intitule)) return "bourse";
+  return src.type;
 }
 
 // ---------------------------------------------------------------------------

@@ -150,3 +150,12 @@ Reste à construire :
 ## 10. Coût
 
 Au prix de Gemini Flash payant en vigueur à partir du 1er janvier 2027, un dossier coûte entre 25 et 50 FCFA selon sa longueur, et une séance d'entretien de 10 à 20 FCFA. Un utilisateur très actif (100 dossiers et 30 entraînements dans le mois) coûte au plus 5 600 FCFA. Le pire cas, un compte qui atteint chaque jour la limite de 5 dossiers et 2 entraînements, reste sous 9 000 FCFA par mois. Le second passage de vérification et la note ATS peuvent tourner sur Gemini Flash-Lite, moins cher, pour garder de la marge.
+
+## Calendrier des concours et des bourses (aperçu, 12/12)
+
+- 11 pages officielles (calendrierSources.ts). Une lecture IA par page, à température 0, puis des contrôles sans IA (calendrier.ts) : chaque date, âge, diplôme et lien doit se retrouver sur la page lue, sinon il est retiré et le retrait est noté.
+- Sans jour annoncé : dernier jour du mois. Sans année : prochaine occurrence, affichée « date habituelle ».
+- Une bourse annoncée sur une page de concours est classée bourse d'après son intitulé (typeSelonIntitule). Corrigé dans le code et dans l'instantané ; la fonction déployée (v6) aura la correction au prochain déploiement.
+- Première collecte (12/12) : 8 sources lues, 10 entrées, 8 à venir affichées. Non lues : annonces de l'AIP (délai dépassé), Mandela Washington (page refusée 404 au robot), jeunes professionnels BAD (403).
+- Brouillon de table et de tâche de nuit : migration-calendrier-brouillon.sql, non appliqué.
+- Rappels proposés : glisser les dates limites des 14 prochains jours dans les alertes JobRadar déjà envoyées, donc aucun e-mail en plus sur le quota Resend.

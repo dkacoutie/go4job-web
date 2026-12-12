@@ -158,3 +158,11 @@ test("aVenir retire les dates passees, trie par date et filtre", () => {
   assert.deepEqual(aVenir(liste, AUJ, { texte: "fevrier" }).map((e) => e.id), ["fevrier-habituel"]);
   assert.equal(joursRestants("2027-01-08", AUJ), 27);
 });
+
+test("typeSelonIntitule : une bourse annoncée sur une page de concours devient une bourse", async () => {
+  const { typeSelonIntitule } = await import("../calendrier.ts");
+  const { CC_CAL_SOURCES } = await import("../calendrierSources.ts");
+  const mfp = CC_CAL_SOURCES.find((s) => s.id === "mfp-communiques")!;
+  assert.equal(typeSelonIntitule(mfp, "BOURSES D'ÉTUDES OFFERT PAR LE GOUVERNEMENT CORÉEN"), "bourse");
+  assert.equal(typeSelonIntitule(mfp, "Concours direct d'entrée à l'ENS"), "concours_ci");
+});
