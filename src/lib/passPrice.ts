@@ -19,7 +19,19 @@ function browserRegion(): string | null {
   return match ? match[1].toUpperCase() : null;
 }
 
+// Beaucoup de téléphones en Côte d'Ivoire sont réglés en « fr-FR ».
+// Le fuseau horaire africain l'emporte alors sur la langue.
+export function browserInAfricaTimeZone(): boolean {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    return tz.startsWith("Africa/");
+  } catch {
+    return false;
+  }
+}
+
 export function isOutsideFcfaZone(): boolean {
+  if (browserInAfricaTimeZone()) return false;
   const region = browserRegion();
   return region !== null && !FCFA_COUNTRIES.has(region);
 }

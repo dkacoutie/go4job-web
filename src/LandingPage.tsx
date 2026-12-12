@@ -192,7 +192,7 @@ export default function LandingPage() {
         <div className="home-card home-card--whatsapp">
           <h2>Les nouvelles offres sur ton WhatsApp</h2>
           <p>
-            Chaque matin, une sélection des offres du jour en Côte d'Ivoire, directement dans
+            Une sélection des nouvelles offres de Côte d'Ivoire, partagée sur notre chaîne
             WhatsApp. Pas besoin d'ouvrir le site.
           </p>
           <a className="btn home-btn-whatsapp" href={whatsappOffersLink()} target="_blank" rel="noopener noreferrer">
