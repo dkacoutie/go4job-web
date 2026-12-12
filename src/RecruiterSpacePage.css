@@ -172,3 +172,53 @@
   cursor: pointer;
 }
 .recr-chip.is-on { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
+
+/* Lignes des missions et du profil, ajouts d'Ama marqués (12/12/2026). */
+.recr-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sand-50);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.recr-lignes { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.recr-lignes legend { font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 6px; padding: 0; }
+.recr-lignes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.recr-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+.recr-ligne input { flex: 1 1 260px; min-width: 0; }
+.recr-ligne--ajout { background: rgba(37, 99, 235, 0.06); border-color: rgba(37, 99, 235, 0.25); }
+.recr-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--brand-700, #1d4ed8);
+  white-space: nowrap;
+}
+.recr-ligne__btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+.recr-ligne__btn--retirer { color: #b42318; }
+.recr-row--tight { gap: 10px; flex-wrap: wrap; }
+.recr-questions { border-color: rgba(37, 99, 235, 0.35); }
+.recr-questions__list { display: flex; flex-direction: column; gap: 12px; }
+.recr-questions__list .recr-row input { flex: 1 1 240px; }

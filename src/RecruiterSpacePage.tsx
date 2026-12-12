@@ -9,8 +9,10 @@ import {
   setRecruiterToken,
   type MoiResponse,
   type OffreChamps,
+  type QuestionAma,
   type QuotaIa,
   type RecruteurOffre,
+  type RedactionResponse,
 } from "./lib/recruiterApi";
 import "./RecruiterSpacePage.css";
 
@@ -59,6 +61,28 @@ function formatDate(d?: string | null) {
     month: "long",
     year: "numeric",
   });
+}
+
+// Une ligne des missions ou du profil. suggestion = ajoutée par Ama à partir
+// d'offres proches : le recruteur la garde ou la retire d'un clic.
+type Ligne = { id: number; texte: string; suggestion: boolean };
+let prochainId = 1;
+
+function versLignes(texte: string, suggestions: string[] = []): Ligne[] {
+  const s = new Set(suggestions.map((x) => x.trim().toLowerCase()));
+  return texte
+    .split("\n")
+    .map((l) => l.replace(/^\s*[-•*]\s*/, "").trim())
+    .filter(Boolean)
+    .map((t) => ({ id: prochainId++, texte: t, suggestion: s.has(t.toLowerCase()) }));
+}
+
+function versTexte(lignes: Ligne[]): string {
+  return lignes
+    .map((l) => l.texte.trim())
+    .filter(Boolean)
+    .map((t) => `- ${t}`)
+    .join("\n");
 }
 
 type Vue = { type: "liste" } | { type: "editeur"; offre: RecruteurOffre | null };
@@ -240,7 +264,7 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
           <h2>Comment ça marche</h2>
           <ol className="recr-steps">
             <li>Vous collez vos TDR, une fiche de poste ou quelques lignes.</li>
-            <li>{GUIDE_NAME} rédige l'offre : missions, profil, date limite, comment postuler.</li>
+            <li>{GUIDE_NAME} complète l'offre avec ce que demandent les offres proches, et vous demande ce qu'elle ne peut pas deviner.</li>
             <li>Vous corrigez ce qui ne va pas et vous cliquez sur Publier.</li>
             <li>Un contrôle automatique vérifie qu'aucun argent n'est demandé aux candidats, puis l'offre est en ligne.</li>
           </ol>
@@ -411,7 +435,13 @@ function Editeur({
     return c;
   });
   const [quotaCourant, setQuota] = useState(quota);
-  const [manque, setManque] = useState<string[]>([]);
+  const [lignes, setLignes] = useState<{ missions: Ligne[]; profil: Ligne[] }>(() => ({
+    missions: versLignes(offre?.missions ?? ""),
+    profil: versLignes(offre?.profil ?? ""),
+  }));
+  const [questions, setQuestions] = useState<QuestionAma[]>([]);
+  const [experience, setExperience] = useState("");
+  const [references, setReferences] = useState<number | null>(null);
   const [raisons, setRaisons] = useState<string[]>(offre?.refus_raisons ?? []);
   const [occupe, setOccupe] = useState<null | "rediger" | "enregistrer" | "publier">(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -426,10 +456,34 @@ function Editeur({
     setChamps((c) => ({ ...c, [k]: v }));
   }
 
+  function majLignes(k: "missions" | "profil", l: Ligne[]) {
+    setLignes((x) => ({ ...x, [k]: l }));
+    maj(k, versTexte(l));
+  }
+
+  function ajouterExperience() {
+    const t = experience.trim();
+    if (!t) return;
+    const ligne = { id: prochainId++, texte: `Expérience : ${t}`, suggestion: false };
+    const sansAncienne = lignes.profil.filter((l) => !l.texte.startsWith("Expérience : "));
+    majLignes("profil", [ligne, ...sansAncienne]);
+    setQuestions((q) => q.filter((x) => x.champ !== "experience"));
+  }
+
+  // Une question disparaît dès que le champ correspondant est rempli.
+  const questionsOuvertes = questions.filter((q) => {
+    if (q.champ === "contrat") return !champs.contrat;
+    if (q.champ === "ville") return !champs.ville.trim();
+    if (q.champ === "date_limite") return !champs.date_limite;
+    if (q.champ === "candidature") return !champs.candidature_email.trim() && !champs.candidature_url.trim();
+    return true;
+  });
+  const nbSuggestions = lignes.missions.filter((l) => l.suggestion).length + lignes.profil.filter((l) => l.suggestion).length;
+
   async function rediger() {
     setErreur(null);
     setOccupe("rediger");
-    const r = await recruiterCall<{ offre: RecruteurOffre; manque: string[]; quota: QuotaIa }>("rediger", {
+    const r = await recruiterCall<RedactionResponse>("rediger", {
       texte,
       offre_id: courante?.id,
     });
@@ -442,7 +496,13 @@ function Editeur({
     setCourante(r.data.offre);
     setParAma(true);
     setChamps(champsDe(r.data.offre));
-    setManque(r.data.manque ?? []);
+    setLignes({
+      missions: versLignes(r.data.offre.missions ?? "", r.data.suggestions?.missions),
+      profil: versLignes(r.data.offre.profil ?? "", r.data.suggestions?.profil),
+    });
+    setQuestions(r.data.questions ?? []);
+    setExperience("");
+    setReferences(typeof r.data.references === "number" ? r.data.references : null);
     setQuota(r.data.quota);
     setRaisons([]);
   }
@@ -517,7 +577,9 @@ function Editeur({
       <section className="recr-card">
         <h2>1. Collez vos TDR ou votre fiche de poste</h2>
         <p className="recr-muted">
-          {GUIDE_NAME} en tire une offre claire. Elle n'invente rien : ce qui manque reste vide et elle vous le signale.
+          Quelques lignes suffisent. {GUIDE_NAME} les complète avec ce que demandent les offres proches déjà publiées
+          sur JobRadar, et marque chacun de ses ajouts. Le salaire, l'expérience exigée et les conditions du poste
+          restent à vous : elle vous les demande.
         </p>
         <textarea
           className="recr-textarea recr-textarea--source"
@@ -541,12 +603,69 @@ function Editeur({
               : "Rédactions du mois utilisées : remplissez l'offre ci-dessous, la publication reste gratuite."}
           </span>
         </div>
-        {manque.length > 0 && (
-          <p className="recr-manque">
-            À compléter : {manque.join(", ")}.
+        {references !== null && (
+          <p className="recr-muted recr-small">
+            {references > 0
+              ? `${GUIDE_NAME} s'est appuyée sur ${references} offre${references > 1 ? "s" : ""} proche${references > 1 ? "s" : ""} publiée${references > 1 ? "s" : ""} sur JobRadar.`
+              : `${GUIDE_NAME} n'a pas trouvé d'offre proche sur JobRadar : elle a complété avec les missions habituelles de ce métier.`}
           </p>
         )}
       </section>
+
+      {questionsOuvertes.length > 0 && (
+        <section className="recr-card recr-questions">
+          <h2>{GUIDE_NAME} a besoin de quelques précisions</h2>
+          <p className="recr-muted">Elle ne fixe pas ces points à votre place.</p>
+          <div className="recr-form recr-questions__list">
+            {questionsOuvertes.map((q) => (
+              <label key={q.champ}>
+                {q.question}
+                {q.champ === "contrat" && (
+                  <select value={champs.contrat} onChange={(e) => maj("contrat", e.target.value)}>
+                    {CONTRATS.map((c) => (
+                      <option key={c} value={c}>
+                        {c || "Choisir"}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {q.champ === "ville" && (
+                  <input value={champs.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Abidjan" />
+                )}
+                {q.champ === "date_limite" && (
+                  <input type="date" value={champs.date_limite} onChange={(e) => maj("date_limite", e.target.value)} />
+                )}
+                {q.champ === "candidature" && (
+                  <input
+                    type="email"
+                    value={champs.candidature_email}
+                    onChange={(e) => maj("candidature_email", e.target.value)}
+                    placeholder="recrutement@votre-structure.com"
+                  />
+                )}
+                {q.champ === "experience" && (
+                  <span className="recr-row recr-row--tight">
+                    <input
+                      value={experience}
+                      onChange={(e) => setExperience(e.target.value)}
+                      placeholder="Par exemple : 5 ans dans la vente en ligne"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          ajouterExperience();
+                        }
+                      }}
+                    />
+                    <button className="btn" type="button" disabled={!experience.trim()} onClick={ajouterExperience}>
+                      Ajouter au profil
+                    </button>
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="recr-card recr-form">
         <h2>2. Relisez et corrigez</h2>
@@ -578,14 +697,14 @@ function Editeur({
           Présentation du poste
           <textarea className="recr-textarea" rows={3} value={champs.presentation} onChange={(e) => maj("presentation", e.target.value)} />
         </label>
-        <label>
-          Missions (une par ligne)
-          <textarea className="recr-textarea" rows={6} value={champs.missions} onChange={(e) => maj("missions", e.target.value)} />
-        </label>
-        <label>
-          Profil recherché (un point par ligne)
-          <textarea className="recr-textarea" rows={5} value={champs.profil} onChange={(e) => maj("profil", e.target.value)} />
-        </label>
+        {nbSuggestions > 0 && (
+          <p className="recr-hint">
+            Les lignes marquées « Ajout d'{GUIDE_NAME} » viennent d'offres proches. Gardez celles qui correspondent à votre
+            poste et retirez les autres. Elles sont publiées si vous ne les retirez pas.
+          </p>
+        )}
+        <LignesEditeur titre="Missions" lignes={lignes.missions} onChange={(l) => majLignes("missions", l)} />
+        <LignesEditeur titre="Profil recherché" lignes={lignes.profil} onChange={(l) => majLignes("profil", l)} />
         <div className="recr-fields">
           <label>
             Date limite
@@ -639,6 +758,60 @@ function Editeur({
         </div>
       </section>
     </div>
+  );
+}
+
+// ------------------------------------------------------------ lignes
+
+function LignesEditeur({ titre, lignes, onChange }: { titre: string; lignes: Ligne[]; onChange: (l: Ligne[]) => void }) {
+  const ajouts = lignes.filter((l) => l.suggestion).length;
+  return (
+    <fieldset className="recr-lignes">
+      <legend>{titre}</legend>
+      {lignes.length === 0 && <p className="recr-muted recr-small">Aucune ligne pour l'instant.</p>}
+      <ul>
+        {lignes.map((l) => (
+          <li key={l.id} className={l.suggestion ? "recr-ligne recr-ligne--ajout" : "recr-ligne"}>
+            <input
+              aria-label={`${titre} : ligne`}
+              value={l.texte}
+              onChange={(e) => onChange(lignes.map((x) => (x.id === l.id ? { ...x, texte: e.target.value } : x)))}
+            />
+            {l.suggestion && <span className="recr-badge">Ajout d'{GUIDE_NAME}</span>}
+            {l.suggestion && (
+              <button
+                type="button"
+                className="recr-ligne__btn"
+                onClick={() => onChange(lignes.map((x) => (x.id === l.id ? { ...x, suggestion: false } : x)))}
+              >
+                Garder
+              </button>
+            )}
+            <button
+              type="button"
+              className="recr-ligne__btn recr-ligne__btn--retirer"
+              onClick={() => onChange(lignes.filter((x) => x.id !== l.id))}
+            >
+              Retirer
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="recr-row recr-row--tight">
+        <button
+          type="button"
+          className="recr-linkbtn"
+          onClick={() => onChange([...lignes, { id: prochainId++, texte: "", suggestion: false }])}
+        >
+          + Ajouter une ligne
+        </button>
+        {ajouts > 1 && (
+          <button type="button" className="recr-linkbtn" onClick={() => onChange(lignes.map((x) => ({ ...x, suggestion: false })))}>
+            Garder les {ajouts} ajouts
+          </button>
+        )}
+      </div>
+    </fieldset>
   );
 }
 

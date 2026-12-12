@@ -47,6 +47,17 @@ export type QuotaIa = {
   essais_par_jour: number;
 };
 
+export type QuestionAma = { champ: "contrat" | "ville" | "experience" | "date_limite" | "candidature"; libelle: string; question: string };
+
+export type RedactionResponse = {
+  offre: RecruteurOffre;
+  suggestions?: { missions: string[]; profil: string[] };
+  questions?: QuestionAma[];
+  references?: number;
+  manque?: string[];
+  quota: QuotaIa;
+};
+
 export type ALaUne = { offre_id: string; statut: string; debut: string | null; fin: string | null; formule: string };
 
 export type MoiResponse = {
