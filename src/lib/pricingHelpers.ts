@@ -47,7 +47,6 @@ export const ACCEPTED_PAYMENT_METHODS: PaymentMethodBadge[] = [
   { label: "Mastercard", tone: "card" },
   { label: "Orange Money", tone: "orange" },
   { label: "MTN Mobile Money", tone: "mtn" },
-  { label: "Moov Money", tone: "moov" },
   { label: "Wave", tone: "wave" },
 ];
 
