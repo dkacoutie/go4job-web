@@ -27,7 +27,6 @@ import {
 import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
 import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
-/** Colonnes du vivier d'offres. Partagees par la requete recente et la requete ciblee. */
 const JOB_SELECT_COLUMNS = `
   id, title, company_name, location, country, remote_type, contract_type, seniority,
   published_at, posted_at, scraped_at, created_at, updated_at, last_seen_at,
@@ -54,9 +53,6 @@ type FeedbackRow = {
   job_id?: string | null;
 };
 
-// JR-0052 (07/08/2026) : ligne renvoyee par la requete d'historique des
-// digests deja envoyes a cet utilisateur, utilisee pour eviter de renvoyer
-// la meme offre plusieurs jours de suite.
 type RecentDigestItemRow = {
   job_id?: string | null;
 };
@@ -80,15 +76,6 @@ const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHA
 const REQUEST_TIMEOUT_MS = 15_000;
 const CODE_VERSION = "digest_history_v1_recent_exclusion";
 
-// JR-0052 (07/08/2026) : fenetre pendant laquelle une offre deja envoyee a un
-// utilisateur (via jobradar_digest_items/jobradar_digest_runs) n'est pas
-// reproposee, meme si elle reste pertinente et active. Avant ce correctif,
-// aucune exclusion de ce type n'existait : un audit reel a montre 53 paires
-// (utilisateur, offre) renvoyees au moins deux fois en 7 jours, jusqu'a 7
-// fois pour une seule offre. La table dediee job_alert_sent_jobs prevue a
-// l'origine (voir commentaire dans preview_job_alert_digest/index.ts)
-// n'a jamais ete creee ; jobradar_digest_items/jobradar_digest_runs jouent
-// deja ce role et sont reutilisees ici sans nouvelle table.
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
 const corsHeaders = {
@@ -144,8 +131,6 @@ function digestDateFrom(body: SendJobAlertDigestV2Body) {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : new Date().toISOString().slice(0, 10);
 }
 
-// JR-0052 (07/08/2026) : date de coupure (YYYY-MM-DD) a partir de laquelle on
-// considere qu'une offre a ete "recemment envoyee" a cet utilisateur.
 function recentExclusionCutoffFrom(digestDate: string, days: number) {
   const base = new Date(`${digestDate}T00:00:00.000Z`);
   if (Number.isNaN(base.getTime())) {
@@ -283,7 +268,7 @@ function buildText(params: {
 async function fetchProfile(supabase: SupabaseClient, userId: string) {
   const full = await supabase
     .from("profiles")
-    .select("user_id, full_name, headline, location, experience_years, jobradar_onboarding")
+    .select("user_id, full_name, headline, location, experience_years, jobradar_onboarding, skills")
     .eq("user_id", userId)
     .maybeSingle<ProfileRow>();
 
@@ -291,7 +276,7 @@ async function fetchProfile(supabase: SupabaseClient, userId: string) {
 
   return await supabase
     .from("profiles")
-    .select("user_id, full_name, headline, location, experience_years")
+    .select("user_id, full_name, headline, location, experience_years, skills")
     .eq("user_id", userId)
     .maybeSingle<ProfileRow>();
 }
@@ -311,11 +296,6 @@ async function findDuplicateLog(supabase: SupabaseClient, email: string, digestD
   return data?.[0] ?? null;
 }
 
-// JR-0052 (07/08/2026) : recupere les job_id deja envoyes a cet utilisateur
-// dans un digest depuis sinceDigestDate (inclus), via l'historique reel
-// jobradar_digest_runs/jobradar_digest_items (aucune nouvelle table). Erreur
-// non fatale : en cas d'echec, on ne bloque pas l'envoi, on ne fait juste pas
-// d'exclusion (comportement identique a avant ce correctif).
 async function fetchRecentlySentJobIds(
   supabase: SupabaseClient,
   userId: string,
@@ -597,10 +577,6 @@ serve(async (req) => {
       const savedOrAppliedIds = new Set(
         (applicationsRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean),
       );
-      // JR-0052 (07/08/2026) : les offres deja envoyees dans un digest recent
-      // (fenetre RECENT_DIGEST_EXCLUSION_DAYS) rejoignent les offres explicitement
-      // rejetees par l'utilisateur (job_feedback action=dismissed) dans le meme
-      // ensemble d'exclusion, deja gere nativement par selectRelevantJobs.
       const recentlySentIds = new Set(
         (recentDigestRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean),
       );
@@ -611,9 +587,6 @@ serve(async (req) => {
       diagnostics.notes.push(
         `recent_digest_exclusion: ${recentlySentIds.size} job(s) already sent since ${recentExclusionCutoff} excluded from re-selection (JR-0052, window=${RECENT_DIGEST_EXCLUSION_DAYS}d).`,
       );
-      // Vivier complementaire : les offres du catalogue qui correspondent
-      // vraiment aux criteres, cherchees en base au lieu d'etre esperees dans
-      // les 240 dernieres publiees. Purement additif, aucun candidat retire.
       const relevanceFilter = buildRelevanceOrFilter(criteria);
       const candidateJobs: JobRow[] = [...(jobsRes.data ?? [])];
       if (relevanceFilter) {
@@ -725,17 +698,23 @@ serve(async (req) => {
     }
 
     // Dates limites du calendrier CapCarriere, dans le meme e-mail (aucun envoi en plus).
-    // Coupe tant que JOBRADAR_DIGEST_CALENDRIER ne vaut pas "1" (accord de Dieudonne attendu).
+    // En service depuis l'accord de Dieudonne du 12/12/2026. Pour couper : JOBRADAR_DIGEST_CALENDRIER=0.
     let calendrierHtml = "";
     let calendrierTexte: string[] = [];
-    if (Deno.env.get("JOBRADAR_DIGEST_CALENDRIER") === "1") {
-      const { data: cal } = await supabase
-        .from("capcarriere_calendrier")
-        .select("intitule, organisme, date_limite, date_habituelle, lien")
-        .not("date_limite", "is", null);
-      const rappels = rappelsAVenir(cal ?? [], new Date().toISOString().slice(0, 10));
-      calendrierHtml = rappelsHtml(rappels);
-      calendrierTexte = rappelsTexte(rappels);
+    if (Deno.env.get("JOBRADAR_DIGEST_CALENDRIER") !== "0") {
+      try {
+        const { data: cal } = await supabase
+          .from("capcarriere_calendrier")
+          .select("intitule, organisme, date_limite, date_habituelle, lien")
+          .not("date_limite", "is", null);
+        const rappels = rappelsAVenir(cal ?? [], new Date().toISOString().slice(0, 10));
+        calendrierHtml = rappelsHtml(rappels);
+        calendrierTexte = rappelsTexte(rappels);
+      } catch (_e) {
+        // Le calendrier ne doit jamais bloquer l'alerte.
+        calendrierHtml = "";
+        calendrierTexte = [];
+      }
     }
     const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml });
     const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
