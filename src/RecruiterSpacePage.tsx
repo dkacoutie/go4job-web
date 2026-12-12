@@ -603,7 +603,12 @@ function Editeur({
               : "Rédactions du mois utilisées : remplissez l'offre ci-dessous, la publication reste gratuite."}
           </span>
         </div>
-        {references !== null && (
+        {occupe === "rediger" && (
+          <p className="recr-muted recr-small">
+            {GUIDE_NAME} lit des offres proches publiées sur JobRadar avant de rédiger. Cela prend en général une à deux minutes.
+          </p>
+        )}
+        {references !== null && occupe !== "rediger" && (
           <p className="recr-muted recr-small">
             {references > 0
               ? `${GUIDE_NAME} s'est appuyée sur ${references} offre${references > 1 ? "s" : ""} proche${references > 1 ? "s" : ""} publiée${references > 1 ? "s" : ""} sur JobRadar.`
