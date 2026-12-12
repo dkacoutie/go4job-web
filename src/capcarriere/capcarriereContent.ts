@@ -41,39 +41,43 @@ function formatXof(amount: number): string {
   return `${digits} FCFA`;
 }
 
-// Grille du 11/12/2026, version 4 (proposee, a valider). Decision de
-// Dieudonne : aucune relecture par une personne, jamais. L'IA prepare le
-// dossier comme un recruteur experimente, aux normes du pays et des logiciels
-// de tri (ATS), et le candidat relit lui-meme avant d'envoyer. Une formule ou
-// l'IA travaille sans limite de nombre, et un dossier a l'unite pour ceux qui
-// n'ont qu'une offre en vue. Aucune formule ne se renouvelle seule.
+// Grille du 12/12/2026, version 5 (proposee, le prix final reste le choix de
+// Dieudonne a la mise en ligne). Decision de Dieudonne : aucune relecture par
+// une personne, jamais. L'IA prepare le dossier comme un recruteur
+// experimente, aux normes du pays et des logiciels de tri (ATS), et le
+// candidat relit lui-meme avant d'envoyer. Une formule a la semaine, au mois
+// ou sur 3 mois, et un dossier a l'unite pour ceux qui n'ont qu'une offre en
+// vue. Aucune formule ne se renouvelle seule.
+// Seul ce qui est construit est promis : pas de calendrier des concours, pas
+// de reecriture LinkedIn, pas de pause, tant que ces outils n'existent pas.
 export const CC_LIMITS = {
-  /** Garde-fou contre les abus (robots, comptes partages), par jour. */
-  dossiersPerDay: 5,
-  entretiensPerDay: 2,
+  /** Limites de la formule, par semaine (lundi a dimanche, heure d'Abidjan). */
+  dossiersPerWeek: 10,
+  entretiensPerWeek: 10,
 } as const;
 
 export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
   formule: {
     code: "formule",
-    name: "Formule CapCarrière, candidatures illimitées",
+    name: "Formule CapCarrière",
     path: "/formule-30-jours",
-    xof: 9900,
-    eur: 19,
-    eurChargedXof: eurToXof(19),
+    // Prix affiche pour la formule : celui du mois.
+    xof: 4900,
+    eur: 9,
+    eurChargedXof: eurToXof(9),
     delay: "en quelques minutes pour chaque dossier",
-    cardDelay: "Dès 1 mois, sans renouvellement automatique.",
+    cardDelay: "À la semaine, au mois ou sur 3 mois, sans renouvellement automatique.",
     summary:
-      "Autant de dossiers que vous voulez, au format du pays et pour chaque offre, avec une note de lecture par les logiciels de tri, et des entraînements à l'entretien sans limite de nombre.",
+      "Jusqu'à 10 dossiers par semaine, au format du pays et pour chaque offre, avec une note de lecture par les logiciels de tri, et jusqu'à 10 entraînements à l'entretien par semaine.",
     whatsappText: "Bonjour CapCarrière, je voudrais la formule.",
   },
   dossier: {
     code: "dossier",
     name: "Dossier pour une offre",
     path: "/dossier-complet",
-    xof: 4900,
-    eur: 9,
-    eurChargedXof: eurToXof(9),
+    xof: 1000,
+    eur: 2,
+    eurChargedXof: eurToXof(2),
     delay: "en quelques minutes",
     cardDelay: "Prêt en quelques minutes.",
     summary:
@@ -85,9 +89,9 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
     name: "Entraînement à l'entretien",
     path: "/entretien",
     // Compris dans la formule, plus vendu seul : le prix affiche est celui de la formule.
-    xof: 9900,
-    eur: 19,
-    eurChargedXof: eurToXof(19),
+    xof: 4900,
+    eur: 9,
+    eurChargedXof: eurToXof(9),
     delay: "dès que vous avez répondu",
     cardDelay: "Compris dans la formule CapCarrière.",
     summary:
@@ -96,65 +100,61 @@ export const CC_OFFERS: Record<CcOfferCode, CcOffer> = {
   },
 };
 
+export type CcDurationCode = "semaine" | "mois" | "trimestre";
+
 export type CcDuration = {
-  months: 1 | 3 | 6 | 12;
+  code: CcDurationCode;
   label: string;
+  days: number;
+  /** Nombre de mois, pour le prix mensuel moyen (0 pour la semaine). */
+  months: number;
   xof: number;
   eur: number;
   eurChargedXof: number;
-  /** Avantages en plus de la base. Tous sont faits par l'outil, sans temps humain. */
-  perks: string[];
-  /** Affichee sur le site ? La formule 12 mois reste en reserve. */
+  /** Phrase sous le prix. */
+  note: string;
+  /** Affichee sur le site ? */
   shown: boolean;
 };
 
 function duration(
-  months: CcDuration["months"],
+  code: CcDurationCode,
   label: string,
+  days: number,
+  months: number,
   xof: number,
   eur: number,
-  perks: string[],
+  note: string,
   shown = true,
 ): CcDuration {
-  return { months, label, xof, eur, eurChargedXof: eurToXof(eur), perks, shown };
+  return { code, label, days, months, xof, eur, eurChargedXof: eurToXof(eur), note, shown };
 }
 
-const PERK_SUIVI = "Le suivi de vos candidatures, avec la relance prête à envoyer au bon moment";
-const PERK_LINKEDIN = "Votre profil LinkedIn réécrit pour les recruteurs du pays visé";
-const PERK_CALENDRIER = "Le calendrier des concours et des bourses, avec un rappel avant chaque date limite";
-
-// Plus la duree est longue, plus le mois coute moins cher, et plus l'outil en
-// fait. Aucun avantage ne demande de temps humain.
 export const CC_DURATIONS: CcDuration[] = [
-  duration(1, "1 mois", 9900, 19, []),
-  duration(3, "3 mois", 24900, 45, [PERK_SUIVI, PERK_LINKEDIN]),
-  duration(6, "6 mois", 44900, 79, [
-    PERK_SUIVI,
-    PERK_LINKEDIN,
-    PERK_CALENDRIER,
-    "Une pause d'un mois possible, si vous partez ou attendez une réponse longue",
-  ]),
-  duration(
-    12,
-    "12 mois",
-    79900,
-    129,
-    [PERK_SUIVI, PERK_LINKEDIN, PERK_CALENDRIER, "Deux pauses d'un mois possibles"],
-    false,
-  ),
+  duration("semaine", "1 semaine", 7, 0, 1500, 3, "Pour une offre à rendre vite, ou pour essayer."),
+  duration("mois", "1 mois", 30, 1, 4900, 9, "Pour une recherche active."),
+  duration("trimestre", "3 mois", 90, 3, 12900, 22, ""),
 ];
 
 export const CC_SHOWN_DURATIONS: CcDuration[] = CC_DURATIONS.filter((d) => d.shown);
 
-/** « 8 300 FCFA par mois » : prix mensuel moyen, arrondi a la centaine. */
+/** « 4 300 FCFA par mois » : prix mensuel moyen, arrondi a la centaine. */
 export function ccMonthlyXof(d: CcDuration): string {
-  return `${formatXof(Math.round(d.xof / d.months / 100) * 100)} par mois`;
+  return `${formatXof(Math.round(d.xof / Math.max(d.months, 1) / 100) * 100)} par mois`;
 }
 
 /** Economie par rapport au meme nombre de mois pris un par un, en pourcentage. */
 export function ccSavingPct(d: CcDuration): number {
-  const base = CC_DURATIONS[0].xof * d.months;
+  const mois = CC_DURATIONS.find((x) => x.code === "mois")!;
+  if (d.months <= 1) return 0;
+  const base = mois.xof * d.months;
   return Math.round(((base - d.xof) / base) * 100);
+}
+
+/** Phrase sous le prix d'une duree. */
+export function ccDurationNote(d: CcDuration): string {
+  if (d.note) return d.note;
+  return `Soit ${ccMonthlyXof(d)}, ${ccSavingPct(d)} % de moins qu'au mois.`;
 }
 
 export function ccDurationXof(d: CcDuration): string {

@@ -136,15 +136,14 @@ Existe : `cv_extract` (lecture du CV), `job_extract` (lecture de l'offre), `jobr
 - la préparation du dossier en trois passes (lecture de l'offre avec questions au candidat, rédaction, relecture par une seconde passe de l'IA), puis un dernier filet sans IA qui retire tout chiffre ou employeur absent des informations du candidat : `pipeline.ts`, fonction `capcarriere_outil` (étapes analyser et preparer) ;
 - l'entraînement à l'entretien (questions de ce recruteur, retour noté sur chaque réponse, réponse dictée dans le navigateur) : même fonction, étapes questions et retour ;
 - le nom, le téléphone et l'e-mail retirés avant chaque appel à l'IA, remis ensuite en haut du CV (`privacy.ts`) ;
-- les limites par jour, en brouillon de migration non appliqué : `docs/capcarriere/migration-quotas-brouillon.sql` ;
+- les limites de la formule (10 dossiers et 10 entraînements par semaine), en brouillon de migration non appliqué : `docs/capcarriere/migration-quotas-brouillon.sql` ;
 - l'atelier d'essai `/atelier`, visible seulement sur l'aperçu et réservé aux comptes admin ;
 - des tests sans IA : `node --experimental-strip-types --test supabase/functions/_shared/capcarriere/tests/pipeline.test.ts`.
 
 Reste à construire :
-- l'export Word et PDF ;
-- le suivi des candidatures et les relances prêtes à envoyer (formules 3 et 6 mois) ;
-- le calendrier des concours et des bourses avec rappels (formule 6 mois) ;
-- le profil LinkedIn réécrit ;
+- le suivi des candidatures et les relances prêtes à envoyer (pas promis sur le site tant qu'il n'existe pas) ;
+- le calendrier des concours et des bourses avec rappels (pas promis sur le site tant qu'il n'existe pas) ;
+- le profil LinkedIn réécrit (pas promis sur le site tant qu'il n'existe pas) ;
 - un jeu d'essai d'une vingtaine de profils fictifs, pour tester chaque pays avant l'ouverture ;
 - la vérification de chaque fiche pays sur sa source officielle (champ `verifiedOn`).
 

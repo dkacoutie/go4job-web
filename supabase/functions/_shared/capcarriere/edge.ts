@@ -21,7 +21,7 @@ export function json(status: number, body: unknown) {
 export type CcKind = "analyse" | "dossier" | "entretien" | "retour";
 
 /**
- * Verifie la session, le droit d'acces et le quota du jour.
+ * Verifie la session, le droit d acces et les limites de la formule.
  * Rend l'IA a utiliser, ou une Response d'erreur.
  */
 export async function guard(req: Request, kind: CcKind): Promise<{ llm: CcLlm; userId: string } | Response> {
@@ -47,12 +47,12 @@ export async function guard(req: Request, kind: CcKind): Promise<{ llm: CcLlm; u
     const { data: isAdmin } = await userClient.rpc("is_admin_user");
     if (isAdmin !== true) return json(403, { error: "NOT_OPEN_YET" });
   } else {
-    // Formule active et limite du jour, verifiees en base
+    // Formule active et limites (semaine pour dossier et entretien), verifiees en base
     // (docs/capcarriere/migration-quotas-brouillon.sql, pas encore appliquee).
     const { data, error } = await userClient.rpc("capcarriere_take_quota", { p_kind: kind });
     if (error) return json(500, { error: "QUOTA_CHECK_FAILED" });
     if (data === "no_plan") return json(402, { error: "NO_PLAN" });
-    if (data === "limit") return json(429, { error: "DAILY_LIMIT" });
+    if (data === "limit") return json(429, { error: "LIMIT_REACHED" });
   }
   return { llm: geminiLlm(apiKey, model), userId };
 }

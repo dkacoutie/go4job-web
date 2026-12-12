@@ -27,8 +27,8 @@ export default function CapCarriereEntretienPage() {
       <div className="cc-priceBox">
         <CcPrice offer={CC_OFFERS.formule} />
         <p>
-          L'entraînement est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> : un
-          entraînement pour chaque entretien, jusqu'à deux séances par jour. {CC_PAYMENT_LINE}
+          L'entraînement est compris dans la <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> : jusqu'à
+          10 séances par semaine. {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("formule")} target="_blank" rel="noopener noreferrer">
           Prendre la formule

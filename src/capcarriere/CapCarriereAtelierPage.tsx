@@ -98,6 +98,8 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T> {
 const MESSAGES: Record<string, string> = {
   AI_BUSY: "Le service d'IA est très demandé en ce moment. Réessayez dans une minute.",
   AI_RATE_LIMITED: "Trop de demandes envoyées à l'IA en peu de temps. Réessayez dans une minute.",
+  LIMIT_REACHED: "Vous avez atteint la limite de la semaine (10 dossiers et 10 entraînements). Le compteur repart à zéro lundi.",
+  NO_PLAN: "Il faut une formule CapCarrière ou un dossier à l'unité pour continuer.",
 };
 
 function copy(text: string) {

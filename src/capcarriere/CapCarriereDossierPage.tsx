@@ -49,7 +49,7 @@ export default function CapCarriereDossierPage() {
       <div className="cc-priceBox">
         <CcPrice offer={OFFER} />
         <p>
-          CV et lettre pour une offre, prêts {OFFER.delay}, que vous pouvez faire reprendre autant que besoin.{" "}
+          CV et lettre pour une offre, prêts {OFFER.delay}, que vous relisez et corrigez vous-même avant l'envoi.{" "}
           {CC_PAYMENT_LINE}
         </p>
         <a className="cc-btn" href={ccOfferWhatsappLink("dossier")} target="_blank" rel="noopener noreferrer">
@@ -98,9 +98,9 @@ export default function CapCarriereDossierPage() {
 
       <h2>Vous postulez à plusieurs offres ?</h2>
       <p>
-        La <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> vous laisse préparer autant de dossiers
-        et d'entraînements que vous voulez. Elle coûte{" "}
-        {ccPriceXof(CC_OFFERS.formule)} pour un mois.
+        La <Link to={CC_OFFERS.formule.path}>formule CapCarrière</Link> vous laisse préparer jusqu'à 10 dossiers
+        et 10 entraînements par semaine. Elle coûte{" "}
+        {ccPriceXof(CC_OFFERS.formule)} pour un mois, ou 1 500 FCFA pour une semaine.
       </p>
 
       <h2>Et après le dossier ?</h2>

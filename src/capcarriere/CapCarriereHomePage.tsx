@@ -34,7 +34,7 @@ export default function CapCarriereHomePage() {
   usePageMeta({
     title: "Dossier de candidature pour l'étranger, les ONG et les concours",
     description:
-      "CV au format du pays visé, lettre et entraînement à l'entretien, sans limite pendant 1, 3 ou 6 mois, préparés selon les codes du recruteur. Dès 9 900 FCFA.",
+      "CV au format du pays visé, lettre et entraînement à l'entretien, préparés selon les codes du recruteur. À la semaine, au mois ou sur 3 mois, dès 1 500 FCFA.",
     path: "/",
     site: "capcarriere",
   });
@@ -80,18 +80,18 @@ export default function CapCarriereHomePage() {
         <div className="cc-container">
           <h2>Nos offres</h2>
           <p className="cc-sectionLead">
-            La formule vous laisse postuler autant que vous voulez, sur 1, 3 ou 6 mois. Plus la durée est longue,
-            moins le mois coûte cher. Si vous n'avez qu'une offre en vue, un dossier à l'unité suffit.
+            La formule prépare jusqu'à 10 dossiers par semaine, pour une semaine, un mois ou 3 mois. Sur 3 mois,
+            le mois coûte moins cher. Si vous n'avez qu'une offre en vue, un dossier à l'unité suffit.
           </p>
           <div className="cc-cards cc-cards--two">
             {CC_OFFER_LIST.map((offer) => (
               <article key={offer.code} className={offer.code === "formule" ? "cc-card cc-card--main" : "cc-card"}>
-                {offer.code === "formule" && <p className="cc-card__flag">Candidatures illimitées</p>}
+                {offer.code === "formule" && <p className="cc-card__flag">Dès 1 500 FCFA la semaine</p>}
                 <h3>{offer.name}</h3>
                 <CcPrice offer={offer} />
                 {offer.code === "formule" && (
                   <p className="cc-card__delay">
-                    Aussi sur {CC_SHOWN_DURATIONS.slice(1).map((d) => `${d.label} (${ccDurationXof(d)})`).join(" et ")}.
+                    Aussi sur {CC_SHOWN_DURATIONS.filter((d) => d.code !== "mois").map((d) => `${d.label} (${ccDurationXof(d)})`).join(" et ")}.
                   </p>
                 )}
                 <p>{offer.summary}</p>

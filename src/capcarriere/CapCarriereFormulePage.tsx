@@ -7,20 +7,21 @@ import {
   CC_SHOWN_DURATIONS,
   ccDurationWhatsappLink,
   ccDurationXof,
-  ccMonthlyXof,
   CC_LINKS,
   ccPriceXof,
   ccQuestionWhatsappLink,
-  ccSavingPct,
+  ccDurationNote,
 } from "./capcarriereContent";
 
 const DOSSIER = CC_OFFERS.dossier;
 const FIRST = CC_SHOWN_DURATIONS[0];
+const LIMITE_DOSSIERS = CC_LIMITS.dossiersPerWeek;
+const LIMITE_ENTRETIENS = CC_LIMITS.entretiensPerWeek;
 
 export default function CapCarriereFormulePage() {
   usePageMeta({
-    title: "Formule CapCarrière : candidatures illimitées pendant 1, 3 ou 6 mois",
-    description: `Dossiers au format du pays, note de lecture par les logiciels de tri et entraînements à l'entretien sans limite de nombre. Dès ${ccDurationXof(FIRST)} pour un mois.`,
+    title: "Formule CapCarrière : une semaine, un mois ou 3 mois",
+    description: `Jusqu'à ${LIMITE_DOSSIERS} dossiers au format du pays et ${LIMITE_ENTRETIENS} entraînements à l'entretien par semaine, avec une note de lecture par les logiciels de tri. Dès ${ccDurationXof(FIRST)} pour une semaine.`,
     path: CC_OFFERS.formule.path,
     site: "capcarriere",
   });
@@ -28,22 +29,23 @@ export default function CapCarriereFormulePage() {
   return (
     <div className="cc-container cc-page">
       <p className="cc-eyebrow">Formule CapCarrière</p>
-      <h1>Postulez autant que vous voulez, avec un dossier soigné à chaque fois</h1>
+      <h1>Un dossier soigné pour chaque offre qui compte</h1>
       <p className="cc-lead">
         Une candidature à l'étranger ou dans une organisation internationale se joue rarement sur une seule offre.
-        Pendant toute la durée de la formule, vous préparez un dossier pour chaque offre qui vous intéresse et vous
-        vous entraînez avant chaque entretien, sans compter.
+        Pendant la durée de la formule, vous préparez jusqu'à {LIMITE_DOSSIERS} dossiers par semaine, un pour chaque
+        offre qui vous intéresse, et vous vous entraînez avant vos entretiens.
       </p>
 
       <h2>Ce qui est compris, quelle que soit la durée</h2>
       <ul className="cc-list">
         <li>
-          <strong>Des dossiers sans limite de nombre</strong> : pour chaque offre, votre CV remis au format du pays
+          <strong>Jusqu'à {LIMITE_DOSSIERS} dossiers par semaine</strong> : pour chaque offre, votre CV remis au format du pays
           ou de l'organisation et une lettre écrite pour le poste, prêts en quelques minutes.
         </li>
         <li>
-          <strong>Des entraînements à l'entretien sans limite de nombre</strong> : des questions préparées pour le
-          poste, vos réponses à voix haute, puis un retour écrit sur chacune.
+          <strong>Jusqu'à {LIMITE_ENTRETIENS} entraînements à l'entretien par semaine</strong> : des questions préparées pour le
+          poste, vos réponses à voix haute, puis un retour écrit sur chacune. Vos notes sont gardées d'une séance
+          à l'autre.
         </li>
         <li>
           <strong>Une note de lecture pour chaque CV</strong> : l'outil vérifie que les logiciels de tri des
@@ -54,24 +56,18 @@ export default function CapCarriereFormulePage() {
       <h2>Choisissez la durée</h2>
       <div className="cc-cards cc-cards--three">
         {CC_SHOWN_DURATIONS.map((d) => {
-          const saving = ccSavingPct(d);
-          const main = d.months === 3;
+          const main = d.code === "mois";
           return (
-            <article key={d.months} className={main ? "cc-card cc-card--main" : "cc-card"}>
-              {main && <p className="cc-card__flag">Le plus choisi pour l'étranger</p>}
+            <article key={d.code} className={main ? "cc-card cc-card--main" : "cc-card"}>
+              {main && <p className="cc-card__flag">Conseillé</p>}
               <h3>{d.label}</h3>
               <p className="cc-price">
                 <span className="cc-price__main">{ccDurationXof(d)}</span>
                 <span className="cc-price__alt">ou {d.eur} € depuis l'étranger</span>
               </p>
-              <p>
-                {d.months > 1 ? `Soit ${ccMonthlyXof(d)}, ${saving} % de moins qu'au mois.` : "Pour une recherche courte."}
-              </p>
+              <p>{ccDurationNote(d)}</p>
               <ul className="cc-list cc-list--compact">
-                {d.perks.length === 0 && <li>Tout ce qui est compris ci-dessus</li>}
-                {d.perks.map((perk) => (
-                  <li key={perk}>{perk}</li>
-                ))}
+                <li>Tout ce qui est compris ci-dessus</li>
               </ul>
               <div className="cc-card__actions">
                 <a
@@ -98,8 +94,8 @@ export default function CapCarriereFormulePage() {
         dossier arrive avec une courte liste de points à vérifier, puis c'est vous qui l'envoyez.
       </p>
       <p>
-        Pour éviter les abus, un compte prépare au plus {CC_LIMITS.dossiersPerDay} dossiers et{" "}
-        {CC_LIMITS.entretiensPerDay} entraînements par jour. Un candidat sérieux n'atteint jamais ce plafond.
+        Les limites comptent du lundi au dimanche : {LIMITE_DOSSIERS} dossiers et {LIMITE_ENTRETIENS} entraînements
+        par semaine et par compte. Le compteur repart à zéro chaque lundi.
       </p>
 
       <h2>Vous cherchez un emploi en Côte d'Ivoire ?</h2>

@@ -25,7 +25,7 @@ export default function CapCarrierePromoCard({ job }: Props) {
       <div>
         <p>{promoMessage(reason)}</p>
         <p className="ccPromo__price">
-          Candidatures illimitées pendant un mois : {ccPriceXof(formule)}, ou {ccPriceEur(formule)} depuis l'étranger.
+          Jusqu'à 10 dossiers par semaine : {ccPriceXof(formule)} le mois, ou {ccPriceEur(formule)} depuis l'étranger.
         </p>
         <div className="jobDetail__guideActions">
           <a
