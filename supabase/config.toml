@@ -447,3 +447,6 @@ verify_jwt = false
 
 [functions.paystack_webhook]
 verify_jwt = false
+
+[functions.jobradar_recruteur]
+verify_jwt = false

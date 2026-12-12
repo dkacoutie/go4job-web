@@ -134,8 +134,8 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
                     </Link>
                   </li>
                   <li>
-                    <Link className="site-footer__link" to="/services#recruteurs">
-                      Publier une offre
+                    <Link className="site-footer__link" to="/recruteurs">
+                      Espace recruteur
                     </Link>
                   </li>
                 </ul>

@@ -1,0 +1,22 @@
+/* Bloc « À la une » sur la page des offres */
+.une-block {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-50);
+  border: 1px solid var(--accent-100);
+}
+.une-block h2 { margin: 0 0 10px; font-size: 15px; font-weight: 800; color: var(--accent-700); text-transform: uppercase; letter-spacing: 0.04em; }
+.une-block ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.une-block a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+}
+.une-block a:hover { border-color: var(--accent-500); }
+.une-block strong { display: block; color: var(--brand-900); font-size: 15px; }
+.une-block span { font-size: 13px; color: var(--muted); }

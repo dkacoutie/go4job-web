@@ -97,9 +97,9 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   recruiter: {
-    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit : envoie-nous l'annonce sur WhatsApp et on la met en ligne. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${PRICES.featuredOffer}.`,
+    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit. Dans l'espace recruteur, tu colles tes TDR, je rédige l'offre, tu corriges et tu publies. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${PRICES.featuredOffer}.`,
     replies: [
-      { label: "Envoyer mon offre", href: whatsappLink("Bonjour JobRadar, je veux publier une offre d'emploi.") },
+      { label: "Publier mon offre", to: "/recruteurs" },
       { label: "Voir les détails", to: "/services#recruteurs" },
     ],
   },

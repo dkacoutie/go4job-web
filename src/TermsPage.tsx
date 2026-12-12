@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <div className="app-narrow">
       <h1>Conditions d'utilisation et de vente</h1>
-      <p>Dernière mise à jour : avril 2026</p>
+      <p>Dernière mise à jour : décembre 2026</p>
 
       <h2>1. Acceptation des conditions</h2>
       <p>
@@ -56,6 +56,32 @@ export default function TermsPage() {
         Le pass est activé après confirmation du paiement réussi. Le paiement actuel est effectué en
         FCFA (XOF) via Paystack. Le site pourra proposer à l'avenir d'autres moyens de paiement,
         devises ou prestataires.
+      </p>
+
+      <h2 id="recruteurs">5 bis. Espace recruteur</h2>
+      <p>
+        L'espace recruteur permet de publier gratuitement une offre d'emploi sur JobRadar. La connexion se fait
+        avec un code envoyé à l'adresse e-mail du recruteur. Un compte correspond à une adresse e-mail vérifiée.
+      </p>
+      <p>
+        Ama, l'assistante automatique de JobRadar, peut rédiger l'offre à partir des documents fournis (TDR,
+        fiche de poste). Trois rédactions sont offertes par mois et par compte, dans la limite de cinq essais
+        par jour. Ce service sert uniquement à publier sur JobRadar. Le recruteur relit et corrige l'offre : il
+        reste seul responsable de son contenu.
+      </p>
+      <p>
+        Avant la mise en ligne, un contrôle automatique vérifie notamment qu'aucun argent n'est demandé aux
+        candidats. Une offre qui ne respecte pas ces règles est refusée, avec les raisons, et peut être
+        corrigée. JobRadar peut retirer une offre ou bloquer un compte en cas d'abus.
+      </p>
+      <p>
+        Pour améliorer Ama, JobRadar conserve le brouillon rédigé par Ama, la version publiée après correction
+        et l'avis éventuel du recruteur. Ces éléments sont analysés sans les noms, adresses e-mail, numéros de
+        téléphone et liens qu'ils contiennent. Les offres les mieux notées peuvent servir d'exemples de forme,
+        anonymisés, pour la rédaction d'autres offres.
+      </p>
+      <p>
+        La mise « À la une » est une option payante. Son prix est affiché avant tout paiement.
       </p>
 
       <h2>6. Usages interdits</h2>

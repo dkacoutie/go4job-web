@@ -238,11 +238,11 @@ export default function LandingPage() {
           <div className="home-service">
             <h3>Tu recrutes ?</h3>
             <p>
-              Publie ton offre gratuitement. Si tu veux qu'elle passe devant les autres, tu peux la
-              mettre à la une.
+              Colle tes TDR, Ama rédige l'offre, tu corriges et tu publies gratuitement. Si tu veux
+              qu'elle passe devant les autres, tu peux la mettre à la une.
             </p>
             <p className="home-service__price">Publication gratuite · À la une {PRICES.featuredOffer}</p>
-            <Link className="home-service__link" to="/services#recruteurs">
+            <Link className="home-service__link" to="/recruteurs">
               Publier une offre
             </Link>
           </div>

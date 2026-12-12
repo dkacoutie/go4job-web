@@ -10,6 +10,7 @@ import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/Re
 import ShareJobButton from "./components/share/ShareJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
+import { countRecruiterOfferView } from "./lib/recruiterOffers";
 
 type ApplicationStatus =
   | "saved"
@@ -249,6 +250,11 @@ export default function JobDetailsPage() {
   useEffect(() => {
     if (!loading && !session) navigate("/auth", { replace: true });
   }, [loading, session, navigate]);
+
+  // Vue comptée pour les offres déposées dans l'espace recruteur.
+  useEffect(() => {
+    if (id && isUuid(id)) countRecruiterOfferView(id);
+  }, [id]);
 
   const load = async (isActive: () => boolean = () => true) => {
     if (!id) return;

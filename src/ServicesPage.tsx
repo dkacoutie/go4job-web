@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
-import { GUIDE_NAME, PRICES, TRUST_LINE, whatsappLink, whatsappOffersLink } from "./lib/jobradarVoice";
+import { GUIDE_NAME, PRICES, TRUST_LINE, whatsappOffersLink } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { passPriceLabel } from "./lib/passPrice";
 import "./ServicesPage.css";
@@ -34,7 +34,7 @@ export default function ServicesPage() {
           <ul>
             <li>Toutes les offres de Côte d'Ivoire, lisibles sans compte</li>
             <li>Alertes par e-mail sur ton métier et ta ville</li>
-            <li>Les nouvelles offres chaque matin sur WhatsApp</li>
+            <li>Les nouvelles offres plusieurs fois par semaine sur WhatsApp</li>
             <li>Une candidature prête par semaine</li>
           </ul>
           <div className="services-card__actions">
@@ -89,24 +89,16 @@ export default function ServicesPage() {
           <h2>Publier une offre</h2>
           <p className="services-card__price">Gratuit</p>
           <p>
-            Envoie-nous ton annonce sur WhatsApp ou par e-mail. On la met en ligne et elle part dans les
-            alertes des candidats concernés.
+            Dans l'espace recruteur, tu colles tes TDR ou ta fiche de poste, {GUIDE_NAME} en fait une offre claire,
+            tu corriges et tu publies. Elle part ensuite dans les alertes des candidats concernés.
           </p>
           <p className="services-card__extra">
-            <strong>À la une</strong> : ton offre passe devant les autres dans les résultats.{" "}
+            <strong>À la une</strong> : ton offre passe devant les autres pendant 7 jours.{" "}
             {PRICES.featuredOffer} l'offre, ou {PRICES.featuredPack} les cinq.
           </p>
           <div className="services-card__actions">
-            <a
-              className="btn btnPrimary"
-              href={whatsappLink("Bonjour JobRadar, je veux publier une offre d'emploi.")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Publier sur WhatsApp
-            </a>
-            <Link className="services-link" to="/contact">
-              Écrire par e-mail
+            <Link className="btn btnPrimary" to="/recruteurs">
+              Publier une offre
             </Link>
           </div>
         </article>

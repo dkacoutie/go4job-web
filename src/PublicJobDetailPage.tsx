@@ -13,6 +13,7 @@ import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
 import "./PublicJobDetailPage.css";
+import { countRecruiterOfferView } from "./lib/recruiterOffers";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -54,6 +55,7 @@ export default function PublicJobDetailPage() {
     fetchPublicJobFull(id)
       .then((data) => {
         if (!cancelled) setJob(data);
+        if (data) countRecruiterOfferView(id);
       })
       .catch(() => {
         if (!cancelled) setJob(null);
