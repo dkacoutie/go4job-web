@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
-import { GUIDE_NAME, PRICES, TRUST_LINE } from "./lib/jobradarVoice";
+import { GUIDE_NAME, PRICES } from "./lib/jobradarVoice";
 import {
   getRecruiterToken,
   recruiterCall,
@@ -255,7 +255,10 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
         </section>
       </div>
 
-      <p className="recr-trust">{TRUST_LINE}</p>
+      <p className="recr-trust">
+        Sur JobRadar, postuler est toujours gratuit pour les candidats. Une offre qui leur demande de l'argent
+        est refusée.
+      </p>
     </div>
   );
 }
