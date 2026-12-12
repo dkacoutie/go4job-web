@@ -79,7 +79,6 @@ export default function PricingPlansBlock({
   const { refreshPass, hasActivePass } = usePass();
   const onboarding = useJobRadarOnboarding();
   const cardsLogoSrc = `${import.meta.env.BASE_URL}logo-visa-mastercard.png`;
-  const mobileMoneyLogoSrc = `${import.meta.env.BASE_URL}mobile-money-operateurs.png`;
 
   const paystackPublicKey = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? "").trim();
   const paystackEnabled = Boolean(paystackPublicKey);
@@ -462,7 +461,7 @@ export default function PricingPlansBlock({
             <div className="pricing-payments__head">
               <div className="pricing-payments__title">{"Moyens de paiement accept\u00e9s"}</div>
               <div className="pricing-payments__sub">
-                Paiement s\u00e9curis\u00e9 par carte bancaire et Mobile Money via notre passerelle.
+                {"Paiement s\u00e9curis\u00e9 par carte bancaire (Visa, Mastercard) ou Mobile Money (Orange Money, MTN MoMo, Wave)."}
               </div>
             </div>
             <div className="pricing-payments__logos">
@@ -474,14 +473,13 @@ export default function PricingPlansBlock({
                     loading="lazy"
                   />
               </div>
-              <div className="pricing-payments__logoCard">
-                <img
-                  className="pricing-payments__logo pricing-payments__logo--mobile"
-                  src={mobileMoneyLogoSrc}
-                  alt="Orange Money, MTN Mobile Money, Moov Money et Wave"
-                  loading="lazy"
-                />
+              <div className="pricing-payments__logoCard pricing-payments__logoCard--mobile">
+              <div className="pricing-payments__chips" aria-label="Mobile Money : Orange Money, MTN Mobile Money et Wave">
+                <span className="pricing-payments__chip pricing-payments__chip--orange">Orange Money</span>
+                <span className="pricing-payments__chip pricing-payments__chip--mtn">MTN MoMo</span>
+                <span className="pricing-payments__chip pricing-payments__chip--wave">Wave</span>
               </div>
+            </div>
             </div>
           </section>
         </>

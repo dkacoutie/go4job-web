@@ -814,6 +814,29 @@
   max-height: 52px;
 }
 
+.pricing-payments__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pricing-payments__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.pricing-payments__chip--orange { background: #ff7900; }
+.pricing-payments__chip--mtn { background: #ffcb05; color: #1a1a1a; }
+.pricing-payments__chip--wave { background: #1dc8f2; color: #0b2540; }
+
 .pricing-faq__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

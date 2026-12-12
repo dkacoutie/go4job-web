@@ -284,7 +284,6 @@ export default function PricingPage() {
     path: "/pricing",
   });
   const cardsLogoSrc = `${import.meta.env.BASE_URL}logo-visa-mastercard.png`;
-  const mobileMoneyLogoSrc = `${import.meta.env.BASE_URL}mobile-money-operateurs.png`;
 
   const paystackPublicKey = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? "").trim();
   const paystackEnabled = Boolean(paystackPublicKey);
@@ -971,7 +970,7 @@ export default function PricingPage() {
           <div className="pricing-payments__head">
             <div className="pricing-payments__title">Comment payer ?</div>
             <div className="pricing-payments__sub">
-              Carte bancaire et Mobile Money acceptés. Paiement sécurisé.
+              Carte bancaire (Visa, Mastercard) ou Mobile Money (Orange Money, MTN MoMo, Wave). Paiement sécurisé.
             </div>
           </div>
           <div className="pricing-payments__logos">
@@ -986,16 +985,12 @@ export default function PricingPage() {
                 decoding="async"
               />
             </div>
-            <div className="pricing-payments__logoCard">
-              <img
-                className="pricing-payments__logo pricing-payments__logo--mobile"
-                src={mobileMoneyLogoSrc}
-                alt="Orange Money, MTN Mobile Money, Moov Money et Wave"
-                width="250"
-                height="52"
-                loading="lazy"
-                decoding="async"
-              />
+            <div className="pricing-payments__logoCard pricing-payments__logoCard--mobile">
+              <div className="pricing-payments__chips" aria-label="Mobile Money : Orange Money, MTN Mobile Money et Wave">
+                <span className="pricing-payments__chip pricing-payments__chip--orange">Orange Money</span>
+                <span className="pricing-payments__chip pricing-payments__chip--mtn">MTN MoMo</span>
+                <span className="pricing-payments__chip pricing-payments__chip--wave">Wave</span>
+              </div>
             </div>
           </div>
         </section>
