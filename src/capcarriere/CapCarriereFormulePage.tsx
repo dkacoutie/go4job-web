@@ -11,7 +11,7 @@ import {
   CC_LINKS,
   ccQuestionWhatsappLink,
   ccDurationNote,
-  ccRechargeLine,
+  formatXof,
 } from "./capcarriereContent";
 
 const FIRST = CC_SHOWN_DURATIONS[0];
@@ -110,8 +110,9 @@ export default function CapCarriereFormulePage() {
 
       <h2>Vous avez utilisé tous vos dossiers ?</h2>
       <p>
-        Pendant votre formule, une recharge vous en donne {CC_RECHARGE.dossiers} de plus : {ccRechargeLine()}. Elle
-        sert seulement aux abonnés qui ont tout utilisé, et vaut jusqu'à la fin de la formule.
+        Pendant votre formule, une recharge ajoute {CC_RECHARGE.dossiers} dossiers pour{" "}
+        {formatXof(CC_RECHARGE.xof)}. Elle est réservée aux abonnés qui ont tout utilisé, et reste valable jusqu'à la
+        fin de la formule.
       </p>
 
       <h2>Vous cherchez un emploi en Côte d'Ivoire ?</h2>

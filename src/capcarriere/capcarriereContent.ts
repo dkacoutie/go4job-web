@@ -36,7 +36,7 @@ function eurToXof(eur: number): number {
   return Math.round((eur * XOF_PER_EUR) / 100) * 100;
 }
 
-function formatXof(amount: number): string {
+export function formatXof(amount: number): string {
   const digits = String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return `${digits} FCFA`;
 }
