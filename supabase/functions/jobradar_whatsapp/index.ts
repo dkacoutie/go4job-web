@@ -170,13 +170,13 @@ function hello(profile: Profile | null) {
   return name ? `Bonjour ${name}` : "Bonjour";
 }
 
-const FOOTER = "Touche « Recevoir demain » pour que je t'écrive demain. Réponds STOP pour arrêter.";
+const FOOTER = "Pour recevoir tes offres d'emploi de demain, touche « Recevoir demain » juste en dessous. Réponds STOP pour arrêter.";
 
 export function welcomeText(profile: Profile | null) {
   return [
-    `${hello(profile)}, c'est Ama de JobRadar. C'est noté : je t'enverrai ici les offres qui correspondent vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h.`,
+    `${hello(profile)}, c'est Ama de JobRadar. C'est noté : je t'enverrai ici les offres d'emploi qui correspondent vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h.`,
     "",
-    "WhatsApp ne me laisse t'écrire que si tu m'as écrit la veille. Alors touche « Recevoir demain » sous chaque message, et je reviens le lendemain. Réponds STOP pour arrêter.",
+    FOOTER,
   ].join("\n");
 }
 
@@ -188,8 +188,8 @@ function trim(text: string, max: number) {
 export function alertText(profile: Profile | null, jobs: SelectedJob[]) {
   const n = jobs.length;
   const head = n === 1
-    ? `${hello(profile)}, une offre correspond à ton profil aujourd'hui :`
-    : `${hello(profile)}, ${n} offres correspondent à ton profil aujourd'hui :`;
+    ? `${hello(profile)}, une offre d'emploi correspond à ton profil aujourd'hui :`
+    : `${hello(profile)}, ${n} offres d'emploi correspondent à ton profil aujourd'hui :`;
   const lines = [head, ""];
   jobs.forEach((job, i) => {
     const where = [cleanString(job.company_name), cleanString(job.location) || cleanString(job.country)].filter(Boolean).join(" · ");
@@ -203,7 +203,7 @@ export function alertText(profile: Profile | null, jobs: SelectedJob[]) {
 
 export function nudgeText(profile: Profile | null) {
   return [
-    `${hello(profile)}, je n'ai pas trouvé aujourd'hui d'offre assez proche de ton profil.`,
+    `${hello(profile)}, je n'ai pas trouvé aujourd'hui d'offre d'emploi assez proche de ton profil.`,
     "Ajoute le poste que tu vises et ton CV, et je chercherai mieux pour toi :",
     `${APP_URL}/profile`,
     "",
@@ -212,14 +212,14 @@ export function nudgeText(profile: Profile | null) {
 }
 
 export function interviewText(profile: Profile | null) {
-  return `${hello(profile)}, une question rapide : as-tu eu un entretien grâce à une offre reçue avec JobRadar ce mois-ci ? Ta réponse m'aide à mieux choisir tes offres.`;
+  return `${hello(profile)}, une question rapide : as-tu eu un entretien grâce à une offre d'emploi reçue avec JobRadar ce mois-ci ? Ta réponse m'aide à mieux choisir tes offres d'emploi.`;
 }
 
-const STOP_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Tes offres continuent par e-mail. Pour reprendre, ouvre ton profil JobRadar : " + `${APP_URL}/profile`;
-const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile`;
-const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres ici, ouvre ton profil JobRadar et touche « Recevoir mes offres sur WhatsApp » : " + `${APP_URL}/profile`;
-const SOON_TEXT = "Bonjour, c'est Ama de JobRadar. Les offres JobRadar sur WhatsApp arrivent très bientôt. En attendant, tu les reçois par e-mail.";
-const ACK_TEXT = "Bien reçu. Je t'écris demain si une offre correspond à ton profil. Réponds STOP pour arrêter.";
+const STOP_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Tes offres d'emploi continuent par e-mail. Pour reprendre, ouvre ton profil JobRadar : " + `${APP_URL}/profile`;
+const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile`;
+const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile`;
+const SOON_TEXT = "Bonjour, c'est Ama de JobRadar. Les offres d'emploi JobRadar sur WhatsApp arrivent très bientôt. En attendant, tu les reçois par e-mail.";
+const ACK_TEXT = "Bien reçu. Je t'écris demain si une offre d'emploi correspond à ton profil. Réponds STOP pour arrêter.";
 
 async function settings(db: SupabaseClient) {
   const { data } = await db.from("app_settings").select("value").eq("key", "jobradar_whatsapp").maybeSingle();

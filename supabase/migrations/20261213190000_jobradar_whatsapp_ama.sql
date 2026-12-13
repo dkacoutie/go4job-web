@@ -107,7 +107,7 @@ begin
     set link_code = excluded.link_code, link_code_expires_at = excluded.link_code_expires_at,
         updated_at = now();
   return jsonb_build_object('code', code, 'number', coalesce(conf->>'business_number', '22595322239'),
-    'text', 'Bonjour Ama, je veux recevoir mes offres JobRadar ici. Code : ' || code);
+    'text', 'Bonjour Ama, je veux recevoir mes offres d''emploi JobRadar ici. Code : ' || code);
 end;
 $$;
 
