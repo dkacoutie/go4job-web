@@ -3,6 +3,7 @@ import { formatContract, formatRelativeDate, formatSalary } from "../../lib/publ
 import type { PublicJobPreview } from "../../lib/publicJobsPreview";
 import { trackSelectContent } from "../../lib/analytics";
 import "./PublicJobCard.css";
+import VerifiedRecruiterBadge from "../recruiter/VerifiedRecruiterBadge";
 
 type Props = {
   job: PublicJobPreview & { source_name?: string | null };
@@ -26,6 +27,7 @@ export default function PublicJobCard({ job, compact = false }: Props) {
         {when && <span className="pjCard__when">{when}</span>}
       </div>
       <p className="pjCard__company">{job.company_name ?? "Entreprise non précisée"}</p>
+      <VerifiedRecruiterBadge jobId={job.id} />
       <div className="pjCard__tags">
         {place && <span className="pjCard__tag">{place}</span>}
         {contract && <span className="pjCard__tag pjCard__tag--contract">{contract}</span>}

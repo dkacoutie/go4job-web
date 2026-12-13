@@ -284,6 +284,7 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
             <li>{GUIDE_NAME} complète l'offre avec ce que demandent les offres proches, et vous demande ce qu'elle ne peut pas deviner.</li>
             <li>Vous corrigez ce qui ne va pas et vous cliquez sur Publier.</li>
             <li>Un contrôle automatique vérifie qu'aucun argent n'est demandé aux candidats, puis l'offre est en ligne.</li>
+            <li>Une offre qui passe le contrôle porte le badge « Recruteur vérifié » : les candidats savent que votre adresse e-mail a été confirmée et que l'offre a été vérifiée contre les arnaques.</li>
           </ol>
           <p className="recr-muted">
             Publier est gratuit. {GUIDE_NAME} rédige 3 offres par mois offertes, et vous pouvez toujours remplir

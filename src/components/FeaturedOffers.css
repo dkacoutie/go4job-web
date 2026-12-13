@@ -20,3 +20,4 @@
 .une-block a:hover { border-color: var(--accent-500); }
 .une-block strong { display: block; color: var(--brand-900); font-size: 15px; }
 .une-block span { font-size: 13px; color: var(--muted); }
+.une-block .vrb { color: #1c3f8f; font-size: 12px; margin: 4px 0 2px; }

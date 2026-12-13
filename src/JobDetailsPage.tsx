@@ -12,6 +12,7 @@ import ReportJobButton from "./components/report/ReportJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
+import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 
 type ApplicationStatus =
   | "saved"
@@ -668,6 +669,7 @@ export default function JobDetailsPage() {
                       (job.location ?? job.country ?? "-") +
                       (job.remote_type ? ` | ${job.remote_type}` : "")}
                   </div>
+                  <VerifiedRecruiterBadge jobId={job.id} explain />
                 </div>
               </div>
 

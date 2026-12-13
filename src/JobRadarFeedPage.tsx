@@ -45,6 +45,7 @@ import { getJobRadarAdvisorCopy } from "./components/jobRadarAdvisorContent";
 import { useToast } from "./components/useToast";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import "./JobRadarFeedPage.css";
+import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 
 type AlertRow = {
   id: string;
@@ -2617,6 +2618,7 @@ export default function JobRadarFeedPage() {
                             <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
                             <span className="jr-metaSep">•</span>
                             <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
+                      <VerifiedRecruiterBadge jobId={job.id} />
                           </div>
                         </div>
                       );
@@ -2760,6 +2762,7 @@ export default function JobRadarFeedPage() {
                       <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
                       <span className="jr-metaSep">•</span>
                       <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
+                      <VerifiedRecruiterBadge jobId={job.id} />
                     </div>
 
                     <div className="jr-whyBox">
