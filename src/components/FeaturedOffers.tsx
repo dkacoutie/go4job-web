@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchFeaturedOffers, type FeaturedOffer } from "../lib/recruiterOffers";
 import "./FeaturedOffers.css";
+import VerifiedRecruiterBadge from "./recruiter/VerifiedRecruiterBadge";
 
 // Offres mises « À la une » par leur recruteur. Rien ne s'affiche s'il n'y en a pas.
 export default function FeaturedOffers({ countryCode }: { countryCode: string }) {
@@ -27,6 +28,7 @@ export default function FeaturedOffers({ countryCode }: { countryCode: string })
           <li key={o.id}>
             <Link to={`/offres/${o.id}`}>
               <strong>{o.title}</strong>
+              <VerifiedRecruiterBadge jobId={o.id} />
               <span>{[o.company_name, o.location, o.contract_type].filter(Boolean).join(" · ")}</span>
             </Link>
           </li>

@@ -15,6 +15,7 @@ import ShareJobButton from "./components/share/ShareJobButton";
 import "./PublicJobDetailPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
+import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -154,6 +155,7 @@ export default function PublicJobDetailPage() {
           {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
           {job.source_name ? ` · Source : ${job.source_name}` : ""}
         </p>
+        <VerifiedRecruiterBadge jobId={job.id} explain />
         {isVerifiedOffer({
           publishedAt: job.posted_at,
           sourceName: job.source_name,
