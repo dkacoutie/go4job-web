@@ -132,6 +132,9 @@ export default function ProfilePage() {
   const [telegramLinking, setTelegramLinking] = useState(false);
   const [telegramUnlinking, setTelegramUnlinking] = useState(false);
   const [telegramError, setTelegramError] = useState<string | null>(null);
+  const [waState, setWaState] = useState<"none" | "linked" | "stopped">("none");
+  const [waBusy, setWaBusy] = useState(false);
+  const [waError, setWaError] = useState<string | null>(null);
   // Complétude du profil telle que chargée depuis la base, pour ne déclencher
   // profile_completed que sur une vraie transition incomplet -> complet, pas
   // à chaque enregistrement d'un profil déjà complet.
@@ -200,6 +203,14 @@ export default function ProfilePage() {
       setCvUpdatedAt(p?.cv_updated_at ?? null);
 
       setTelegramLinked(Boolean(p?.notif_telegram && p?.telegram_chat_id));
+
+      const { data: wa } = await supabase
+        .from("jobradar_whatsapp_links")
+        .select("wa_phone, stopped_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!mounted) return;
+      setWaState(wa?.wa_phone && !wa?.stopped_at ? "linked" : wa?.stopped_at ? "stopped" : "none");
 
       const loadedExpMissing = !(
         typeof p?.experience_years === "number" && Number.isFinite(p.experience_years)
@@ -499,6 +510,44 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleLinkWhatsApp() {
+    if (waBusy) return;
+    setWaBusy(true);
+    setWaError(null);
+    // Fenêtre ouverte tout de suite : un navigateur mobile bloque celle qui s'ouvre après une attente.
+    const win = window.open("", "_blank");
+    const { data, error } = await supabase.rpc("jobradar_whatsapp_link_start");
+    setWaBusy(false);
+    const link = data as { number?: string; text?: string } | null;
+    if (error || !link?.number || !link?.text) {
+      win?.close();
+      setWaError("Impossible d’ouvrir WhatsApp pour le moment. Réessaie dans quelques instants.");
+      return;
+    }
+    const url = `https://wa.me/${link.number}?text=${encodeURIComponent(link.text)}`;
+    if (win) win.location.href = url;
+    else window.location.href = url;
+    pushToast({
+      kind: "info",
+      title: "WhatsApp ouvert",
+      message: "Envoie le message déjà écrit à Ama. Elle te répond tout de suite.",
+    });
+  }
+
+  async function handleUnlinkWhatsApp() {
+    if (waBusy) return;
+    setWaBusy(true);
+    setWaError(null);
+    const { error } = await supabase.rpc("jobradar_whatsapp_unlink");
+    setWaBusy(false);
+    if (error) {
+      setWaError("Impossible d’arrêter WhatsApp pour le moment. Réessaie dans quelques instants.");
+      return;
+    }
+    setWaState("stopped");
+    pushToast({ kind: "success", title: "WhatsApp arrêté", message: "Ama ne t’écrira plus sur WhatsApp. Tes offres d’emploi continuent par email." });
+  }
+
   async function handleLinkTelegram() {
     if (telegramLinking) return;
     setTelegramLinking(true);
@@ -776,6 +825,50 @@ export default function ProfilePage() {
                     e.currentTarget.value = "";
                   }}
                 />
+              </div>
+
+              <div className="profile-section">
+                <div className="profile-section__head">
+                  <div>
+                    <div className="profile-section__title">Mes offres d’emploi sur WhatsApp</div>
+                    <div className="profile-section__text">
+                      Ama t’envoie sur WhatsApp les offres d’emploi qui correspondent vraiment à ton profil, une fois par jour au
+                      plus, entre 7 h et 20 h. C’est gratuit.
+                    </div>
+                  </div>
+                  {waState === "linked" ? (
+                    <button className="btn btnGhost" type="button" onClick={handleUnlinkWhatsApp} disabled={waBusy}>
+                      {waBusy ? "Un instant…" : "Arrêter"}
+                    </button>
+                  ) : (
+                    <button className="btn btnPrimary" type="button" onClick={handleLinkWhatsApp} disabled={waBusy}>
+                      {waBusy ? "Ouverture…" : "Recevoir mes offres d’emploi sur WhatsApp"}
+                    </button>
+                  )}
+                </div>
+
+                {waState === "linked" ? (
+                  <div className="profile-cvFilled">
+                    <div>
+                      <div className="profile-cvName">WhatsApp activé</div>
+                      <div className="profile-cvMeta">
+                        Pour recevoir tes offres d’emploi de demain, touche « Recevoir demain » sous chaque message d’Ama.
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="profile-cvEmpty">
+                    <div className="profile-cvEmpty__title">
+                      {waState === "stopped" ? "WhatsApp arrêté" : "WhatsApp pas encore activé"}
+                    </div>
+                    <div className="profile-cvEmpty__text">
+                      Touche le bouton : WhatsApp s’ouvre avec un message déjà écrit pour Ama. Envoie-le, et elle te
+                      répond tout de suite. Tes offres d’emploi continuent aussi par email.
+                    </div>
+                  </div>
+                )}
+
+                {waError && <div className="profile-msg profile-msgErr">{waError}</div>}
               </div>
 
               <div className="profile-section">
