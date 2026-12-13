@@ -236,6 +236,17 @@ export default function LandingPage() {
             </Link>
           </div>
           <div className="home-service">
+            <h3>Postuler à plus d'offres</h3>
+            <p>
+              Une candidature prête par semaine est offerte. Avec le Pass, {GUIDE_NAME} prépare jusqu'à 30
+              candidatures pendant 7, 30 ou 90 jours : l'e-mail, l'objet et la relance.
+            </p>
+            <p className="home-service__price">Paiement unique · Sans renouvellement automatique</p>
+            <Link className="home-service__link" to="/pass">
+              Voir le Pass
+            </Link>
+          </div>
+          <div className="home-service">
             <h3>Tu recrutes ?</h3>
             <p>
               Colle tes TDR, Ama rédige l'offre, tu corriges et tu publies gratuitement. Si tu veux
