@@ -60,7 +60,7 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
   const socials: Social[] = [
     { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61585633683227", icon: "facebook" },
     ...(WHATSAPP_CHANNEL_URL
-      ? [{ label: "Chaîne WhatsApp", href: WHATSAPP_CHANNEL_URL, icon: "whatsapp" as const }]
+      ? [{ label: "WhatsApp", href: WHATSAPP_CHANNEL_URL, icon: "whatsapp" as const }]
       : []),
   ];
 
