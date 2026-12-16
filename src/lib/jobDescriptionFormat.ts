@@ -74,10 +74,18 @@ export function sanitizeHtmlBasic(html: string): string {
   }
 }
 
+// Fin de bloc HTML (paragraphe, ligne de liste, titre, saut de ligne...) :
+// textContent colle les blocs entre eux ("Contrat : CDIDescription du poste").
+// On ajoute une espace apres chaque fin de bloc avant d'extraire le texte, pour
+// que les extraits (meta description, apercu de partage, schema JobPosting)
+// restent lisibles.
+const BLOCK_END_TAG = /<(br|hr|\/(p|div|li|ul|ol|h[1-6]|tr|td|th|section|article|blockquote))\b[^>]*>/gi;
+
 export function stripHtmlToText(html: string): string {
   try {
     const parser = new DOMParser();
-    const doc = parser.parseFromString(html ?? "", "text/html");
+    const spaced = (html ?? "").replace(BLOCK_END_TAG, "$& ");
+    const doc = parser.parseFromString(spaced, "text/html");
     return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
   } catch {
     return (html ?? "")
