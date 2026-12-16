@@ -26,6 +26,10 @@ export default function HomePage() {
   const [cvLoading, setCvLoading] = useState(true);
 
   const [appsCount, setAppsCount] = useState(0);
+  // Candidatures suivies : offres encore ouvertes, plus celles déjà envoyées.
+  // Les offres closes non envoyées ne comptent plus (elles sont archivées
+  // au bout de 14 jours par la tâche de nuit).
+  const [trackedCount, setTrackedCount] = useState(0);
   const [appsLoading, setAppsLoading] = useState(true);
 
   const [alertsCount, setAlertsCount] = useState(0);
@@ -109,6 +113,14 @@ export default function HomePage() {
 
         if (appsErr) setErrorMsg((m) => m ?? GENERIC_SERVER_ERROR);
         setAppsCount(cApps ?? 0);
+
+        const { data: mine } = await supabase.rpc("jobradar_mes_candidatures");
+        const list = (mine ?? []) as { status: string; offre_disponible: boolean }[];
+        setTrackedCount(
+          list.filter(
+            (r) => r.status === "submitted" || (r.offre_disponible && r.status !== "retired" && r.status !== "withdrawn"),
+          ).length,
+        );
         setAppsLoading(false);
       };
 
@@ -187,8 +199,8 @@ export default function HomePage() {
   const stats = [
     {
       key: "apps",
-      value: appsLoading ? "…" : String(appsCount),
-      label: appsCount > 1 ? "candidatures suivies" : "candidature suivie",
+      value: appsLoading ? "…" : String(trackedCount),
+      label: trackedCount > 1 ? "candidatures suivies" : "candidature suivie",
       to: "/jobradar/applications",
     },
     {
