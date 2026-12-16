@@ -17,6 +17,7 @@ import PublicJobCard from "./components/public/PublicJobCard";
 import TestimonialsSection from "./components/TestimonialsSection";
 import { openGuide } from "./components/guide/guideEvents";
 import "./LandingPage.css";
+import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 
 // Page d'accueil refaite le 11/12/2026 apres l'audit JobRadar : la Cote
 // d'Ivoire passe en premier, les offres se lisent sans compte et sans payer,
@@ -135,6 +136,11 @@ export default function LandingPage() {
               </button>
             ))}
           </div>
+          <WhatsAppChannelButton
+            place="accueil_haut"
+            className="home-waChannel"
+            text="Les meilleures offres du jour arrivent aussi sur notre chaîne WhatsApp, gratuitement."
+          />
           <p className="home-otherCountry">
             Tu cherches dans un autre pays ? France, Canada, Belgique, Sénégal et d'autres sont sur{" "}
             <Link to="/offres">la page des offres</Link>.

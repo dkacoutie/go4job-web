@@ -8,6 +8,7 @@ import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripH
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import ShareJobButton from "./components/share/ShareJobButton";
+import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 import ReportJobButton from "./components/report/ReportJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
@@ -699,6 +700,12 @@ export default function JobDetailsPage() {
                 userId={userId}
               />
             </div>
+
+            <WhatsAppChannelButton
+              place="offre_connecte"
+              className="jd-waChannel"
+              text="Reçois d'autres offres comme celle-ci chaque jour sur la chaîne WhatsApp JobRadar."
+            />
 
             {allowPremium ? (
               <>

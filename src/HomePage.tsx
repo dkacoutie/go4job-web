@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "./lib/jobradarVoice";
 import "./HomePage.css";
+import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 
 type Profile = {
   user_id: string;
@@ -219,6 +220,12 @@ export default function HomePage() {
             Voir les offres pour moi
           </button>
         </section>
+
+        <WhatsAppChannelButton
+          place="accueil_connecte"
+          className="dash-waChannel"
+          text="Suis la chaîne WhatsApp JobRadar pour voir les meilleures offres du jour."
+        />
 
         {errorMsg && <div className="home-error">{errorMsg}</div>}
 
