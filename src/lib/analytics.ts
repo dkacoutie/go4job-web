@@ -606,3 +606,13 @@ export function trackPwaAppInstalled(params?: { browser?: string; os?: string })
     os: params?.os,
   });
 }
+
+// Clic vers un autre produit de Global Dreams & Co. (Facturion…), pour le
+// bilan des liens entre les sites.
+export function trackGlobalDreamsClick(params: { productId: string; place: string }) {
+  sendEvent("select_content", {
+    content_type: "global_dreams_product",
+    item_id: params.productId,
+    source: params.place,
+  });
+}
