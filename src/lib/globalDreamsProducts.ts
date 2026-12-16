@@ -2,11 +2,14 @@
 // (demande du 16/12/2026 : que les visiteurs de JobRadar découvrent Facturion,
 // et l'inverse). Une carte par produit en ligne, entièrement cliquable.
 //
-// Nexora s'ajoute après le 19/12/2026, CapCarrière à son lancement de janvier.
+// Tous les produits en ligne sont présentés partout (demande du 16/12/2026 au
+// soir : « nous ne savons pas lequel va prendre »). CapCarrière s'ajoute à son
+// lancement de janvier. Nexora est un projet international : jamais présenté
+// comme régional.
 // Chaque lien sortant porte des paramètres utm (source = jobradar) pour voir
 // au bilan quel site envoie des visiteurs vers quel autre.
 
-export type GlobalDreamsProductId = "jobradar" | "facturion";
+export type GlobalDreamsProductId = "jobradar" | "facturion" | "nexora";
 
 export type GlobalDreamsProduct = {
   id: GlobalDreamsProductId;
@@ -34,6 +37,13 @@ export const GLOBAL_DREAMS_PRODUCTS: GlobalDreamsProduct[] = [
     logo: "/global-dreams/facturion.png",
     pitch: "Tes factures, tes reçus et l'argent que tes clients te doivent, depuis ton téléphone.",
     url: "https://facturion.app/",
+  },
+  {
+    id: "nexora",
+    name: "Nexora",
+    logo: "/global-dreams/nexora.svg",
+    pitch: "Les appels d'offres et marchés de nombreux pays et institutions, triés pour ton entreprise.",
+    url: "https://nexorabid.app/",
   },
 ];
 

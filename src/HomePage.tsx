@@ -208,24 +208,28 @@ export default function HomePage() {
   return (
     <div className="home-shell">
       <main className="home-main dash">
-        <section className="dash-hello">
-          <img src={GUIDE_AVATAR_URL} alt="" className="dash-avatar" width={56} height={56} decoding="async" />
-          <div className="dash-helloText">
-            <h1 className="dash-title">{firstName ? `Bonjour ${firstName}` : "Bonjour"}</h1>
-            <p className="dash-amaLine">
-              <span className="dash-amaName">{GUIDE_NAME} :</span> {amaLine}
-            </p>
-          </div>
-          <button className="btn dash-cta" type="button" onClick={() => navigate("/jobradar/feed")}>
-            Voir les offres pour moi
-          </button>
-        </section>
+        {/* Haut du tableau de bord : Ama et la chaîne WhatsApp côte à côte sur grand écran. */}
+        <div className="dash-top">
+          <section className="dash-hello">
+            <img src={GUIDE_AVATAR_URL} alt="" className="dash-avatar" width={56} height={56} decoding="async" />
+            <div className="dash-helloText">
+              <h1 className="dash-title">{firstName ? `Bonjour ${firstName}` : "Bonjour"}</h1>
+              <p className="dash-amaLine">
+                <span className="dash-amaName">{GUIDE_NAME} :</span> {amaLine}
+              </p>
+            </div>
+            <button className="btn dash-cta" type="button" onClick={() => navigate("/jobradar/feed")}>
+              Voir les offres pour moi
+            </button>
+          </section>
 
-        <WhatsAppChannelButton
-          place="accueil_connecte"
-          className="dash-waChannel"
-          text="Suis la chaîne WhatsApp JobRadar pour voir les meilleures offres du jour."
-        />
+          <WhatsAppChannelButton
+            place="accueil_connecte"
+            variant="card"
+            className="dash-waCard"
+            text="Les meilleures offres du jour, chaque matin, gratuitement."
+          />
+        </div>
 
         {errorMsg && <div className="home-error">{errorMsg}</div>}
 

@@ -211,6 +211,13 @@
    ========================= */
 .dash { display: grid; gap: 14px; }
 
+/* Ama et la chaîne WhatsApp côte à côte (2/3 et 1/3) au lieu de deux bandes
+   empilées sur toute la largeur. Empilés sur téléphone. */
+.dash-top { display: grid; gap: 14px; }
+@media (min-width: 960px) {
+  .dash-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
+}
+
 .dash-hello {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);

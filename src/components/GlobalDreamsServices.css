@@ -14,27 +14,31 @@
 
 .gd-services__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 12px;
 }
 
+/* Tuile produit : verticale, de même taille que ses voisines. */
 .gd-card {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
   border: 1px solid var(--footer-border, rgba(0, 0, 0, 0.1));
   border-radius: 14px;
   background: #fff;
   color: var(--text);
   text-decoration: none;
-  min-height: 72px;
+  height: 100%;
+  box-sizing: border-box;
   transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
 a.gd-card:hover {
   border-color: var(--brand-400, #8a6fb0);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
 }
 
 a.gd-card:focus-visible {
@@ -43,75 +47,36 @@ a.gd-card:focus-visible {
 }
 
 .gd-card__logo {
-  flex: 0 0 104px;
-  height: 44px;
+  height: 30px;
   display: flex;
   align-items: center;
-  justify-content: center;
 }
 
 .gd-card__logo img {
-  max-width: 104px;
-  max-height: 44px;
+  max-width: 132px;
+  max-height: 30px;
   width: auto;
   height: auto;
   display: block;
-}
-
-.gd-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-
-.gd-card__name {
-  font-weight: 800;
-  font-size: 14.5px;
-  color: #1f2a44;
 }
 
 .gd-card__pitch {
   font-size: 13px;
   line-height: 1.45;
   color: #4b5563;
-}
-
-.gd-card__here {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: #f1edf7;
-  color: #4a2a6b;
-  vertical-align: 1px;
+  flex: 1;
 }
 
 .gd-card__cta {
-  flex: 0 0 auto;
   font-size: 13px;
   font-weight: 700;
   color: #4a2a6b;
   white-space: nowrap;
 }
 
-@media (max-width: 420px) {
-  .gd-card {
-    flex-wrap: wrap;
-  }
-  .gd-card__cta {
-    flex-basis: 100%;
-    text-align: right;
-  }
-  .gd-card__logo {
-    flex-basis: 76px;
-  }
-  .gd-card__logo img {
-    max-width: 76px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .gd-card { transition: none; }
+  a.gd-card:hover { transform: none; }
 }
 
 /* Encadré contextuel (page Services) */
@@ -127,4 +92,8 @@ a.gd-card:focus-visible {
 .gd-context__lead {
   margin: 0 0 12px;
   color: var(--muted, #4b5563);
+}
+
+.gd-context .gd-card {
+  max-width: 340px;
 }

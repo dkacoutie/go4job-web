@@ -1,0 +1,146 @@
+/* Barre flottante « Suis-nous » : discrète, toujours accessible. */
+.socialRail {
+  position: fixed;
+  z-index: 880; /* sous Ama (900), la bannière cookies et les fenêtres */
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-sans);
+}
+
+.socialRail__toggle {
+  display: none;
+}
+
+.socialRail__links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  background: var(--panel, #fff);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-left: 0;
+  border-radius: 0 14px 14px 0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.socialRail__label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #64748b);
+  padding: 2px 0 4px;
+}
+
+.socialRail__link {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #fff;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.socialRail__link svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.socialRail__link--facebook { background: #1877f2; }
+.socialRail__link--whatsapp { background: #25d366; }
+.socialRail__link--linkedin { background: #0a66c2; }
+.socialRail__link--instagram { background: #d62976; }
+.socialRail__link--tiktok { background: #111; }
+
+.socialRail__link:hover {
+  transform: translateX(2px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+}
+
+.socialRail__link:focus-visible,
+.socialRail__toggle:focus-visible {
+  outline: 3px solid rgba(11, 76, 194, 0.35);
+  outline-offset: 2px;
+}
+
+/* Écran étroit (téléphone, tablette, petit portable) : un seul bouton en bas à gauche, la barre s'ouvre au-dessus. */
+@media (max-width: 1279px) {
+  .socialRail {
+    top: auto;
+    bottom: 18px;
+    left: 14px;
+    transform: none;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .socialRail__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px 0 12px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: var(--panel, #fff);
+    color: var(--brand-700, #0b4cc2);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    cursor: pointer;
+  }
+
+  .socialRail__toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+
+  .socialRail__links {
+    display: none;
+    border-left: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 14px;
+    padding: 8px 6px;
+  }
+
+  .socialRail.is-open .socialRail__links {
+    display: flex;
+  }
+
+  .socialRail__label {
+    display: none;
+  }
+
+  .socialRail__links {
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 479px) {
+  .socialRail__toggle {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+  }
+  .socialRail__toggleText {
+    display: none;
+  }
+}
+
+@media print {
+  .socialRail { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socialRail__link { transition: none; }
+}
