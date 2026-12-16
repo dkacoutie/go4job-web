@@ -1,9 +1,13 @@
 import { Link } from "react-router-dom";
+import { GlobalDreamsCard } from "./components/GlobalDreamsServices";
+import { GLOBAL_DREAMS_PRODUCTS } from "./lib/globalDreamsProducts";
 import { usePageMeta } from "./lib/usePageMeta";
 import { GUIDE_NAME, PRICES, TRUST_LINE, whatsappOffersLink } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { passPriceLabel } from "./lib/passPrice";
 import "./ServicesPage.css";
+
+const FACTURION = GLOBAL_DREAMS_PRODUCTS.find((p) => p.id === "facturion")!;
 
 // Remplace l'ancienne page des pass (audit du 11/12/2026) : les offres sont
 // gratuites pour les candidats, les services payants viennent en plus.
@@ -102,6 +106,15 @@ export default function ServicesPage() {
             </Link>
           </div>
         </article>
+      </section>
+
+      <section className="gd-context" aria-labelledby="gd-facturion-title">
+        <h2 id="gd-facturion-title" className="gd-context__title">Tu vends aussi à ton compte ?</h2>
+        <p className="gd-context__lead">
+          En attendant le bon poste, ou à côté de ton travail, Facturion t'aide à faire tes factures et à
+          suivre ce que tes clients te doivent.
+        </p>
+        <GlobalDreamsCard product={FACTURION} place="page-services" />
       </section>
 
       <section className="services-note">

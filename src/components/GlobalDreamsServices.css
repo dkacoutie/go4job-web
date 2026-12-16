@@ -1,0 +1,130 @@
+.gd-services {
+  padding: 20px 0 6px;
+  border-top: 1px solid var(--footer-border, rgba(0, 0, 0, 0.08));
+}
+
+.gd-services__title {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.gd-services__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.gd-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--footer-border, rgba(0, 0, 0, 0.1));
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  text-decoration: none;
+  min-height: 72px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+a.gd-card:hover {
+  border-color: var(--brand-400, #8a6fb0);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+a.gd-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 3px rgba(80, 40, 120, 0.35));
+}
+
+.gd-card__logo {
+  flex: 0 0 104px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gd-card__logo img {
+  max-width: 104px;
+  max-height: 44px;
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.gd-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gd-card__name {
+  font-weight: 800;
+  font-size: 14.5px;
+  color: #1f2a44;
+}
+
+.gd-card__pitch {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4b5563;
+}
+
+.gd-card__here {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f1edf7;
+  color: #4a2a6b;
+  vertical-align: 1px;
+}
+
+.gd-card__cta {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a2a6b;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .gd-card {
+    flex-wrap: wrap;
+  }
+  .gd-card__cta {
+    flex-basis: 100%;
+    text-align: right;
+  }
+  .gd-card__logo {
+    flex-basis: 76px;
+  }
+  .gd-card__logo img {
+    max-width: 76px;
+  }
+}
+
+/* Encadré contextuel (page Services) */
+.gd-context {
+  margin: 22px 0;
+}
+
+.gd-context__title {
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+}
+
+.gd-context__lead {
+  margin: 0 0 12px;
+  color: var(--muted, #4b5563);
+}

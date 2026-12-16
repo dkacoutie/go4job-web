@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { requestOpenConsentBanner } from "../lib/consent";
 import { TRUST_LINE } from "../lib/jobradarVoice";
+import GlobalDreamsServices from "./GlobalDreamsServices";
 
 type Social = {
   label: string;
@@ -237,6 +238,8 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
             </ul>
           </nav>
         </div>
+
+        <GlobalDreamsServices />
 
         <div className="site-footer__bottom" aria-label="Informations légales">
           <div className="site-footer__copy">
