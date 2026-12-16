@@ -12,6 +12,7 @@ import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
+import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 import "./PublicJobDetailPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
@@ -234,6 +235,12 @@ export default function PublicJobDetailPage() {
           <ReportJobButton jobId={job.id} />
         </div>
       </aside>
+
+      <WhatsAppChannelButton
+        place="offre_publique"
+        className="jobDetail__waChannel"
+        text="Reçois d'autres offres comme celle-ci chaque jour sur la chaîne WhatsApp JobRadar."
+      />
 
       <div className="jobDetail__more">
         <ShareJobButton job={job} />

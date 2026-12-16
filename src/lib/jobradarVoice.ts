@@ -17,10 +17,11 @@ export const WHATSAPP_PHONE = "2250151676767";
 
 /**
  * Lien de la chaine WhatsApp JobRadar (offres du jour).
- * Chaine creee le 11/12/2026. Si on remet null, les boutons proposent
- * d'ecrire sur WhatsApp a la place.
+ * Chaine du compte WhatsApp Business +225 01 51 67 67 67, creee le 15/12/2026
+ * (remplace l'ancienne chaine du numero perso). Si on remet null, les boutons
+ * proposent d'ecrire sur WhatsApp a la place.
  */
-export const WHATSAPP_CHANNEL_URL: string | null = "https://whatsapp.com/channel/0029Vb9a6XELNSa1N9PtCm3A";
+export const WHATSAPP_CHANNEL_URL: string | null = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO3q";
 
 export function whatsappLink(message: string): string {
   return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;

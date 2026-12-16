@@ -359,6 +359,10 @@ export function trackShare(params: { method: string; itemId: string; contentType
   sendEvent("share", { method: params.method, content_type: params.contentType ?? "job", item_id: params.itemId });
 }
 
+export function trackJoinWhatsAppChannel(params: { place: string }) {
+  sendEvent("join_group", { group_id: "whatsapp_channel", method: params.place });
+}
+
 export function trackSignUp(params: { method: "email" | "google" }) {
   sendEvent("sign_up", { method: params.method });
 }
