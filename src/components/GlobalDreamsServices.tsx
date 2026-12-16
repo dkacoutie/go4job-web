@@ -7,7 +7,12 @@ import {
 import { trackGlobalDreamsClick } from "../lib/analytics";
 import "./GlobalDreamsServices.css";
 
-/** Carte d'un produit : logo, nom et une phrase. Toute la carte est le lien. */
+/**
+ * Tuile d'un produit (logo, une phrase, « Découvrir ») sur le modèle des
+ * blocs « Nos autres produits » des grandes familles de logiciels : des
+ * tuiles de même taille en grille, jamais une bande sur toute la largeur.
+ * Toute la tuile est le lien.
+ */
 export function GlobalDreamsCard({
   product,
   place,
@@ -28,12 +33,9 @@ export function GlobalDreamsCard({
       <span className="gd-card__logo">
         <img src={product.logo} alt={`Logo ${product.name}`} loading="lazy" />
       </span>
-      <span className="gd-card__body">
-        <span className="gd-card__name">{product.name}</span>
-        <span className="gd-card__pitch">{product.pitch}</span>
-      </span>
-      <span className="gd-card__cta" aria-hidden="true">
-        Découvrir ↗
+      <span className="gd-card__pitch">{product.pitch}</span>
+      <span className="gd-card__cta">
+        Découvrir {product.name} <span aria-hidden="true">↗</span>
       </span>
     </a>
   );

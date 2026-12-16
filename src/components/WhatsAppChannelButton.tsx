@@ -8,11 +8,13 @@ type Props = {
   /** Phrase courte affichee a cote du bouton. Rien = bouton seul. */
   text?: string;
   className?: string;
+  /** "card" : petite carte verticale (titre, phrase, bouton) pour une colonne latérale. */
+  variant?: "inline" | "card";
 };
 
 // Bouton "Suivre la chaine WhatsApp" de JobRadar. Ne s'affiche pas si la
 // chaine n'est pas configuree (WHATSAPP_CHANNEL_URL = null).
-export default function WhatsAppChannelButton({ place, text, className }: Props) {
+export default function WhatsAppChannelButton({ place, text, className, variant = "inline" }: Props) {
   if (!WHATSAPP_CHANNEL_URL) return null;
   const link = (
     <a
@@ -33,6 +35,15 @@ export default function WhatsAppChannelButton({ place, text, className }: Props)
     </a>
   );
   if (!text) return <span className={className}>{link}</span>;
+  if (variant === "card") {
+    return (
+      <aside className={`waCard ${className ?? ""}`.trim()} aria-label="Chaîne WhatsApp JobRadar">
+        <p className="waCard__title">Chaîne WhatsApp JobRadar</p>
+        <p className="waCard__text">{text}</p>
+        {link}
+      </aside>
+    );
+  }
   return (
     <div className={`waChannel ${className ?? ""}`.trim()}>
       <p className="waChannel__text">{text}</p>

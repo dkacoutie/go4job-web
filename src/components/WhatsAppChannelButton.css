@@ -21,8 +21,10 @@
   flex: none;
 }
 
+/* Encadré dans le fil d'une page : largeur contenue, jamais d'un bord à l'autre. */
 .waChannel {
   display: flex;
+  max-width: 620px;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
@@ -47,4 +49,32 @@
 .jd-waChannel,
 .dash-waChannel {
   margin: 16px 0;
+}
+
+/* Petite carte latérale (tableau de bord). */
+.waCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(35, 112, 76, 0.22);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+}
+
+.waCard__title {
+  margin: 0;
+  font-weight: 750;
+  font-size: 15px;
+  color: var(--text, #0f172a);
+}
+
+.waCard__text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #475569);
+  flex: 1;
 }
