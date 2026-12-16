@@ -150,11 +150,18 @@
    Social icons (4 networks)
    ========================= */
 
+.site-footer__followTitle{
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
 .site-footer__socialIcons{
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
 .site-footer__iconLink{

@@ -39,29 +39,17 @@ export function GlobalDreamsCard({
   );
 }
 
-/** Bloc « Les services de Global Dreams & Co. » du pied de page. JobRadar y figure sans lien (on y est déjà). */
+/** Bloc « Les autres services de Global Dreams & Co. » du pied de page : seulement les autres produits, JobRadar n'y figure pas (on y est déjà). */
 export default function GlobalDreamsServices() {
+  const others = GLOBAL_DREAMS_PRODUCTS.filter((p) => p.id !== "jobradar");
+  if (others.length === 0) return null;
   return (
-    <section className="gd-services" aria-label={`Les services de ${GLOBAL_DREAMS_NAME}`}>
-      <div className="gd-services__title">Les services de {GLOBAL_DREAMS_NAME}</div>
+    <section className="gd-services" aria-label={`Les autres services de ${GLOBAL_DREAMS_NAME}`}>
+      <div className="gd-services__title">Les autres services de {GLOBAL_DREAMS_NAME}</div>
       <div className="gd-services__grid">
-        {GLOBAL_DREAMS_PRODUCTS.map((p) =>
-          p.id === "jobradar" ? (
-            <div key={p.id} className="gd-card gd-card--here">
-              <span className="gd-card__logo">
-                <img src={p.logo} alt={`Logo ${p.name}`} loading="lazy" />
-              </span>
-              <span className="gd-card__body">
-                <span className="gd-card__name">
-                  {p.name} <span className="gd-card__here">Tu es ici</span>
-                </span>
-                <span className="gd-card__pitch">{p.pitch}</span>
-              </span>
-            </div>
-          ) : (
-            <GlobalDreamsCard key={p.id} product={p} place="pied-de-page" />
-          ),
-        )}
+        {others.map((p) => (
+          <GlobalDreamsCard key={p.id} product={p} place="pied-de-page" />
+        ))}
       </div>
     </section>
   );
