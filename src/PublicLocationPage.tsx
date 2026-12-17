@@ -10,6 +10,7 @@ import {
 } from "./lib/publicJobsPreview";
 import PublicJobCard from "./components/public/PublicJobCard";
 import { usePageMeta } from "./lib/usePageMeta";
+import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
 import { getPublicLocationConfig, PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import PublicPagination from "./PublicPagination";
 import "./PublicOffersPreviewPage.css";
@@ -36,6 +37,16 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
     description: config?.introFallback ?? "Offres d'emploi suivies par JobRadar.",
     path: page === 1 ? `/offres/${slug}` : `/offres/${slug}?page=${page}`,
   });
+
+  useJsonLd(
+    "breadcrumb",
+    config
+      ? breadcrumbSchema([
+          { name: "Offres d'emploi", path: "/offres" },
+          { name: config.breadcrumbLabel, path: `/offres/${slug}` },
+        ])
+      : null,
+  );
 
   useEffect(() => {
     if (!config) return;

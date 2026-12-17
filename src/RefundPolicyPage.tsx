@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
 
 export default function RefundPolicyPage() {
-  useEffect(() => {
-    document.title = "Politique de remboursement et d'annulation - Go4Job";
-  }, []);
+  usePageMeta({
+    title: "Politique de remboursement et d'annulation",
+    description: "Conditions de remboursement et d'annulation des services payants de JobRadar.",
+    path: "/refund-policy",
+  });
 
   return (
     <div className="app-narrow">

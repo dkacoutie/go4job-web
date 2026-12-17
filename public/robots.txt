@@ -17,5 +17,9 @@ Disallow: /admin
 Disallow: /partner-portal
 Disallow: /mycv
 Disallow: /subscription
+Disallow: /me/
+Disallow: /alerts
+Disallow: /thanks
+Disallow: /cv-ats/merci
 
 Sitemap: https://jobradar.go4jobapp.com/sitemap.xml

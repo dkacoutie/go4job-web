@@ -66,6 +66,7 @@
   font-size: 13.5px;
   font-weight: 650;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .offers-chip:hover {
@@ -142,6 +143,15 @@
   justify-content: center;
   gap: 14px;
   font-weight: 650;
+}
+
+.offers-pages a.btn {
+  text-decoration: none;
+}
+
+.offers-pages span.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .offers-places {

@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
 
 export default function PrivacyPage() {
-  useEffect(() => {
-    document.title = "Politique de confidentialité - Go4Job";
-  }, []);
+  usePageMeta({
+    title: "Politique de confidentialité",
+    description: "Comment JobRadar collecte, utilise et protège tes données personnelles.",
+    path: "/privacy",
+  });
 
   return (
     <div className="app-narrow">

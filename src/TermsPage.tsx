@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
 
 export default function TermsPage() {
-  useEffect(() => {
-    document.title = "Conditions d'utilisation et de vente - Go4Job";
-  }, []);
+  usePageMeta({
+    title: "Conditions d'utilisation et de vente",
+    description: "Conditions d'utilisation et de vente du service JobRadar.",
+    path: "/terms",
+  });
 
   return (
     <div className="app-narrow">

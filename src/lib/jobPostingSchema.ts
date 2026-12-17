@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { toCountryIso } from "./useJsonLd";
 import type { PublicJobDetail } from "./publicJobsPreview";
 
 // JR-0131 : balisage Schema.org JobPosting sur la fiche publique d'une
@@ -101,7 +102,7 @@ export function buildJobPostingSchema(job: PublicJobDetail): Record<string, unkn
       address: {
         "@type": "PostalAddress",
         addressLocality: job.location,
-        addressCountry: job.country_codes?.[0]?.toUpperCase() || job.country || undefined,
+        addressCountry: toCountryIso(job.country_codes?.[0], job.country),
       },
     };
   }

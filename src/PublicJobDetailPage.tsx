@@ -4,6 +4,8 @@ import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./
 import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
 import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { usePageMeta } from "./lib/usePageMeta";
+import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
+import { PUBLIC_LOCATIONS, type PublicLocationConfig } from "./lib/publicLocationsConfig";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
@@ -24,6 +26,55 @@ import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadg
 
 const DEFAULT_TITLE = "Offre d'emploi";
 const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, avec sa source et le lien pour postuler.";
+
+// Titre et description de la fiche (17/12/2026) : le poste, la ville et
+// l'employeur d'abord, car ce sont les mots que les candidats tapent dans
+// Google ("comptable Abidjan", "stage Bouaké"). La description n'est plus
+// le debut brut du texte de l'offre, souvent une formule d'en-tete.
+function firstCity(location: string | null): string | null {
+  const city = location?.split(/[,(\-]/)[0]?.trim();
+  return city ? city : null;
+}
+
+function buildJobMetaTitle(job: PublicJobFull): string {
+  const title = job.title?.trim() || DEFAULT_TITLE;
+  const city = firstCity(job.location);
+  const company = job.company_name?.trim();
+  const base = city && !title.toLowerCase().includes(city.toLowerCase()) ? `${title} à ${city}` : title;
+  return company ? `${base} - ${company}` : base;
+}
+
+function buildJobMetaDescription(job: PublicJobFull, plainText: string): string {
+  const title = job.title?.trim() || "une offre d'emploi";
+  const company = job.company_name?.trim();
+  const city = firstCity(job.location);
+  const contract = formatContract(job.contract_type);
+  let lead = company ? `${company} recrute : ${title}` : `Offre d'emploi : ${title}`;
+  if (city) lead += ` à ${city}`;
+  if (contract) lead += ` (${contract})`;
+  lead += ".";
+  const rest = plainText ? ` ${plainText.replace(/\s+/g, " ").trim()}` : " Lis l'offre en entier et postule gratuitement sur JobRadar.";
+  const full = lead + rest;
+  if (full.length <= 158) return full;
+  const cut = full.slice(0, 155);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 100 ? cut.lastIndexOf(" ") : 155)}...`;
+}
+
+// Page ville ou pays qui correspond a l'offre, pour le fil d'Ariane et un
+// lien interne vers les autres offres du meme endroit.
+function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
+  const loc = (job.location ?? "").toLowerCase();
+  const city = PUBLIC_LOCATIONS.find(
+    (l) => l.locationPattern && loc.includes(l.locationPattern.replaceAll("%", "")),
+  );
+  if (city) return city;
+  const country = (job.country ?? "").toLowerCase();
+  return (
+    PUBLIC_LOCATIONS.find(
+      (l) => !l.locationPattern && l.countries.some((c) => c.toLowerCase() === country),
+    ) ?? null
+  );
+}
 
 function looksLikeHtml(text: string): boolean {
   return /<(p|br|ul|ol|li|div|strong|b|h[1-6])\b/i.test(text);
@@ -80,13 +131,25 @@ export default function PublicJobDetailPage() {
   const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
 
   usePageMeta({
-    title: job ? `${job.title ?? DEFAULT_TITLE} - ${job.company_name ?? "JobRadar"}` : DEFAULT_TITLE,
-    description: plainText ? plainText.slice(0, 160) : DEFAULT_DESCRIPTION,
+    title: job ? buildJobMetaTitle(job) : DEFAULT_TITLE,
+    description: job ? buildJobMetaDescription(job, plainText) : DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
     noindex: job === null,
   });
 
   useJobPostingSchema(schemaInput);
+
+  const locationPage = job ? locationPageFor(job) : null;
+  useJsonLd(
+    "breadcrumb",
+    job
+      ? breadcrumbSchema([
+          { name: "Offres d'emploi", path: "/offres" },
+          ...(locationPage ? [{ name: locationPage.breadcrumbLabel, path: `/offres/${locationPage.slug}` }] : []),
+          { name: job.title ?? DEFAULT_TITLE, path: `/offres/${job.id}` },
+        ])
+      : null,
+  );
 
   if (session) return null;
 
@@ -122,9 +185,16 @@ export default function PublicJobDetailPage() {
 
   return (
     <article className="jobDetail">
-      <Link to="/offres" className="jobDetail__backLink">
-        Toutes les offres
-      </Link>
+      <nav className="jobDetail__crumbs" aria-label="Fil d'Ariane">
+        <Link to="/offres" className="jobDetail__backLink">
+          Toutes les offres
+        </Link>
+        {locationPage && (
+          <Link to={`/offres/${locationPage.slug}`} className="jobDetail__cityLink">
+            Offres {locationPage.locationPattern ? "à" : "en"} {locationPage.breadcrumbLabel}
+          </Link>
+        )}
+      </nav>
 
       {viaShare && (
         <div className="jobDetail__shared">

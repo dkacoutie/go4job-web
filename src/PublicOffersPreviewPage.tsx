@@ -96,8 +96,9 @@ export default function PublicOffersPreviewPage() {
     search(draft);
   };
 
-  const goPage = (next: number) => {
-    setSearchParams(buildParams({ q, page: next }));
+  const hrefFor = (next: { q?: string; page?: number }) => {
+    const qs = new URLSearchParams(buildParams(next)).toString();
+    return qs ? `/offres?${qs}` : "/offres";
   };
 
   const jobs = result?.jobs ?? null;
@@ -157,14 +158,13 @@ export default function PublicOffersPreviewPage() {
         </form>
         <div className="offers-chips" aria-label="Recherches rapides">
           {country.cities.map((city) => (
-            <button
+            <Link
               key={city}
-              type="button"
+              to={hrefFor({ q: city })}
               className={`offers-chip${q.toLowerCase() === city.toLowerCase() ? " is-on" : ""}`}
-              onClick={() => search(city)}
             >
               {city}
-            </button>
+            </Link>
           ))}
           {(!result || result.keywordSearch) && POPULAR_SEARCHES.map((term) => (
             <button
@@ -238,15 +238,29 @@ export default function PublicOffersPreviewPage() {
 
       {!error && jobs !== null && lastPage > 1 && (
         <nav className="offers-pages" aria-label="Pages de résultats">
-          <button type="button" className="btn" disabled={page <= 1} onClick={() => goPage(page - 1)}>
-            Précédent
-          </button>
+          {/* De vrais liens (17/12/2026) : un moteur de recherche peut les
+              suivre, et on peut ouvrir une page dans un nouvel onglet. */}
+          {page > 1 ? (
+            <Link className="btn" to={hrefFor({ q, page: page - 1 })} rel="prev">
+              Précédent
+            </Link>
+          ) : (
+            <span className="btn" aria-disabled="true">
+              Précédent
+            </span>
+          )}
           <span>
             Page {page} sur {lastPage}
           </span>
-          <button type="button" className="btn" disabled={page >= lastPage} onClick={() => goPage(page + 1)}>
-            Suivant
-          </button>
+          {page < lastPage ? (
+            <Link className="btn" to={hrefFor({ q, page: page + 1 })} rel="next">
+              Suivant
+            </Link>
+          ) : (
+            <span className="btn" aria-disabled="true">
+              Suivant
+            </span>
+          )}
         </nav>
       )}
 

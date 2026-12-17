@@ -10,4 +10,8 @@
 /sitemap-pages.xml      https://fygsoucyzmfainnbdpvw.supabase.co/functions/v1/public_sitemap?kind=pages    200!
 /sitemap-offres.xml     https://fygsoucyzmfainnbdpvw.supabase.co/functions/v1/public_sitemap?kind=offres   200!
 
+# Accueil public a la racine depuis le 17/12/2026 : l'ancienne adresse /landing
+# redirige definitivement vers "/".
+/landing                /    301
+
 /*    /index.html   200

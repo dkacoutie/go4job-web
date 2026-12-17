@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import capCarriereLogo from "./assets/capcarriere-logo.png";
 import { supabase, supabaseConfigError } from "./lib/supabaseClient";
 import { trackMetaCustomEvent, trackMetaEvent, trackMetaPageView } from "./lib/metaPixel";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./CvAtsLandingPage.css";
 
 type LeadResponse = {
@@ -278,6 +279,14 @@ function ChevronIcon() {
 }
 
 export default function CvAtsLandingPage() {
+  // CapCarriere est en pause (decembre 2026) : la page reste en ligne pour
+  // les liens deja partages, mais hors de l'index des moteurs.
+  usePageMeta({
+    title: "Guide gratuit : un CV lisible par les logiciels de recrutement",
+    description: "Guide gratuit CapCarrière pour rendre ton CV lisible par les logiciels de recrutement.",
+    path: "/cv-ats",
+    noindex: true,
+  });
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement | null>(null);
   const [form, setForm] = useState<LeadFormState>(INITIAL_FORM);

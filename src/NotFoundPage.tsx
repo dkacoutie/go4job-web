@@ -27,7 +27,7 @@ export default function NotFoundPage() {
         <Link to="/offres" className="btn btnPrimary">
           Voir les offres
         </Link>
-        <Link to="/landing" className="btn">
+        <Link to="/" className="btn">
           Revenir à l'accueil
         </Link>
       </div>
