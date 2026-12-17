@@ -4,12 +4,12 @@
 //
 // Tous les produits en ligne sont présentés partout (demande du 16/12/2026 au
 // soir : « nous ne savons pas lequel va prendre »). CapCarrière s'ajoute à son
-// lancement de janvier. Nexora est un projet international : jamais présenté
+// lancement de janvier. Maestro ajouté le 17/12/2026 (sa demande). Nexora est un projet international : jamais présenté
 // comme régional.
 // Chaque lien sortant porte des paramètres utm (source = jobradar) pour voir
 // au bilan quel site envoie des visiteurs vers quel autre.
 
-export type GlobalDreamsProductId = "jobradar" | "facturion" | "nexora";
+export type GlobalDreamsProductId = "jobradar" | "facturion" | "nexora" | "maestro";
 
 export type GlobalDreamsProduct = {
   id: GlobalDreamsProductId;
@@ -44,6 +44,13 @@ export const GLOBAL_DREAMS_PRODUCTS: GlobalDreamsProduct[] = [
     logo: "/global-dreams/nexora.svg",
     pitch: "Les appels d'offres et marchés de nombreux pays et institutions, triés pour ton entreprise.",
     url: "https://nexorabid.app/",
+  },
+  {
+    id: "maestro",
+    name: "Maestro",
+    logo: "/global-dreams/maestro.png",
+    pitch: "Une chanson personnalisée à offrir, en coupé-décalé, zouglou ou dans le style de ton choix.",
+    url: "https://maestro-ebon-seven.vercel.app/",
   },
 ];
 
