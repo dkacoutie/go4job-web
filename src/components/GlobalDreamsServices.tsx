@@ -2,6 +2,7 @@ import {
   GLOBAL_DREAMS_NAME,
   GLOBAL_DREAMS_PRODUCTS,
   globalDreamsLink,
+  globalDreamsSiteLink,
   type GlobalDreamsProduct,
 } from "../lib/globalDreamsProducts";
 import { trackGlobalDreamsClick } from "../lib/analytics";
@@ -53,6 +54,16 @@ export default function GlobalDreamsServices() {
           <GlobalDreamsCard key={p.id} product={p} place="pied-de-page" />
         ))}
       </div>
+      <p className="gd-services__agency">
+        <a
+          href={globalDreamsSiteLink("pied-de-page")}
+          target="_blank"
+          rel="noopener"
+          onClick={() => trackGlobalDreamsClick({ productId: "global-dreams", place: "pied-de-page" })}
+        >
+          Découvrir {GLOBAL_DREAMS_NAME}, l'agence qui conçoit JobRadar <span aria-hidden="true">↗</span>
+        </a>
+      </p>
     </section>
   );
 }

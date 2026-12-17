@@ -18,6 +18,25 @@
   gap: 12px;
 }
 
+/* Lien vers le site de l'agence, sous les tuiles. */
+.gd-services__agency {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.gd-services__agency a {
+  color: #4a2a6b;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gd-services__agency a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 3px rgba(80, 40, 120, 0.35));
+  border-radius: 4px;
+}
+
 /* Tuile produit : verticale, de même taille que ses voisines. */
 .gd-card {
   display: flex;

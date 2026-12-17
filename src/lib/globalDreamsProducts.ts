@@ -23,6 +23,19 @@ export type GlobalDreamsProduct = {
 
 export const GLOBAL_DREAMS_NAME = "Global Dreams & Co.";
 
+/** Site officiel de Global Dreams & Co., l'agence qui conçoit JobRadar (en ligne le 17/12/2026). */
+export const GLOBAL_DREAMS_SITE = "https://globaldreams.pages.dev/";
+
+/** Lien vers le site de l'agence, marqué pour le bilan comme les liens produits. */
+export function globalDreamsSiteLink(place: string): string {
+  const url = new URL(GLOBAL_DREAMS_SITE);
+  url.searchParams.set("utm_source", "jobradar");
+  url.searchParams.set("utm_medium", "referral");
+  url.searchParams.set("utm_campaign", "global-dreams");
+  url.searchParams.set("utm_content", place);
+  return url.toString();
+}
+
 export const GLOBAL_DREAMS_PRODUCTS: GlobalDreamsProduct[] = [
   {
     id: "jobradar",
