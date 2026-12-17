@@ -32,7 +32,7 @@ const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, av
 // Google ("comptable Abidjan", "stage Bouaké"). La description n'est plus
 // le debut brut du texte de l'offre, souvent une formule d'en-tete.
 function firstCity(location: string | null): string | null {
-  const city = location?.split(/[,(\-]/)[0]?.trim();
+  const city = location?.split(/[,(-]/)[0]?.trim();
   return city ? city : null;
 }
 
