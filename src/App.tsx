@@ -387,6 +387,38 @@ export default function App() {
                     </LazyRoute>
                   }
                 />
+                <Route
+                  path="/offres/nantes"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="nantes" />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/offres/lille"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="lille" />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/offres/bordeaux"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="bordeaux" />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/offres/marseille"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="marseille" />
+                    </LazyRoute>
+                  }
+                />
               </Route>
 
               <Route

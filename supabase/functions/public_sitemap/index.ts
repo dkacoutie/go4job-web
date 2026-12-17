@@ -108,6 +108,10 @@ const STATIC_PAGES: Array<{ loc: string; lastmod: string; priority: string }> = 
   { loc: "/offres/paris", lastmod: "2026-08-11", priority: "0.6" },
   { loc: "/offres/lyon", lastmod: "2026-08-11", priority: "0.6" },
   { loc: "/offres/toulouse", lastmod: "2026-08-11", priority: "0.6" },
+  { loc: "/offres/nantes", lastmod: "2026-12-17", priority: "0.6" },
+  { loc: "/offres/lille", lastmod: "2026-12-17", priority: "0.6" },
+  { loc: "/offres/bordeaux", lastmod: "2026-12-17", priority: "0.6" },
+  { loc: "/offres/marseille", lastmod: "2026-12-17", priority: "0.6" },
 ];
 
 function pagesXml(): string {
