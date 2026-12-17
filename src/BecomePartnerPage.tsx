@@ -9,6 +9,7 @@ import {
 } from "./lib/partnerApplicationApi";
 import type { PartnerAccountRow } from "./lib/adminPartnersApi";
 import { PARTNER_PROGRAM_FAQ } from "./lib/partnerProgramContent";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./BecomePartnerPage.css";
 
 type PartnerApplicationFormState = {
@@ -172,6 +173,11 @@ function partnerStatusCopy(partner: PartnerAccountRow) {
 }
 
 export default function BecomePartnerPage() {
+  usePageMeta({
+    title: "Devenir partenaire",
+    description: "Recommande JobRadar avec ton lien et ton code personnels, et suis tes recommandations depuis ton espace partenaire.",
+    path: "/devenir-partenaire",
+  });
   const navigate = useNavigate();
   const { session, loading } = useSession();
   const { pushToast } = useToast();

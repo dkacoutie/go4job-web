@@ -145,7 +145,7 @@ function AuthGate() {
   );
 }
 
-function PublicLayout() {
+function PublicLayout({ children }: { children?: ReactNode }) {
   const location = useLocation();
   const hideHeader = location.pathname === "/auth" || location.pathname === "/reset-password";
 
@@ -161,7 +161,7 @@ function PublicLayout() {
       <div className="app-container">
         <main className="app-main">
           <PartnerReferralNotice compact />
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
       <SiteFooter variant="public" />
@@ -305,14 +305,8 @@ export default function App() {
                     </LazyRoute>
                   }
                 />
-                <Route
-                  path="/landing"
-                  element={
-                    <LazyRoute>
-                      <LandingPage />
-                    </LazyRoute>
-                  }
-                />
+                {/* La vitrine vit sur "/" depuis le 17/12/2026 (301 dans public/_redirects). */}
+                <Route path="/landing" element={<Navigate to="/" replace />} />
                 <Route
                   path="/offres"
                   element={
@@ -417,7 +411,15 @@ export default function App() {
 
               <Route
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute
+                    publicRoot={
+                      <PublicLayout>
+                        <LazyRoute>
+                          <LandingPage />
+                        </LazyRoute>
+                      </PublicLayout>
+                    }
+                  >
                     <DesiredRoleGate>
                       <AppLayout />
                     </DesiredRoleGate>

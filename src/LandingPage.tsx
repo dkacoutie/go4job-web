@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { fetchPublicJobsInCountry, type PublicJobSearchResult } from "./lib/publicJobsPreview";
 import { getSavedCountry } from "./lib/publicCountries";
 import { usePageMeta } from "./lib/usePageMeta";
+import { SITE_URL, useJsonLd } from "./lib/useJsonLd";
 import { useSession } from "./lib/useSession";
 import {
   GUIDE_NAME,
@@ -36,7 +37,36 @@ export default function LandingPage() {
     title: "Offres d'emploi en Côte d'Ivoire, gratuites et mises à jour chaque matin",
     description:
       "Toutes les offres d'emploi et de stage en Côte d'Ivoire au même endroit : Abidjan, Bouaké, Yamoussoukro et plus. Lecture gratuite, sans compte, avec la source de chaque annonce.",
-    path: "/landing",
+    path: "/",
+  });
+
+  // Identite du site pour les moteurs (17/12/2026) : l'organisation et la
+  // recherche d'offres, que Google peut proposer directement dans ses resultats.
+  useJsonLd("site", {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: "JobRadar",
+        url: `${SITE_URL}/`,
+        logo: `${SITE_URL}/icons/jobradar-icon-512.png`,
+        parentOrganization: { "@type": "Organization", name: "GLOBAL DREAMS & CO" },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: "JobRadar",
+        url: `${SITE_URL}/`,
+        inLanguage: "fr",
+        publisher: { "@id": `${SITE_URL}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/offres?q={search_term_string}` },
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
   });
 
   useEffect(() => {

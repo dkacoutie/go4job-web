@@ -157,8 +157,8 @@ export const NODES: Record<string, GuideNode> = {
 };
 
 /** Noeud d'accueil selon la page ouverte. */
-export function nodeForPath(pathname: string): string {
-  if (pathname === "/landing") return "welcome";
+export function nodeForPath(pathname: string, signedIn = true): string {
+  if (pathname === "/landing" || (pathname === "/" && !signedIn)) return "welcome";
   if (pathname === "/services") return "services";
   if (pathname.startsWith("/conseils-carriere") || pathname.startsWith("/cv-ats")) return "cv";
   if (/^\/offres\/[0-9a-f-]{36}$/i.test(pathname)) return "job";

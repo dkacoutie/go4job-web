@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
 
 export default function LegalPage() {
-  useEffect(() => {
-    document.title = "Mentions légales - Go4Job";
-  }, []);
+  usePageMeta({
+    title: "Mentions légales",
+    description: "Mentions légales de JobRadar : éditeur du site, hébergement et contact.",
+    path: "/legal",
+  });
 
   return (
     <div className="app-narrow">

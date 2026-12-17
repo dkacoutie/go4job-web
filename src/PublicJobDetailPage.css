@@ -24,6 +24,19 @@
   text-decoration: underline;
 }
 
+.jobDetail__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.jobDetail__cityLink {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
 .jobDetail__head h1 {
   margin: 0;
   font-family: var(--font-display);

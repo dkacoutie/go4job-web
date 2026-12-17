@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
+import { breadcrumbSchema, SITE_URL, useJsonLd } from "./lib/useJsonLd";
 import {
   getCareerArticleBySlug,
   isCareerArticlePublished,
@@ -34,6 +35,42 @@ export default function CareerArticleDetailPage() {
     path: `/conseils-carriere/${slug ?? ""}`,
     noindex: preview,
   });
+
+  // Donnees structurees de l'article (17/12/2026). L'auteur declare est
+  // JobRadar (l'organisation) : les articles signes Ama sont ecrits par
+  // l'assistante automatique du site, pas par une personne.
+  const published = visible && article && !preview;
+  useJsonLd(
+    "article",
+    published
+      ? {
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: article.title,
+          description: article.description,
+          datePublished: article.publishedAt,
+          inLanguage: "fr",
+          mainEntityOfPage: `${SITE_URL}/conseils-carriere/${article.slug}`,
+          image: `${SITE_URL}/partage/1-lancement.png`,
+          author: { "@type": "Organization", name: "JobRadar", url: SITE_URL },
+          publisher: {
+            "@type": "Organization",
+            name: "JobRadar",
+            url: SITE_URL,
+            logo: { "@type": "ImageObject", url: `${SITE_URL}/icons/jobradar-icon-512.png` },
+          },
+        }
+      : null,
+  );
+  useJsonLd(
+    "breadcrumb",
+    published
+      ? breadcrumbSchema([
+          { name: "Blog emploi", path: "/conseils-carriere" },
+          { name: article.title, path: `/conseils-carriere/${article.slug}` },
+        ])
+      : null,
+  );
 
   if (!article || !visible) {
     return <Navigate to="/conseils-carriere" replace />;

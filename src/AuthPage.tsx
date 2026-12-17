@@ -271,7 +271,7 @@ export default function AuthPage() {
         <button
           type="button"
           className="auth-brand"
-          onClick={() => navigate("/landing")}
+          onClick={() => navigate("/")}
           aria-label="Retour à l’accueil JobRadar"
         >
           <img src={go4jobLogo} alt="JobRadar" className="auth-brand-logo" draggable={false} />

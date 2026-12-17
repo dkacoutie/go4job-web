@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabaseClient";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./ContactPage.css";
 
 type SubjectOption = {
@@ -56,6 +57,11 @@ function mapContactError(message: string) {
 }
 
 export default function ContactPage() {
+  usePageMeta({
+    title: "Contact",
+    description: "Une question sur JobRadar, une offre ou ton compte ? Écris à l'équipe depuis ce formulaire.",
+    path: "/contact",
+  });
   const [form, setForm] = useState<FormState>(INITIAL_STATE);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");

@@ -75,9 +75,14 @@ function escapeXml(value: string): string {
 }
 
 const STATIC_PAGES: Array<{ loc: string; lastmod: string; priority: string }> = [
-  { loc: "/landing", lastmod: "2026-08-09", priority: "1.0" },
-  { loc: "/offres", lastmod: "2026-08-09", priority: "0.9" },
-  { loc: "/pricing", lastmod: "2026-08-09", priority: "0.8" },
+  // Depuis le 17/12/2026, l'accueil public est servi a la racine "/" (avant :
+  // /landing, qui redirige maintenant en 301 vers "/"). /pricing n'est plus
+  // qu'une redirection vers /services : on ne liste que les pages finales.
+  { loc: "/", lastmod: "2026-12-17", priority: "1.0" },
+  { loc: "/offres", lastmod: "2026-12-17", priority: "0.9" },
+  { loc: "/services", lastmod: "2026-12-17", priority: "0.8" },
+  { loc: "/recruteurs", lastmod: "2026-12-17", priority: "0.7" },
+  { loc: "/pass", lastmod: "2026-12-17", priority: "0.7" },
   { loc: "/qui-sommes-nous", lastmod: "2026-08-13", priority: "0.5" },
   { loc: "/observatoire-emploi", lastmod: "2026-08-13", priority: "0.6" },
   { loc: "/conseils-carriere", lastmod: "2026-08-13", priority: "0.6" },
@@ -130,10 +135,17 @@ function offersXml(rows: SitemapRow[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+function pagesLastmod(): string {
+  // Date de la page la plus recente deja sortie : le sitemap des pages ne
+  // change que quand une page est ajoutee ou modifiee, pas a chaque appel.
+  const today = new Date().toISOString().slice(0, 10);
+  return STATIC_PAGES.map((p) => p.lastmod).filter((d) => d <= today).sort().pop() ?? today;
+}
+
 function indexXml(chunkCursors: Array<string | null>): string {
   const now = new Date().toISOString();
   const entries = [
-    `  <sitemap>\n    <loc>${escapeXml(`${SITE_URL}/sitemap-pages.xml`)}</loc>\n    <lastmod>${now}</lastmod>\n  </sitemap>`,
+    `  <sitemap>\n    <loc>${escapeXml(`${SITE_URL}/sitemap-pages.xml`)}</loc>\n    <lastmod>${pagesLastmod()}</lastmod>\n  </sitemap>`,
     ...chunkCursors.map((after) => {
       const href = after
         ? `${SITE_URL}/sitemap-offres.xml?after=${encodeURIComponent(after)}`

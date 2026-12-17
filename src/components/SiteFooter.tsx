@@ -49,7 +49,7 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
                 <div className="site-footer__title">Découvrir</div>
                 <ul className="site-footer__list">
                   <li>
-                    <Link className="site-footer__link" to="/landing">
+                    <Link className="site-footer__link" to="/">
                       Accueil
                     </Link>
                   </li>
