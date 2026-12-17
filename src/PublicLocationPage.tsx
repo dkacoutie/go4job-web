@@ -16,7 +16,7 @@ import PublicPagination from "./PublicPagination";
 import "./PublicOffersPreviewPage.css";
 
 // JR-0135 : page publique pays/ville (ex. /offres/cote-divoire, /offres/abidjan).
-// Réutilise le même composant pour les 8 pages du premier lot (JR-0133/0134) :
+// Réutilise le même composant pour toutes les pages ville (8 au premier lot, 12 depuis le 17/12/2026) (JR-0133/0134) :
 // seule la config (pays/motif de localisation/textes) change par page, pas le
 // gabarit React lui-même. Même contrat de sécurité que PublicOffersPreviewPage
 // (JR-0072). Depuis le 11/12/2026, chaque carte mene a l'offre complete
@@ -141,6 +141,15 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
           currentPage={page}
           hasNextPage={jobs.length === PUBLIC_JOBS_PAGE_SIZE}
         />
+      )}
+
+      {config.about && (
+        <section className="offersPreview__about" aria-labelledby="location-about-title">
+          <h2 id="location-about-title">{config.about.heading}</h2>
+          {config.about.paragraphs.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </section>
       )}
 
       {/* JR-0111 : liens croisés vers les autres pages pays/ville, pour que

@@ -395,6 +395,27 @@
   color: var(--brand-600);
 }
 
+/* SEO local (17/12/2026) : texte propre à chaque page ville */
+.offersPreview__about{
+  display: grid;
+  gap: 8px;
+  max-width: 680px;
+}
+
+.offersPreview__about h2{
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.offersPreview__about p{
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
 /* JR-0111 : maillage interne pays/ville */
 .offersPreview__locationLinks{
   display: flex;
