@@ -25,8 +25,8 @@ import {
   type SelectedJob,
 } from "../preview_job_alert_digest/_lib.ts";
 import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
+import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
-/** Colonnes du vivier d'offres. Partagees par la requete recente et la requete ciblee. */
 const JOB_SELECT_COLUMNS = `
   id, title, company_name, location, country, remote_type, contract_type, seniority,
   published_at, posted_at, scraped_at, created_at, updated_at, last_seen_at,
@@ -53,9 +53,6 @@ type FeedbackRow = {
   job_id?: string | null;
 };
 
-// JR-0052 (07/08/2026) : ligne renvoyee par la requete d'historique des
-// digests deja envoyes a cet utilisateur, utilisee pour eviter de renvoyer
-// la meme offre plusieurs jours de suite.
 type RecentDigestItemRow = {
   job_id?: string | null;
 };
@@ -75,19 +72,13 @@ type ResendResult = {
 
 const CONFIRM_SEND = "SEND_JOB_ALERT_DIGEST_V2";
 const NOTIFICATION_CHANNEL = "job_alert_digest_v2";
+// Chaine WhatsApp JobRadar (compte Business +225 01 51 67 67 67, creee le 15/12/2026).
+const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO3q";
+const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
 const CODE_VERSION = "digest_history_v1_recent_exclusion";
 
-// JR-0052 (07/08/2026) : fenetre pendant laquelle une offre deja envoyee a un
-// utilisateur (via jobradar_digest_items/jobradar_digest_runs) n'est pas
-// reproposee, meme si elle reste pertinente et active. Avant ce correctif,
-// aucune exclusion de ce type n'existait : un audit reel a montre 53 paires
-// (utilisateur, offre) renvoyees au moins deux fois en 7 jours, jusqu'a 7
-// fois pour une seule offre. La table dediee job_alert_sent_jobs prevue a
-// l'origine (voir commentaire dans preview_job_alert_digest/index.ts)
-// n'a jamais ete creee ; jobradar_digest_items/jobradar_digest_runs jouent
-// deja ce role et sont reutilisees ici sans nouvelle table.
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
 const corsHeaders = {
@@ -143,8 +134,6 @@ function digestDateFrom(body: SendJobAlertDigestV2Body) {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : new Date().toISOString().slice(0, 10);
 }
 
-// JR-0052 (07/08/2026) : date de coupure (YYYY-MM-DD) a partir de laquelle on
-// considere qu'une offre a ete "recemment envoyee" a cet utilisateur.
 function recentExclusionCutoffFrom(digestDate: string, days: number) {
   const base = new Date(`${digestDate}T00:00:00.000Z`);
   if (Number.isNaN(base.getTime())) {
@@ -196,6 +185,7 @@ function buildHtml(params: {
   blocks: DigestBlock[];
   appUrl: string;
   unsubscribeUrl: string;
+  calendrierHtml?: string;
 }) {
   const primaryUrl = `${params.appUrl}/jobradar/feed?source=email_digest_v2`;
   const editUrl = `${params.appUrl}/jobradar/onboarding?source=email_digest_v2`;
@@ -237,6 +227,15 @@ function buildHtml(params: {
             </tr>
             <tr><td style="padding:0 24px 8px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr>
             ${blockLabels ? `<tr><td style="padding:8px 24px 20px 24px;color:#111827;"><ul style="margin:0;padding-left:18px;">${blockLabels}</ul></td></tr>` : ""}
+            ${params.calendrierHtml ?? ""}
+            <tr>
+              <td style="padding:4px 24px 20px 24px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 14px;background:#ecf7f0;border:1px solid #c9e8d4;border-radius:10px;color:#1f2937;font-size:14px;line-height:1.5;">
+                  ${escapeHtml(CHAINE_TEXTE)}<br>
+                  <a href="${CHAINE_WHATSAPP_URL}" style="display:inline-block;margin-top:8px;padding:9px 16px;background:#23704c;border-radius:999px;color:#ffffff;font-weight:800;text-decoration:none;">Suivre la chaîne WhatsApp</a>
+                </td></tr></table>
+              </td>
+            </tr>
             <tr>
               <td style="padding:16px 24px;border-top:1px solid #e5e7eb;color:#64748b;font-size:12px;text-align:center;">
                 <a href="${editUrl}" style="color:#64748b;text-decoration:underline;">Modifier mes criteres</a> ·
@@ -256,6 +255,7 @@ function buildText(params: {
   jobs: SelectedJob[];
   appUrl: string;
   unsubscribeUrl: string;
+  calendrierTexte?: string[];
 }) {
   const lines = params.jobs.slice(0, 5).flatMap((job) => [
     `- ${job.title || "Offre JobRadar"}${job.company_name ? ` - ${job.company_name}` : ""}`,
@@ -268,6 +268,10 @@ function buildText(params: {
     params.preheader,
     "",
     ...lines,
+    ...(params.calendrierTexte ?? []),
+    "",
+    CHAINE_TEXTE,
+    `Suivre la chaîne WhatsApp : ${CHAINE_WHATSAPP_URL}`,
     "",
     `Voir mes offres selectionnees: ${params.appUrl}/jobradar/feed?source=email_digest_v2`,
     `Modifier mes criteres: ${params.appUrl}/jobradar/onboarding?source=email_digest_v2`,
@@ -278,7 +282,7 @@ function buildText(params: {
 async function fetchProfile(supabase: SupabaseClient, userId: string) {
   const full = await supabase
     .from("profiles")
-    .select("user_id, full_name, headline, location, experience_years, jobradar_onboarding")
+    .select("user_id, full_name, headline, location, experience_years, jobradar_onboarding, skills")
     .eq("user_id", userId)
     .maybeSingle<ProfileRow>();
 
@@ -286,7 +290,7 @@ async function fetchProfile(supabase: SupabaseClient, userId: string) {
 
   return await supabase
     .from("profiles")
-    .select("user_id, full_name, headline, location, experience_years")
+    .select("user_id, full_name, headline, location, experience_years, skills")
     .eq("user_id", userId)
     .maybeSingle<ProfileRow>();
 }
@@ -306,11 +310,6 @@ async function findDuplicateLog(supabase: SupabaseClient, email: string, digestD
   return data?.[0] ?? null;
 }
 
-// JR-0052 (07/08/2026) : recupere les job_id deja envoyes a cet utilisateur
-// dans un digest depuis sinceDigestDate (inclus), via l'historique reel
-// jobradar_digest_runs/jobradar_digest_items (aucune nouvelle table). Erreur
-// non fatale : en cas d'echec, on ne bloque pas l'envoi, on ne fait juste pas
-// d'exclusion (comportement identique a avant ce correctif).
 async function fetchRecentlySentJobIds(
   supabase: SupabaseClient,
   userId: string,
@@ -592,10 +591,6 @@ serve(async (req) => {
       const savedOrAppliedIds = new Set(
         (applicationsRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean),
       );
-      // JR-0052 (07/08/2026) : les offres deja envoyees dans un digest recent
-      // (fenetre RECENT_DIGEST_EXCLUSION_DAYS) rejoignent les offres explicitement
-      // rejetees par l'utilisateur (job_feedback action=dismissed) dans le meme
-      // ensemble d'exclusion, deja gere nativement par selectRelevantJobs.
       const recentlySentIds = new Set(
         (recentDigestRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean),
       );
@@ -606,9 +601,6 @@ serve(async (req) => {
       diagnostics.notes.push(
         `recent_digest_exclusion: ${recentlySentIds.size} job(s) already sent since ${recentExclusionCutoff} excluded from re-selection (JR-0052, window=${RECENT_DIGEST_EXCLUSION_DAYS}d).`,
       );
-      // Vivier complementaire : les offres du catalogue qui correspondent
-      // vraiment aux criteres, cherchees en base au lieu d'etre esperees dans
-      // les 240 dernieres publiees. Purement additif, aucun candidat retire.
       const relevanceFilter = buildRelevanceOrFilter(criteria);
       const candidateJobs: JobRow[] = [...(jobsRes.data ?? [])];
       if (relevanceFilter) {
@@ -719,8 +711,27 @@ serve(async (req) => {
       return json(200, { ok: true, ...responseBase });
     }
 
-    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl });
-    const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl });
+    // Dates limites du calendrier CapCarriere, dans le meme e-mail (aucun envoi en plus).
+    // En service depuis l'accord de Dieudonne du 12/12/2026. Pour couper : JOBRADAR_DIGEST_CALENDRIER=0.
+    let calendrierHtml = "";
+    let calendrierTexte: string[] = [];
+    if (Deno.env.get("JOBRADAR_DIGEST_CALENDRIER") !== "0") {
+      try {
+        const { data: cal } = await supabase
+          .from("capcarriere_calendrier")
+          .select("intitule, organisme, date_limite, date_habituelle, lien")
+          .not("date_limite", "is", null);
+        const rappels = rappelsAVenir(cal ?? [], new Date().toISOString().slice(0, 10));
+        calendrierHtml = rappelsHtml(rappels);
+        calendrierTexte = rappelsTexte(rappels);
+      } catch (_e) {
+        // Le calendrier ne doit jamais bloquer l'alerte.
+        calendrierHtml = "";
+        calendrierTexte = [];
+      }
+    }
+    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml });
+    const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,
       to: email,
