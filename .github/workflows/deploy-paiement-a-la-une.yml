@@ -1,0 +1,36 @@
+name: Deploy Edge Functions (paiement « À la une »)
+
+# Espace recruteur et webhook Paystack : mis en ligne depuis le dépôt pour que
+# le code en ligne et le code du dépôt restent les mêmes. Les deux fonctions
+# vérifient elles-mêmes l'appelant (session recruteur, signature Paystack).
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/jobradar_recruteur/**'
+      - 'supabase/functions/paystack_webhook/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy jobradar_recruteur
+        run: supabase functions deploy jobradar_recruteur --no-verify-jwt --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy paystack_webhook
+        run: supabase functions deploy paystack_webhook --no-verify-jwt --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}

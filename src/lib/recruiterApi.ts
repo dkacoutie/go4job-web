@@ -111,6 +111,10 @@ export async function recruiterCall<T>(action: string, payload: Record<string, u
 }
 
 const MESSAGES: Record<string, string> = {
+  OFFRE_EN_VERIFICATION: "Votre offre est encore en vérification. Vous pourrez la mettre à la une dès qu'elle sera publiée.",
+  PAIEMENT_INDISPONIBLE: "Le paiement en ligne ne répond pas pour le moment. Réessayez dans quelques minutes.",
+  PAIEMENT_INTROUVABLE: "Ce paiement est introuvable. Si vous avez été débité, écrivez-nous, nous réglons ça.",
+  ACTIVATION_ECHOUEE: "Votre paiement est reçu, la mise à la une se fait dans quelques minutes.",
   EMAIL_INVALIDE: "Cette adresse e-mail ne semble pas valide.",
   TROP_DE_CODES: "Trop de codes demandés. Réessayez dans une heure.",
   COMPTE_BLOQUE: "Ce compte recruteur est bloqué. Écrivez-nous depuis la page Contact.",
