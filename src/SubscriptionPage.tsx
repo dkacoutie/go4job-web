@@ -160,7 +160,7 @@ export default function SubscriptionPage() {
           <button
             type="button"
             className="btn btnPrimary subscription-hero__cta"
-            onClick={() => navigate(hasActivePass ? "/jobradar/feed" : "/pricing")}
+            onClick={() => navigate(hasActivePass ? "/jobradar/feed" : "/pass")}
           >
             {hasActivePass ? "Voir les offres pour moi" : "Choisir ou prolonger mon pass"}
           </button>
@@ -231,7 +231,7 @@ export default function SubscriptionPage() {
           <button
             type="button"
             className="btn btnPrimary subscription-hero__cta"
-            onClick={() => navigate("/pricing")}
+            onClick={() => navigate("/pass")}
           >
             Choisir ou prolonger mon pass
           </button>

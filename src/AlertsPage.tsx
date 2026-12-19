@@ -730,14 +730,14 @@ export default function AlertsPage() {
                 dès qu’il y a des opportunités pour toi.
               </p>
               <p className="alerts-freeActiveSecondary">
-                Pour créer plusieurs alertes et accéder aux détails complets des offres, active un pass JobRadar.
+                Les offres restent gratuites. Un pass te donne en plus jusqu’à 30 candidatures prêtes.
               </p>
               <div className="alerts-freeActiveActions">
                 <button className="btn btnPrimary" type="button" onClick={() => navigate(activeAlertFeedUrl)}>
                   Voir les offres proches de mon alerte
                 </button>
-                <button className="btn alerts-freeActivePassBtn" type="button" onClick={() => navigate("/pricing")}>
-                  Activer un pass
+                <button className="btn alerts-freeActivePassBtn" type="button" onClick={() => navigate("/pass")}>
+                  Voir le pass
                 </button>
               </div>
               <div className="alerts-freeActiveNote">

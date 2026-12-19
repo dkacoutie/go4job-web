@@ -2189,7 +2189,7 @@ export default function JobRadarFeedPage() {
 
   const launchPassActivation = useCallback(() => {
     closeOfferUnlockModal();
-    navigate("/pricing");
+    navigate("/pass");
   }, [closeOfferUnlockModal, navigate]);
 
   const openOfferUnlockGate = useCallback(

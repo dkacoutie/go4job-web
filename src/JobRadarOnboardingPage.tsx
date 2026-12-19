@@ -97,8 +97,8 @@ const BEFORE_PURCHASE_STEPS: Array<Exclude<JobRadarOnboardingStep, "done" | "com
 const STEP_HELPER_TEXT: Record<Exclude<JobRadarOnboardingStep, "done">, string> = {
   profile: "Réponse rapide, modifiable plus tard.",
   preferences: "JobRadar prépare ton profil de recherche, que tu peux ajuster librement.",
-  preview: "Un premier aperçu concret avant de passer à l’accès complet.",
-  unlock: "Activation simple, sans perte de progression.",
+  preview: "Un premier aperçu des offres qui te correspondent.",
+  unlock: "Facultatif : tu peux continuer gratuitement.",
   "complete-profile": "Derniers réglages avant des offres plus précises.",
   cv: "Un import maintenant rend les offres plus précises ensuite.",
   alerts: "Tes alertes complètent ta recherche.",
@@ -746,7 +746,7 @@ export default function JobRadarOnboardingPage() {
         title: "Ces offres semblent déjà bien alignées avec ton projet.",
         body:
           "On voit déjà une bonne correspondance entre le métier visé, tes informations et les opportunités proposées. En continuant, JobRadar pourra élargir et rendre cette sélection plus utile.",
-        chips: ["Métier visé pris en compte", "Informations prises en compte", "Plus d'offres après activation"],
+        chips: ["Métier visé pris en compte", "Informations prises en compte", "Offres complètes et gratuites"],
         emptyTitle: "JobRadar affine encore la première sélection.",
         emptyBody:
           "Ton objectif est clair, mais il n'y a pas encore assez d'offres solides à te montrer. Complète ton profil pour voir des résultats plus proches de ta recherche.",
@@ -1190,7 +1190,7 @@ export default function JobRadarOnboardingPage() {
             cta={
               previewMode === "match"
                 ? {
-                    label: previewAdvisor.ctaLabel ?? "Débloquer toutes les offres",
+                    label: previewAdvisor.ctaLabel ?? "Continuer",
                     onClick: () => void savePreviewSeen(),
                   }
                 : onboarding.hasCv
@@ -1283,27 +1283,27 @@ export default function JobRadarOnboardingPage() {
       )}
       <div className="jrOnbBenefitGrid">
         <div className="jrOnbBenefitCard">
-          <strong>Jusqu'à 3 alertes actives</strong>
-          <span>Ta première alerte est gratuite. Un pass permet d'en garder jusqu'à 3 en même temps, pour couvrir plusieurs métiers ou villes.</span>
+          <strong>Toutes les offres, gratuitement</strong>
+          <span>Tu lis chaque offre en entier et tu postules sur le site qui l'a publiée, sans payer.</span>
         </div>
         <div className="jrOnbBenefitCard">
-          <strong>Détails complets et candidature</strong>
-          <span>Ouvre chaque offre en entier et postule directement depuis JobRadar, sans repasser par le site d'origine.</span>
+          <strong>Tes alertes, gratuitement</strong>
+          <span>Les nouvelles offres de ton métier arrivent par e-mail, sans pass.</span>
         </div>
         <div className="jrOnbBenefitCard">
-          <strong>Plus de résultats dans ton fil</strong>
-          <span>Charge davantage d'offres au-delà de la première sélection.</span>
+          <strong>Le pass, si tu veux aller plus vite</strong>
+          <span>Une candidature prête est offerte chaque semaine. Le pass t'en donne jusqu'à 30 pendant la durée choisie, en un seul paiement.</span>
         </div>
       </div>
       <div className="jrOnbValuePanel">
-        <h2>Choisis ton pass depuis la page JobRadar.</h2>
+        <h2>Le pass est facultatif.</h2>
         <p>
-          Le choix, le renouvellement et l’achat d’un pass se font sur la page des pass
-          JobRadar.
+          Tu peux continuer gratuitement dès maintenant. Si tu veux plus de candidatures prêtes,
+          les pass et leurs prix sont sur la page du pass.
         </p>
         <div className="jrOnbActions">
-          <button className="btn btnPrimary" type="button" onClick={() => navigate("/pricing")}>
-            Choisir mon Pass JobRadar
+          <button className="btn btnPrimary" type="button" onClick={() => navigate("/pass")}>
+            Voir le pass
           </button>
           <button
             className="btn btnGhost"
@@ -1313,7 +1313,7 @@ export default function JobRadarOnboardingPage() {
               navigate(buildOnboardingFeedHref(desiredRole || onboarding.onboarding.profile?.desiredRole));
             }}
           >
-            Continuer avec mon alerte gratuite
+            Continuer gratuitement
           </button>
         </div>
       </div>
