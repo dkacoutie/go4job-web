@@ -648,18 +648,28 @@ serve(async (req) => {
       ])));
       const candidateJobs: JobRow[] = [...(jobsRes.data ?? [])];
       if (relevanceFilter) {
-        let targetedQuery = supabase
-          .from("jobs")
-          .select(JOB_SELECT_COLUMNS)
-          .eq("is_active", true)
-          .or("is_expired.eq.false,is_expired.is.null")
-          .in("job_status", ["active", "stale"])
-          .or(relevanceFilter);
-        if (countryValues && countryValues.length) targetedQuery = targetedQuery.in("country", countryValues);
-        const targetedRes = await targetedQuery
-          .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(400)
-          .returns<JobRow[]>();
+        const runTargeted = () => {
+          let targetedQuery = supabase
+            .from("jobs")
+            .select(JOB_SELECT_COLUMNS)
+            .eq("is_active", true)
+            .or("is_expired.eq.false,is_expired.is.null")
+            .in("job_status", ["active", "stale"])
+            .or(relevanceFilter);
+          if (countryValues && countryValues.length) targetedQuery = targetedQuery.in("country", countryValues);
+          return targetedQuery
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(400)
+            .returns<JobRow[]>();
+        };
+        let targetedRes = await runTargeted();
+        // Base occupée (plusieurs alertes en même temps) : une seconde tentative, pour
+        // qu'une personne ne reçoive jamais une alerte vide par manque de temps.
+        if (targetedRes.error && /timeout/i.test(targetedRes.error.message)) {
+          await new Promise((r) => setTimeout(r, 1500));
+          targetedRes = await runTargeted();
+          diagnostics.notes.push("targeted_jobs_retry_after_timeout");
+        }
 
         if (targetedRes.error) {
           diagnostics.notes.push(`targeted_jobs_lookup_failed: ${targetedRes.error.message}`);
