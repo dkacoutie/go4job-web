@@ -179,36 +179,10 @@
   color: var(--brand-800);
 }
 
-.appnav__bell {
-  width: 15px;
-  height: 17px;
-  border: 2px solid currentColor;
-  border-bottom: 0;
-  border-radius: 10px 10px 4px 4px;
-  position: relative;
-}
-
-.appnav__bell::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: -4px;
-  height: 2px;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.appnav__bell::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: -8px;
-  height: 4px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.82;
+.appnav__bellIcon {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .appnav__floatingBadge,

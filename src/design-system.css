@@ -235,7 +235,6 @@ body.jr-noScroll .socialRail {
 /* Titres de page : même caractère partout (public et espace candidat). */
 .app-main h1 {
   font-family: var(--font-display);
-  color: var(--brand-900);
   letter-spacing: -0.015em;
 }
 

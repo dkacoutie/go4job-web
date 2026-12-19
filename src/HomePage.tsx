@@ -239,7 +239,7 @@ export default function HomePage() {
             place="accueil_connecte"
             variant="card"
             className="dash-waCard"
-            text="Les meilleures offres du jour, chaque matin, gratuitement."
+            text="De nouvelles offres plusieurs fois par semaine, gratuitement."
           />
         </div>
 

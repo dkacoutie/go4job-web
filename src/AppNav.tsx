@@ -286,7 +286,16 @@ export default function AppNav() {
       aria-label={notificationAriaLabel}
       title="Notifications"
     >
-      <span className="appnav__bell" aria-hidden="true" />
+      <svg className="appnav__bellIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path
+          d="M12 3a6 6 0 0 0-6 6v3.2c0 .6-.2 1.2-.6 1.7L4 15.7V17h16v-1.3l-1.4-1.8c-.4-.5-.6-1.1-.6-1.7V9a6 6 0 0 0-6-6Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path d="M9.5 19.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
       {notificationUnreadCount > 0 && (
         <span className="appnav__floatingBadge">{formatNotificationBadge(notificationUnreadCount)}</span>
       )}
