@@ -214,7 +214,8 @@ Deno.serve(async (req) => {
   const ai = await geminiJson<IaCv>(SYSTEM, `CV :\n${anonymiseCv(rawCv).slice(0, 12000)}`, {
     maxTokens: 3000,
     temperature: 0.2,
-    timeoutMs: 30000,
+    timeoutMs: 40000,
+    fallbackTimeoutMs: 30000,
   });
   const ia = ai.ok ? ai.data : null;
   if (!ai.ok) console.warn("cv_ia_echec", ai.error);
@@ -275,7 +276,7 @@ Deno.serve(async (req) => {
   const analysis = {
     version: 2,
     ia: true,
-    modele: IA_MODEL,
+    modele: ai.ok ? ai.model : IA_MODEL,
     duree_ms: ai.ms,
     langue_cv: ia.langue_cv ?? null,
     titre: ia.titre ? cleanAiText(ia.titre) : null,

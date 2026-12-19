@@ -129,22 +129,23 @@ export async function fetchFullJobText(url: string | null | undefined, minLen: n
   }
 }
 
-export type GeminiResult<T> = { ok: true; data: T; ms: number } | { ok: false; error: string; status?: number };
+export type GeminiResult<T> =
+  | { ok: true; data: T; ms: number; model: string }
+  | { ok: false; error: string; status?: number };
 
-/**
- * Appel Gemini qui renvoie un objet JSON. La réflexion est coupée quand le
- * modèle le permet (réponse en quelques secondes au lieu d'une minute).
- */
-export async function geminiJson<T>(
+/** Modèle de secours, plus rapide, si le premier ne répond pas à temps. */
+export const IA_MODEL_SECOURS = Deno.env.get("JOBRADAR_AI_MODEL_FALLBACK") ?? "gemini-flash-lite-latest";
+
+async function geminiOnce<T>(
+  model: string,
   system: string,
   prompt: string,
-  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number } = {},
+  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number },
 ): Promise<GeminiResult<T>> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return { ok: false, error: "AI_NOT_CONFIGURED" };
   const t0 = Date.now();
   const thinkingOptions: Array<Record<string, unknown> | null> = [{ thinkingBudget: 0 }, { thinkingLevel: "low" }, null];
-  let lastError = "AI_ERROR";
   let lastStatus: number | undefined;
 
   for (const thinking of thinkingOptions) {
@@ -154,10 +155,11 @@ export async function geminiJson<T>(
       responseMimeType: "application/json",
     };
     if (thinking) generationConfig.thinkingConfig = thinking;
+    const tTry = Date.now();
     let res: Response;
     try {
       res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(IA_MODEL)}:generateContent`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -170,12 +172,15 @@ export async function geminiJson<T>(
         },
       );
     } catch {
+      console.warn("gemini_timeout", model, JSON.stringify(thinking), Date.now() - tTry);
       return { ok: false, error: "AI_UNREACHABLE" };
     }
-    if (res.status === 400) {
-      // Option de réflexion refusée par ce modèle : on essaie la suivante.
-      lastStatus = 400;
-      console.warn("gemini_400", JSON.stringify(thinking), (await res.text()).slice(0, 300));
+    console.log("gemini_try", model, JSON.stringify(thinking), res.status, Date.now() - tTry);
+    if (res.status === 400 || res.status === 404) {
+      // Option de réflexion ou modèle refusé : on essaie la suite.
+      lastStatus = res.status;
+      console.warn("gemini_refus", res.status, (await res.text()).slice(0, 300));
+      if (res.status === 404) break;
       continue;
     }
     if (res.status === 429) return { ok: false, error: "AI_RATE_LIMITED", status: 429 };
@@ -199,14 +204,29 @@ export async function geminiJson<T>(
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/, "");
     try {
-      return { ok: true, data: JSON.parse(raw) as T, ms: Date.now() - t0 };
+      return { ok: true, data: JSON.parse(raw) as T, ms: Date.now() - t0, model };
     } catch {
-      lastError = "AI_BAD_JSON";
       console.error("gemini_bad_json", cand.finishReason, raw.slice(0, 200));
-      return { ok: false, error: lastError };
+      return { ok: false, error: "AI_BAD_JSON" };
     }
   }
-  return { ok: false, error: lastError, status: lastStatus };
+  return { ok: false, error: "AI_ERROR", status: lastStatus };
+}
+
+/**
+ * Appel Gemini qui renvoie un objet JSON. Réflexion coupée quand le modèle le
+ * permet. Si le modèle principal ne répond pas à temps ou se trompe de format,
+ * le modèle de secours, plus rapide, prend le relais.
+ */
+export async function geminiJson<T>(
+  system: string,
+  prompt: string,
+  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number; fallbackTimeoutMs?: number } = {},
+): Promise<GeminiResult<T>> {
+  const first = await geminiOnce<T>(IA_MODEL, system, prompt, opts);
+  if (first.ok || first.error === "AI_NOT_CONFIGURED" || first.error === "AI_REFUSED") return first;
+  if (IA_MODEL_SECOURS === IA_MODEL) return first;
+  return await geminiOnce<T>(IA_MODEL_SECOURS, system, prompt, { ...opts, timeoutMs: opts.fallbackTimeoutMs ?? 30000 });
 }
 
 /** Nettoie un texte rédigé par l'IA : pas de tiret cadratin, pas de markdown. */

@@ -13,8 +13,12 @@
 // - ajoute la signature (nom, téléphone, e-mail) après coup, sans passer par l'IA.
 //
 // Appel : { id } pour un premier texte, { id, regenerate: true } pour refaire
-// le texte (par exemple après l'ajout du CV). Sans GEMINI_API_KEY : 503, le
-// brouillon écrit par la base reste en place.
+// le texte (par exemple après l'ajout du CV). La réponse arrive tout de suite
+// ({ status: "pending" }) et l'IA travaille en arrière-plan : le site relit la
+// candidature toutes les quelques secondes jusqu'au nouveau texte. Pendant le
+// travail, match_notes.en_cours porte l'heure de début ; en cas d'échec,
+// match_notes.echec porte la raison. Sans GEMINI_API_KEY : 503, le brouillon
+// écrit par la base reste en place.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
@@ -23,7 +27,6 @@ import {
   fetchFullJobText,
   geminiJson,
   htmlToText,
-  IA_MODEL,
   nameFromCv,
 } from "../_shared/jobradarIa.ts";
 
@@ -113,7 +116,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url, service);
   const { data: app } = await admin
     .from("jobradar_ready_applications")
-    .select("id, user_id, job_id, reference, generation_model, status, updated_at")
+    .select("id, user_id, job_id, reference, generation_model, status, updated_at, match_notes")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -121,9 +124,52 @@ Deno.serve(async (req) => {
   const isDraft = app.generation_model === "modele-redige-v1";
   if (!isDraft && !regenerate) return json(200, { status: "already_done" });
   if (regenerate && app.status !== "ready") return json(409, { error: "ALREADY_SENT" });
+  // deno-lint-ignore no-explicit-any
+  const enCours = (app.match_notes as any)?.en_cours;
+  if (enCours && Date.now() - new Date(enCours).getTime() < 150000) return json(202, { status: "pending" });
   if (regenerate && !isDraft && Date.now() - new Date(app.updated_at).getTime() < 15000) {
     return json(429, { error: "TOO_SOON" });
   }
+  const startedAt = new Date().toISOString();
+  await admin
+    .from("jobradar_ready_applications")
+    .update({ match_notes: { ...((app.match_notes as Record<string, unknown>) ?? {}), en_cours: startedAt, echec: null } })
+    .eq("id", app.id);
+
+  const work = rediger(admin, user, app, startedAt).catch(async (e) => {
+    console.error("message_ia_crash", String(e));
+    await marquerEchec(admin, app, "AI_ERROR");
+    return { ok: false as const, error: "AI_ERROR" };
+  });
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) {
+    rt.waitUntil(work);
+    return json(202, { status: "pending" });
+  }
+  const r = await work;
+  return r.ok ? json(200, { status: "ok", application: r.application }) : json(502, { error: r.error });
+});
+
+// deno-lint-ignore no-explicit-any
+type Admin = any;
+// deno-lint-ignore no-explicit-any
+type App = any;
+
+async function marquerEchec(admin: Admin, app: App, error: string) {
+  await admin
+    .from("jobradar_ready_applications")
+    .update({ match_notes: { ...((app.match_notes as Record<string, unknown>) ?? {}), en_cours: null, echec: error } })
+    .eq("id", app.id);
+}
+
+async function rediger(
+  admin: Admin,
+  // deno-lint-ignore no-explicit-any
+  user: any,
+  app: App,
+  startedAt: string,
+): Promise<{ ok: true; application: unknown } | { ok: false; error: string }> {
 
   const [{ data: job }, { data: prof }, { data: cvRow }] = await Promise.all([
     admin
@@ -141,19 +187,25 @@ Deno.serve(async (req) => {
       .eq("is_active", true)
       .maybeSingle(),
   ]);
-  if (!job) return json(404, { error: "JOB_NOT_FOUND" });
+  if (!job) {
+    await marquerEchec(admin, app, "JOB_NOT_FOUND");
+    return { ok: false, error: "JOB_NOT_FOUND" };
+  }
 
   // Texte de l'offre : le plus complet possible.
   let description = [job.description_text, job.official_desc, job.description_html ? htmlToText(job.description_html) : ""]
     .map((t) => String(t ?? "").trim())
     .sort((a, b) => b.length - a.length)[0];
   let descriptionSource = "base";
+  let fetchMs = 0;
   if (description.length < 1200) {
+    const tf = Date.now();
     const full = await fetchFullJobText(job.apply_url ?? job.source_url, description.length + 300);
     if (full) {
       description = full;
       descriptionSource = "page_origine";
     }
+    fetchMs = Date.now() - tf;
   }
   if (description.length < 300 && job.ai_description) description = `${description}\n${job.ai_description}`;
   description = description.replace(/\s+\n/g, "\n").slice(0, 8000);
@@ -195,17 +247,25 @@ Deno.serve(async (req) => {
 
   const prompt = `OFFRE\n${offre}\n\nCV DU CANDIDAT (coordonnées retirées)\n${cvForAi || "(aucun CV fourni)"}`;
 
-  const ai = await geminiJson<IaMessage>(SYSTEM, prompt, { maxTokens: 2000, temperature: 0.5, timeoutMs: 35000 });
+  const ai = await geminiJson<IaMessage>(SYSTEM, prompt, {
+    maxTokens: 2000,
+    temperature: 0.5,
+    timeoutMs: 70000,
+    fallbackTimeoutMs: 50000,
+  });
   if (!ai.ok) {
     console.error("message_ia_echec", ai.error);
-    const status = ai.error === "AI_RATE_LIMITED" ? 429 : ai.error === "AI_REFUSED" ? 422 : 502;
-    return json(status, { error: ai.error });
+    await marquerEchec(admin, app, ai.error);
+    return { ok: false, error: ai.error };
   }
 
   const message = stripPlaceholders(cleanAiText(ai.data.message));
   const relance = stripPlaceholders(cleanAiText(ai.data.relance));
   let objet = cleanAiText(ai.data.objet).replace(/\s+/g, " ").slice(0, 160);
-  if (message.length < 200) return json(502, { error: "AI_EMPTY" });
+  if (message.length < 200) {
+    await marquerEchec(admin, app, "AI_EMPTY");
+    return { ok: false, error: "AI_EMPTY" };
+  }
   if (app.reference && objet && !objet.includes(app.reference)) objet = `${objet} (réf. ${app.reference})`;
 
   // Signature ajoutée ici, jamais envoyée à l'IA.
@@ -227,7 +287,7 @@ Deno.serve(async (req) => {
 
   const update: Record<string, unknown> = {
     body: withSignature(message),
-    generation_model: `gemini-v2:${IA_MODEL}`,
+    generation_model: `gemini-v2:${ai.model}`,
     updated_at: new Date().toISOString(),
     match_notes: {
       version: 2,
@@ -236,6 +296,9 @@ Deno.serve(async (req) => {
       cv_utilise: Boolean(cvForAi),
       texte_offre: descriptionSource,
       duree_ms: ai.ms,
+      en_cours: null,
+      echec: null,
+      commence: startedAt,
     },
   };
   if (objet) update.subject = objet;
@@ -250,8 +313,12 @@ Deno.serve(async (req) => {
     .single();
   if (error) {
     console.error("message_save_failed", error.message);
-    return json(500, { error: "SAVE_FAILED" });
+    await marquerEchec(admin, app, "SAVE_FAILED");
+    return { ok: false, error: "SAVE_FAILED" };
   }
-  console.log("message_ia_ok", JSON.stringify({ ms: ai.ms, offre: descriptionSource, desc_len: description.length, cv: Boolean(cvForAi) }));
-  return json(200, { status: "ok", application: updated });
-});
+  console.log(
+    "message_ia_ok",
+    JSON.stringify({ ms: ai.ms, model: ai.model, offre: descriptionSource, desc_len: description.length, cv: Boolean(cvForAi), fetch_ms: fetchMs }),
+  );
+  return { ok: true, application: updated };
+}

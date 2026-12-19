@@ -21,6 +21,7 @@ export type ReadyApplication = {
   followup_due_at: string | null;
   created_at: string;
   match_notes?: MatchNotes | null;
+  updated_at?: string;
 };
 
 /** Ce que demande l'offre et ce que montre le CV, rempli par l'IA. */
@@ -213,14 +214,30 @@ export function formatDateFr(iso: string | null | undefined): string {
  * rédigé par la base reste alors en place.
  */
 export async function improveApplicationText(id: string, regenerate = false): Promise<ReadyApplication | null> {
+  const startedAt = Date.now();
+  const { data: before } = await supabase.from("jobradar_ready_applications").select("updated_at").eq("id", id).maybeSingle();
+  const previous = (before?.updated_at as string | undefined) ?? null;
   try {
     const { data, error } = await supabase.functions.invoke<{ status: string; application?: ReadyApplication }>(
       "jobradar_application_message",
       { body: { id, regenerate } },
     );
-    if (error || !data || data.status !== "ok" || !data.application) return null;
-    return data.application;
+    if (error || !data) return null;
+    if (data.status === "ok" && data.application) return data.application;
+    if (data.status !== "pending") return null;
   } catch {
     return null;
   }
+  // L'IA travaille en arrière-plan : on relit la candidature jusqu'au nouveau texte (2 minutes au plus).
+  while (Date.now() - startedAt < 125000) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const { data: row } = await supabase.from("jobradar_ready_applications").select("*").eq("id", id).maybeSingle();
+    const app = row as (ReadyApplication & { match_notes?: (MatchNotes & { en_cours?: string | null; echec?: string | null }) | null }) | null;
+    if (!app) return null;
+    const notes = app.match_notes;
+    if (notes?.en_cours) continue;
+    if (notes?.echec) return null;
+    if (app.generation_model !== "modele-redige-v1" && app.updated_at !== previous) return app;
+  }
+  return null;
 }
