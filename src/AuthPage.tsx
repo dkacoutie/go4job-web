@@ -344,7 +344,9 @@ export default function AuthPage() {
         <aside className="card" ref={authCardRef}>
           <h2>
             {mode === "signup"
-              ? quickSignup
+              ? passPurchase
+                ? "Crée ton compte pour activer ton pass"
+                : quickSignup
                 ? "Dernière étape : où t'envoyer tes offres ?"
                 : "Créer un compte"
               : "Connexion"}
@@ -352,7 +354,9 @@ export default function AuthPage() {
 
           <p className="sub">
             {mode === "signup"
-              ? quickSignup
+              ? passPurchase
+                ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
+                : quickSignup
                 ? pendingAlert?.keyword
                   ? `Ton alerte « ${pendingAlert.keyword} » sera prête dès que ton compte est créé. Gratuit, sans paiement, tu arrêtes quand tu veux.`
                   : "Ton alerte sera prête dès que ton compte est créé. Gratuit, sans paiement, tu arrêtes quand tu veux."
@@ -450,7 +454,7 @@ export default function AuthPage() {
                 {busy
                   ? "Patiente..."
                   : mode === "signup"
-                    ? quickSignup
+                    ? quickSignup && !passPurchase
                       ? "Créer mon compte et mon alerte"
                       : "Créer mon compte"
                     : "Se connecter"}
