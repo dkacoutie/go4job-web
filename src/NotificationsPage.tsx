@@ -170,7 +170,7 @@ export default function NotificationsPage() {
         </div>
       ) : unavailable ? (
         <EmptyState
-          title="Notifications bientôt disponibles"
+          title="Pas de notifications ici pour l’instant"
           description="Les notifications ne sont pas encore actives sur ton compte. Tes alertes continuent d'arriver par e-mail."
           primaryAction={{ label: "Retour aux offres", to: "/jobradar/feed" }}
           secondaryAction={{ label: "Voir mes alertes", to: "/jobradar/alerts" }}
