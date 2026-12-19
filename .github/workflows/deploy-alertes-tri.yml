@@ -28,6 +28,9 @@ jobs:
         with:
           version: latest
 
+      - name: Adapter config.toml à la CLI récente (sans effet sur le dépôt)
+        run: sed -i 's/^\[inbucket\]/[local_smtp]/; s/^\[auth\.email\.inbucket\]/[auth.email.local_smtp]/' supabase/config.toml
+
       - name: Deploy jobradar_tri_essai (banc d'essai, aucun envoi)
         run: supabase functions deploy jobradar_tri_essai --project-ref "$SUPABASE_PROJECT_ID"
         env:
