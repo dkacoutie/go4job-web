@@ -44,7 +44,7 @@ Règles absolues :
 - N'invente rien. Chaque information vient du CV. Si une information manque, mets null ou une liste vide.
 - Écris dans la langue du CV pour les champs repris du CV, et en français pour "points_forts" et "a_ameliorer" (conseils au candidat, tutoiement).
 - Le genre du candidat est inconnu : formulations neutres, aucun accord au masculin ou au féminin (le résumé est écrit sans sujet, ex. "Dernière année d'école d'ingénieurs textile, recherche un stage de 6 mois").
-- Orthographe et accents corrects.
+- Écris un français correct avec tous ses accents (é, è, ê, à, ù, ç), y compris sur les majuscules (É, À). Un texte sans accents est refusé.
 - Pas de tiret cadratin, pas de markdown.
 Schéma :
 {
@@ -136,7 +136,25 @@ const ACCENTS: Array<[RegExp, string]> = [
   [/\bCompetence/g, "Compétence"],
   [/\breference/g, "référence"],
   [/\bstrategie/g, "stratégie"],
+  [/\bIngenieur/g, "Ingénieur"],
+  [/\bingenieur/g, "ingénieur"],
+  [/\bIngenierie/g, "Ingénierie"],
+  [/\bingenierie/g, "ingénierie"],
 ];
+
+/** Part des lettres accentuées : un texte français normal en a 2 à 4 %. */
+function partAccents(t: string): number {
+  const lettres = (t.match(/\p{L}/gu) ?? []).length;
+  if (!lettres) return 1;
+  return (t.match(/[àâäéèêëîïôöùûüçÀÂÉÈÊËÎÏÔÙÛÇ]/g) ?? []).length / lettres;
+}
+
+function texteConseils(ia: IaCv): string {
+  return [
+    ...(ia.points_forts ?? []),
+    ...(ia.a_ameliorer ?? []).flatMap((a) => [a?.point ?? "", a?.conseil ?? ""]),
+  ].join(" ");
+}
 function accentsFr(t: string): string {
   return ACCENTS.reduce((acc, [re, rep]) => acc.replace(re, rep), t);
 }
@@ -281,8 +299,51 @@ Deno.serve(async (req) => {
     schema: SCHEMA,
     ordre: "leger",
   });
-  const ia = ai.ok ? ai.data : null;
+  let ia = ai.ok ? ai.data : null;
   if (!ai.ok) console.warn("cv_ia_echec", ai.error);
+  // Le modèle rapide rend parfois un texte sans aucun accent. On lui demande
+  // alors seulement de remettre les accents sur ses propres phrases (court et
+  // rapide), et on garde la version la mieux accentuée.
+  if (ia && texteConseils(ia).length > 200 && partAccents(texteConseils(ia)) < 0.025) {
+    const p1 = partAccents(texteConseils(ia));
+    const aCorriger = {
+      titre: ia.titre ?? null,
+      resume: ia.resume ?? null,
+      points_forts: ia.points_forts ?? [],
+      a_ameliorer: ia.a_ameliorer ?? [],
+    };
+    const fix = await geminiJson<typeof aCorriger>(
+      "Tu es correcteur. Tu remets les accents français manquants (é, è, ê, à, ù, ç, É, À) et corriges l'orthographe. Tu ne changes aucun mot, aucun chiffre, aucune idée. Tu renvoies le même JSON.",
+      JSON.stringify(aCorriger),
+      {
+        maxTokens: 2000,
+        temperature: 0,
+        timeoutMs: 12000,
+        fallbackTimeoutMs: 25000,
+        ordre: "leger",
+        schema: S.obj(
+          {
+            titre: S.str(true),
+            resume: S.str(true),
+            points_forts: S.list(S.str()),
+            a_ameliorer: S.list(S.obj({ point: S.str(), conseil: S.str() })),
+          },
+          ["points_forts", "a_ameliorer"],
+        ),
+      },
+    );
+    const p2 = fix.ok ? partAccents(texteConseils(fix.data as IaCv)) : 0;
+    if (fix.ok && p2 > p1 && (fix.data.points_forts?.length ?? 0) >= 2) {
+      ia = {
+        ...ia,
+        titre: fix.data.titre || ia.titre,
+        resume: fix.data.resume || ia.resume,
+        points_forts: fix.data.points_forts,
+        a_ameliorer: fix.data.a_ameliorer?.length ? fix.data.a_ameliorer : ia.a_ameliorer,
+      };
+    }
+    console.log("cv_accents_fix", p1, fix.ok ? p2 : fix.error);
+  }
 
   const checks = controles(rawCv, ia, contact);
   const note = checks.reduce((s, c) => s + c.points, 0);
@@ -341,9 +402,9 @@ Deno.serve(async (req) => {
     version: 2,
     ia: true,
     modele: ai.ok ? ai.model : IA_MODEL,
-    duree_ms: ai.ms,
+    duree_ms: ai.ok ? ai.ms : null,
     langue_cv: ia.langue_cv ?? null,
-    titre: ia.titre ? cleanAiText(ia.titre) : null,
+    titre: ia.titre ? (ia.langue_cv === "fr" ? accentsFr(cleanAiText(ia.titre)) : cleanAiText(ia.titre)) : null,
     resume: ia.resume ? (ia.langue_cv === "fr" ? accentsFr(cleanAiText(ia.resume)) : cleanAiText(ia.resume)) : null,
     localisation: ia.localisation ? cleanAiText(ia.localisation) : null,
     niveau: ia.niveau ?? null,
