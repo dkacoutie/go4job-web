@@ -19,6 +19,7 @@ import { useJobRadarOnboarding } from "./lib/useJobRadarOnboarding";
 import { EmptyState, NextStepCard } from "./components/GuidedUI";
 import OnboardingStepper from "./components/OnboardingStepper";
 import PwaInstallCard from "./components/PwaInstallCard";
+import WhatsAppAlertsOptIn from "./components/WhatsAppAlertsOptIn";
 import { useToast } from "./components/useToast";
 import "./AlertsPage.css";
 
@@ -942,6 +943,7 @@ export default function AlertsPage() {
             <label className="check">
               <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> Email
             </label>
+            <WhatsAppAlertsOptIn userId={userId} compact />
           </div>
 
           <button className="btn btnPrimary btnAlertCta" type="button" disabled={busy} onClick={createAlert}>
@@ -981,6 +983,7 @@ export default function AlertsPage() {
             }
             tone={onboardingFlow ? "success" : "info"}
           />
+          <WhatsAppAlertsOptIn userId={userId} />
         </div>
       )}
 
