@@ -628,7 +628,7 @@ export default function JobDetailsPage() {
           </button>
         </div>
 
-        {errorMsg && <div className="jd-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="jd-error" role="alert">{errorMsg}</div>}
 
         {busy ? (
           <div className="jd-empty">Un instant, on ouvre l'offre…</div>

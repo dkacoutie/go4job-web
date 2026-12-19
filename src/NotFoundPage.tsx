@@ -16,9 +16,9 @@ export default function NotFoundPage() {
   return (
     <section className="jr-notFound">
       <img src="/ama/ama-avatar.webp?v=5" alt="" width={64} height={64} className="jr-notFound__ama" />
-      <p className="jr-eyebrow">{GUIDE_NAME}, l'assistante de JobRadar</p>
-      <h1 className="jr-title">Je ne trouve pas cette page.</h1>
-      <p className="jr-lead">
+      <p className="ds-eyebrow">{GUIDE_NAME}, l'assistante de JobRadar</p>
+      <h1 className="ds-title">Je ne trouve pas cette page.</h1>
+      <p className="ds-lead">
         Le lien est peut-être ancien, ou l'offre a été retirée par l'entreprise. Les offres récentes t'attendent
         sur la page des offres.
       </p>

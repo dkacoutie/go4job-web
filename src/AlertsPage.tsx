@@ -713,7 +713,7 @@ export default function AlertsPage() {
         </div>
       </section>
 
-      {errorMsg && <div className="alerts-error">Erreur : {errorMsg}</div>}
+      {errorMsg && <div className="alerts-error" role="alert">{errorMsg}</div>}
 
       <PwaInstallCard />
 

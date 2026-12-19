@@ -1512,3 +1512,31 @@
     padding: 0 14px;
   }
 }
+
+/* ===== Refonte 19/12/2026 =====
+   Le fil s'aligne sur l'en-tête, l'en-tête du fil est plus léger,
+   et le geste principal d'une carte devient « Voir l'offre ». */
+.jr-main { max-width: none; padding: 0; }
+.jr-shell { padding-top: 10px; }
+.jr-hero { background: var(--panel); padding: 24px; }
+.jr-hero::before { display: none; }
+.jr-hero h1 { font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); color: var(--brand-900); margin: 0; }
+.jr-cardActions--v2 { align-items: stretch; }
+.jr-cardActions--v2 .jr-ctaSm { width: 100%; max-width: none; min-height: 44px; font-size: 14.5px; }
+.jr-cardActions--v2 .jr-footerActions { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+.jr-saveBtn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--brand-800);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jr-saveBtn:hover { background: var(--brand-50); border-color: var(--brand-400); }
+.jr-saveBtn:disabled { opacity: 0.6; cursor: default; }
+.jr-cardActions--v2 .jr-dangerOutline { min-height: 40px; }

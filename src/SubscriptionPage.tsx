@@ -168,7 +168,7 @@ export default function SubscriptionPage() {
       </header>
 
       <main className="subscription-main">
-        {errorMsg && <div className="subscription-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="subscription-error" role="alert">{errorMsg}</div>}
 
         <section className="subscription-card">
           <div className="subscription-card__head">

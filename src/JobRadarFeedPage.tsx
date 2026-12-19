@@ -2271,7 +2271,6 @@ export default function JobRadarFeedPage() {
         <section className="jr-hero">
           <div className="jr-heroTop">
             <div>
-              <div className="jr-kicker">JobRadar</div>
               <h1>{shadowUi.heroTitle}</h1>
               <p>{shadowUi.heroDescription}</p>
             </div>
@@ -2850,31 +2849,31 @@ export default function JobRadarFeedPage() {
                       </ul>
                     </div>
 
-                    <div className="jr-cardActions">
+                    <div className="jr-cardActions jr-cardActions--v2">
                       <button
                         className="jr-ctaSm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          trackJobRadarEvent("job_save_click", eventPayload);
-                          addToApplications(job.id);
+                          openJob(job.id, job.title, { ...eventPayload, action: "detail" });
                         }}
-                        disabled={isAdding}
-                        title="Sauvegarder dans Mes candidatures (À postuler)"
                         type="button"
                       >
-                        {isAdding ? "Sauvegarde…" : "Sauvegarder"}
+                        Voir l’offre
                       </button>
 
                       <div className="jr-footerActions">
                         <button
-                          className="jr-link"
+                          className="jr-saveBtn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openJob(job.id, job.title, { ...eventPayload, action: "detail" });
+                            trackJobRadarEvent("job_save_click", eventPayload);
+                            addToApplications(job.id);
                           }}
+                          disabled={isAdding}
+                          title="Garder cette offre dans Mes candidatures (À postuler)"
                           type="button"
                         >
-                          Voir l’offre →
+                          {isAdding ? "Enregistrement…" : "Garder pour plus tard"}
                         </button>
 
                         <button

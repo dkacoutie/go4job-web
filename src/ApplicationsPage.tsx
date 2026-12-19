@@ -348,8 +348,8 @@ export default function ApplicationsPage() {
   }
 
   return (
-    <div className="app-shell">
-      <main className="app-main">
+    <div className="apps-page">
+      <div className="apps-page__inner">
         <section className="app-hero">
           <div className="app-heroTop">
             <div>
@@ -405,7 +405,7 @@ export default function ApplicationsPage() {
 
         <ReadyApplicationsList />
 
-        {errorMsg && <div className="app-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="app-error" role="alert">{errorMsg}</div>}
 
         {busy ? (
           <div className="app-empty">Un instant, on récupère tes candidatures…</div>
@@ -559,7 +559,7 @@ export default function ApplicationsPage() {
             )}
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

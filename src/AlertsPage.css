@@ -183,14 +183,14 @@
   font-weight: 740;
 }
 
-.title{
+.alerts-shell .title{
   font-size: 18px;
   font-weight: 700;
   margin-top: 4px;
   letter-spacing: -0.02em;
 }
 
-.sub{
+.alerts-shell .sub{
   margin-top: 6px;
   color: var(--muted);
   font-size: 13px;
@@ -220,7 +220,7 @@
   }
 }
 
-.label{
+.alerts-shell .label{
   display:grid;
   gap: 7px;
   font-weight: 600;
@@ -228,7 +228,7 @@
   color: var(--text);
 }
 
-.input{
+.alerts-shell .input{
   height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);

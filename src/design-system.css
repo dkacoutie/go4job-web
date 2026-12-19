@@ -30,7 +30,7 @@
 }
 
 /* ---------- Titres ---------- */
-.jr-eyebrow {
+.ds-eyebrow {
   margin: 0 0 var(--space-2);
   color: var(--brand-700);
   font-size: 12.5px;
@@ -39,7 +39,7 @@
   text-transform: uppercase;
 }
 
-.jr-display {
+.ds-display {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
@@ -49,7 +49,7 @@
   color: var(--brand-900);
 }
 
-.jr-title {
+.ds-title {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
@@ -59,7 +59,7 @@
   color: var(--brand-900);
 }
 
-.jr-lead {
+.ds-lead {
   margin: var(--space-3) 0 0;
   max-width: 62ch;
   color: var(--text-soft);
@@ -130,14 +130,14 @@ textarea.input {
   }
 }
 
-.jr-field {
+.ds-field {
   display: grid;
   gap: 6px;
   margin: 0;
 }
 
-.jr-field > span,
-.jr-field > label {
+.ds-field > span,
+.ds-field > label {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text);
@@ -149,7 +149,7 @@ textarea.input {
   line-height: 1.45;
 }
 
-.jr-form {
+.ds-form {
   display: grid;
   gap: var(--space-4);
 }
@@ -195,7 +195,7 @@ textarea.input {
   outline-color: var(--brand-600);
 }
 
-.jr-card {
+.ds-card {
   background: var(--panel);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -203,7 +203,7 @@ textarea.input {
 }
 
 @media (max-width: 520px) {
-  .jr-card { padding: var(--space-4); border-radius: var(--radius); }
+  .ds-card { padding: var(--space-4); border-radius: var(--radius); }
 }
 
 /* Menu ouvert : les boutons flottants s'effacent pour ne rien cacher. */

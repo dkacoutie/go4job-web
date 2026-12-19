@@ -77,26 +77,7 @@
 }
 
 /* Cards */
-.card{
-  background: rgba(255,255,255,0.92);
-  border: 1px solid rgba(15,23,42,0.10);
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: var(--shadow-md);
-  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
-}
-.card:hover{
-  transform: translateY(-2px);
-  border-color: rgba(0,82,204,0.18);
-  box-shadow: var(--shadow-sm);
-}
 
-.card[role="button"]{ cursor: pointer; }
-.card[role="button"]:focus{ outline: none; }
-.card[role="button"]:focus-visible{
-  outline: 3px solid rgba(0,82,204,0.25);
-  outline-offset: 3px;
-}
 
 .cardTitle{
   margin: 0 0 6px 0;

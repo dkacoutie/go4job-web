@@ -17,16 +17,16 @@
   --app-focus: rgba(18, 62, 138, 0.25);
 }
 
-.app-shell {
+/* Refonte 19/12/2026 : ces deux noms étaient .app-shell et .app-main, les mêmes
+   que le cadre de tout le site. Une fois la page chargée, ils changeaient la
+   largeur de toutes les pages visitées ensuite. */
+.apps-page {
   width: 100%;
-  padding: 18px 0 42px;
+  padding: 10px 0 42px;
 }
 
-.app-main {
+.apps-page__inner {
   width: 100%;
-  max-width: var(--app-max);
-  margin: 0 auto;
-  padding: 0 var(--app-pad);
 }
 
 /* HERO */

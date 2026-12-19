@@ -354,7 +354,7 @@ export default function PricingPlansBlock({
       {!paystackEnabled && (
         <div className="pricing-error">Le paiement est temporairement indisponible. Réessaie dans quelques instants.</div>
       )}
-      {errorMsg && <div className="pricing-error">Erreur : {errorMsg}</div>}
+      {errorMsg && <div className="pricing-error" role="alert">{errorMsg}</div>}
       {infoMsg && <div className="pricing-info">{infoMsg}</div>}
 
       {showIntent && intendedPlan && (

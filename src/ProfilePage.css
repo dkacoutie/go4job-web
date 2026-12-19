@@ -210,7 +210,7 @@
   }
 }
 
-.input {
+.profile-shell .input {
   height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
