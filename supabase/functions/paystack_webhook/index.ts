@@ -45,6 +45,77 @@ function paystackAmount(amountMinor: number, currency: string) {
 }
 
 // ---------------------------------------------------------------------------
+// PORTEFEUILLE MULTI-PRODUITS : routage par préfixe de référence (01/09/2026).
+// Paystack n'accepte qu'une URL de webhook par compte; plusieurs produits de
+// Global Dreams & Co. partagent ce compte, donc cette fonction sert de routeur.
+// Chaque produit préfixe ses références et cette table dit où transmettre.
+// "biz_" et "une_" (JobRadar « À la une ») sont traités localement plus bas.
+// ---------------------------------------------------------------------------
+
+const PRODUCT_WEBHOOKS: Record<string, string> = {
+  maestro_: "https://maestro-ebon-seven.vercel.app/api/paystack/webhook",
+};
+
+async function forwardToProductWebhook(
+  targetUrl: string,
+  rawBody: string,
+  signature: string,
+  reference: string,
+) {
+  try {
+    const res = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-paystack-signature": signature,
+      },
+      body: rawBody,
+    });
+    if (!res.ok) {
+      console.error("paystack_webhook: forward failed", { targetUrl, reference, status: res.status });
+    }
+  } catch (err) {
+    console.error("paystack_webhook: forward error", { targetUrl, reference, error: String(err) });
+  }
+  // Toujours "ok" pour ces préfixes : chaque produit a son propre filet (vérification au retour).
+  return new Response("ok", { status: 200 });
+}
+
+// ---------------------------------------------------------------------------
+// JOBRADAR « À LA UNE » (références "une_", ouvert le 19/12/2026) : l'offre
+// d'un recruteur passe à la une 7 jours. La RPC vérifie montant et devise,
+// prolonge une mise à la une déjà active et ignore un deuxième passage.
+// ---------------------------------------------------------------------------
+
+async function handleALaUnePayment(
+  admin: ReturnType<typeof createClient>,
+  event: string,
+  data: any,
+  reference: string,
+) {
+  const paystackStatus = (data?.status || "").toString().toLowerCase();
+  if (event !== "charge.success" || paystackStatus !== "success") {
+    return new Response("ok", { status: 200 });
+  }
+  const { data: res, error } = await admin.rpc("jobradar_activer_a_la_une", {
+    p_reference: reference,
+    p_montant: typeof data?.amount === "number" ? data.amount : -1,
+    p_devise: (data?.currency || "").toString(),
+  });
+  if (error) {
+    console.error("paystack_webhook[une]: activation failed", error.message);
+    await admin.from("jobradar_health_events").insert({
+      level: "critical",
+      code: "paystack_a_la_une_activation_failed",
+      details: { reference, error: error.message },
+    });
+    return new Response("activate_failed", { status: 500 });
+  }
+  console.log("paystack_webhook[une]:", { reference, res });
+  return new Response("ok", { status: 200 });
+}
+
+// ---------------------------------------------------------------------------
 // BUSINESS (guides numeriques) - branche ajoutee pour router les paiements
 // dont la reference commence par "biz_", sans toucher au chemin JobRadar
 // existant plus bas (billing_payments / activate_pass_from_payment).
@@ -216,7 +287,17 @@ Deno.serve(async (req) => {
     return new Response("no_reference", { status: 200 });
   }
 
+  for (const [prefix, targetUrl] of Object.entries(PRODUCT_WEBHOOKS)) {
+    if (reference.startsWith(prefix)) {
+      return await forwardToProductWebhook(targetUrl, rawBody, signature, reference);
+    }
+  }
+
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+  if (reference.startsWith("une_")) {
+    return await handleALaUnePayment(admin, event, data, reference);
+  }
 
   if (reference.startsWith("biz_")) {
     return await handleBusinessPayment(admin, event, data, reference);

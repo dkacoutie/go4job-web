@@ -340,8 +340,38 @@ function Tableau({
     await onChange();
   }
 
+  // Retour de Paystack : on vérifie le paiement et on affiche le résultat, puis on nettoie l'adresse.
+  const verifie = useRef(false);
+  useEffect(() => {
+    if (verifie.current) return;
+    const ref = new URLSearchParams(window.location.search).get("une");
+    if (!ref) return;
+    verifie.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void (async () => {
+      setMessage("Vérification de votre paiement…");
+      const r = await recruiterCall<{ status: string }>("a_la_une_verifier", { reference: ref });
+      if (r.ok && r.data.status === "activee") {
+        setMessage("Paiement reçu. Votre offre est à la une pendant 7 jours.");
+        await onChange();
+      } else if (r.ok && r.data.status === "en_attente") {
+        setMessage("Votre paiement n'est pas encore confirmé. Dès qu'il l'est, l'offre passe à la une toute seule.");
+      } else {
+        setMessage(r.ok ? "Le paiement n'a pas abouti. Rien n'a été débité, vous pouvez réessayer." : recruiterErrorText(r.error));
+      }
+    })();
+  }, [onChange]);
+
   async function aLaUne(o: RecruteurOffre) {
-    const r = await recruiterCall<{ status: string; montant_xof?: number }>("a_la_une", { offre_id: o.id, formule: "une" });
+    const r = await recruiterCall<{ status: string; montant_xof?: number; authorization_url?: string }>("a_la_une", {
+      offre_id: o.id,
+      formule: "une",
+    });
+    if (r.ok && r.data.status === "paiement" && r.data.authorization_url) {
+      setMessage("Ouverture du paiement sécurisé…");
+      window.location.assign(r.data.authorization_url);
+      return;
+    }
     if (r.ok && r.data.status === "paiement_ferme") {
       setMessage(
         `La mise à la une (${PRICES.featuredOffer}, 7 jours) n'est pas encore ouverte au paiement en ligne. Votre offre reste publiée gratuitement.`,
@@ -420,7 +450,7 @@ function Tableau({
                   )}
                   {(o.statut === "publiee" || o.statut === "publiee_essai") && (
                     <>
-                      {!uneActive.has(o.id) && (
+                      {o.statut === "publiee" && !uneActive.has(o.id) && (
                         <button className="btn" type="button" onClick={() => void aLaUne(o)}>
                           Mettre à la une
                         </button>

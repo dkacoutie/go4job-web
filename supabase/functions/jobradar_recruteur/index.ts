@@ -15,6 +15,7 @@
 //   publication_ouverte = false : l'offre est enregistrée mais reste
 //     invisible (essai sur l'aperçu).
 //   paiement_a_la_une = false : « À la une » affiche le prix, n'encaisse rien.
+//   paiement_a_la_une = true : paiement Paystack (carte ou Mobile Money), activé par le webhook.
 //
 // Toutes les actions passent par POST { action, ... }. La session est un
 // jeton aléatoire renvoyé par verifier_code, gardé par le navigateur et
@@ -35,6 +36,12 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+function paystackSecret(): string {
+  let v = (Deno.env.get("PAYSTACK_SECRET_KEY") ?? "").trim().replace(/^['"]|['"]$/g, "");
+  if (v.toLowerCase().startsWith("bearer ")) v = v.slice(7).trim();
+  return v;
+}
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -88,14 +95,28 @@ async function sendCodeEmail(to: string, code: string): Promise<boolean> {
   const key = clean(Deno.env.get("RESEND_API_KEY"), 300);
   const from = clean(Deno.env.get("RESEND_FROM"), 300);
   if (!key || !from) return false;
+  // Habillage JobRadar du 19/12/2026 (logo, bande aux 4 couleurs, violet #481c4b). Signé par l'équipe.
   const text =
     `Bonjour,\n\nVoici votre code pour l'espace recruteur JobRadar : ${code}\n\n` +
-    `Il reste valable 15 minutes. Si vous n'avez rien demandé, ignorez ce message.\n\nAma, de JobRadar\n${SITE}/recruteurs`;
+    `Il reste valable 15 minutes. Si vous n'avez rien demandé, ignorez ce message.\n\nL'équipe JobRadar\n${SITE.replace("https://", "")}/recruteurs`;
+  const bande = ["#2dcf42", "#efd109", "#2bb1eb", "#e01d5b"]
+    .map((c) => `<td width="25%" height="5" bgcolor="${c}" style="background:${c};font-size:0;line-height:0;">&nbsp;</td>`).join("");
   const html =
-    `<p>Bonjour,</p><p>Voici votre code pour l'espace recruteur JobRadar :</p>` +
-    `<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:16px 0">${code}</p>` +
-    `<p>Il reste valable 15 minutes. Si vous n'avez rien demandé, ignorez ce message.</p>` +
-    `<p>Ama, de JobRadar<br><a href="${SITE}/recruteurs">${SITE.replace("https://", "")}/recruteurs</a></p>`;
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"></head>` +
+    `<body style="margin:0;padding:0;background:#f4f1f5;font-family:Arial,Helvetica,sans-serif;">` +
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Votre code est valable 15 minutes.</div>` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f4f1f5" style="background:#f4f1f5;"><tr><td align="center" style="padding:24px 12px;">` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;"><tr><td style="background:#ffffff;border:1px solid #e6dfe8;border-radius:14px;overflow:hidden;">` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>${bande}</tr></table>` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="padding:22px 28px 26px;color:#1f2937;font-size:16px;line-height:1.6;">` +
+    `<a href="${SITE}/recruteurs" style="text-decoration:none;"><img src="https://nexorabid.app/assets/global-dreams/jobradar.png" width="104" height="53" alt="JobRadar" style="display:block;border:0;width:104px;height:53px;margin:0 0 18px;"></a>` +
+    `<p style="margin:0 0 14px;">Bonjour,</p><p style="margin:0 0 6px;">Voici votre code pour l'espace recruteur JobRadar :</p>` +
+    `<p style="margin:14px 0;padding:14px 0;text-align:center;background:#f7f3f8;border-radius:10px;font-size:30px;font-weight:700;letter-spacing:8px;color:#481c4b;">${code}</p>` +
+    `<p style="margin:0 0 14px;">Il reste valable 15 minutes. Si vous n'avez rien demandé, ignorez ce message.</p>` +
+    `<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #eee8ef;font-weight:700;color:#481c4b;">L'équipe JobRadar</p>` +
+    `</td></tr></table></td></tr>` +
+    `<tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.6;color:#6b5a6e;"><a href="${SITE}/recruteurs" style="color:#6b5a6e;">Espace recruteur JobRadar</a>. JobRadar, un service de Global Dreams &amp; Co</td></tr>` +
+    `</table></td></tr></table></body></html>`;
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -435,7 +456,7 @@ function nettoyerPoints(v: unknown, max: number): { texte: string; suggestion: b
   for (const it of liste) {
     // deno-lint-ignore no-explicit-any
     const brut = typeof it === "string" ? it : clean((it as any)?.texte, 300);
-    const texte = clean(brut, 300).replace(/^[-•*]\s*/, "").replace(/\u2014/g, ",");
+    const texte = clean(brut, 300).replace(/^[-•*]\s*/, "").replace(/—/g, ",");
     if (texte.length < 3) continue;
     // deno-lint-ignore no-explicit-any
     const suggestion = typeof it === "object" && it !== null && (it as any).origine === "suggestion";
@@ -839,12 +860,63 @@ serve(async (req) => {
     const { data: o } = await admin.from("recruteur_offres").select("id, statut").eq("id", clean(body.offre_id, 60)).eq("compte_id", compte.id).maybeSingle();
     if (!o) return json(404, { error: "OFFRE_INTROUVABLE" });
     if (o.statut !== "publiee" && o.statut !== "publiee_essai") return json(409, { error: "OFFRE_NON_PUBLIEE" });
-    if (!reglages.paiement_a_la_une) {
-      // Le paiement n'est pas encore branché : rien n'est encaissé ni promis.
+    if (!reglages.paiement_a_la_une || formule !== "une") {
+      // Paiement fermé (ou pack de 5, pas encore vendu en ligne) : rien n'est encaissé ni promis.
       return json(200, { status: "paiement_ferme", montant_xof: PRIX[formule], duree_jours: DUREE_A_LA_UNE_JOURS });
     }
-    // Branchement Paystack à faire avec l'accord du porteur du projet.
-    return json(501, { error: "PAIEMENT_NON_BRANCHE" });
+    // Seules les offres « publiee » apparaissent dans la liste à la une : on ne fait pas payer une offre en vérification.
+    if (o.statut !== "publiee") return json(409, { error: "OFFRE_EN_VERIFICATION" });
+    // Paiement en ligne Paystack (carte ou Mobile Money), ouvert le 19/12/2026 sur décision de Dieudonné.
+    // Le webhook Paystack (référence « une_… ») active la mise à la une; a_la_une_verifier le fait aussi au retour.
+    const secret = paystackSecret();
+    if (!secret) return json(503, { error: "PAIEMENT_INDISPONIBLE" });
+    const reference = `une_${crypto.randomUUID().replace(/-/g, "")}`;
+    const montant = PRIX[formule];
+    const { data: ligne, error: insErr } = await admin.from("recruteur_a_la_une").insert({
+      offre_id: o.id, compte_id: compte.id, formule, montant_xof: montant, statut: "demandee", paiement_reference: reference,
+    }).select("id").single();
+    if (insErr || !ligne) return json(500, { error: "PAIEMENT_INDISPONIBLE" });
+    const resp = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: compte.email,
+        amount: montant * 100,
+        currency: "XOF",
+        reference,
+        callback_url: `${SITE}/recruteurs?une=${reference}`,
+        metadata: { produit: "jobradar_a_la_une", offre_id: o.id, a_la_une_id: ligne.id },
+      }),
+    }).catch(() => null);
+    const pj = resp ? await resp.json().catch(() => null) : null;
+    const url = pj?.data?.authorization_url;
+    if (!resp?.ok || !pj?.status || typeof url !== "string") {
+      await admin.from("recruteur_a_la_une").update({ statut: "annulee", updated_at: new Date().toISOString() }).eq("id", ligne.id);
+      return json(502, { error: "PAIEMENT_INDISPONIBLE" });
+    }
+    return json(200, { status: "paiement", authorization_url: url, reference, montant_xof: montant, duree_jours: DUREE_A_LA_UNE_JOURS });
+  }
+
+  if (action === "a_la_une_verifier") {
+    // Retour du recruteur après Paystack : on vérifie le paiement chez Paystack, sans attendre le webhook.
+    const reference = clean(body.reference, 80);
+    if (!/^une_[a-f0-9]{32}$/.test(reference)) return json(400, { error: "REFERENCE_INVALIDE" });
+    const { data: ligne } = await admin.from("recruteur_a_la_une").select("id, statut").eq("paiement_reference", reference).eq("compte_id", compte.id).maybeSingle();
+    if (!ligne) return json(404, { error: "PAIEMENT_INTROUVABLE" });
+    if (ligne.statut === "active") return json(200, { status: "activee" });
+    const secret = paystackSecret();
+    if (!secret) return json(503, { error: "PAIEMENT_INDISPONIBLE" });
+    const resp = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${secret}` },
+    }).catch(() => null);
+    const pj = resp ? await resp.json().catch(() => null) : null;
+    const d = pj?.data;
+    if (!d || String(d.status).toLowerCase() !== "success") return json(200, { status: "en_attente" });
+    const { data: res, error: rpcErr } = await admin.rpc("jobradar_activer_a_la_une", {
+      p_reference: reference, p_montant: Number(d.amount), p_devise: String(d.currency ?? ""),
+    });
+    if (rpcErr) return json(500, { error: "ACTIVATION_ECHOUEE" });
+    return json(200, { status: res === "activee" || res === "deja_active" ? "activee" : String(res) });
   }
 
   return json(400, { error: "ACTION_INCONNUE" });
@@ -893,7 +965,7 @@ Trouve ce que les recruteurs corrigent souvent et propose au plus 8 règles cour
 Réponds en JSON : {"resume": "", "regles": [""]}. Pas de nom de structure, pas d'adresse, pas de tiret cadratin.`,
     `Note moyenne : ${moyenne?.toFixed(2) ?? "aucune"}. Raisons les plus citées : ${JSON.stringify(comptes)}.\n\n${paires.join("\n\n")}`,
   );
-  const regles = Array.isArray(ia?.regles) ? ia!.regles.map((r: unknown) => clean(r, 240).replace(/\u2014/g, ",")).filter(Boolean).slice(0, 8) : [];
+  const regles = Array.isArray(ia?.regles) ? ia!.regles.map((r: unknown) => clean(r, 240).replace(/—/g, ",")).filter(Boolean).slice(0, 8) : [];
   await admin.from("recruteur_ia_regles").upsert({
     periode,
     nb_offres: liste.length,
