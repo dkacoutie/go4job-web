@@ -116,7 +116,7 @@ export default function LandingPage() {
             Les offres d'emploi {country.inName}, réunies chaque matin.
           </h1>
           <p className="home-hero__lead">
-            Chaque matin, on rassemble les annonces des sites d'emploi et des entreprises. Tu lis l'offre en
+            On rassemble les annonces des sites d'emploi et des entreprises. Tu lis l'offre en
             entier et tu postules, sans compte et sans payer.
           </p>
           <ul className="home-hero__proof" aria-label="Ce que JobRadar te garantit">
@@ -174,7 +174,7 @@ export default function LandingPage() {
           <WhatsAppChannelButton
             place="accueil_haut"
             className="home-waChannel"
-            text="Les meilleures offres du jour arrivent aussi sur notre chaîne WhatsApp, gratuitement."
+            text="De nouvelles offres passent aussi sur notre chaîne WhatsApp, plusieurs fois par semaine. C’est gratuit."
           />
           <p className="home-otherCountry">
             Tu cherches dans un autre pays ? France, Canada, Belgique, Sénégal et d'autres sont sur{" "}
