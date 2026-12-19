@@ -163,7 +163,37 @@ export async function fetchPublicJobsSearch(
   return { jobs, total };
 }
 
-export async function fetchPublicJobFull(id: string): Promise<PublicJobFull | null> {
+// Vitesse (19/12/2026) : la page demande ses donnees seulement apres avoir
+// telecharge son propre code. earlyLoad.ts lance la meme demande des le
+// demarrage du site ; ce petit cache laisse la page reprendre la reponse deja
+// en route au lieu de tout redemander (une seule fois, quelques secondes).
+const EARLY_CACHE_MS = 15_000;
+const earlyCache = new Map<string, { at: number; promise: Promise<unknown> }>();
+
+function withEarlyCache<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = earlyCache.get(key);
+  if (hit && Date.now() - hit.at < EARLY_CACHE_MS) {
+    earlyCache.delete(key);
+    return hit.promise as Promise<T>;
+  }
+  return load();
+}
+
+function primeEarlyCache<T>(key: string, load: () => Promise<T>): void {
+  const promise = load();
+  promise.catch(() => earlyCache.delete(key));
+  earlyCache.set(key, { at: Date.now(), promise });
+}
+
+export function prefetchPublicJobFull(id: string): void {
+  primeEarlyCache(`full:${id}`, () => loadPublicJobFull(id));
+}
+
+export function fetchPublicJobFull(id: string): Promise<PublicJobFull | null> {
+  return withEarlyCache(`full:${id}`, () => loadPublicJobFull(id));
+}
+
+async function loadPublicJobFull(id: string): Promise<PublicJobFull | null> {
   const { data, error } = await supabase.rpc("jobradar_public_job_full", { p_id: id });
   if (error) throw error;
   const rows = (data ?? []) as PublicJobFull[];
@@ -196,11 +226,37 @@ function isMissingFunction(error: { code?: string; message?: string } | null): b
   return error.code === "PGRST202" || /could not find the function/i.test(error.message ?? "");
 }
 
-export async function fetchPublicJobsInCountry(
+type SearchCountry = { code: string; labels: string[]; legacySearch: boolean };
+
+function countryKey(query: string, page: number, country: SearchCountry, limit: number): string {
+  return `pays:${country.code}:${query.trim()}:${page}:${limit}`;
+}
+
+export function prefetchPublicJobsInCountry(
   query: string,
   page: number,
-  country: { code: string; labels: string[]; legacySearch: boolean },
+  country: SearchCountry,
   limit = PUBLIC_SEARCH_PAGE_SIZE
+): void {
+  primeEarlyCache(countryKey(query, page, country, limit), () => loadPublicJobsInCountry(query, page, country, limit));
+}
+
+export function fetchPublicJobsInCountry(
+  query: string,
+  page: number,
+  country: SearchCountry,
+  limit = PUBLIC_SEARCH_PAGE_SIZE
+): Promise<CountrySearchResult> {
+  return withEarlyCache(countryKey(query, page, country, limit), () =>
+    loadPublicJobsInCountry(query, page, country, limit)
+  );
+}
+
+async function loadPublicJobsInCountry(
+  query: string,
+  page: number,
+  country: SearchCountry,
+  limit: number
 ): Promise<CountrySearchResult> {
   const trimmed = query.trim();
 
