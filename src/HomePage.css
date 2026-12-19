@@ -65,7 +65,7 @@
 }
 
 /* Grid */
-.grid{
+.home-shell .grid{
   margin-top: 18px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -73,7 +73,7 @@
 }
 
 @media (max-width: 900px){
-  .grid{ grid-template-columns: 1fr; }
+  .home-shell .grid{ grid-template-columns: 1fr; }
 }
 
 /* Cards */

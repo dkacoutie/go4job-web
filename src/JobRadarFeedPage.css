@@ -955,7 +955,7 @@
   margin-bottom: 12px;
 }
 
-.chip {
+.jr-shell .chip {
   display: inline-flex;
   align-items: center;
   font-size: 12px;
@@ -967,13 +967,13 @@
   line-height: 1;
 }
 
-.chipStrong {
+.jr-shell .chipStrong {
   border-color: transparent;
   background: var(--brand-100);
   color: var(--brand-800);
 }
 
-.chipSoft {
+.jr-shell .chipSoft {
   border-color: var(--jr-border);
   background: var(--bg);
   color: var(--jr-muted);
@@ -1275,7 +1275,7 @@
     margin-bottom: 8px;
   }
 
-  .chip {
+  .jr-shell .chip {
     font-size: 11px;
     padding: 5px 8px;
   }
@@ -1386,7 +1386,7 @@
     margin-bottom: 6px;
   }
 
-  .chip {
+  .jr-shell .chip {
     font-size: 10.5px;
     padding: 4px 7px;
   }

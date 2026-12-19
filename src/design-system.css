@@ -238,3 +238,19 @@ body.jr-noScroll .socialRail {
   color: var(--brand-900);
   letter-spacing: -0.015em;
 }
+
+/* Pastille de base, partagée. Chaque page peut l'ajuster sous sa propre classe racine. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--border, #e3e8f0);
+  background: var(--panel, #fff);
+  color: var(--text, #0b1220);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+}

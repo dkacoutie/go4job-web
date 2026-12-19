@@ -255,7 +255,7 @@
 }
 
 /* Chips (autonomes, pas besoin d'un .chip global) */
-.chip {
+.apps-page .chip {
   display: inline-flex;
   align-items: center;
   font-size: 12px;
@@ -267,37 +267,37 @@
   line-height: 1;
 }
 
-.chipStatus {
+.apps-page .chipStatus {
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
 }
 
-.chipQueued {
+.apps-page .chipQueued {
   border-color: transparent;
   background: var(--brand-100);
   color: var(--brand-800);
 }
 
-.chipInProgress {
+.apps-page .chipInProgress {
   border-color: transparent;
   background: var(--warning-100);
   color: var(--warning-600);
 }
 
-.chipSubmitted {
+.apps-page .chipSubmitted {
   border-color: transparent;
   background: var(--success-100);
   color: var(--success-600);
 }
 
-.chipFailed {
+.apps-page .chipFailed {
   border-color: transparent;
   background: var(--error-100);
   color: var(--error-600);
 }
 
-.chipRetired {
+.apps-page .chipRetired {
   border-color: var(--border-strong);
   background: var(--bg);
   color: var(--muted);

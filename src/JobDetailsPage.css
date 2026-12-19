@@ -407,7 +407,7 @@
 }
 
 /* chips (si pas global) */
-.chip {
+.jd-shell .chip {
   display: inline-flex;
   align-items: center;
   font-size: 12px;
@@ -415,27 +415,27 @@
   border-radius: var(--radius-sm);
   line-height: 1;
 }
-.chipStatus {
+.jd-shell .chipStatus {
   border: 1px solid var(--jd-border);
   background: var(--jd-surface);
   color: var(--jd-text);
 }
-.chipQueued {
+.jd-shell .chipQueued {
   border-color: transparent;
   background: var(--brand-100);
   color: var(--brand-800);
 }
-.chipInProgress {
+.jd-shell .chipInProgress {
   border-color: transparent;
   background: var(--warning-100);
   color: var(--warning-600);
 }
-.chipSubmitted {
+.jd-shell .chipSubmitted {
   border-color: transparent;
   background: var(--success-100);
   color: var(--success-600);
 }
-.chipFailed {
+.jd-shell .chipFailed {
   border-color: transparent;
   background: var(--error-100);
   color: var(--error-600);
