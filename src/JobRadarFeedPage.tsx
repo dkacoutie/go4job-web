@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getMyCvState } from "./lib/readyApplication";
 import { RegionLockChip } from "./components/job/RegionLockNotice";
 import { getRegionLock } from "./lib/regionLock";
 import { cleanJobTitle } from "./lib/publicJobFormat";
@@ -2163,10 +2164,32 @@ export default function JobRadarFeedPage() {
     if (alerts.length < 2 || alertKeywords.length < 4) return "needs_alerts" as const;
     return "needs_profile" as const;
   }, [busy, matchMode, alerts.length, forYouCount, topCount, hasCvContext, alertKeywords.length]);
-  const feedAdvisor = useMemo(
-    () => (feedAdvisorMode ? getJobRadarAdvisorCopy({ key: "feed", mode: feedAdvisorMode }) : null),
-    [feedAdvisorMode]
-  );
+  // Fichier de CV déposé mais texte pas encore lu : on demande de coller le
+  // texte, au lieu de redemander le CV.
+  const [cvFileOnly, setCvFileOnly] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    getMyCvState(userId)
+      .then((st) => alive && setCvFileOnly(st.hasFile))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  const feedAdvisor = useMemo(() => {
+    if (!feedAdvisorMode) return null;
+    const copy = getJobRadarAdvisorCopy({ key: "feed", mode: feedAdvisorMode });
+    if (feedAdvisorMode === "needs_cv" && cvFileOnly) {
+      return {
+        ...copy,
+        title: "Ton CV est déposé, mais je n'arrive pas encore à le lire.",
+        description: "Colle le texte de ton CV dans Mon CV : je pourrai alors repérer les offres vraiment proches de ton profil.",
+        ctaLabel: "Ouvrir Mon CV",
+      };
+    }
+    return copy;
+  }, [feedAdvisorMode, cvFileOnly]);
 
   useEffect(() => {
     if (!feedPerfDebug || firstCardsLoggedRef.current || busy || displayedLimited.length === 0) return;
