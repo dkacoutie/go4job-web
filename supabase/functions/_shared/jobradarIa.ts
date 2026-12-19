@@ -145,8 +145,13 @@ async function geminiOnce<T>(
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return { ok: false, error: "AI_NOT_CONFIGURED" };
   const t0 = Date.now();
-  // Gemini 3 : thinkingLevel ; Gemini 2.5 : thinkingBudget. On essaie dans cet ordre.
-  const thinkingOptions: Array<Record<string, unknown> | null> = [{ thinkingLevel: "low" }, { thinkingBudget: 0 }, null];
+  // Gemini 3 : thinkingLevel (minimal, sinon low) ; Gemini 2.5 : thinkingBudget. Dans cet ordre.
+  const thinkingOptions: Array<Record<string, unknown> | null> = [
+    { thinkingLevel: "minimal" },
+    { thinkingLevel: "low" },
+    { thinkingBudget: 0 },
+    null,
+  ];
   let lastStatus: number | undefined;
 
   for (const thinking of thinkingOptions) {
