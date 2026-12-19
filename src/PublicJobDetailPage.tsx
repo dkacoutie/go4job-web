@@ -19,6 +19,8 @@ import "./PublicJobDetailPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
+import QuickAlertCard from "./components/public/QuickAlertCard";
+import { keywordFromJobTitle, startQuickAlert, trackFunnel } from "./lib/quickAlert";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -104,6 +106,10 @@ export default function PublicJobDetailPage() {
   }, [session, id, navigate]);
 
   useEffect(() => {
+    if (!session) trackFunnel("visite_offre");
+  }, [session]);
+
+  useEffect(() => {
     if (!id || session) return;
     let cancelled = false;
     setJob(undefined);
@@ -182,6 +188,8 @@ export default function PublicJobDetailPage() {
   const applyHref = job.apply_url ?? job.source_url;
   const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
   const title = job.title ?? "Offre d'emploi";
+  const alertKeyword = keywordFromJobTitle(job.title);
+  const alertCountry = /^[a-z]{2}$/i.test(job.country ?? "") ? (job.country as string).toUpperCase() : null;
 
   return (
     <article className="jobDetail">
@@ -253,6 +261,8 @@ export default function PublicJobDetailPage() {
         </div>
       )}
 
+      <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
+
       <div className="rap-teaser">
         <p>
           <strong>Candidature prête</strong> : crée ton compte gratuit et je prépare l'e-mail pour cette offre,
@@ -314,9 +324,13 @@ export default function PublicJobDetailPage() {
 
       <div className="jobDetail__more">
         <ShareJobButton job={job} />
-        <Link className="btn" to="/auth" state={{ from: "/jobradar/alerts" }}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => startQuickAlert((path) => navigate(path), alertKeyword, alertCountry, "offre_bas")}
+        >
           Être prévenu des offres similaires
-        </Link>
+        </button>
       </div>
     </article>
   );

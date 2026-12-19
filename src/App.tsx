@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from "react-router-dom";
 
 import ProtectedRoute from "./lib/ProtectedRoute";
+import { QUICK_ALERT_FINISH_PATH, readPendingAlert } from "./lib/quickAlert";
 import AdminRoute from "./lib/AdminRoute";
 import JobRadarOnboardingGate from "./lib/JobRadarOnboardingGate";
 import { useSession } from "./lib/useSession";
@@ -41,6 +42,7 @@ const LandingPage = lazy(() => import("./LandingPage"));
 const NotFoundPage = lazy(() => import("./NotFoundPage"));
 const PublicOffersPreviewPage = lazy(() => import("./PublicOffersPreviewPage"));
 const PublicJobDetailPage = lazy(() => import("./PublicJobDetailPage"));
+const QuickAlertFinishPage = lazy(() => import("./QuickAlertFinishPage"));
 const PassPage = lazy(() => import("./PassPage"));
 const PublicLocationPage = lazy(() => import("./PublicLocationPage"));
 const CvAtsLandingPage = lazy(() => import("./CvAtsLandingPage"));
@@ -135,7 +137,12 @@ function AuthGate() {
 
   if (session) {
     const st = (location.state ?? {}) as AuthLocationState;
-    const redirectTo = isSafeInternalPath(st.from) ? st.from : readStoredRedirect() ?? "/jobradar/onboarding";
+    // Une alerte demandée sur une page d'offres passe avant tout le reste.
+    const redirectTo = readPendingAlert()
+      ? QUICK_ALERT_FINISH_PATH
+      : isSafeInternalPath(st.from)
+        ? st.from
+        : readStoredRedirect() ?? "/jobradar/onboarding";
     return <AuthRedirect to={redirectTo} />;
   }
 
@@ -184,6 +191,14 @@ export default function App() {
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/auth" element={<AuthGate />} />
+                <Route
+                  path="/jobradar/alerte-creee"
+                  element={
+                    <LazyRoute>
+                      <QuickAlertFinishPage />
+                    </LazyRoute>
+                  }
+                />
                 <Route
                   path="/reset-password"
                   element={

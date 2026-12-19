@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { trackLogin, trackSignUp } from "./lib/analytics";
 import { trackMetaEvent } from "./lib/metaPixel";
+import { QUICK_ALERT_FINISH_PATH, readPendingAlert, trackFunnel } from "./lib/quickAlert";
 import go4jobLogo from "./assets/go4job-logo.png";
 import "./AuthPage.css";
 
@@ -63,7 +64,12 @@ export default function AuthPage() {
   const location = useLocation();
   const { session, loading } = useSession();
 
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  // Inscription directe (19/12/2026) : /auth?inscription=1 vient d'un bouton
+  // « Créer mon alerte gratuite ». Le visiteur est nouveau : on ouvre le
+  // formulaire d'inscription tout de suite, au lieu de la connexion.
+  const quickSignup = useMemo(() => new URLSearchParams(location.search).get("inscription") === "1", [location.search]);
+  const pendingAlert = useMemo(() => (quickSignup ? readPendingAlert() : null), [quickSignup]);
+  const [mode, setMode] = useState<"signin" | "signup">(quickSignup ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -80,6 +86,7 @@ export default function AuthPage() {
   const authCardRef = useRef<HTMLElement | null>(null);
 
   const redirectTo = useMemo(() => {
+    if (pendingAlert) return QUICK_ALERT_FINISH_PATH;
     const st = (location.state ?? {}) as AuthLocationState;
     if (isSafeInternalPath(st.from)) return st.from;
 
@@ -87,7 +94,11 @@ export default function AuthPage() {
     if (stored) return stored;
 
     return "/jobradar/feed";
-  }, [location.state]);
+  }, [location.state, pendingAlert]);
+
+  useEffect(() => {
+    if (quickSignup) trackFunnel("page_inscription");
+  }, [quickSignup]);
 
   useEffect(() => {
     if (!loading && session) {
@@ -173,6 +184,7 @@ export default function AuthPage() {
         hasTrackedAuthRef.current = true;
         trackSignUp({ method: "email" });
         trackMetaEvent("CompleteRegistration", { content_name: "email" });
+        trackFunnel("compte_cree");
 
         if (!data.session) {
           setInfoMsg("Compte créé ✅ Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.");
@@ -266,7 +278,7 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="auth-shell">
+    <div className={`auth-shell${quickSignup && mode === "signup" ? " auth-shell--quick" : ""}`}>
       <div className="auth-top">
         <button
           type="button"
@@ -325,11 +337,21 @@ export default function AuthPage() {
         </section>
 
         <aside className="card" ref={authCardRef}>
-          <h2>{mode === "signup" ? "Créer un compte" : "Connexion"}</h2>
+          <h2>
+            {mode === "signup"
+              ? quickSignup
+                ? "Dernière étape : où t'envoyer tes offres ?"
+                : "Créer un compte"
+              : "Connexion"}
+          </h2>
 
           <p className="sub">
             {mode === "signup"
-              ? "Crée ton espace JobRadar pour voir les offres qui correspondent à ton profil."
+              ? quickSignup
+                ? pendingAlert?.keyword
+                  ? `Ton alerte « ${pendingAlert.keyword} » sera prête dès que ton compte est créé. Gratuit, sans paiement, tu arrêtes quand tu veux.`
+                  : "Ton alerte sera prête dès que ton compte est créé. Gratuit, sans paiement, tu arrêtes quand tu veux."
+                : "Crée ton espace JobRadar pour voir les offres qui correspondent à ton profil."
               : "Accède à ton espace JobRadar et retrouve tes offres recommandées."}
           </p>
 
@@ -389,7 +411,7 @@ export default function AuthPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type="password"
-                placeholder="Minimum 6 caractères"
+                placeholder={mode === "signup" ? "Choisis-en un (6 caractères minimum)" : "Minimum 6 caractères"}
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
               />
             </label>
@@ -420,7 +442,13 @@ export default function AuthPage() {
 
             <div className="authActions">
               <button className="btn btnPrimary wFull" disabled={!canSubmit || busy} type="submit">
-                {busy ? "Patiente..." : mode === "signup" ? "Créer mon compte" : "Se connecter"}
+                {busy
+                  ? "Patiente..."
+                  : mode === "signup"
+                    ? quickSignup
+                      ? "Créer mon compte et mon alerte"
+                      : "Créer mon compte"
+                    : "Se connecter"}
               </button>
 
               <button
