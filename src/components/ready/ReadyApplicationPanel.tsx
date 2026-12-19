@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   closeApplication,
   formatDateFr,
   getMyCvLink,
+  getMyCvState,
+  uploadMyCvFile,
+  type MyCvState,
   getReadyApplicationForJob,
   getReadyQuota,
   gmailComposeLink,
@@ -26,6 +29,21 @@ type Props = {
 
 type Phase = "loading" | "idle" | "working" | "ready" | "quota" | "cap" | "gone" | "error";
 
+// Le texte réécrit par l'IA peut arriver après la réponse du navigateur :
+// on relit la candidature pour ne pas laisser le brouillon de départ à l'écran.
+async function upgradeText(current: ReadyApplication, jobId: string): Promise<ReadyApplication> {
+  if (current.generation_model !== "modele-redige-v1") return current;
+  const better = await improveApplicationText(current.id);
+  if (better) return better;
+  try {
+    const again = await getReadyApplicationForJob(jobId);
+    if (again) return again;
+  } catch {
+    /* on garde le brouillon */
+  }
+  return current;
+}
+
 export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [app, setApp] = useState<ReadyApplication | null>(null);
@@ -34,7 +52,41 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
   const [copied, setCopied] = useState<string | null>(null);
   const [cvBusy, setCvBusy] = useState(false);
   const [cvMissing, setCvMissing] = useState(false);
+  const [cv, setCv] = useState<MyCvState | null>(null);
+  const [cvUploading, setCvUploading] = useState(false);
+  const [cvMsg, setCvMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [now] = useState(() => Date.now());
+
+  const refreshCv = useCallback(async () => {
+    try {
+      setCv(await getMyCvState(userId));
+    } catch {
+      setCv(null);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    void refreshCv();
+  }, [refreshCv]);
+
+  async function onPickCv(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setCvUploading(true);
+    setCvMsg(null);
+    const err = await uploadMyCvFile(userId, f);
+    setCvUploading(false);
+    if (err) {
+      setCvMsg({ kind: "error", text: err });
+      return;
+    }
+    setCvMissing(false);
+    setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. Tu peux le télécharger pour le joindre.` });
+    await refreshCv();
+  }
+
 
   useEffect(() => {
     let alive = true;
@@ -47,6 +99,13 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           setApp(existing);
           setBody(existing.body);
           setPhase("ready");
+          if (existing.generation_model === "modele-redige-v1" && existing.status === "ready") {
+            const better = await upgradeText(existing, jobId);
+            if (alive && better !== existing) {
+              setApp(better);
+              setBody(better.body);
+            }
+          }
         } else {
           setPhase("idle");
         }
@@ -65,11 +124,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       const res = await prepareApplication(jobId);
       if (res.quota) setQuota(res.quota);
       if ((res.status === "created" || res.status === "existing") && res.application) {
-        let ready = res.application;
-        if (res.status === "created" && ready.generation_model === "modele-redige-v1") {
-          const better = await improveApplicationText(ready.id);
-          if (better) ready = better;
-        }
+        const ready = res.status === "created" ? await upgradeText(res.application, jobId) : res.application;
         setApp(ready);
         setBody(ready.body);
         setPhase("ready");
@@ -101,6 +156,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
     setCvBusy(false);
     if (!link) {
       setCvMissing(true);
+      void refreshCv();
       return;
     }
     window.open(link.url, "_blank", "noopener");
@@ -171,6 +227,11 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
             <p className="rap-muted" role="status">Ça prend une vingtaine de secondes. Reste sur la page.</p>
           )}
           {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
+          {phase === "idle" && cv && !cv.hasFile && (
+            <p className="rap-muted">
+              Pense à ton CV : tu pourras l'ajouter juste après, ici même, pour le joindre à ton e-mail.
+            </p>
+          )}
           {phase === "idle" && quota && !quota.has_pass && quota.free_left === 0 && (
             <p className="rap-muted">
               Avec le <Link to="/pass?plan=pass_30d">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares jusqu'à 30 par mois.
@@ -265,17 +326,55 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           </div>
 
           <div className="rap-cv">
-            <strong>Ton CV</strong> : la messagerie ne peut pas le joindre toute seule. Ajoute-le en pièce jointe avant d'envoyer.
+            <strong>Ton CV</strong> : la messagerie ne peut pas le joindre toute seule. Télécharge-le, puis
+            ajoute-le en pièce jointe avant d'envoyer.
+            {cv && !cv.hasFile && (
+              <p className="rap-muted">
+                {cv.hasTextOnly
+                  ? "Ton CV est enregistré comme texte sur JobRadar, mais il manque le fichier à joindre. Ajoute ton CV en PDF ou en Word."
+                  : "Tu n'as pas encore ajouté de CV. Ajoute-le ici en PDF ou en Word, une seule fois : il servira pour toutes tes candidatures."}
+              </p>
+            )}
             <div className="rap-actions">
-              <button className="btn btnGhost" onClick={downloadCv} disabled={cvBusy}>
-                {cvBusy ? "Un instant…" : "Télécharger mon CV"}
-              </button>
-              {cvMissing && (
-                <span className="rap-muted">
-                  Tu n'as pas encore déposé de CV. <Link to="/me/cv">Dépose-le ici</Link>.
-                </span>
+              {cv?.hasFile ? (
+                <>
+                  <button className="btn btnPrimary" onClick={downloadCv} disabled={cvBusy}>
+                    {cvBusy ? "Un instant…" : "Télécharger mon CV"}
+                  </button>
+                  <button className="btn btnGhost" onClick={() => fileRef.current?.click()} disabled={cvUploading}>
+                    {cvUploading ? "Envoi en cours…" : "Remplacer mon CV"}
+                  </button>
+                </>
+              ) : (
+                <button className="btn btnPrimary" onClick={() => fileRef.current?.click()} disabled={cvUploading}>
+                  {cvUploading ? "Envoi en cours…" : "Ajouter mon CV"}
+                </button>
               )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="visually-hidden"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={onPickCv}
+              />
             </div>
+            {cv?.hasFile && cv.filename && !cvMsg && <p className="rap-muted">Fichier enregistré : {cv.filename}</p>}
+            {cvMsg && (
+              <p className={cvMsg.kind === "ok" ? "rap-ok" : "rap-warn"} role="status">
+                {cvMsg.text}
+              </p>
+            )}
+            {cvMissing && !cv?.hasFile && (
+              <p className="rap-warn">Je ne trouve pas ton fichier de CV. Ajoute-le avec le bouton ci-dessus.</p>
+            )}
+            {cv && !cv.hasSignature && (
+              <p className="rap-muted">
+                Ajoute aussi ton nom et ton téléphone dans <Link to="/profile">ton profil</Link> : {GUIDE_NAME} les met en bas
+                de tes prochains messages.
+              </p>
+            )}
           </div>
 
           {app.status === "ready" && (
