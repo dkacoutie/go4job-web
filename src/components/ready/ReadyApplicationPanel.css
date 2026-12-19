@@ -11,6 +11,7 @@
 .rap-amaName { display: block; font-size: 0.85rem; margin: 0.1rem 0 0.15rem; }
 .rap-muted { color: var(--jr-muted, #6b6558); font-size: 0.92rem; margin: 0.4rem 0; }
 .rap-warn { color: #8a4b00; margin: 0.4rem 0; }
+.rap-ok { color: #166534; margin: 0.4rem 0; font-weight: 600; }
 .rap-note { background: #fff4e0; border-radius: 10px; padding: 0.6rem 0.75rem; margin: 0 0 0.6rem; line-height: 1.45; }
 .rap-start { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 .rap-mail { display: flex; flex-direction: column; gap: 0.5rem; }

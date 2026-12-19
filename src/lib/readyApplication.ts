@@ -82,18 +82,88 @@ export async function closeApplication(id: string): Promise<ReadyApplication> {
 }
 
 /** Lien de téléchargement du CV du candidat, valable 5 minutes. */
+export type MyCvState = {
+  /** Fichier PDF ou Word déposé, que le candidat peut joindre à son e-mail. */
+  hasFile: boolean;
+  filename: string | null;
+  /** CV saisi ou importé comme texte sur JobRadar, sans fichier à joindre. */
+  hasTextOnly: boolean;
+  /** Nom et téléphone présents : Ama s'en sert pour signer le message. */
+  hasSignature: boolean;
+};
+
+export async function getMyCvState(userId: string): Promise<MyCvState> {
+  const [{ data: prof }, { data: cvRow }] = await Promise.all([
+    supabase.from("profiles").select("cv_file_path, cv_filename, full_name, phone").eq("user_id", userId).maybeSingle(),
+    supabase.from("user_cvs").select("file_path, file_name").eq("user_id", userId).eq("is_active", true).maybeSingle(),
+  ]);
+  const profFile = (prof?.cv_file_path as string | null) ?? null;
+  const rowFile = (cvRow?.file_path as string | null) ?? null;
+  return {
+    hasFile: Boolean(profFile || rowFile),
+    filename: (prof?.cv_filename as string | null) ?? (cvRow?.file_name as string | null) ?? null,
+    hasTextOnly: !profFile && !rowFile && Boolean(cvRow),
+    hasSignature: Boolean(String(prof?.full_name ?? "").trim() && String(prof?.phone ?? "").trim()),
+  };
+}
+
 export async function getMyCvLink(userId: string): Promise<{ url: string; filename: string | null } | null> {
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from("profiles")
     .select("cv_file_path, cv_filename")
     .eq("user_id", userId)
     .maybeSingle();
-  if (error || !data?.cv_file_path) return null;
-  const signed = await supabase.storage.from("cvs").createSignedUrl(data.cv_file_path, 300, {
-    download: data.cv_filename ?? true,
+  let path = (data?.cv_file_path as string | null) ?? null;
+  let filename = (data?.cv_filename as string | null) ?? null;
+  if (!path) {
+    const { data: row } = await supabase
+      .from("user_cvs")
+      .select("file_path, file_name")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .maybeSingle();
+    path = (row?.file_path as string | null) ?? null;
+    filename = (row?.file_name as string | null) ?? filename;
+  }
+  if (!path) return null;
+  const signed = await supabase.storage.from("cvs").createSignedUrl(path, 300, {
+    download: filename ?? true,
   });
   if (signed.error || !signed.data?.signedUrl) return null;
-  return { url: signed.data.signedUrl, filename: data.cv_filename ?? null };
+  return { url: signed.data.signedUrl, filename };
+}
+
+export const CV_MAX_MB = 8;
+export const CV_ALLOWED_EXT = ["pdf", "docx"];
+
+/**
+ * Dépose le CV (PDF ou Word) au même endroit que la page Mon CV : le dossier
+ * « cvs » du candidat, puis son profil. Renvoie un message d'erreur clair, ou null.
+ */
+export async function uploadMyCvFile(userId: string, file: File): Promise<string | null> {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  if (!CV_ALLOWED_EXT.includes(ext)) return "Ce format n'est pas accepté. Choisis un fichier PDF ou Word (.docx).";
+  if (file.size > CV_MAX_MB * 1024 * 1024) return `Ce fichier est trop lourd. ${CV_MAX_MB} Mo au plus.`;
+
+  const { data: prof } = await supabase.from("profiles").select("cv_file_path").eq("user_id", userId).maybeSingle();
+  const previousPath = (prof?.cv_file_path as string | null) ?? null;
+  const path = `${userId}/cv-${Date.now()}.${ext}`;
+
+  const { error: upErr } = await supabase.storage
+    .from("cvs")
+    .upload(path, file, { upsert: true, contentType: file.type || "application/octet-stream" });
+  if (upErr) return "Je n'arrive pas à envoyer ce fichier. Vérifie ta connexion et réessaie.";
+
+  const { error: updErr } = await supabase
+    .from("profiles")
+    .update({ cv_file_path: path, cv_filename: file.name, cv_updated_at: new Date().toISOString() })
+    .eq("user_id", userId);
+  if (updErr) {
+    await supabase.storage.from("cvs").remove([path]);
+    return "Le fichier est parti, mais je n'arrive pas à l'enregistrer sur ton profil. Réessaie dans un instant.";
+  }
+  if (previousPath && previousPath !== path) await supabase.storage.from("cvs").remove([previousPath]);
+  return null;
 }
 
 export function mailtoLink(to: string | null, subject: string, body: string): string {

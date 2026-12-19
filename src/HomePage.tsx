@@ -5,7 +5,7 @@ import { useSession } from "./lib/useSession";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "./lib/jobradarVoice";
 import "./HomePage.css";
 import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
-import { getReadyQuota, listReadyApplications } from "./lib/readyApplication";
+import { getMyCvState, getReadyQuota, listReadyApplications } from "./lib/readyApplication";
 
 type Profile = {
   user_id: string;
@@ -146,14 +146,8 @@ export default function HomePage() {
 
       const loadCv = async () => {
         try {
-          const { data: cvData, error: cvErr } = await supabase.functions.invoke("cv_save", {
-            body: { action: "get_active" },
-          });
-          if (cvErr) {
-            setHasCv(null);
-          } else {
-            setHasCv(Boolean(cvData?.ok && cvData?.data));
-          }
+          const state = await getMyCvState(userId as string);
+          setHasCv(state.hasFile || state.hasTextOnly);
         } catch {
           setHasCv(null);
         }
