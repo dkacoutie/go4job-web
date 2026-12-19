@@ -36,7 +36,7 @@ export default function ServicesPage() {
           <p className="services-card__label">Candidats</p>
           <h2>Gratuit</h2>
           <ul>
-            <li>Toutes les offres de Côte d'Ivoire, lisibles sans compte</li>
+            <li>Toutes les offres de tous les pays couverts, lisibles sans compte</li>
             <li>Alertes par e-mail sur ton métier et ta ville</li>
             <li>Les nouvelles offres plusieurs fois par semaine sur WhatsApp</li>
             <li>Une candidature prête par semaine</li>

@@ -68,7 +68,9 @@ export default function AuthPage() {
   // « Créer mon alerte gratuite ». Le visiteur est nouveau : on ouvre le
   // formulaire d'inscription tout de suite, au lieu de la connexion.
   const quickSignup = useMemo(() => new URLSearchParams(location.search).get("inscription") === "1", [location.search]);
-  const pendingAlert = useMemo(() => (quickSignup ? readPendingAlert() : null), [quickSignup]);
+  // Achat d'un pass commencé sans compte : on revient sur le pass choisi, pas sur une alerte en attente.
+  const passPurchase = useMemo(() => new URLSearchParams(location.search).get("pass") === "1", [location.search]);
+  const pendingAlert = useMemo(() => (quickSignup && !passPurchase ? readPendingAlert() : null), [quickSignup, passPurchase]);
   const [mode, setMode] = useState<"signin" | "signup">(quickSignup ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
