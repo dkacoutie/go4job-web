@@ -353,7 +353,7 @@ export default function ApplicationsPage() {
         <section className="app-hero">
           <div className="app-heroTop">
             <div>
-              <h1>Candidatures</h1>
+              <h1>Mes candidatures</h1>
               <p>
                 Tes offres sauvegardées et les candidatures que tu suis dans JobRadar.
                 <span className="app-pill">{counts.all} au total</span>
@@ -397,7 +397,7 @@ export default function ApplicationsPage() {
                 className="input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Rechercher par titre, entreprise, pays ou télétravail..."
+                placeholder="Rechercher : poste, entreprise, pays…"
               />
             </div>
           </div>
@@ -412,11 +412,11 @@ export default function ApplicationsPage() {
         ) : filtered.length === 0 ? (
           openRows.length === 0 ? (
             <EmptyState
-              title={closedRows.length > 0 ? "Aucune offre ouverte dans ta liste" : "Tu n’as pas encore d’offres sauvegardées"}
+              title={closedRows.length > 0 ? "Aucune offre ouverte dans ta liste" : "Tu n’as encore gardé aucune offre"}
               description={
                 closedRows.length > 0
                   ? "Les offres que tu avais gardées ont été retirées par les recruteurs. Explore les nouvelles offres pour en ajouter."
-                  : "Explore les offres et ajoute celles qui t’intéressent à ta liste À postuler."
+                  : "Sur une offre qui t’intéresse, touche « Garder pour plus tard » : elle arrive ici, dans À postuler."
               }
               primaryAction={{ label: "Explorer les offres", to: "/jobradar/feed" }}
               tone="info"

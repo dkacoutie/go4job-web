@@ -324,3 +324,6 @@
 .app-card.isClosed {
   opacity: 0.85;
 }
+
+/* Espace entre l'en-tête et la liste ou l'état vide (refonte du 19 déc. 2026). */
+.apps-page .app-hero + * { margin-top: 14px; }
