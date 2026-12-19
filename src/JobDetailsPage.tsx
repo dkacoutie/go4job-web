@@ -8,6 +8,8 @@ import { trackApplicationStarted } from "./lib/analytics";
 import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import { RegionLockNotice } from "./components/job/RegionLockNotice";
+import { getRegionLock } from "./lib/regionLock";
 import ShareJobButton from "./components/share/ShareJobButton";
 import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 import ReportJobButton from "./components/report/ReportJobButton";
@@ -587,6 +589,8 @@ export default function JobDetailsPage() {
     if (!actionBusy) void postuler();
   };
 
+  const regionLock = job ? getRegionLock(job.apply_url, job.source_url) : null;
+
   const renderActions = (placement: "top" | "bottom") => (
     <div className={`jd-actions jd-actions--${placement}`}>
       <button className="btn btnPrimary" disabled={actionBusy} onClick={() => postuler()}>
@@ -710,6 +714,9 @@ export default function JobDetailsPage() {
 
             {allowPremium ? (
               <>
+            {regionLock && (
+              <RegionLockNotice lock={regionLock} title={cleanJobTitle(job.title, job.company_name).title} company={job.company_name} />
+            )}
             {renderActions("top")}
 
             {userId && job?.id && (
@@ -759,6 +766,12 @@ export default function JobDetailsPage() {
                   </div>
                 )}
               </div>
+
+              {regionLock && (
+                <p className="jd-dateSmall">
+                  {regionLock.source} ne transmet que le début de l’annonce. Le texte complet est sur le site de l’employeur.
+                </p>
+              )}
 
               {!desc.scrapedOk && !desc.aiOk && applyLink && (
                 <a className="btn btnGhost jd-sourceBtn" href={applyLink} target="_blank" rel="noreferrer">
