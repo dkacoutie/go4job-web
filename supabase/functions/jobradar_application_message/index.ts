@@ -66,7 +66,7 @@ Règles absolues :
 - Si le CV est absent ou très court, n'affirme aucune expérience : écris un message plus court, centré sur l'offre et l'envie d'en parler.
 - Le genre de la personne est inconnu : aucun accord au masculin ou au féminin quand elle parle d'elle, et aucune forme inclusive pour elle (jamais "motivé", "motivé(e)", "ravi(e)", "convaincu(e)", "diplômée", "Forte de"). Reformule : "Votre projet me parle", "J'ai mené...", "Ce serait un plaisir d'échanger avec vous".
 - Orthographe et grammaire impeccables : relis chaque phrase avant de répondre.
-- Reprends l'intitulé du poste en casse normale (pas tout en majuscules), avec la forme inclusive de l'offre si elle en a une (ex. "Ingénieur(e)").
+- Reprends l'intitulé du poste tel qu'il est donné dans "Intitulé" (casse normale), sans "H/F" ni "F/H", avec la forme inclusive de l'offre si elle en a une (ex. "Ingénieur(e)").
 - Ne cite jamais le site où l'offre a été trouvée par son nom technique. Tu peux dire "votre annonce".
 - Pas de nom, pas de signature, pas de coordonnées, pas de crochets à remplir : la signature est ajoutée après.
 - Texte simple : pas de liste à puces, pas de markdown, pas de tiret cadratin, pas d'émoji.
@@ -129,8 +129,13 @@ function defauts(message: string, titre: string): string[] {
   return out;
 }
 
+/** Retire les mentions « H/F », « (F/H) », « H/F/X » reprises d'un intitulé d'annonce. */
+function sansHF(s: string): string {
+  return s.replace(/\s*\(?\b(?:H\s*\/\s*F|F\s*\/\s*H|M\s*\/\s*F|F\s*\/\s*M|M\s*\/\s*W|W\s*\/\s*M)(?:\s*\/\s*[XD])?\b\)?/gi, "");
+}
+
 function stripPlaceholders(s: string): string {
-  return s
+  return sansHF(s)
     .split("\n")
     .filter((l) => !/\[[^\]]{2,40}\]/.test(l))
     .join("\n")
@@ -282,8 +287,13 @@ async function rediger(
     }
   }
 
+  // Intitulé propre (casse normale, sans « H/F ») : c'est lui que l'IA reprend.
+  const titre = String(job.title ?? "");
+  const { data: titrePropre } = await admin.rpc("jobradar_titre_propre", { p_title: titre });
+  const intitule = String(titrePropre ?? titre).trim() || titre;
+
   const offre = [
-    `Intitulé : ${job.title ?? ""}`,
+    `Intitulé : ${intitule}`,
     `Entreprise : ${job.company_name ?? "non précisée"}`,
     `Lieu : ${[job.location, job.country].filter(Boolean).join(", ") || "non précisé"}`,
     job.contract_type ? `Contrat : ${job.contract_type}` : "",
@@ -311,7 +321,6 @@ async function rediger(
     return { ok: false, error: ai.error };
   }
 
-  const titre = String(job.title ?? "");
   let res = ai;
   let message = stripPlaceholders(joinParas(ai.data.paragraphes ?? ai.data.message));
   let problemes = defauts(message, titre);
@@ -338,8 +347,6 @@ async function rediger(
     return { ok: false, error: "AI_EMPTY" };
   }
   const langue = String(res.data.langue ?? "fr").slice(0, 2).toLowerCase();
-  const { data: titrePropre } = await admin.rpc("jobradar_titre_propre", { p_title: titre });
-  const intitule = String(titrePropre ?? titre).trim() || titre;
   const objet = `${OBJET[langue] ?? OBJET.fr}${intitule}${app.reference ? ` (réf. ${app.reference})` : ""}`.slice(0, 180);
 
   // Signature ajoutée ici, jamais envoyée à l'IA.
