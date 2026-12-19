@@ -159,7 +159,7 @@ export default function SubscriptionPage() {
           <p>Les offres restent gratuites pour tous. Le pass te donne plus de candidatures prêtes. Ici, tu vois si ton pass est actif, jusqu’à quand, et tes paiements.</p>
           <button
             type="button"
-            className="btn btnPrimary subscription-hero__cta"
+            className="btn btnOnDark subscription-hero__cta"
             onClick={() => navigate(hasActivePass ? "/jobradar/feed" : "/pass")}
           >
             {hasActivePass ? "Voir les offres pour moi" : "Choisir ou prolonger mon pass"}

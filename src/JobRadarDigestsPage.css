@@ -307,3 +307,67 @@
     width: 100%;
   }
 }
+
+/* Refonte du 19 déc. 2026 : regroupement par jour, « Nouveau », envois anciens repliés. */
+.digests-hero--detail { background: var(--brand-800); }
+.digests-hero h1 { font-family: var(--font-display); color: #fff; }
+.digests-shell .digests-openJob { height: auto; min-height: 44px; padding: 0 16px; font-size: 14px; }
+
+.digests-toolbar { display: flex; justify-content: flex-end; }
+.digests-markAll,
+.digests-showOlder,
+.digests-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand-700);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.digests-markAll { min-height: 44px; font-size: 14px; }
+.digests-showOlder {
+  width: 100%;
+  min-height: 48px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-decoration: none;
+  font-size: 14px;
+}
+.digests-showOlder:hover { border-color: var(--brand-400); }
+
+.digests-group { display: grid; gap: 10px; }
+.digests-groupTitle {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted, #4f5b6e);
+}
+
+.digests-row--new { border-left: 4px solid var(--brand-600); }
+.digests-row--new .digests-rowTitle { font-weight: 800; }
+.digests-newBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand-700);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.digests-item--closed { opacity: 0.7; }
+.digests-foot { margin: 6px 0 0; color: var(--muted, #4f5b6e); font-size: 13.5px; }
+@media (min-width: 641px) {
+  .digests-item { grid-template-columns: minmax(0, 1fr) auto; }
+}
+.digests-rowMeta small { font-size: 20px; color: var(--muted, #4f5b6e); }

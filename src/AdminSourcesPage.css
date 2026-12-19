@@ -65,7 +65,7 @@
   gap: 8px;
 }
 
-.chip {
+:where(.chip) {
   background: rgba(0, 0, 0, 0.05);
   border: 1px solid rgba(0, 0, 0, 0.08);
   padding: 6px 10px;
@@ -73,14 +73,14 @@
   font-size: 12px;
 }
 
-.grid {
+:where(.grid) {
   display: grid;
   grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
-.grid > * {
+:where(.grid > *) {
   min-width: 0;
 }
 
@@ -90,7 +90,7 @@
   }
 }
 
-.card {
+:where(.card) {
   background: var(--panel);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: var(--radius-lg);
@@ -106,12 +106,12 @@
   margin-bottom: 10px;
 }
 
-.card h2 {
+:where(.card h2) {
   margin: 0;
   font-size: 18px;
 }
 
-.muted {
+:where(.muted) {
   color: rgba(0, 0, 0, 0.6);
   font-size: 13px;
 }
@@ -296,7 +296,7 @@
   gap: 4px;
 }
 
-.sub {
+:where(.sub) {
   font-size: 12px;
   color: rgba(0, 0, 0, 0.55);
   max-width: 520px;
@@ -305,7 +305,7 @@
   white-space: nowrap;
 }
 
-.badge {
+:where(.badge) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -488,7 +488,7 @@
 }
 
 /* Boutons (fallback si tu n'as pas déjà une base globale) */
-.btn {
+:where(.btn) {
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: var(--panel);
   padding: 9px 12px;
@@ -498,17 +498,17 @@
   font-size: 13px;
 }
 
-.btn:disabled {
+:where(.btn:disabled) {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.btn--primary {
+:where(.btn--primary) {
   border-color: rgba(20, 90, 255, 0.35);
   background: rgba(20, 90, 255, 0.95);
   color: white;
 }
 
-.btn--ghost {
+:where(.btn--ghost) {
   background: rgba(0, 0, 0, 0.03);
 }

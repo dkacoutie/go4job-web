@@ -16,7 +16,7 @@ import { useSession } from "./lib/useSession";
 import { useMetierReferentiel } from "./lib/metiersReferentiel";
 import { usePass } from "./lib/usePass";
 import { useJobRadarOnboarding } from "./lib/useJobRadarOnboarding";
-import { EmptyState, NextStepCard } from "./components/GuidedUI";
+import { NextStepCard } from "./components/GuidedUI";
 import OnboardingStepper from "./components/OnboardingStepper";
 import PwaInstallCard from "./components/PwaInstallCard";
 import WhatsAppAlertsOptIn from "./components/WhatsAppAlertsOptIn";
@@ -200,6 +200,7 @@ export default function AlertsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [createdHint, setCreatedHint] = useState(false);
+  const [showForm, setShowForm] = useState<boolean | null>(null);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [toDelete, setToDelete] = useState<AlertRow | null>(null);
@@ -229,6 +230,7 @@ export default function AlertsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const countActive = useMemo(() => rows.filter((r) => r.is_active).length, [rows]);
+  const formOpen = showForm ?? (!listLoading && rows.length === 0);
   const freeAlertLimitReached = !allowPremium && countActive >= FREE_ACTIVE_ALERT_LIMIT;
   const activeAlert = useMemo(() => rows.find((r) => r.is_active) ?? null, [rows]);
   const activeAlertFeedUrl = useMemo(() => buildAlertFeedUrl(activeAlert), [activeAlert]);
@@ -528,6 +530,7 @@ export default function AlertsPage() {
       message: "Tu recevras des offres plus ciblées selon cette alerte.",
     });
     setCreatedHint(true);
+    setShowForm(false);
     trackAlertCreated({
       hasCountryFilter: !allCountries,
       frequency,
@@ -694,31 +697,38 @@ export default function AlertsPage() {
       <section className="alerts-hero">
         <div className="alerts-heroTop">
           <div>
-            <h1>Alertes</h1>
+            <h1>Mes alertes</h1>
             <p>
-              Dis-nous le métier et le lieu qui t'intéressent : les nouvelles offres arrivent par e-mail.
-              <span className="pill">
-                {countActive} active{countActive > 1 ? "s" : ""}
-              </span>
+              Choisis un métier et des pays : JobRadar t'envoie les nouvelles offres par e-mail, gratuitement.
+              {!listLoading && rows.length > 0 && (
+                <span className="pill">
+                  {countActive} active{countActive > 1 ? "s" : ""}
+                </span>
+              )}
             </p>
           </div>
 
-          <button
-            className="btn btnGhost"
-            type="button"
-            onClick={() => navigate(onboardingFlow ? "/jobradar/onboarding?step=alerts" : "/jobradar/feed")}
-          >
-            {onboardingFlow ? "Retour au parcours" : "Voir les offres →"}
-          </button>
+          <div className="alerts-heroActions">
+            {!formOpen && (
+              <button className="btn btnPrimary" type="button" onClick={() => setShowForm(true)}>
+                Nouvelle alerte
+              </button>
+            )}
+            <button
+              className="btn btnGhost"
+              type="button"
+              onClick={() => navigate(onboardingFlow ? "/jobradar/onboarding?step=alerts" : "/jobradar/feed")}
+            >
+              {onboardingFlow ? "Retour au parcours" : "Voir mes offres"}
+            </button>
+          </div>
         </div>
       </section>
 
       {errorMsg && <div className="alerts-error" role="alert">{errorMsg}</div>}
 
-      <PwaInstallCard />
-
       <>
-        {freeAlertLimitReached ? (
+        {!formOpen ? null : freeAlertLimitReached ? (
           <section className="alerts-freeActiveCard">
             <div className="alerts-freeActiveIcon" aria-hidden="true">
               ✓
@@ -750,19 +760,24 @@ export default function AlertsPage() {
           <section className="alerts-card">
         <div className="alerts-cardHeader">
           <div>
-            <h2 className="title">Créer une alerte</h2>
-            <div className="sub">Un métier, quelques mots-clés, et tu reçois les nouvelles offres. Seuls le nom et un mot-clé sont obligatoires.</div>
+            <h2 className="title">{rows.length > 0 ? "Nouvelle alerte" : "Crée ta première alerte"}</h2>
+            <div className="sub">Écris ton métier, garde les mots-clés proposés et choisis tes pays. Le reste est facultatif.</div>
           </div>
+          {rows.length > 0 && (
+            <button className="btn btnGhost btnSm" type="button" onClick={() => setShowForm(false)}>
+              Fermer
+            </button>
+          )}
         </div>
 
         <div className="alerts-form">
           <label className="label">
-            Nom de l’alerte
+            Métier ou poste recherché
             <input
               className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ex. : Comptable à Abidjan"
+              placeholder="Ex. : comptable, chauffeur, infirmière"
               list="jr-metiers-alerte"
               autoComplete="off"
             />
@@ -805,7 +820,7 @@ export default function AlertsPage() {
           ) : null}
 
           <label className="label">
-            Mots-clés (séparés par des virgules)
+            Mots-clés, séparés par des virgules
             <input
               className="input"
               value={keywordsText}
@@ -813,7 +828,7 @@ export default function AlertsPage() {
                 setKeywordsDirty(true);
                 setKeywordsText(e.target.value);
               }}
-              placeholder="ex. : comptable, comptabilité, audit"
+              placeholder="Ex. : comptable, comptabilité, audit"
             />
           </label>
 
@@ -823,18 +838,16 @@ export default function AlertsPage() {
             </button>
           ) : null}
 
-          {onboardingFlow && (
-            <button
-              className="btn btnGhost btnSm"
-              type="button"
-              onClick={() => setShowAdvanced((v) => !v)}
-              style={{ alignSelf: "flex-start" }}
-            >
-              {showAdvanced ? "Masquer les options avancées" : "Plus d'options (compétences, mots à exclure)"}
-            </button>
-          )}
+          <button
+            className="alerts-moreBtn"
+            type="button"
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced((v) => !v)}
+          >
+            {showAdvanced ? "Masquer les options" : "Plus d'options : compétences, mots à exclure"}
+          </button>
 
-          {(!onboardingFlow || showAdvanced) && (
+          {showAdvanced && (
             <div className="row2 advancedFields">
               <label className="label">
                 Compétences ou outils recherchés
@@ -845,9 +858,8 @@ export default function AlertsPage() {
                     setSkillsKeywordsConfigured(true);
                     setSkillsKeywordsText(e.target.value);
                   }}
-                  placeholder="Agile, SAP, ERP, Salesforce, Excel, Paie"
+                  placeholder="Ex. : Excel, paie, permis B, anglais"
                 />
-                <span className="fieldHint">Exemple : Agile, SAP, ERP, Salesforce, Excel, Paie</span>
               </label>
 
               <label className="label">
@@ -859,9 +871,9 @@ export default function AlertsPage() {
                     setExcludedKeywordsConfigured(true);
                     setExcludedKeywordsText(e.target.value);
                   }}
-                  placeholder="BTP, chantier, restauration, formation"
+                  placeholder="Ex. : stage, nuit, commercial"
                 />
-                <span className="fieldHint">Exemple : BTP, chantier, restauration, formation</span>
+                <span className="fieldHint">Les offres qui contiennent ces mots ne te seront pas envoyées.</span>
                 {showExcludedKeywordSuggestions ? (
                   <div className="keywordMiniSuggestions" aria-label="Suggestions de mots à exclure">
                     {suggestedExcludedKeywords.map((keyword) => {
@@ -884,40 +896,43 @@ export default function AlertsPage() {
             </div>
           )}
 
-          <div className="row2">
-            <label className="label">
-              Pays (optionnel)
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <label className="check" style={{ margin: 0 }}>
-                  <input
-                    type="checkbox"
-                    checked={allCountries}
-                    onChange={(e) => setAllCountries(e.target.checked)}
-                  />{" "}
-                  Tous pays
-                </label>
-
-                <select
-                  className="input"
-                  multiple
-                  disabled={allCountries}
-                  value={countries}
-                  onChange={(e) => {
-                    const values = Array.from(e.currentTarget.selectedOptions).map((o) => o.value);
-                    setCountries(values);
-                  }}
-                  style={{ minHeight: 90 }}
-                  title="Sur ordinateur, maintiens Ctrl (ou Cmd sur Mac) pour choisir plusieurs pays"
+          <div className="alerts-stack">
+            <fieldset className="alerts-countries">
+              <legend className="label">Pays</legend>
+              <div className="alerts-countryChips">
+                <button
+                  type="button"
+                  className={allCountries ? "alerts-countryChip selected" : "alerts-countryChip"}
+                  aria-pressed={allCountries}
+                  onClick={() => setAllCountries((v) => !v)}
                 >
-                  {COUNTRY_OPTIONS_SORTED.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-
+                  Tous les pays
+                </button>
+                {COUNTRY_OPTIONS_SORTED.map((c) => {
+                  const selected = !allCountries && countries.includes(c.code);
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      className={selected ? "alerts-countryChip selected" : "alerts-countryChip"}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        if (allCountries) {
+                          setAllCountries(false);
+                          setCountries([c.code]);
+                          return;
+                        }
+                        setCountries((prev) =>
+                          prev.includes(c.code) ? prev.filter((x) => x !== c.code) : [...prev, c.code],
+                        );
+                      }}
+                    >
+                      {c.label.replace(/\s*\(.+\)$/, "")}
+                    </button>
+                  );
+                })}
               </div>
-            </label>
+            </fieldset>
 
             <label className="label">
               Fréquence
@@ -975,7 +990,7 @@ export default function AlertsPage() {
                 ? { label: "Voir les offres proches de mon alerte", to: activeAlertFeedUrl }
                 : freeAlertLimitReached
                 ? undefined
-                : { label: "Ajouter un autre pays", to: "/jobradar/alerts" }
+                : undefined
             }
             tone={onboardingFlow ? "success" : "info"}
           />
@@ -984,7 +999,7 @@ export default function AlertsPage() {
       )}
 
       <section className="alerts-list">
-        <div className="mutedTitle">Mes alertes</div>
+        {rows.length > 0 && <h2 className="alerts-listTitle">Tes alertes ({rows.length})</h2>}
 
         {listLoading ? (
           <div className="skeletonGrid">
@@ -992,14 +1007,7 @@ export default function AlertsPage() {
               <div className="skeletonCard" key={i} />
             ))}
           </div>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title="Tu n’as pas encore d’alerte"
-            description="Crée une alerte pour recevoir des offres plus ciblées."
-            primaryAction={{ label: "Créer ma première alerte", to: "/jobradar/alerts" }}
-            tone="info"
-          />
-        ) : (
+        ) : rows.length === 0 ? null : (
           <div className="listGrid">
             {rows.map((a) => {
               const visibleChannels = (a.channels ?? []).filter((ch) => ch === "email");
@@ -1010,9 +1018,6 @@ export default function AlertsPage() {
               ]
                 .filter(Boolean)
                 .join(" · ");
-
-              const codes =
-                (a.countries && a.countries.length ? a.countries : a.country ? [a.country] : []) as string[];
 
               return (
                 <div className="item itemPremium" key={a.id}>
@@ -1036,7 +1041,7 @@ export default function AlertsPage() {
                     </div>
                     {a.skills_keywords !== null && a.skills_keywords !== undefined ? (
                       <div className="keywordsLine">
-                        <span className="k">Compétences ou outils recherchés</span>
+                        <span className="k">Compétences</span>
                         <span className="kw">{a.skills_keywords.length ? a.skills_keywords.join(", ") : "Aucun mot renseigné"}</span>
                       </div>
                     ) : null}
@@ -1047,19 +1052,6 @@ export default function AlertsPage() {
                       </div>
                     ) : null}
 
-                    <div className="metaRow">
-                      {codes.length ? (
-                        codes.map((c) => (
-                          <span className="chip" key={`${a.id}-${c}`}>
-                            {c}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="chip">Tous pays</span>
-                      )}
-                      <span className="chip">{a.frequency}</span>
-                        {visibleChannels.length ? <span className="chip">{visibleChannels.map(channelLabel).join(" / ")}</span> : null}
-                    </div>
                   </div>
 
                   {a.is_active ? (
@@ -1069,7 +1061,7 @@ export default function AlertsPage() {
                         type="button"
                         onClick={() => navigate(buildAlertFeedUrl(a))}
                       >
-                        Voir les offres proches →
+                        Voir les offres de cette alerte
                       </button>
                     </div>
                   ) : null}
@@ -1079,6 +1071,8 @@ export default function AlertsPage() {
           </div>
         )}
       </section>
+
+      <PwaInstallCard />
 
       {openAlert && typeof document !== "undefined"
         ? createPortal(

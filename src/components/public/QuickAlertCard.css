@@ -78,13 +78,14 @@
 }
 
 .qaCard--hero .qaCard__btn {
-  background: var(--accent-500, #c86438);
+  --btn-primary-bg: var(--accent-500, #c86438);
+  --btn-primary-bg-hover: var(--accent-600, #b5502a);
   border-color: var(--accent-500, #c86438);
   color: #fff;
 }
 
 .qaCard--hero .qaCard__btn:hover {
-  background: var(--accent-600, #b5502a);
+  --btn-primary-bg: var(--accent-600, #b5502a);
 }
 
 .qaCard__foot {
