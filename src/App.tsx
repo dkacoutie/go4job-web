@@ -9,6 +9,7 @@ import { useSession } from "./lib/useSession";
 
 import AppLayout from "./AppLayout";
 import PublicHeader from "./components/PublicHeader";
+import PageLoader from "./components/ui/PageLoader";
 import PartnerReferralNotice from "./components/PartnerReferralNotice";
 import SiteFooter from "./components/SiteFooter";
 import DesiredRoleGate from "./components/DesiredRoleGate";
@@ -75,11 +76,7 @@ type AuthLocationState = {
 const REDIRECT_STORAGE_KEY = "go4job_auth_redirect_to";
 
 function RouteLoader() {
-  return (
-    <div style={{ minHeight: "40vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <div style={{ opacity: 0.75, fontWeight: 700 }}>Chargement…</div>
-    </div>
-  );
+  return <PageLoader />;
 }
 
 function LazyRoute({ children }: { children: ReactNode }) {

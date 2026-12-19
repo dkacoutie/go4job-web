@@ -10,6 +10,7 @@ import {
   type JobRadarOnboardingState,
 } from "../lib/jobradarOnboarding";
 import "./DesiredRoleGate.css";
+import PageLoader from "./ui/PageLoader";
 
 type ProfileRow = {
   jobradar_onboarding?: JobRadarOnboardingState | null;
@@ -28,9 +29,7 @@ function buildOnboardingFeedHref(desiredRole: string) {
 
 function GateLoader() {
   return (
-    <div className="desiredRoleGate desiredRoleGate--loading">
-      <div className="desiredRoleGate__loader">Chargement...</div>
-    </div>
+    <PageLoader label="On prépare ton espace…" />
   );
 }
 

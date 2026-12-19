@@ -630,7 +630,7 @@ export default function JobDetailsPage() {
         {errorMsg && <div className="jd-error">Erreur : {errorMsg}</div>}
 
         {busy ? (
-          <div className="jd-empty">Chargement de l'offre...</div>
+          <div className="jd-empty">Un instant, on ouvre l'offre…</div>
         ) : !job ? (
           <div className="jd-missing">
             <div className="jd-missingTitle">Cette offre n'est plus disponible</div>

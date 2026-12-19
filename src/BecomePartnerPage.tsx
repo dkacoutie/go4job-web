@@ -329,7 +329,7 @@ export default function BecomePartnerPage() {
       <div className="partnerApply">
         <section className="partnerApply__state card">
           <h1>Devenir partenaire</h1>
-          <p className="subtitle">Chargement du parcours partenaire...</p>
+          <p className="subtitle">Un instant…</p>
         </section>
       </div>
     );

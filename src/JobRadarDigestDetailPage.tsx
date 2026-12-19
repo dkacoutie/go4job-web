@@ -70,7 +70,7 @@ export default function JobRadarDigestDetailPage() {
           </button>
           <div className="digests-eyebrow">Alerte reçue</div>
           <h1>{run?.subject || "Nouvelles offres pour toi"}</h1>
-          <p>{run?.preheader || (run ? formatDigestDate(run.digest_date) : "Chargement de la sélection...")}</p>
+          <p>{run?.preheader || (run ? formatDigestDate(run.digest_date) : "Un instant…")}</p>
         </div>
         <div className="digests-summary">
           <span>{busy ? "..." : items.length}</span>
@@ -82,7 +82,7 @@ export default function JobRadarDigestDetailPage() {
 
       {busy ? (
         <div className="digests-panel">
-          <div className="digests-loading">Chargement des offres sélectionnées...</div>
+          <div className="digests-loading">Un instant, on récupère les offres de cette alerte…</div>
         </div>
       ) : !run ? (
         <EmptyState

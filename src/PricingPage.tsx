@@ -846,7 +846,7 @@ export default function PricingPage() {
           </section>
 
           {loading ? (
-            <div className="pricing-loading">Chargement...</div>
+            <div className="pricing-loading">Un instant…</div>
           ) : (
             <section className="pricing-grid">
               <div className="pricing-card" data-disabled="false">
@@ -1018,7 +1018,7 @@ export default function PricingPage() {
           </div>
 
           {accountLoading ? (
-            <div className="pricing-loading">Chargement...</div>
+            <div className="pricing-loading">Un instant…</div>
           ) : payments.length === 0 ? (
             <div className="pass-empty">
               <p>Aucun paiement pour le moment.</p>

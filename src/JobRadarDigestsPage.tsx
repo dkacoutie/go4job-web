@@ -72,7 +72,7 @@ export default function JobRadarDigestsPage() {
 
       {busy ? (
         <div className="digests-panel">
-          <div className="digests-loading">Chargement des alertes reçues...</div>
+          <div className="digests-loading">Un instant, on récupère tes alertes reçues…</div>
         </div>
       ) : rows.length === 0 ? (
         <EmptyState

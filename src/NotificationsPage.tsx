@@ -166,7 +166,7 @@ export default function NotificationsPage() {
 
       {busy ? (
         <div className="notifications-panel">
-          <div className="notifications-loading">Chargement des notifications...</div>
+          <div className="notifications-loading">Un instant, on récupère tes notifications…</div>
         </div>
       ) : unavailable ? (
         <EmptyState

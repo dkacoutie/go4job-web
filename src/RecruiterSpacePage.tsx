@@ -128,7 +128,7 @@ export default function RecruiterSpacePage() {
   }, [recharger]);
 
   if (chargement) {
-    return <div className="recr recr--center">Chargement de votre espace…</div>;
+    return <div className="recr recr--center">Un instant, on ouvre votre espace…</div>;
   }
 
   if (!moi) {

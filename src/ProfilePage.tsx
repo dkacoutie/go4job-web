@@ -624,7 +624,7 @@ export default function ProfilePage() {
           </div>
 
           {pageLoading ? (
-            <div className="profile-loading">Chargement…</div>
+            <div className="profile-loading">Un instant, on ouvre ton profil…</div>
           ) : (
             <div className="formGrid">
               <div className="profile-info">

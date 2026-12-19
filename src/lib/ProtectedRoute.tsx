@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useSession } from "./useSession";
+import PageLoader from "../components/ui/PageLoader";
 
 export default function ProtectedRoute({
   children,
@@ -13,7 +14,7 @@ export default function ProtectedRoute({
   const { session, loading } = useSession();
   const location = useLocation();
 
-  if (loading) return null; // ou un petit "Chargement..."
+  if (loading) return <PageLoader />;
 
   if (!session) {
     // Un visiteur qui arrive sur la racine du site decouvre JobRadar : il faut

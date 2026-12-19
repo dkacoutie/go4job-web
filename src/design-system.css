@@ -1,0 +1,220 @@
+/* =========================================================
+   Système de design JobRadar (refonte du 19/12/2026)
+   Une seule base pour toutes les pages : espacements, titres,
+   boutons, champs, chargement. Repères suivis : Stripe (formulaires
+   lisibles, libellés au-dessus, 16 px sur téléphone), Linear (grille
+   de 4 px, contrastes nets), Indeed et LinkedIn (cartes d'offres
+   denses mais aérées), Duolingo (un seul geste principal par écran).
+========================================================= */
+
+:root {
+  /* Espacements : grille de 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Texte secondaire un peu plus contrasté (lisible au soleil sur téléphone) */
+  --muted: #4f5b6e;
+  --text-soft: #334155;
+
+  /* Hauteur commune des commandes : 44 px = taille minimale d'une cible tactile */
+  --control-h: 44px;
+  --control-h-lg: 52px;
+}
+
+/* ---------- Titres ---------- */
+.jr-eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--brand-700);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.jr-display {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 5.2vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--brand-900);
+}
+
+.jr-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(24px, 3.6vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--brand-900);
+}
+
+.jr-lead {
+  margin: var(--space-3) 0 0;
+  max-width: 62ch;
+  color: var(--text-soft);
+  font-size: clamp(15.5px, 1.6vw, 17.5px);
+  line-height: 1.6;
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+  min-height: var(--control-h);
+  height: auto;
+  padding: 0 18px;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Alias : deux familles de noms existaient (btnPrimary et btn--primary).
+   La seconde n'était stylée que dans une page d'administration. */
+.btn--primary {
+  background: var(--brand-700);
+  color: #fff !important;
+  border-color: var(--brand-700);
+}
+.btn--primary:hover { background: var(--brand-800); }
+.btn--ghost {
+  background: var(--panel);
+  border-color: var(--border-strong);
+}
+.btn--ghost:hover { background: var(--bg); }
+
+.btnLg {
+  min-height: var(--control-h-lg);
+  padding: 0 22px;
+  font-size: 15.5px;
+  border-radius: 10px;
+}
+
+.btnAccent {
+  background: var(--accent-600);
+  border-color: var(--accent-600);
+  color: #fff !important;
+}
+.btnAccent:hover { background: var(--accent-700); border-color: var(--accent-700); }
+
+/* ---------- Champs ---------- */
+.input,
+select.input,
+textarea.input {
+  min-height: var(--control-h);
+  font-size: 15px;
+}
+
+/* Sur téléphone, un texte de champ sous 16 px fait zoomer l'écran (iOS). */
+@media (max-width: 720px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+.jr-field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.jr-field > span,
+.jr-field > label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.jr-field__hint {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.jr-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ---------- Chargement ---------- */
+.jr-loader {
+  min-height: 42vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
+
+.jr-loader__inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.jr-loader__mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--panel) url("/icons/jobradar-icon-192.png") center / 30px no-repeat;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  animation: jrPulse 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes jrPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.92); opacity: 0.7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-loader__mark { animation: none; }
+}
+
+/* ---------- Divers ---------- */
+:focus-visible {
+  outline-color: var(--brand-600);
+}
+
+.jr-card {
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+@media (max-width: 520px) {
+  .jr-card { padding: var(--space-4); border-radius: var(--radius); }
+}
+
+/* Menu ouvert : les boutons flottants s'effacent pour ne rien cacher. */
+body.jr-noScroll .ama,
+body.jr-noScroll .socialRail {
+  display: none !important;
+}
+
+/* Barre « Suis-nous » (demande du 16/12/2026) : gardée sur grand écran.
+   Sur téléphone et tablette, le bouton flottant cachait des boutons; les
+   réseaux restent à un geste, dans le menu et le pied de page. */
+@media (max-width: 1279px) {
+  .socialRail { display: none !important; }
+}

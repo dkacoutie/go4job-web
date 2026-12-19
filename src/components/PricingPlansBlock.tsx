@@ -395,7 +395,7 @@ export default function PricingPlansBlock({
       )}
 
       {loading ? (
-        <div className="pricing-loading">Chargement...</div>
+        <div className="pricing-loading">Un instant…</div>
       ) : (
         <>
           <section className="pricing-grid">

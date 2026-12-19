@@ -186,7 +186,7 @@ export default function SubscriptionPage() {
           </div>
 
           {pageLoading ? (
-            <div className="subscription-loading">Chargement...</div>
+            <div className="subscription-loading">Un instant…</div>
           ) : !currentPass ? (
             <div className="subscription-empty">
               <div className="subscription-empty__title">Aucun pass actif</div>
@@ -248,7 +248,7 @@ export default function SubscriptionPage() {
           </div>
 
           {pageLoading ? (
-            <div className="subscription-loading">Chargement...</div>
+            <div className="subscription-loading">Un instant…</div>
           ) : payments.length === 0 ? (
             <div className="subscription-empty">
               <div className="subscription-empty__title">Aucun paiement enregistré</div>

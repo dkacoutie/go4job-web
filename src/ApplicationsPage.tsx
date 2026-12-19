@@ -407,7 +407,7 @@ export default function ApplicationsPage() {
         {errorMsg && <div className="app-error">Erreur : {errorMsg}</div>}
 
         {busy ? (
-          <div className="app-empty">Chargement des candidatures…</div>
+          <div className="app-empty">Un instant, on récupère tes candidatures…</div>
         ) : filtered.length === 0 ? (
           openRows.length === 0 ? (
             <EmptyState
