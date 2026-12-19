@@ -92,12 +92,17 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
     try {
       const parsed = await analyseCvFile(userId, f);
       setCvFresh(Boolean(parsed));
-      setCvMsg({
-        kind: "ok",
-        text: parsed
-          ? `C'est fait : ${f.name} est enregistré et ${GUIDE_NAME} l'a lu. Refais le message pour qu'il s'appuie sur ton CV.`
-          : `C'est fait : ${f.name} est enregistré. Je n'arrive pas à lire son texte (CV scanné ?) : colle le texte dans Mon CV pour que je m'en serve.`,
-      });
+      setCvMsg(
+        parsed
+          ? {
+              kind: "ok",
+              text: `C'est fait : ${f.name} est enregistré et ${GUIDE_NAME} l'a lu. Refais le message pour qu'il s'appuie sur ton CV.`,
+            }
+          : {
+              kind: "error",
+              text: `${f.name} est enregistré, mais je n'y trouve presque pas de texte (CV scanné ou en image ?). Colle le texte de ton CV dans Mon CV pour que je m'en serve.`,
+            },
+      );
     } catch {
       setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. Tu peux le télécharger pour le joindre.` });
     }
@@ -256,7 +261,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
             {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Préparer ma candidature"}
           </button>
           {phase === "working" && (
-            <p className="rap-muted" role="status">Ça prend quelques secondes. Reste sur la page.</p>
+            <p className="rap-muted" role="status">Ça prend environ une minute. Tu peux rester sur la page.</p>
           )}
           {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
           {phase === "idle" && cv && !cv.hasFile && (
