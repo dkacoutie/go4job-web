@@ -115,13 +115,13 @@ const COUNTRY_OPTIONS_SORTED: CountryOption[] = [...COUNTRY_OPTIONS].sort((a, b)
 );
 
 function freqLabel(freq: string) {
-  if (freq === "instant") return "Instant";
-  if (freq === "daily") return "Quotidien";
-  if (freq === "weekly") return "Hebdo";
+  if (freq === "instant") return "Dès qu'une offre sort";
+  if (freq === "daily") return "Une fois par jour";
+  if (freq === "weekly") return "Une fois par semaine";
   return freq;
 }
 function channelLabel(ch: string) {
-  if (ch === "email") return "Email";
+  if (ch === "email") return "E-mail";
   if (ch === "whatsapp") return "WhatsApp";
   if (ch === "telegram") return "Telegram";
   return ch;
@@ -696,7 +696,7 @@ export default function AlertsPage() {
           <div>
             <h1>Alertes</h1>
             <p>
-              Configure tes alertes (mots-clés, pays, fréquence) et reçois les opportunités.
+              Dis-nous le métier et le lieu qui t'intéressent : les nouvelles offres arrivent par e-mail.
               <span className="pill">
                 {countActive} active{countActive > 1 ? "s" : ""}
               </span>
@@ -763,7 +763,7 @@ export default function AlertsPage() {
               className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ex: menuisier, pilote de ligne, géologue"
+              placeholder="ex. : Comptable à Abidjan"
               list="jr-metiers-alerte"
               autoComplete="off"
             />
@@ -814,7 +814,7 @@ export default function AlertsPage() {
                 setKeywordsDirty(true);
                 setKeywordsText(e.target.value);
               }}
-              placeholder="ex: data analyst, power bi, sql"
+              placeholder="ex. : comptable, comptabilité, audit"
             />
           </label>
 
@@ -917,9 +917,6 @@ export default function AlertsPage() {
                   ))}
                 </select>
 
-                <div style={{ fontSize: 12, opacity: 0.75 }}>
-                  Astuce : Ctrl/Cmd + clic pour multi-sélection.
-                </div>
               </div>
             </label>
 
@@ -930,18 +927,18 @@ export default function AlertsPage() {
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value as "instant" | "daily" | "weekly")}
               >
-                <option value="instant">Instant</option>
-                <option value="daily">Quotidien</option>
-                <option value="weekly">Hebdo</option>
+                <option value="instant">Dès qu'une offre sort</option>
+                <option value="daily">Une fois par jour</option>
+                <option value="weekly">Une fois par semaine</option>
               </select>
             </label>
           </div>
 
           <div className="channels">
-            <div className="channelsTitle">Canaux</div>
+            <div className="channelsTitle">Recevoir par</div>
 
             <label className="check">
-              <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> Email
+              <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> E-mail
             </label>
             <WhatsAppAlertsOptIn userId={userId} compact />
           </div>
@@ -988,7 +985,7 @@ export default function AlertsPage() {
       )}
 
       <section className="alerts-list">
-        <div className="mutedTitle">MES ALERTES</div>
+        <div className="mutedTitle">Mes alertes</div>
 
         {listLoading ? (
           <div className="skeletonGrid">

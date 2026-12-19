@@ -18,7 +18,7 @@ export default function AboutPage() {
   usePageMeta({
     title: "Qui sommes-nous",
     description:
-      "JobRadar est un produit Go4Job, opere par GLOBAL DREAMS & CO depuis Abidjan, Cote d'Ivoire. Decouvrez qui est derriere JobRadar et CapCarriere.",
+      "JobRadar est un produit Go4Job, opéré par GLOBAL DREAMS & CO depuis Abidjan, en Côte d'Ivoire. Découvrez qui est derrière JobRadar et CapCarrière.",
     path: "/qui-sommes-nous",
   });
 

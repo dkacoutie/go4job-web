@@ -703,3 +703,16 @@
 @media (prefers-reduced-motion: reduce) {
   .skeletonCard{ animation: none; }
 }
+
+/* ===== Refonte 19/12/2026 : même famille visuelle que le fil d'offres ===== */
+.alerts-hero {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.alerts-hero h1 { font-family: var(--font-display); color: var(--brand-900); }
+.alerts-hero p { color: var(--text-soft) !important; }
+.alerts-hero .btn { border-color: var(--border-strong); }
+.alerts-shell .mutedTitle { text-transform: none; letter-spacing: 0; font-size: 18px; font-weight: 800; color: var(--brand-900); }
+.alerts-hero .pill { background: var(--leaf-100); color: var(--leaf-700); border-color: transparent; }
+.alerts-hero p { font-size: 15px; }
