@@ -1,0 +1,50 @@
+.waOptIn {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(37, 211, 102, 0.35);
+  border-radius: 12px;
+  background: rgba(37, 211, 102, 0.07);
+}
+.waOptIn--on {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.waOptIn__dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #25d366;
+}
+.waOptIn__title {
+  font-weight: 700;
+}
+.waOptIn__text {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  opacity: 0.85;
+  line-height: 1.4;
+}
+.waOptIn__err {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: #c0392b;
+}
+.waOptIn__btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .waOptIn {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .waOptIn__btn {
+    width: 100%;
+  }
+}
