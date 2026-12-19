@@ -16,7 +16,7 @@ export default function ServicesPage() {
   usePageMeta({
     title: "Services JobRadar : gratuit pour les candidats, guide CV, offres pour recruteurs",
     description:
-      "JobRadar est gratuit pour chercher un emploi en Côte d'Ivoire. Guide CV gratuit, candidatures prêtes et mise à la une des offres pour les recruteurs.",
+      "JobRadar est gratuit pour chercher un emploi, dans tous les pays couverts. Guide CV gratuit, candidatures prêtes et mise à la une des offres pour les recruteurs.",
     path: "/services",
   });
 
@@ -93,11 +93,11 @@ export default function ServicesPage() {
           <h2>Publier une offre</h2>
           <p className="services-card__price">Gratuit</p>
           <p>
-            Dans l'espace recruteur, tu colles tes TDR ou ta fiche de poste, {GUIDE_NAME} en fait une offre claire,
-            tu corriges et tu publies. Elle part ensuite dans les alertes des candidats concernés.
+            Dans l'espace recruteur, vous collez vos TDR ou votre fiche de poste, {GUIDE_NAME} en fait une offre claire,
+            vous corrigez et vous publiez. Elle part ensuite dans les alertes des candidats concernés.
           </p>
           <p className="services-card__extra">
-            <strong>À la une</strong> : ton offre passe devant les autres pendant 7 jours.{" "}
+            <strong>À la une</strong> : votre offre passe devant les autres pendant 7 jours.{" "}
             {PRICES.featuredOffer} l'offre, ou {PRICES.featuredPack} les cinq.
           </p>
           <div className="services-card__actions">
