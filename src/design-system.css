@@ -231,3 +231,10 @@ body.jr-noScroll .socialRail {
 .jr-notFound { max-width: 620px; margin: 56px auto; padding: 0 4px; display: grid; gap: 12px; justify-items: start; }
 .jr-notFound__ama { border-radius: 999px; box-shadow: var(--shadow-sm); }
 .jr-notFound__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+
+/* Titres de page : même caractère partout (public et espace candidat). */
+.app-main h1 {
+  font-family: var(--font-display);
+  color: var(--brand-900);
+  letter-spacing: -0.015em;
+}
