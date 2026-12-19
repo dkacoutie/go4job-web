@@ -19,6 +19,7 @@ import {
 } from "../../lib/readyApplication";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import "./ReadyApplicationPanel.css";
+import { analyseCvFile } from "../../lib/cvAnalyse";
 import { passPriceLabel } from "../../lib/passPrice";
 
 type Props = {
@@ -56,6 +57,9 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
   const [cvUploading, setCvUploading] = useState(false);
   const [cvMsg, setCvMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [regenBusy, setRegenBusy] = useState(false);
+  const [regenMsg, setRegenMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [cvFresh, setCvFresh] = useState(false);
   const [now] = useState(() => Date.now());
 
   const refreshCv = useCallback(async () => {
@@ -83,8 +87,36 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       return;
     }
     setCvMissing(false);
-    setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. Tu peux le télécharger pour le joindre.` });
+    setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. ${GUIDE_NAME} le lit…` });
     await refreshCv();
+    try {
+      const parsed = await analyseCvFile(userId, f);
+      setCvFresh(Boolean(parsed));
+      setCvMsg({
+        kind: "ok",
+        text: parsed
+          ? `C'est fait : ${f.name} est enregistré et ${GUIDE_NAME} l'a lu. Refais le message pour qu'il s'appuie sur ton CV.`
+          : `C'est fait : ${f.name} est enregistré. Je n'arrive pas à lire son texte (CV scanné ?) : colle le texte dans Mon CV pour que je m'en serve.`,
+      });
+    } catch {
+      setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. Tu peux le télécharger pour le joindre.` });
+    }
+  }
+
+  async function regenerate() {
+    if (!app) return;
+    setRegenBusy(true);
+    setRegenMsg(null);
+    const better = await improveApplicationText(app.id, true);
+    setRegenBusy(false);
+    if (better) {
+      setApp(better);
+      setBody(better.body);
+      setCvFresh(false);
+      setRegenMsg({ kind: "ok", text: "Nouveau message prêt. Relis-le avant d'envoyer." });
+    } else {
+      setRegenMsg({ kind: "error", text: "Je n'arrive pas à refaire le message pour le moment. Réessaie dans une minute." });
+    }
   }
 
 
@@ -221,10 +253,10 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       {(phase === "idle" || phase === "working") && (
         <div className="rap-start">
           <button className="btn btnPrimary" onClick={prepare} disabled={phase === "working" || (quota ? !quota.has_pass && quota.free_left === 0 : false)}>
-            {phase === "working" ? "Ama rédige ton message…" : "Préparer ma candidature"}
+            {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Préparer ma candidature"}
           </button>
           {phase === "working" && (
-            <p className="rap-muted" role="status">Ça prend une vingtaine de secondes. Reste sur la page.</p>
+            <p className="rap-muted" role="status">Ça prend quelques secondes. Reste sur la page.</p>
           )}
           {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
           {phase === "idle" && cv && !cv.hasFile && (
@@ -323,7 +355,39 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
             <button className="btn btnGhost" onClick={() => copy(body, "body")}>
               {copied === "body" ? "Message copié" : "Copier le message"}
             </button>
+            {app.status === "ready" && (
+              <button className={cvFresh ? "btn btnPrimary" : "btn btnGhost"} onClick={regenerate} disabled={regenBusy}>
+                {regenBusy ? `${GUIDE_NAME} réécrit…` : cvFresh ? "Refaire le message avec mon CV" : "Refaire le message"}
+              </button>
+            )}
           </div>
+          {regenMsg && (
+            <p className={regenMsg.kind === "ok" ? "rap-ok" : "rap-warn"} role="status">
+              {regenMsg.text}
+            </p>
+          )}
+
+          {app.match_notes?.exigences?.length ? (
+            <div className="rap-match">
+              <strong>Ce que demande l'offre, et ce que montre ton CV</strong>
+              <ul>
+                {app.match_notes.exigences.map((e, i) => (
+                  <li key={i} className={e.preuve ? "rap-match-ok" : "rap-match-gap"}>
+                    <span className="rap-match-req">{e.exigence}</span>
+                    <span className="rap-match-proof">
+                      {e.preuve ? e.preuve : "Rien dans ton CV pour l'instant. Si tu l'as fait, ajoute-le à ton CV et au message."}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {!app.match_notes.cv_utilise && (
+                <p className="rap-muted">
+                  Ce message est écrit sans ton CV. Ajoute ton CV ci-dessous, puis refais le message : il citera tes vraies
+                  réalisations.
+                </p>
+              )}
+            </div>
+          ) : null}
 
           <div className="rap-cv">
             <strong>Ton CV</strong> : la messagerie ne peut pas le joindre toute seule. Télécharge-le, puis

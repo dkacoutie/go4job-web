@@ -6,6 +6,8 @@ import { NextStepCard } from "./components/GuidedUI";
 import { useToast } from "./components/useToast";
 import OnboardingStepper from "./components/OnboardingStepper";
 import "./MyCvPage.css";
+import { runCvExtract, saveCvAnalysis, type CvAnalysis } from "./lib/cvAnalyse";
+import { CvAnalysisReport } from "./components/cv/CvAnalysisReport";
 // Lecture et creation de fichiers (PDF, Word) : ces bibliotheques pesent
 // environ 1,6 Mo. Elles ne sont plus chargees a l'ouverture de la page, mais
 // seulement au moment ou la personne envoie ou telecharge un CV, pour que la
@@ -51,6 +53,11 @@ type CvExtractResponse = {
   match?: { keyword_score?: number };
   error?: string;
   message?: string;
+  analysis?: CvAnalysis | null;
+  headline?: string | null;
+  location?: string | null;
+  experience_years_min?: number | null;
+  experience_years_max?: number | null;
 };
 
 type CvSaveResponse = {
@@ -325,10 +332,11 @@ export default function MyCvPage() {
     const contactSection = pickSection(sections, ["contact"]);
     const languagesSection = pickSection(sections, ["langues", "languages"]);
 
-    const headline = extractHeadline(profileSection, cvText);
-    const profile = clampText(profileSection || cvText, 680);
+    const a = result?.analysis;
+    const headline = a?.titre || extractHeadline(profileSection, cvText);
+    const profile = a?.resume || clampText(profileSection || cvText, 680);
     const contact = result?.contact ?? {};
-    const location = guessLocationFromContact(contactSection);
+    const location = a?.localisation || guessLocationFromContact(contactSection);
 
     const skills = normalizeSkillsList(editableSkills);
     let languages = normalizeSkillsList(result?.skills_by_category?.languages ?? []);
@@ -344,7 +352,17 @@ export default function MyCvPage() {
     return {
       headline,
       profile,
-      experience: clampText(experienceSection, 900),
+      experience: a?.experiences?.length
+        ? a.experiences
+            .map((e) =>
+              [
+                [e.poste, e.employeur].filter(Boolean).join(", ") +
+                  (e.debut || e.fin ? ` (${[e.debut, e.fin].filter(Boolean).join(" à ")})` : ""),
+                ...e.realisations.map((r) => `- ${r}`),
+              ].join("\n"),
+            )
+            .join("\n\n")
+        : clampText(experienceSection, 900),
       contact,
       location,
       skills,
@@ -404,6 +422,7 @@ export default function MyCvPage() {
         skills_by_category: (data as any).skills_by_category ?? undefined,
         sections: (data as any).cv_json?.sections ?? undefined,
         stats: (data as any).cv_json?.stats ?? undefined,
+        analysis: (data as any).cv_json?.analysis ?? null,
       });
       setLastParsed({
         ok: true,
@@ -412,6 +431,9 @@ export default function MyCvPage() {
         skills_by_category: (data as any).skills_by_category ?? undefined,
         sections: (data as any).cv_json?.sections ?? undefined,
         stats: (data as any).cv_json?.stats ?? undefined,
+        analysis: (data as any).cv_json?.analysis ?? null,
+        experience_years_min: (data as any).cv_json?.experience_years_min ?? null,
+        experience_years_max: (data as any).cv_json?.experience_years_max ?? null,
       });
       const existingSkills = normalizeSkillsList((data as any).skills ?? []);
       const existingEmail = (data as any).contact?.email;
@@ -587,57 +609,15 @@ export default function MyCvPage() {
       }
 
       setPhase("analyze");
-      const { data, error } = await supabase.functions.invoke("cv_extract", {
-        body: { cv_text: text },
-      });
-
-      if (error) {
-        let msg = error.message ?? "Le service ne répond pas pour l’instant. Réessaie dans quelques instants.";
-        const anyErr = error as any;
-        if (anyErr?.context instanceof Response) {
-          const t = await anyErr.context.text();
-          if (t) {
-            try {
-              const j = JSON.parse(t);
-              msg = j?.error || j?.message || t;
-            } catch {
-              msg = t;
-            }
-          }
-        }
-        if (msg.includes("non-2xx")) {
-          msg = "L’analyse de ton CV n’a pas abouti. Réessaie dans quelques instants.";
-        }
-        throw new Error(msg);
-      }
-
-      const parsed = data as CvExtractResponse;
-      if (parsed && parsed.ok === false) {
-        throw new Error(parsed.error || parsed.message || "Analyse impossible");
-      }
+      const parsed = (await runCvExtract(text)) as CvExtractResponse;
 
       const extractedSkills = normalizeSkillsList(Array.isArray(parsed?.skills) ? parsed.skills : []);
       setResult(parsed);
       setLastParsed(parsed);
       setEditableSkills(extractedSkills);
 
-      const skills = extractedSkills;
-      const skillsByCategory = parsed?.skills_by_category ?? {};
-      const contact = parsed?.contact ?? {};
-      const cvJson = {
-        sections: parsed?.sections ?? {},
-        stats: parsed?.stats ?? {},
-      };
-
       setPhase("saving");
-      await invokeCvSave("upsert", {
-        label,
-        cv_text: text,
-        cv_json: cvJson,
-        skills,
-        skills_by_category: skillsByCategory,
-        contact,
-      });
+      await saveCvAnalysis(userId, text, parsed as Parameters<typeof saveCvAnalysis>[2], { label, skills: extractedSkills });
 
       const needsReviewFlag = extractedSkills.length < 4 || !parsed?.contact?.email;
       setNeedsReview(needsReviewFlag);
@@ -873,19 +853,9 @@ export default function MyCvPage() {
       const skills = normalizeSkillsList(editableSkills);
       const skillsByCategory = lastParsed?.skills_by_category ?? {};
       const contact = lastParsed?.contact ?? {};
-      const cvJson = {
-        sections: lastParsed?.sections ?? {},
-        stats: lastParsed?.stats ?? {},
-      };
-
-      await invokeCvSave("upsert", {
-        label,
-        cv_text: cvText,
-        cv_json: cvJson,
-        skills,
-        skills_by_category: skillsByCategory,
-        contact,
-      });
+      void skillsByCategory;
+      void contact;
+      await saveCvAnalysis(userId, cvText, lastParsed as Parameters<typeof saveCvAnalysis>[2], { label, skills });
 
       setResult((prev) => (prev ? { ...prev, skills } : prev));
       pushToast({
@@ -1156,6 +1126,8 @@ export default function MyCvPage() {
 
               {extracted.headline && <div className="cv-headline">{extracted.headline}</div>}
 
+              {result?.analysis && <CvAnalysisReport analysis={result.analysis} />}
+
               <div className="cv-meta">
                 <div>
                   <div className="cv-metaLabel">Email</div>
@@ -1180,7 +1152,7 @@ export default function MyCvPage() {
 
               <div className="cv-block">
                 <div className="cv-blockTitle">Expérience</div>
-                <div className="cv-blockBody">
+                <div className="cv-blockBody cv-pre">
                   {extracted.experience ? extracted.experience : <span className="muted">Non renseigné</span>}
                 </div>
               </div>
