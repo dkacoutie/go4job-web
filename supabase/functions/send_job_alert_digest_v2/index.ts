@@ -548,7 +548,7 @@ serve(async (req) => {
         .in("action", ["dismissed", "down"])
         .limit(5000)
         .returns<FeedbackRow[]>(),
-      essai && (body as { ignore_history?: boolean }).ignore_history
+      dryRun && (body as { ignore_history?: boolean }).ignore_history
         ? Promise.resolve({ data: [] as RecentDigestItemRow[], error: null })
         : fetchRecentlySentJobIds(supabase, userId, recentExclusionCutoff),
       supabase

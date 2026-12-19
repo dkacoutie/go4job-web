@@ -1,0 +1,5 @@
+-- Contrôle de qualité des alertes JobRadar (lecture seule).
+-- Usage : select private.jobradar_controle_tri(7);
+-- Renvoie le nombre d'e-mails, d'offres montrées, d'offres hors du pays voulu,
+-- d'offres en double et la part sans erreur visible sur la période.
+-- Définition complète appliquée en base le 19/12/2026 (migration jobradar_controle_tri_autre_pays).

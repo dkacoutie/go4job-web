@@ -100,9 +100,8 @@ const STOP = new Set([
 // Mots de niveau : jamais comptés comme métier.
 const LEVEL_WORDS = new Set([
   "junior", "jr", "senior", "sr", "confirme", "experimente", "debutant", "entry", "level",
-  "associate", "starter", "intermediate", "executive", "expert", "premier", "first",
-  "lead", "principal", "mid",
-]);
+  "associate", "starter", "intermediate", "expert", "premier", "first", "mid",
+].map((w) => stem(w)));
 
 // Mots qui ne disent rien du métier.
 const GENERIC_WORDS = new Set([
@@ -110,7 +109,7 @@ const GENERIC_WORDS = new Set([
   "alerte", "poste", "mission", "travail", "work", "recrutement", "cdi", "cdd", "stage",
   "interim", "alternance", "teletravail", "remote", "hybride", "hybrid", "tous", "toutes",
   "contrats", "modes", "pays",
-]);
+].map((w) => stem(w)));
 
 // Mots faibles : utiles dans un métier à plusieurs mots, jamais seuls.
 const WEAK_WORDS = new Set([
@@ -119,7 +118,7 @@ const WEAK_WORDS = new Set([
   "suivi", "support", "pilotage", "conducteur", "officer", "specialist", "specialiste",
   "consultant", "employe", "operateur", "gestionnaire", "analyst", "analyste", "ingenieur",
   "collaborateur", "aide", "attache", "hote", "hotesse", "equipier",
-]);
+].map((w) => stem(w)));
 
 export function stem(word: string): string {
   let w = word;
@@ -148,6 +147,25 @@ function tokenSet(text: unknown): Set<string> {
 
 function phraseTokens(phrase: string): string[] {
   return tokens(phrase).filter((t) => !LEVEL_WORDS.has(t) && !GENERIC_WORDS.has(t));
+}
+
+// Le métier doit apparaître dans l'ordre, avec au plus un mot entre deux mots
+// (« Chef de projet SI » oui, « Manager Oume Project » non).
+function phraseIn(needles: string[], hay: string[]): boolean {
+  if (needles.length === 0) return false;
+  if (needles.length === 1) return hay.includes(needles[0]);
+  for (let start = 0; start < hay.length; start++) {
+    if (hay[start] !== needles[0]) continue;
+    let pos = start;
+    let ok = true;
+    for (let k = 1; k < needles.length; k++) {
+      const next = hay.indexOf(needles[k], pos + 1);
+      if (next === -1 || next - pos > 2) { ok = false; break; }
+      pos = next;
+    }
+    if (ok) return true;
+  }
+  return false;
 }
 
 function allIn(needles: string[], hay: Set<string>): boolean {
@@ -222,7 +240,7 @@ const METIERS: string[][] = [
 type Metier = { variants: string[][] };
 const METIER_INDEX: Metier[] = METIERS.map((list) => ({
   variants: Array.from(new Map(list.map((v) => {
-    const t = phraseTokens(v);
+    const t = tokens(v);
     return [t.join(" "), t] as [string, string[]];
   })).values()).filter((t) => t.length > 0),
 }));
@@ -430,7 +448,15 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
   const alertIntents: Intent[] = [];
   for (const alert of alerts.filter((a) => a.is_active !== false)) {
     const { core, rest } = nameSegments(String(alert.name ?? alert.search_query ?? ""));
-    let built = buildHeadAndQualifiers(core);
+    // Alerte qui décrit une façon de travailler (« Télétravail », « Freelance »,
+    // « Stage ») et pas un métier : on garde le métier du profil et on applique
+    // cette façon de travailler comme filtre.
+    const modeWords = norm(core).split(" ").filter(Boolean);
+    const MODE = new Set(["teletravail", "remote", "freelance", "freelances", "independant", "stage", "stages", "alternance", "interim", "a", "distance", "en", "full", "100"]);
+    const isModeAlert = modeWords.length > 0 && modeWords.every((w) => MODE.has(w));
+    const modeContract = isModeAlert ? (/freelance|independant/.test(norm(core)) ? "freelance" : /stage/.test(norm(core)) ? "stage" : /alternance/.test(norm(core)) ? "alternance" : /interim/.test(norm(core)) ? "interim" : null) : null;
+    const modeRemote = isModeAlert && /teletravail|remote|distance/.test(norm(core));
+    let built = isModeAlert ? null : buildHeadAndQualifiers(core);
     const kw = clean(alert.keywords);
     if (!built) {
       // Nom vide ou générique (« Télétravail », « Freelance ») : essayer les
@@ -443,15 +469,16 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
     const alertCodes = [...clean(alert.countries), String(alert.country ?? "")]
       .map(countryCode).filter(Boolean) as string[];
     const restCodes = rest.map(countryCode).filter((c) => c && c !== "REMOTE") as string[];
-    const workModes = [...clean(alert.work_modes), ...onb.workModes];
-    const g = geo(Array.from(new Set([...alertCodes, ...restCodes])), workModes);
+    const workModes = [...clean(alert.work_modes), ...onb.workModes, ...(modeRemote ? ["remote"] : [])];
+    const g0 = geo(Array.from(new Set([...alertCodes, ...restCodes])), workModes);
+    const g = modeRemote ? { countries: null, allowRemote: true, remoteOnly: true } : g0;
     const restContracts = /tous les contrats/i.test(restText) ? [] : rest;
-    const contracts = contractsFrom([...clean(alert.employment_types), ...restContracts], built.contractHint);
+    const contracts = contractsFrom([...clean(alert.employment_types), ...restContracts, ...(modeContract ? [modeContract] : [])], built.contractHint);
     const boosts = Array.from(new Set([...kw, ...clean(alert.skills_keywords)]
       .flatMap((k) => phraseTokens(k))
       .filter((t) => t.length >= 3 && !WEAK_WORDS.has(t))));
     alertIntents.push({
-      label: core || String(alert.name ?? ""),
+      label: isModeAlert ? `${core} (${onb.desiredRole || "profil"})` : (core || String(alert.name ?? "")),
       heads: built.heads,
       qualifiers: built.qualifiers,
       boosts,
@@ -495,11 +522,12 @@ function descText(job: RapJob): string {
 
 export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), freshnessMs = 0): RapMatch {
   const reasons: string[] = [];
-  const titleSet = tokenSet(job.title);
+  const titleArr = tokens(job.title);
+  const titleSet = new Set(titleArr);
   const titleNorm = norm(job.title);
 
   // 1. Métier dans l'intitulé
-  const head = intent.heads.find((h) => allIn(h, titleSet));
+  const head = intent.heads.find((h) => phraseIn(h, titleArr));
   if (!head) return { ok: false, score: 0, reasons, reject: "metier_absent_du_titre" };
   let score = 50;
   reasons.push("metier_dans_titre");
@@ -530,6 +558,11 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
   const jc = jobContracts(job);
   if (intent.contracts) {
     if (jc.size > 0 && !Array.from(jc).some((c) => intent.contracts!.has(c))) {
+      return { ok: false, score: 0, reasons, reject: "contrat" };
+    }
+    // Qui cherche seulement un stage (ou une alternance) ne reçoit que des stages.
+    const onlyTraining = Array.from(intent.contracts).every((c) => c === "stage" || c === "alternance");
+    if (onlyTraining && !Array.from(jc).some((c) => intent.contracts!.has(c))) {
       return { ok: false, score: 0, reasons, reject: "contrat" };
     }
     if (jc.size > 0) { score += 5; reasons.push("contrat"); }
