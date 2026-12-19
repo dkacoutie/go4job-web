@@ -767,7 +767,7 @@ export default function JobDetailsPage() {
                 )}
               </div>
 
-              {regionLock && (
+              {regionLock && (desc.baseText ?? "").trim().endsWith("…") && (
                 <p className="jd-dateSmall">
                   {regionLock.source} ne transmet que le début de l’annonce. Le texte complet est sur le site de l’employeur.
                 </p>
