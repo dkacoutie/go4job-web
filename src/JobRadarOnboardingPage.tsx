@@ -955,7 +955,7 @@ export default function JobRadarOnboardingPage() {
         </div>
         <div className="jrOnbField">
           Quel type de poste veux-tu ?
-          <small className="jrOnbFieldHint">CDI, CDD, stage, freelance, remote… choisis ce qui correspond à ta recherche.</small>
+          <small className="jrOnbFieldHint">CDI, CDD, stage, indépendant, télétravail… choisis ce qui correspond à ta recherche.</small>
           <div className="jrOnbPills">
             {EMPLOYMENT_TYPE_OPTIONS.map((option) => {
               const active = employmentTypes.includes(option.value);

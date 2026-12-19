@@ -44,10 +44,10 @@ const LEGACY_ARTICLES: CareerArticle[] = [
     category: "CV",
     title: "Le guide du CV qui décroche des entretiens en Afrique francophone (et au-delà)",
     description:
-      "Structure de CV, erreurs les plus fréquentes, et ce qui change pour une candidature remote depuis la Côte d'Ivoire ou le Sénégal.",
+      "Structure de CV, erreurs les plus fréquentes, et ce qui change pour une candidature en télétravail depuis la Côte d'Ivoire ou le Sénégal.",
     publishedAt: "2026-08-13",
     intro:
-      "Chercher un emploi en Côte d'Ivoire, au Sénégal ou ailleurs en Afrique francophone ressemble de moins en moins à ce que décrivent les guides génériques trouvés en ligne. Les recruteurs locaux, les grands groupes internationaux présents sur le continent et les employeurs qui embauchent en remote pour des équipes basées en Europe n'attendent pas exactement le même CV. Ce guide fait le tri.",
+      "Chercher un emploi en Côte d'Ivoire, au Sénégal ou ailleurs en Afrique francophone ressemble de moins en moins à ce que décrivent les guides génériques trouvés en ligne. Les recruteurs locaux, les grands groupes internationaux présents sur le continent et les employeurs qui embauchent en télétravail pour des équipes basées en Europe n'attendent pas exactement le même CV. Ce guide fait le tri.",
     blocks: [
       { kind: "h2", text: "Une seule règle avant toutes les autres : le CV répond à une offre, pas à une biographie" },
       {
@@ -62,11 +62,11 @@ const LEGACY_ARTICLES: CareerArticle[] = [
       {
         kind: "ol",
         items: [
-          "En-tête : nom, ville (et pays si la candidature est internationale ou remote), téléphone, email professionnel, lien LinkedIn à jour. Pas de photo pour les candidatures vers l'Europe ou l'Amérique du Nord ; une photo reste courante et acceptée pour de nombreuses candidatures locales en Afrique francophone. À adapter selon la destination.",
+          "En-tête : nom, ville (et pays si la candidature est internationale ou en télétravail), téléphone, email professionnel, lien LinkedIn à jour. Pas de photo pour les candidatures vers l'Europe ou l'Amérique du Nord ; une photo reste courante et acceptée pour de nombreuses candidatures locales en Afrique francophone. À adapter selon la destination.",
           "Résumé en 2-3 lignes : ce que le candidat fait, pour qui, avec quel résultat mesurable si possible. Pas une liste de qualités (\"dynamique, rigoureux\") mais une phrase factuelle.",
           "Expériences, de la plus récente à la plus ancienne, avec pour chaque poste : intitulé, entreprise, période, et 2 à 4 lignes qui décrivent un résultat plutôt qu'une liste de tâches. \"Responsable de la gestion des stocks\" est une tâche. \"Réduction de 18% des ruptures de stock en 6 mois via un nouveau système de suivi\" est un résultat.",
           "Formation, sans surcharger si l'expérience professionnelle est déjà solide.",
-          "Compétences techniques et langues, avec un niveau réel (pas \"courant\" par défaut si ce n'est pas vrai : les entretiens en anglais pour des postes remote le révèlent vite).",
+          "Compétences techniques et langues, avec un niveau réel (pas \"courant\" par défaut si ce n'est pas vrai : les entretiens en anglais pour des postes en télétravail le révèlent vite).",
         ],
       },
       { kind: "p", text: "Deux pages maximum, une seule si l'expérience est inférieure à 5 ans." },
@@ -75,10 +75,10 @@ const LEGACY_ARTICLES: CareerArticle[] = [
         kind: "p",
         text: "Un CV trop long dilue l'attention du recruteur, qui passe en moyenne quelques dizaines de secondes sur un premier tri. Un CV sans aucun résultat chiffré ne se distingue pas des dizaines d'autres qui listent les mêmes tâches génériques. Une adresse email peu professionnelle ou un numéro sans indicatif international quand la candidature vise l'étranger crée une friction inutile dès le premier contact. Et un CV qui ne mentionne jamais le nom de l'entreprise ou du secteur visé donne l'impression, souvent à juste titre, d'un envoi en masse.",
       },
-      { kind: "h2", text: "Candidater à un poste remote depuis l'Afrique francophone : ce qui change" },
+      { kind: "h2", text: "Candidater à un poste en télétravail depuis l'Afrique francophone : ce qui change" },
       {
         kind: "p",
-        text: "Les recruteurs qui embauchent en remote, souvent basés en Europe ou aux États-Unis, cherchent des signaux précis que le candidat sait travailler à distance : mention explicite d'outils de collaboration (Slack, Notion, Trello ou équivalents), exemples de coordination avec des équipes dans d'autres fuseaux horaires, autonomie démontrée par des résultats plutôt que par la supervision directe d'un manager. Préciser le fuseau horaire et la disponibilité de chevauchement avec l'équipe cible (par exemple, un candidat basé à Abidjan qui précise pouvoir couvrir jusqu'à 3 heures de recouvrement avec une équipe à Londres) rassure un recruteur qui n'a pas l'habitude de gérer des équipes distribuées.",
+        text: "Les recruteurs qui embauchent en télétravail, souvent basés en Europe ou aux États-Unis, cherchent des signaux précis que le candidat sait travailler à distance : mention explicite d'outils de collaboration (Slack, Notion, Trello ou équivalents), exemples de coordination avec des équipes dans d'autres fuseaux horaires, autonomie démontrée par des résultats plutôt que par la supervision directe d'un manager. Préciser le fuseau horaire et la disponibilité de chevauchement avec l'équipe cible (par exemple, un candidat basé à Abidjan qui précise pouvoir couvrir jusqu'à 3 heures de recouvrement avec une équipe à Londres) rassure un recruteur qui n'a pas l'habitude de gérer des équipes distribuées.",
       },
       { kind: "h2", text: "Avant d'envoyer" },
       {
@@ -90,7 +90,7 @@ const LEGACY_ARTICLES: CareerArticle[] = [
   {
     slug: "reussir-entretien-embauche",
     category: "Entretien",
-    title: "Réussir un entretien d'embauche en Afrique francophone (et pour un poste remote à l'international)",
+    title: "Réussir un entretien d'embauche en Afrique francophone (et pour un poste en télétravail à l'international)",
     description:
       "Comment préparer un entretien en présentiel à Abidjan, Dakar ou Douala, ou un entretien vidéo avec un recruteur basé à Paris, Londres ou New York.",
     publishedAt: "2026-08-13",
@@ -118,7 +118,7 @@ const LEGACY_ARTICLES: CareerArticle[] = [
       { kind: "h2", text: "Ce qui change pour un entretien vidéo avec un recruteur à l'étranger" },
       {
         kind: "p",
-        text: "Un entretien vidéo pour un poste remote juge, en creux, la capacité à travailler à distance : connexion stable testée à l'avance (pas découverte en direct), fond neutre ou virtuel propre, éclairage face à soi plutôt que derrière, casque ou écouteurs pour éviter l'écho. Ces détails semblent mineurs mais un recruteur qui gère une équipe distribuée y voit un premier signal d'autonomie et de sérieux.",
+        text: "Un entretien vidéo pour un poste en télétravail juge, en creux, la capacité à travailler à distance : connexion stable testée à l'avance (pas découverte en direct), fond neutre ou virtuel propre, éclairage face à soi plutôt que derrière, casque ou écouteurs pour éviter l'écho. Ces détails semblent mineurs mais un recruteur qui gère une équipe distribuée y voit un premier signal d'autonomie et de sérieux.",
       },
       {
         kind: "p",
