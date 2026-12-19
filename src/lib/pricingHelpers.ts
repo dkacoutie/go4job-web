@@ -69,7 +69,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     shortLine: "Pour une recherche active et organisée",
     headline: "30 jours de candidatures prêtes, jusqu'à 30 par mois.",
     description: "Pour chaque offre, l'e-mail est prêt : l'adresse, l'objet, le message et la relance à 7 jours.",
-    badge: "Le plus choisi",
+    badge: "Recommandé",
     badgeTone: "featured",
     launchNote: PRICING_PRICE_NOTE,
     ctaLabel: "Activer 30 jours",

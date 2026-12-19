@@ -203,7 +203,7 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
 
         <div className="site-footer__bottom" aria-label="Informations légales">
           <div className="site-footer__copy">
-            © {year} Go4Job. JobRadar est un produit Go4Job.
+            © {year} Global Dreams & Co. JobRadar est un produit de Global Dreams & Co.
           </div>
 
           <div className="site-footer__copy">
