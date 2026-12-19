@@ -26,3 +26,6 @@
   border: 1px solid rgba(181, 71, 8, 0.22);
   white-space: nowrap;
 }
+
+/* Dans la ligne d'infos d'une carte d'offre, la pastille passe à la ligne au lieu d'être coupée. */
+.jr-meta:has(.rlock-chip) { flex-wrap: wrap; white-space: normal; row-gap: 4px; }

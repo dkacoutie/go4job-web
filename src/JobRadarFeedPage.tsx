@@ -779,7 +779,11 @@ function jobMatchesWorkModeFilter(job: JobRow, workModeFilter: string) {
 }
 
 function buildSearchAlertKeywords(query: string) {
-  return buildJobSearchTokens(query).slice(0, 8);
+  // Les mots tapés par la personne d'abord, puis leurs formes de recherche
+  // (« comptable » donne aussi « accountant ») : l'alerte affiche ses propres mots.
+  const typed = collapseSpaces(query).toLowerCase();
+  const tokens = buildJobSearchTokens(query);
+  return Array.from(new Set([typed, ...tokens].filter(Boolean))).slice(0, 8);
 }
 
 function arraysEqualIgnoreOrder(left: string[], right: string[]) {
@@ -1779,13 +1783,15 @@ export default function JobRadarFeedPage() {
   }
 
   function buildSearchAlertName() {
+    // Seuls les critères choisis entrent dans le nom : « Comptable · France », pas « Tous les contrats ».
     const parts = [
       collapseSpaces(q),
-      selectedOptionLabel(COUNTRY_FILTER_OPTIONS, countryFilter),
-      selectedOptionLabel(CONTRACT_FILTER_OPTIONS, contractFilter),
-      selectedOptionLabel(WORK_MODE_FILTER_OPTIONS, workModeFilter),
+      countryFilter ? selectedOptionLabel(COUNTRY_FILTER_OPTIONS, countryFilter) : "",
+      contractFilter ? selectedOptionLabel(CONTRACT_FILTER_OPTIONS, contractFilter) : "",
+      workModeFilter ? selectedOptionLabel(WORK_MODE_FILTER_OPTIONS, workModeFilter) : "",
     ].filter(Boolean);
-    return `Alerte ${parts.join(" · ")}`.slice(0, 110);
+    const label = parts.join(" · ");
+    return (label ? label.charAt(0).toUpperCase() + label.slice(1) : "Mon alerte").slice(0, 110);
   }
 
   function isSameSearchAlert(alert: AlertRow, criteria: ReturnType<typeof buildCurrentAlertCriteria>) {
@@ -1865,6 +1871,7 @@ export default function JobRadarFeedPage() {
           user_id: userId,
           name: buildSearchAlertName(),
           keywords: criteria.keywords,
+          search_query: criteria.searchQuery || null,
           country: legacyCountry,
           countries: countriesToSave,
           employment_types: criteria.employmentTypes,

@@ -83,7 +83,24 @@ export async function prepareApplication(jobId: string): Promise<PrepareResult> 
 export async function markApplicationSent(id: string): Promise<ReadyApplication> {
   const { data, error } = await supabase.rpc("jobradar_ready_application_mark_sent", { p_id: id });
   if (error) throw error;
-  return data as ReadyApplication;
+  const sent = data as ReadyApplication;
+  // La candidature passe aussi dans « Envoyées » de Mes candidatures, comme
+  // avec « Confirmer que j'ai postulé ».
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth?.user?.id;
+    if (uid && sent?.job_id) {
+      await supabase
+        .from("applications")
+        .upsert(
+          { user_id: uid, job_id: sent.job_id, status: "submitted", submitted_at: sent.sent_at ?? new Date().toISOString() },
+          { onConflict: "user_id,job_id" },
+        );
+    }
+  } catch {
+    /* la candidature prête reste marquée envoyée */
+  }
+  return sent;
 }
 
 export async function closeApplication(id: string): Promise<ReadyApplication> {
