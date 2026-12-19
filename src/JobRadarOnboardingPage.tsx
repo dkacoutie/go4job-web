@@ -360,7 +360,7 @@ function buildPreviewEmploymentReason(job: PreviewJob, employmentTypes: Employme
     {
       type: "freelance",
       tests: ["freelance", "contractor", "consultant independant"],
-      reason: "Le format freelance correspond à ton cap actuel.",
+      reason: "Le format freelance correspond à ce que tu cherches.",
     },
     {
       type: "part-time",
@@ -398,7 +398,7 @@ function buildPreviewExperienceReason(job: PreviewJob, experienceLevel: Experien
   if (experienceLevel === "intermediate") {
     if ((min != null && min <= 5 && (max == null || max >= 3)) || !previewTitleHasAny(job, ["intern", "junior", "head", "director"])) {
       return kind === "match"
-        ? "Cette offre semble bien correspondre a un profil de ton niveau."
+        ? "Cette offre semble bien correspondre à un profil de ton niveau."
         : "Le niveau de responsabilité paraît assez proche de ton profil.";
     }
   }
@@ -445,10 +445,10 @@ function buildPreviewReasons(
     add(
       params.desiredRole
         ? params.kind === "match"
-          ? "Le poste reste proche du type de role que tu recherches."
+          ? "Le poste reste proche du type de rôle que tu recherches."
           : "Cette offre se rapproche de la fonction que tu sembles viser."
         : params.kind === "match"
-        ? "Le role propose reste proche du cap que tu as defini."
+        ? "Le rôle proposé reste proche de l’objectif que tu as défini."
         : "Cette piste reste dans une logique proche de ton objectif."
     );
   }
@@ -485,7 +485,7 @@ function buildPreviewReasons(
   }
 
   if (params.kind === "match" && params.desiredRole && reasons.length < 2) {
-    add("Le role propose reste dans une logique proche de ton objectif.");
+    add("Le rôle proposé reste proche de ton objectif.");
   }
 
   if (!reasons.length) {
@@ -746,15 +746,15 @@ export default function JobRadarOnboardingPage() {
         title: "Ces offres semblent déjà bien alignées avec ton projet.",
         body:
           "On voit déjà une bonne correspondance entre le métier visé, tes informations et les opportunités proposées. En continuant, JobRadar pourra élargir et rendre cette sélection plus utile.",
-        chips: ["Metier cible pris en compte", "Informations prises en compte", "Plus d'offres apres activation"],
+        chips: ["Métier visé pris en compte", "Informations prises en compte", "Plus d'offres après activation"],
         emptyTitle: "JobRadar affine encore la première sélection.",
         emptyBody:
-          "Ton cap est clair, mais il n'y a pas encore assez d'offres solides a montrer maintenant. Enrichis ton profil pour debloquer des resultats plus convaincants.",
+          "Ton objectif est clair, mais il n'y a pas encore assez d'offres solides à te montrer. Complète ton profil pour voir des résultats plus proches de ta recherche.",
       };
     }
 
     return {
-      eyebrow: "Opportunites proches",
+      eyebrow: "Offres proches",
       title: "Voici quelques opportunités proches pour démarrer.",
       body:
         "Ton profil donne déjà une direction, mais il manque encore quelques informations pour afficher des offres vraiment ciblées. Ajoute ton CV, active tes alertes et ajuste tes critères pour obtenir des recommandations plus précises.",
@@ -908,7 +908,7 @@ export default function JobRadarOnboardingPage() {
     pushToast({
       kind: "info",
       title: "Active ton pass pour voir cette offre et postuler.",
-      message: "Tu debloqueras ensuite le detail complet de l'offre et l'acces complet aux offres.",
+      message: "Tu pourras ensuite ouvrir le détail de chaque offre.",
     });
     void savePreviewSeen();
   }

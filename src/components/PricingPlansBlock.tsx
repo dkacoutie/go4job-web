@@ -376,7 +376,7 @@ export default function PricingPlansBlock({
       )}
 
       {showPostCheckout && showActions && (
-        <div className="pricing-success-actions" aria-label="Suite apres achat">
+        <div className="pricing-success-actions" aria-label="Suite après achat">
           <button
             type="button"
             className="pricing-success-actions__primary"

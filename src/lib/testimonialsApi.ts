@@ -72,6 +72,6 @@ export async function submitTestimonial(input: {
   });
 
   if (error) throw new Error(error.message || "Impossible d'enregistrer ton avis.");
-  if (!data) throw new Error("Aucune reponse recue apres l'enregistrement de l'avis.");
+  if (!data) throw new Error("Ton avis n’a pas pu être enregistré. Réessaie dans un instant.");
   return data as MyTestimonial;
 }
