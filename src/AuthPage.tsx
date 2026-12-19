@@ -97,6 +97,9 @@ export default function AuthPage() {
   }, [location.state, pendingAlert]);
 
   useEffect(() => {
+    // Arrivée depuis le bas d'une page d'offres (barre collante) : le
+    // navigateur garde la position de défilement, on remonte au formulaire.
+    window.scrollTo({ top: 0 });
     if (quickSignup) trackFunnel("page_inscription");
   }, [quickSignup]);
 
