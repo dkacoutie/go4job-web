@@ -2609,10 +2609,10 @@ export default function JobRadarFeedPage() {
           </div>
         ) : alerts.length === 0 && !shadowUi.suppressNoAlertsEmptyState ? (
           <EmptyState
-            title="Tu n’as pas encore d’alerte"
-            description="Crée une alerte pour recevoir des offres mieux ciblées."
-            primaryAction={{ label: "Créer une alerte", to: "/jobradar/alerts" }}
-            secondaryAction={{ label: "Compléter mon profil", to: "/profile" }}
+            title="Commence par ton alerte"
+            description="Choisis ton métier et tes pays. JobRadar te montre ici les offres qui te correspondent et t’envoie les nouvelles par e-mail."
+            primaryAction={{ label: "Créer mon alerte", to: "/jobradar/alerts" }}
+            secondaryAction={{ label: "Voir mon parcours", to: "/" }}
             tone="info"
           />
         ) : displayed.length === 0 ? (

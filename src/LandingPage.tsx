@@ -183,6 +183,45 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="home-steps" aria-labelledby="home-steps-title">
+        <div className="home-steps__head">
+          <h2 id="home-steps-title" className="home-steps__title">Par où commencer</h2>
+          <p className="home-steps__lead">Quatre étapes, de la première recherche à la candidature envoyée.</p>
+        </div>
+        <ol className="home-steps__list">
+          <li>
+            <span className="home-steps__num" aria-hidden="true">1</span>
+            <strong>Cherche ton métier</strong>
+            <span>Tape un poste ou une ville juste au-dessus. Les offres ouvertes s'affichent tout de suite, sans compte.</span>
+          </li>
+          <li>
+            <span className="home-steps__num" aria-hidden="true">2</span>
+            <strong>Crée ton alerte gratuite</strong>
+            <span>Choisis ton métier et tes pays. Les nouvelles offres arrivent dans ta boîte e-mail, tu n'as plus à chercher.</span>
+          </li>
+          <li>
+            <span className="home-steps__num" aria-hidden="true">3</span>
+            <strong>Dépose ton CV, {GUIDE_NAME} prépare ta candidature</strong>
+            <span>Sur une offre, {GUIDE_NAME} rédige l'e-mail au recruteur. Une candidature prête est offerte chaque semaine.</span>
+          </li>
+          <li>
+            <span className="home-steps__num" aria-hidden="true">4</span>
+            <strong>Envoie-la et suis la réponse</strong>
+            <span>Tu l'envoies depuis ta propre boîte. JobRadar garde la trace et te prépare une relance 7 jours après.</span>
+          </li>
+        </ol>
+        <div className="home-steps__actions">
+          <button
+            type="button"
+            className="btn btnPrimary"
+            onClick={() => navigate("/auth", { state: { from: "/jobradar/alerts" } })}
+          >
+            Commencer : créer mon alerte gratuite
+          </button>
+          <span className="home-steps__note">Gratuit, sans carte bancaire.</span>
+        </div>
+      </section>
+
       <section className="home-section" aria-labelledby="home-latest-title">
         <div className="home-section__head">
           <h2 id="home-latest-title">Les dernières offres</h2>
@@ -215,26 +254,6 @@ export default function LandingPage() {
         )}
       </section>
 
-      <section className="home-steps" aria-labelledby="home-steps-title">
-        <h2 id="home-steps-title" className="home-steps__title">Comment ça marche</h2>
-        <ol className="home-steps__list">
-          <li>
-            <span className="home-steps__num" aria-hidden="true">1</span>
-            <strong>Tape ton métier ou ta ville</strong>
-            <span>Comptable, chauffeur, stage, Abidjan, Paris… Les offres ouvertes s'affichent tout de suite.</span>
-          </li>
-          <li>
-            <span className="home-steps__num" aria-hidden="true">2</span>
-            <strong>Lis l'offre en entier</strong>
-            <span>Tu vois qui recrute, où, le type de contrat et le site d'origine de l'annonce.</span>
-          </li>
-          <li>
-            <span className="home-steps__num" aria-hidden="true">3</span>
-            <strong>Postule, ou laisse-nous te prévenir</strong>
-            <span>Tu postules chez le recruteur. Avec une alerte, les nouvelles offres de ton métier arrivent par e-mail.</span>
-          </li>
-        </ol>
-      </section>
 
       <section className="home-trust" aria-labelledby="home-trust-title">
         <div>
