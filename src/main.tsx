@@ -1,5 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+// Mode démo des aperçus Netlify (jamais actif en production, voir demoMode.ts).
+import "./lib/demoMode";
 import "./index.css";
 import "./buttons.css";
 import App from "./App";
