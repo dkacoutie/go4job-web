@@ -337,3 +337,7 @@ button.dash-pathLabel:focus-visible { outline: 3px solid rgba(11, 76, 194, 0.25)
 .dash-statValue { font-size: 22px; font-weight: 780; color: var(--text); line-height: 1.15; overflow-wrap: anywhere; }
 .dash-statLabel { font-size: 12.5px; color: var(--muted); }
 @media (max-width: 420px) { .dash-statValue { font-size: 18px; } }
+
+/* Sur petit écran, « À compléter » ne se coupe plus au milieu du mot. */
+.dash-statValue { overflow-wrap: normal; word-break: normal; hyphens: none; }
+@media (max-width: 420px) { .dash-statValue { font-size: 15px; } }
