@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     const offres = (Array.isArray(out?.selected_jobs) ? out.selected_jobs : [])
       .map((j: { id: string; score: number; reasons?: string[] }) => ({ id: j.id, score: j.score, raisons: j.reasons ?? [] }));
     return reply(200, { ok: true, metier_defini: out?.reason !== "metier_non_defini", offres });
-  } catch (_e) {
+  } catch {
     return reply(504, { ok: false, error: "tri indisponible" });
   }
 });

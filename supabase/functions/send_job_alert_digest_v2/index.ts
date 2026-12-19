@@ -785,7 +785,7 @@ serve(async (req) => {
         const rappels = rappelsAVenir(cal ?? [], new Date().toISOString().slice(0, 10));
         calendrierHtml = rappelsHtml(rappels);
         calendrierTexte = rappelsTexte(rappels);
-      } catch (_e) {
+      } catch {
         // Le calendrier ne doit jamais bloquer l'alerte.
         calendrierHtml = "";
         calendrierTexte = [];
