@@ -546,8 +546,13 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
   const titleSet = new Set(titleArr);
   const titleNorm = norm(job.title);
 
-  // 1. Métier dans l'intitulé
-  const head = intent.heads.find((h) => phraseIn(h, titleArr));
+  // 1. Métier dans l'intitulé. Un métier d'un seul mot (« communication »,
+  // « achat ») doit ouvrir l'intitulé (3 premiers mots utiles) : dans
+  // « Assistant RH, développement et communication », le métier est assistant RH.
+  const usefulTitle = titleArr.filter((t) => /[a-z]/.test(t) && !GENERIC_WORDS.has(t) && !LEVEL_WORDS.has(t));
+  const head = intent.heads.find((h) => h.length === 1
+    ? usefulTitle.slice(0, 3).includes(h[0])
+    : phraseIn(h, titleArr));
   if (!head) return { ok: false, score: 0, reasons, reject: "metier_absent_du_titre" };
   if (intent.sauf && intent.sauf.some((t) => titleSet.has(t))) return { ok: false, score: 0, reasons, reject: "autre_metier" };
   const appris = intent.appris;
@@ -603,9 +608,17 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
     return { ok: false, score: 0, reasons, reject: "niveau_stage" };
   }
 
-  // 5. Niveau
+  // 5. Niveau : un débutant ne reçoit ni poste senior ni poste d'encadrement
+  // (« Responsable comptable », « Business Development Manager »), sauf si ce mot
+  // fait partie du métier demandé (« Community manager », « Chef de projet »).
   if ((intent.level === "starter" || intent.level === "junior") && SENIOR_TITLE.test(titleNorm)) {
     return { ok: false, score: 0, reasons, reject: "niveau_trop_haut" };
+  }
+  if (intent.level === "starter" || intent.level === "junior") {
+    const encadrement = ["responsabl", "manager", "chef", "head", "superviseur"].map(stem);
+    if (titleArr.some((t) => encadrement.includes(t) && !head.includes(t))) {
+      return { ok: false, score: 0, reasons, reject: "niveau_trop_haut" };
+    }
   }
 
   // 6. Domaine demandé (ex. « finance » dans « Chef de projet finance »)
