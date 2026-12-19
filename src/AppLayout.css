@@ -53,6 +53,9 @@
 .app-main{
   padding-top: 14px;
   padding-bottom: 44px;
+  /* Vitesse (19/12/2026) : garde la place de la page pendant son chargement,
+     pour que le pied de page ne saute pas vers le bas quand les offres arrivent. */
+  min-height: 70vh;
 }
 
 /* =========================
