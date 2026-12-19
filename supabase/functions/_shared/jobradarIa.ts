@@ -140,15 +140,16 @@ async function geminiOnce<T>(
   model: string,
   system: string,
   prompt: string,
-  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number },
+  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number; schema?: Record<string, unknown> },
 ): Promise<GeminiResult<T>> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return { ok: false, error: "AI_NOT_CONFIGURED" };
   const t0 = Date.now();
-  // Gemini 3 : thinkingLevel (minimal, sinon low) ; Gemini 2.5 : thinkingBudget. Dans cet ordre.
+  // Gemini 3 : thinkingLevel « low » (« minimal » n'est pas accepté par tous) ;
+  // Gemini 2.5 : thinkingBudget. Dans cet ordre.
   const thinkingOptions: Array<Record<string, unknown> | null> = [
-    { thinkingLevel: "minimal" },
     { thinkingLevel: "low" },
+    { thinkingLevel: "minimal" },
     { thinkingBudget: 0 },
     null,
   ];
@@ -160,6 +161,8 @@ async function geminiOnce<T>(
       maxOutputTokens: opts.maxTokens ?? 2048,
       responseMimeType: "application/json",
     };
+    // Schéma imposé : la réponse est toujours un JSON valide, même pour le modèle léger.
+    if (opts.schema) generationConfig.responseSchema = opts.schema;
     if (thinking) generationConfig.thinkingConfig = thinking;
     const tTry = Date.now();
     let res: Response;
@@ -227,18 +230,39 @@ async function geminiOnce<T>(
 export async function geminiJson<T>(
   system: string,
   prompt: string,
-  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number; fallbackTimeoutMs?: number } = {},
+  opts: {
+    maxTokens?: number;
+    temperature?: number;
+    timeoutMs?: number;
+    fallbackTimeoutMs?: number;
+    schema?: Record<string, unknown>;
+    /** "leger" : le modèle rapide d'abord (extraction), le principal en secours. */
+    ordre?: "principal" | "leger";
+  } = {},
 ): Promise<GeminiResult<T>> {
-  let first = await geminiOnce<T>(IA_MODEL, system, prompt, opts);
+  const [premier, second] = opts.ordre === "leger" ? [IA_MODEL_SECOURS, IA_MODEL] : [IA_MODEL, IA_MODEL_SECOURS];
+  let first = await geminiOnce<T>(premier, system, prompt, opts);
   if (!first.ok && first.status === 503) {
     // Modèle saturé : un seul nouvel essai après une courte pause.
     await new Promise((r) => setTimeout(r, 1500));
-    first = await geminiOnce<T>(IA_MODEL, system, prompt, opts);
+    first = await geminiOnce<T>(premier, system, prompt, opts);
   }
   if (first.ok || first.error === "AI_NOT_CONFIGURED" || first.error === "AI_REFUSED") return first;
-  if (IA_MODEL_SECOURS === IA_MODEL) return first;
-  return await geminiOnce<T>(IA_MODEL_SECOURS, system, prompt, { ...opts, timeoutMs: opts.fallbackTimeoutMs ?? 30000 });
+  if (second === premier) return first;
+  return await geminiOnce<T>(second, system, prompt, { ...opts, timeoutMs: opts.fallbackTimeoutMs ?? 30000 });
 }
+
+/** Petits raccourcis pour écrire les schémas de réponse Gemini. */
+export const S = {
+  str: (nullable = false) => ({ type: "STRING", ...(nullable ? { nullable: true } : {}) }),
+  num: (nullable = false) => ({ type: "NUMBER", ...(nullable ? { nullable: true } : {}) }),
+  list: (items: Record<string, unknown>) => ({ type: "ARRAY", items }),
+  obj: (properties: Record<string, unknown>, required: string[] = Object.keys(properties)) => ({
+    type: "OBJECT",
+    properties,
+    required,
+  }),
+};
 
 /** Nettoie un texte rédigé par l'IA : pas de tiret cadratin, pas de markdown. */
 export function cleanAiText(s: unknown): string {

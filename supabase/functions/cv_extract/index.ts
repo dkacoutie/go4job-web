@@ -9,7 +9,7 @@
 //    explicable, comme le rapport de Jobscan.
 // 3. Si l'IA ne répond pas, l'ancienne analyse par règles prend le relais.
 
-import { anonymiseCv, cleanAiText, geminiJson, IA_MODEL, nameFromCv, strList } from "../_shared/jobradarIa.ts";
+import { anonymiseCv, cleanAiText, geminiJson, IA_MODEL, nameFromCv, S, strList } from "../_shared/jobradarIa.ts";
 import { analyseParRegles, detectContact } from "./regles.ts";
 
 type Experience = {
@@ -43,7 +43,8 @@ Tu lis le CV fourni (coordonnées retirées) et tu renvoies UNIQUEMENT un objet 
 Règles absolues :
 - N'invente rien. Chaque information vient du CV. Si une information manque, mets null ou une liste vide.
 - Écris dans la langue du CV pour les champs repris du CV, et en français pour "points_forts" et "a_ameliorer" (conseils au candidat, tutoiement).
-- Le genre du candidat est inconnu : formulations neutres, aucun accord au masculin ou au féminin.
+- Le genre du candidat est inconnu : formulations neutres, aucun accord au masculin ou au féminin (le résumé est écrit sans sujet, ex. "Dernière année d'école d'ingénieurs textile, recherche un stage de 6 mois").
+- Orthographe et accents corrects.
 - Pas de tiret cadratin, pas de markdown.
 Schéma :
 {
@@ -60,8 +61,15 @@ Schéma :
  "experiences": [{"poste": "...", "employeur": "..." ou null, "lieu": ... ou null, "debut": "mois année" ou null, "fin": "mois année" ou "en cours" ou null, "realisations": [phrases courtes reprises du CV, 4 au plus]}],
  "formations": [{"diplome": "...", "etablissement": ... ou null, "fin": "année" ou null}],
  "points_forts": 2 à 4 phrases courtes, chacune appuyée sur un fait précis du CV (chiffre, résultat, responsabilité),
- "a_ameliorer": 2 à 5 objets {"point": ce qui gêne un recruteur ou un logiciel de tri, "conseil": correction concrète avec un exemple réécrit à partir du CV}
-}`;
+ "a_ameliorer": 3 à 5 objets {"point": ce qui gêne un recruteur ou un logiciel de tri, "conseil": correction concrète avec un exemple réécrit à partir d'une ligne du CV}
+}
+Pour "a_ameliorer", relis le CV ligne par ligne comme un recruteur exigeant et cherche en priorité :
+1. les lignes de mission sans résultat ni chiffre (cite la ligne et propose une version chiffrée sans inventer le chiffre, avec un repère entre crochets, ex. "[nombre]") ;
+2. les mots-clés du métier visé qu'un logiciel de tri attend et qui manquent (à ajouter seulement si le candidat les maîtrise) ou sont trop vagues (ex. "Excel avancé" sans dire quoi) ;
+3. les formes "(e)", "assistant(e)" ou autres doubles formes : un CV parle d'une seule personne, conseille d'écrire la forme qui correspond au candidat ;
+4. les informations utiles mal placées ou sous-exploitées (bénévolat, encadrement, projet) qui prouvent une compétence du poste visé ;
+5. tout ce qui gêne la lecture rapide (phrases longues, rubrique au nom vague, intitulés de poste peu clairs).
+Ne donne jamais un conseil générique qui pourrait s'appliquer à n'importe quel CV.`;
 
 function cors(origin: string | null) {
   const allowed = new Set(["http://localhost:5173", "http://127.0.0.1:5173", "https://jobradar.go4jobapp.com"]);
@@ -77,6 +85,60 @@ function json(status: number, body: unknown, headers: Record<string, string>) {
     status,
     headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
   });
+}
+
+const SCHEMA = S.obj(
+  {
+    langue_cv: S.str(),
+    titre: S.str(true),
+    resume: S.str(true),
+    localisation: S.str(true),
+    niveau: S.str(true),
+    annees_experience: S.num(true),
+    competences_techniques: S.list(S.str()),
+    outils: S.list(S.str()),
+    competences_humaines: S.list(S.str()),
+    langues: S.list(S.obj({ langue: S.str(), niveau: S.str(true) }, ["langue"])),
+    experiences: S.list(
+      S.obj(
+        {
+          poste: S.str(),
+          employeur: S.str(true),
+          lieu: S.str(true),
+          debut: S.str(true),
+          fin: S.str(true),
+          realisations: S.list(S.str()),
+        },
+        ["poste", "realisations"],
+      ),
+    ),
+    formations: S.list(S.obj({ diplome: S.str(), etablissement: S.str(true), fin: S.str(true) }, ["diplome"])),
+    points_forts: { ...S.list(S.str()), minItems: 2, maxItems: 4 },
+    a_ameliorer: { ...S.list(S.obj({ point: S.str(), conseil: S.str() })), minItems: 3, maxItems: 5 },
+  },
+  ["langue_cv", "titre", "competences_techniques", "outils", "langues", "experiences", "formations", "points_forts", "a_ameliorer"],
+);
+
+// Le modèle léger oublie parfois les accents (surtout sur les majuscules).
+// Corrections sûres, seulement pour du texte en français.
+const ACCENTS: Array<[RegExp, string]> = [
+  [/\bEtudiant/g, "Étudiant"],
+  [/\bEtude/g, "Étude"],
+  [/\bEcole/g, "École"],
+  [/\bEquipe/g, "Équipe"],
+  [/\bEvaluation/g, "Évaluation"],
+  [/\bElaboration/g, "Élaboration"],
+  [/\bEvite/g, "Évite"],
+  [/\bEcris/g, "Écris"],
+  [/\bExperience/g, "Expérience"],
+  [/\bexperience/g, "expérience"],
+  [/\bcompetence/g, "compétence"],
+  [/\bCompetence/g, "Compétence"],
+  [/\breference/g, "référence"],
+  [/\bstrategie/g, "stratégie"],
+];
+function accentsFr(t: string): string {
+  return ACCENTS.reduce((acc, [re, rep]) => acc.replace(re, rep), t);
 }
 
 type Controle = { id: string; ok: boolean; titre: string; detail: string; points: number; max: number };
@@ -214,8 +276,10 @@ Deno.serve(async (req) => {
   const ai = await geminiJson<IaCv>(SYSTEM, `CV :\n${anonymiseCv(rawCv).slice(0, 12000)}`, {
     maxTokens: 3000,
     temperature: 0.2,
-    timeoutMs: 40000,
-    fallbackTimeoutMs: 30000,
+    timeoutMs: 25000,
+    fallbackTimeoutMs: 45000,
+    schema: SCHEMA,
+    ordre: "leger",
   });
   const ia = ai.ok ? ai.data : null;
   if (!ai.ok) console.warn("cv_ia_echec", ai.error);
@@ -280,16 +344,16 @@ Deno.serve(async (req) => {
     duree_ms: ai.ms,
     langue_cv: ia.langue_cv ?? null,
     titre: ia.titre ? cleanAiText(ia.titre) : null,
-    resume: ia.resume ? cleanAiText(ia.resume) : null,
+    resume: ia.resume ? (ia.langue_cv === "fr" ? accentsFr(cleanAiText(ia.resume)) : cleanAiText(ia.resume)) : null,
     localisation: ia.localisation ? cleanAiText(ia.localisation) : null,
     niveau: ia.niveau ?? null,
     annees_experience: years,
     experiences,
     formations,
     langues: langs,
-    points_forts: strList(ia.points_forts, 4, 300),
+    points_forts: strList(ia.points_forts, 4, 300).map(accentsFr),
     a_ameliorer: (Array.isArray(ia.a_ameliorer) ? ia.a_ameliorer : [])
-      .map((a) => ({ point: cleanAiText(a?.point), conseil: cleanAiText(a?.conseil) }))
+      .map((a) => ({ point: accentsFr(cleanAiText(a?.point)), conseil: accentsFr(cleanAiText(a?.conseil)) }))
       .filter((a) => a.point && a.conseil)
       .slice(0, 5),
     note,
