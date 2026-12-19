@@ -46,7 +46,11 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
         <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} className="qaCard__avatar" width={44} height={44} decoding="async" />
         <div>
           <p className="qaCard__title">
-            {variant === "hero" ? "Reçois ces offres chaque matin, gratuitement" : "Ne rate plus une offre comme celles-ci"}
+            {variant === "hero"
+              ? "Reçois ces offres chaque matin, gratuitement"
+              : place.startsWith("offre_")
+                ? "Ne rate plus une offre comme celle-ci"
+                : "Ne rate plus une offre comme celles-ci"}
           </p>
           <p className="qaCard__text">
             Dis-moi ton métier : chaque matin, je t'envoie par e-mail les nouvelles offres{where}. C'est gratuit,
