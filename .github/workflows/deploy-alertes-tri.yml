@@ -32,14 +32,14 @@ jobs:
         run: sed -i 's/^\[inbucket\]/[local_smtp]/; s/^\[auth\.email\.inbucket\]/[auth.email.local_smtp]/' supabase/config.toml
 
       - name: Deploy jobradar_tri_essai (banc d'essai, aucun envoi)
-        run: supabase functions deploy jobradar_tri_essai --project-ref "$SUPABASE_PROJECT_ID"
+        run: supabase functions deploy jobradar_tri_essai --project-ref "$SUPABASE_PROJECT_ID" --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
 
       - name: Deploy send_job_alert_digest_v2 (production)
         if: ${{ github.ref == 'refs/heads/dev' || inputs.production == true || contains(github.event.head_commit.message, '[prod]') }}
-        run: supabase functions deploy send_job_alert_digest_v2 --project-ref "$SUPABASE_PROJECT_ID"
+        run: supabase functions deploy send_job_alert_digest_v2 --project-ref "$SUPABASE_PROJECT_ID" --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
