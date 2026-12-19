@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMetierReferentiel } from "./lib/metiersReferentiel";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import JobRadarAdvisor from "./components/JobRadarAdvisor";
 import OnboardingStepper from "./components/OnboardingStepper";
@@ -571,6 +572,7 @@ export default function JobRadarOnboardingPage() {
   }, [currentStep]);
 
   const [desiredRole, setDesiredRole] = useState("");
+  const metierSuggestions = useMetierReferentiel(desiredRole);
   const [countryCodes, setCountryCodes] = useState<string[]>([]);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>("");
   const [employmentTypes, setEmploymentTypes] = useState<EmploymentType[]>([]);
@@ -919,7 +921,12 @@ export default function JobRadarOnboardingPage() {
       <div className="jrOnbFormGrid">
         <label className="jrOnbField">
           Poste recherché
-          <input className="jrOnbInput" value={desiredRole} onChange={(e) => setDesiredRole(e.target.value)} placeholder="Ex. assistant comptable, commercial, développeur, chauffeur…" />
+          <input className="jrOnbInput" value={desiredRole} onChange={(e) => setDesiredRole(e.target.value)} placeholder="Ex. assistant comptable, menuisier, pilote de ligne, géologue…" list="jr-metiers-onboarding" autoComplete="off" />
+          <datalist id="jr-metiers-onboarding">
+            {metierSuggestions.suggestions.map((metier) => (
+              <option key={metier} value={metier} />
+            ))}
+          </datalist>
           <small className="jrOnbFieldHint">Écris simplement le métier ou le poste que tu veux trouver.</small>
         </label>
         <label className="jrOnbField">

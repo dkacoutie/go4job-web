@@ -257,7 +257,7 @@ const JOB_SUGGESTION_ENTRIES_DATA: JobSuggestionEntryData[] = [
   },
   {
     id: "accounting-finance",
-    triggers: ["comptable", "comptabilité", "aide comptable", "finance", "financier", "trésorerie", "fiscalité", "audit", "sage", "ohada"],
+    triggers: ["comptable", "comptabilité", "aide comptable", "finance", "financier", "trésorerie", "fiscalité", "audit", "logiciel sage", "sage 100", "ohada"],
     keywords: ["comptable", "aide comptable", "comptabilité", "OHADA", "trésorerie", "fiscalité"],
     source: "hand_curated",
   },
@@ -442,6 +442,22 @@ export function suggestKeywordsFromTitle(title: string) {
   return uniquePreservingCase([...matches, ...fallback])
     .filter(isUsefulKeyword)
     .slice(0, MAX_KEYWORD_SUGGESTIONS);
+}
+
+/**
+ * Fusionne les mots-clés du dictionnaire local et ceux du référentiel complet
+ * des métiers (France Travail + ESCO). Le dictionnaire garde la priorité quand
+ * il reconnaît une famille ; sinon le référentiel passe devant le simple mot tapé.
+ */
+export function mergeReferentielKeywords(title: string, referentiel: string[]) {
+  const familyMatches = collectMatchingEntries(title).flatMap((entry) => entry.keywords);
+  const fallback = fallbackKeywords(title);
+  const ordered = familyMatches.length
+    ? [...familyMatches.slice(0, 3), ...referentiel, ...familyMatches.slice(3), ...fallback]
+    : referentiel.length
+      ? [title.trim().length <= 40 ? title.trim() : "", ...referentiel, ...fallback]
+      : fallback;
+  return uniquePreservingCase(ordered).filter(isUsefulKeyword).slice(0, MAX_KEYWORD_SUGGESTIONS);
 }
 
 export function suggestExcludedKeywordsFromTitle(title: string) {

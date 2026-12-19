@@ -9,9 +9,11 @@ import {
   normalizeSuggestionText,
   suggestExcludedKeywordsFromTitle,
   suggestKeywordsFromTitle,
+  mergeReferentielKeywords,
   splitKeywordsText,
 } from "./lib/jobAlertKeywordSuggestions";
 import { useSession } from "./lib/useSession";
+import { useMetierReferentiel } from "./lib/metiersReferentiel";
 import { usePass } from "./lib/usePass";
 import { useJobRadarOnboarding } from "./lib/useJobRadarOnboarding";
 import { EmptyState, NextStepCard } from "./components/GuidedUI";
@@ -176,6 +178,7 @@ export default function AlertsPage() {
   const [searchParams] = useSearchParams();
   const onboardingFlow = searchParams.get("flow") === "onboarding";
   const prefillOnboarding = searchParams.get("prefill") === "onboarding";
+  const prefillNom = (searchParams.get("nom") ?? "").trim().slice(0, 80);
   const { session, loading } = useSession();
   const { hasAccess, isLoadingPass } = usePass();
   const onboarding = useJobRadarOnboarding();
@@ -228,7 +231,11 @@ export default function AlertsPage() {
   const freeAlertLimitReached = !allowPremium && countActive >= FREE_ACTIVE_ALERT_LIMIT;
   const activeAlert = useMemo(() => rows.find((r) => r.is_active) ?? null, [rows]);
   const activeAlertFeedUrl = useMemo(() => buildAlertFeedUrl(activeAlert), [activeAlert]);
-  const suggestedKeywords = useMemo(() => suggestKeywordsFromTitle(name), [name]);
+  const referentiel = useMetierReferentiel(name);
+  const suggestedKeywords = useMemo(
+    () => mergeReferentielKeywords(name, referentiel.keywords),
+    [name, referentiel.keywords],
+  );
   const suggestedExcludedKeywords = useMemo(() => suggestExcludedKeywordsFromTitle(name), [name]);
   const selectedKeywordSet = useMemo(
     () => new Set(splitKeywordsText(keywordsText).map((keyword) => normalizeSuggestionText(keyword))),
@@ -327,6 +334,13 @@ export default function AlertsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, session, userId, allowPremium, isLoadingPass]);
 
+  const prefillNomAppliedRef = useRef(false);
+  useEffect(() => {
+    if (!prefillNom || prefillNomAppliedRef.current) return;
+    prefillNomAppliedRef.current = true;
+    setName(prefillNom);
+  }, [prefillNom]);
+
   const prefillAppliedRef = useRef(false);
   useEffect(() => {
     if (!prefillOnboarding || prefillAppliedRef.current || onboarding.loading) return;
@@ -358,7 +372,7 @@ export default function AlertsPage() {
       return;
     }
 
-    const suggestedList = suggestKeywordsFromTitle(n);
+    const suggestedList = suggestedKeywords.length ? suggestedKeywords : suggestKeywordsFromTitle(n);
     if (!suggestedList.length) return;
 
     const suggested = suggestedList.join(", ");
@@ -376,7 +390,7 @@ export default function AlertsPage() {
       setLastSuggestedText(suggested);
       setKeywordsDirty(false);
     }
-  }, [name, keywordsDirty, keywordsText, lastSuggestedFor, lastSuggestedText]);
+  }, [name, suggestedKeywords, keywordsDirty, keywordsText, lastSuggestedFor, lastSuggestedText]);
 
   function applyKeywordSuggestions() {
     const suggested = suggestedKeywords.join(", ");
@@ -744,7 +758,19 @@ export default function AlertsPage() {
         <div className="alerts-form">
           <label className="label">
             Nom de l’alerte
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex: menuisier, comptable, transitaire" />
+            <input
+              className="input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="ex: menuisier, pilote de ligne, géologue"
+              list="jr-metiers-alerte"
+              autoComplete="off"
+            />
+            <datalist id="jr-metiers-alerte">
+              {referentiel.suggestions.map((metier) => (
+                <option key={metier} value={metier} />
+              ))}
+            </datalist>
           </label>
 
           {showKeywordSuggestions ? (

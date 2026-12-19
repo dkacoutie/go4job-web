@@ -9,6 +9,7 @@ import {
 import { findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry } from "./lib/publicCountries";
 import { PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import { usePageMeta } from "./lib/usePageMeta";
+import { useMetierReferentiel } from "./lib/metiersReferentiel";
 import { GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
 import PublicJobCard from "./components/public/PublicJobCard";
 import FeaturedOffers from "./components/FeaturedOffers";
@@ -34,6 +35,7 @@ export default function PublicOffersPreviewPage() {
   const [draft, setDraft] = useState(q);
   const [result, setResult] = useState<CountrySearchResult | null>(null);
   const [error, setError] = useState(false);
+  const metiers = useMetierReferentiel(draft);
 
   usePageMeta({
     title: q ? `Offres « ${q} » ${country.inName}` : `Offres d'emploi et de stage ${country.inName}`,
@@ -151,7 +153,13 @@ export default function PublicOffersPreviewPage() {
             onChange={(event) => setDraft(event.target.value)}
             autoComplete="off"
             enterKeyHint="search"
+            list="jr-metiers-offres"
           />
+          <datalist id="jr-metiers-offres">
+            {metiers.suggestions.map((metier) => (
+              <option key={metier} value={metier} />
+            ))}
+          </datalist>
           <button type="submit" className="btn btnPrimary">
             Chercher
           </button>
@@ -222,11 +230,11 @@ export default function PublicOffersPreviewPage() {
       {!error && jobs !== null && jobs.length === 0 && q && (
         <div className="offers-note">
           <p>
-            Essaie un mot plus court ou plus courant (par exemple « compta » au lieu de « comptabilité
-            générale »). Tu peux aussi créer une alerte : on te prévient par e-mail dès qu'une offre sort.
+            Aucune offre ouverte pour ce métier aujourd'hui. Crée une alerte : on te prévient par e-mail
+            dès qu'une offre sort, même pour un métier rare.
           </p>
           <div className="offers-note__actions">
-            <Link className="btn btnPrimary" to="/auth" state={{ from: "/jobradar/alerts" }}>
+            <Link className="btn btnPrimary" to="/auth" state={{ from: `/jobradar/alerts?nom=${encodeURIComponent(q)}` }}>
               Créer une alerte
             </Link>
             <button type="button" className="btn" onClick={() => openGuide("search")}>
