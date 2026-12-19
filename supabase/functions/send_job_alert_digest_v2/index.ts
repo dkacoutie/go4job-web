@@ -28,6 +28,7 @@ import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
 import {
   buildIntents,
   countryColumnValues,
+  apprendreDesRefus,
   duplicateKey,
   titleSearchPatterns,
 } from "../_shared/jobradar/rapprochement.ts";
@@ -57,6 +58,7 @@ type ApplicationRow = {
 
 type FeedbackRow = {
   job_id?: string | null;
+  reason?: string | null;
 };
 
 type RecentDigestItemRow = {
@@ -85,7 +87,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v2_20261219";
+const CODE_VERSION = "rapprochement_v3_20261219";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -194,6 +196,7 @@ function buildHtml(params: {
   appUrl: string;
   unsubscribeUrl: string;
   calendrierHtml?: string;
+  pasPourMoi?: Record<string, string>;
 }) {
   const primaryUrl = `${params.appUrl}/jobradar/feed?source=email_digest_v2`;
   const editUrl = `${params.appUrl}/jobradar/onboarding?source=email_digest_v2`;
@@ -208,6 +211,7 @@ function buildHtml(params: {
             ${escapeHtml(job.title || "Offre JobRadar")}
           </a>
           ${meta ? `<div style="margin-top:4px;color:#64748b;font-size:13px;">${escapeHtml(meta)}</div>` : ""}
+          ${params.pasPourMoi?.[job.id] ? `<div style="margin-top:6px;font-size:12px;"><a href="${params.pasPourMoi[job.id]}" style="color:#64748b;text-decoration:underline;">Pas pour moi</a></div>` : ""}
         </td>
       </tr>
     `;
@@ -543,7 +547,7 @@ serve(async (req) => {
         .returns<ApplicationRow[]>(),
       supabase
         .from("job_feedback")
-        .select("job_id")
+        .select("job_id, reason")
         .eq("user_id", userId)
         .in("action", ["dismissed", "down"])
         .limit(5000)
@@ -621,11 +625,16 @@ serve(async (req) => {
       );
       const dismissedJobIds = (feedbackRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean);
       if (dismissedJobIds.length) {
+        const reasonById = new Map<string, string | null>(
+          (feedbackRes.data ?? []).map((row) => [cleanString(row.job_id), cleanString(row.reason) || null]),
+        );
         const { data: refused } = await supabase
           .from("jobs")
-          .select("title, company_name")
+          .select("id, title, company_name, country, location")
           .in("id", dismissedJobIds.slice(0, 300));
         for (const row of refused ?? []) dislikedKeys.add(duplicateKey(row));
+        // « Pas pour moi » : le tri apprend ce que la personne ne veut pas.
+        apprendreDesRefus(intents, (refused ?? []).map((row) => ({ ...row, reason: reasonById.get(String(row.id)) ?? null })));
       }
       diagnostics.notes.push(`intentions: ${JSON.stringify(intents.map((i) => ({ metier: i.label, variantes: i.heads.length, domaine: i.qualifiers, pays: i.countries ? Array.from(i.countries) : "tous", contrats: i.contracts ? Array.from(i.contracts) : "tous", niveau: i.level })))}`);
       const patterns = titleSearchPatterns(intents);
@@ -782,7 +791,14 @@ serve(async (req) => {
         calendrierTexte = [];
       }
     }
-    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml });
+    // Lien « Pas pour moi » sous chaque offre : il ouvre une page de JobRadar qui demande
+    // de confirmer (un robot qui ouvre les liens d'un e-mail ne peut donc rien refuser).
+    const pasPourMoi: Record<string, string> = {};
+    for (const job of selectedJobs.slice(0, 5)) {
+      const t = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `pas_pour_moi:${userId}:${job.id}`);
+      pasPourMoi[job.id] = `${appUrl}/jobradar/pas-pour-moi?u=${encodeURIComponent(userId)}&j=${encodeURIComponent(job.id)}&t=${encodeURIComponent(t)}`;
+    }
+    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
     const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,

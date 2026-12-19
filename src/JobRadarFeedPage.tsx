@@ -883,6 +883,9 @@ export default function JobRadarFeedPage() {
   const [profileExp, setProfileExp] = useState<number | null>(null);
   const [profileDesiredRole, setProfileDesiredRole] = useState("");
   const [shadowFeed, setShadowFeed] = useState<ShadowFeedUiState | null>(null);
+  // « Pour toi » : même tri que l'alerte e-mail (fonction jobradar_pour_toi).
+  // null = pas encore reçu ou indisponible : l'ancien calcul local sert de secours.
+  const [serverPourToi, setServerPourToi] = useState<{ jobs: JobRow[]; scores: Map<string, number> } | null>(null);
   const [hasUserSelectedMode, setHasUserSelectedMode] = useState(false);
   const [busy, setBusy] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -1029,6 +1032,41 @@ export default function JobRadarFeedPage() {
   useEffect(() => {
     setHasUserSelectedMode(false);
     setShadowFeed(null);
+    setServerPourToi(null);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke<{
+          ok?: boolean;
+          metier_defini?: boolean;
+          offres?: Array<{ id: string; score: number }>;
+        }>("jobradar_pour_toi", { body: {} });
+        if (cancelled || error || !data?.ok || data.metier_defini === false) return;
+        const offres = (data.offres ?? []).filter((o) => o && o.id);
+        const scores = new Map<string, number>(offres.map((o) => [o.id, Number(o.score) || 0] as [string, number]));
+        if (!offres.length) {
+          setServerPourToi({ jobs: [], scores });
+          return;
+        }
+        const { data: rows, error: rowsError } = await supabase
+          .from("jobs")
+          .select(JOB_SELECT_FIELDS)
+          .in("id", offres.map((o) => o.id));
+        if (cancelled || rowsError) return;
+        const byId = new Map<string, JobRow>(((rows ?? []) as JobRow[]).map((row) => [row.id, row] as [string, JobRow]));
+        const ordered = offres.map((o) => byId.get(o.id)).filter((row): row is JobRow => Boolean(row));
+        setServerPourToi({ jobs: ordered, scores });
+      } catch {
+        // Le calcul local reste affiché.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -1706,7 +1744,7 @@ export default function JobRadarFeedPage() {
 
     const { error } = await supabase
       .from("job_feedback")
-      .upsert({ user_id: userId, job_id: jobId, action: "dismissed" }, { onConflict: "user_id,job_id" });
+      .upsert({ user_id: userId, job_id: jobId, action: "dismissed", via: "app" }, { onConflict: "user_id,job_id" });
 
     setDismissingJobId(null);
 
@@ -1894,7 +1932,41 @@ export default function JobRadarFeedPage() {
       })
       .filter((x): x is MatchRow => Boolean(x));
 
-    const forYouRows = baseRows
+    const toRow = (job: JobRow): MatchRow => {
+      const scored = computeJobMatchScore({
+        job,
+        alertKeywords: kwAlerts,
+        cvKeywords: kwCv,
+        cvExp: effectiveExp,
+        geoPrefs,
+        desiredRole: profileDesiredRole,
+        hay: buildJobHay(job),
+        maxShown: 5,
+        topMatchThreshold: STRICT_MIN_PERCENT,
+      });
+      return {
+        job,
+        s: scored.s,
+        p: scored.score,
+        kwCount,
+        signalCount: scored.signalCount,
+        expOk: scored.expOk,
+        geoRemote: scored.geoRemote,
+        skillsQuality: scored.skillsQuality,
+        dataQuality: scored.dataQuality,
+        why: scored.why,
+      };
+    };
+
+    // Liste « Pour toi » choisie par la même règle que l'alerte e-mail, dans son ordre.
+    const serverRows = serverPourToi
+      ? serverPourToi.jobs
+          .filter((job) => jobMatchesSearchQuery(job, q) && jobMatchesVisibleFilters(job))
+          .filter((job) => !appStatusByJobId.has(job.id) && !dismissedJobIds.has(job.id))
+          .map(toRow)
+      : null;
+
+    const forYouRows = serverRows ?? baseRows
       .filter((x) =>
         x.signalCount
           ? x.s >= 1 || x.expOk || x.geoRemote.points_awarded > 0 || x.skillsQuality.points_awarded > 0
@@ -1937,9 +2009,11 @@ export default function JobRadarFeedPage() {
         return getJobTimeMs(b.job) - getJobTimeMs(a.job);
       });
 
-    const topMatches = forYouRows.filter(
-      (x) => x.p >= TOP_MATCH_MIN && (x.dataQuality?.score ?? 0) >= TOP_MATCH_DQ_MIN
-    );
+    const topMatches = serverRows && serverPourToi
+      ? serverRows.filter((x) => (serverPourToi.scores.get(x.job.id) ?? 0) >= 75)
+      : forYouRows.filter(
+          (x) => x.p >= TOP_MATCH_MIN && (x.dataQuality?.score ?? 0) >= TOP_MATCH_DQ_MIN
+        );
 
     const result = { topMatches, exploreMatches: explorerRows, forYouRows, kwCount };
     if (feedPerfDebug && jobs.length > 0) {
@@ -1958,6 +2032,7 @@ export default function JobRadarFeedPage() {
     return result;
   }, [
     jobs,
+    serverPourToi,
     cappedAlertKeywords,
     cvKeywords,
     cvExp,
@@ -2812,7 +2887,7 @@ export default function JobRadarFeedPage() {
                           title="Masquer cette offre"
                           type="button"
                         >
-                          {isDismissing ? "…" : "Pas intéressé"}
+                          {isDismissing ? "…" : "Pas pour moi"}
                         </button>
                       </div>
                     </div>

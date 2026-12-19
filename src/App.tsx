@@ -27,6 +27,7 @@ const AuthPage = lazy(() => import("./AuthPage"));
 const HomePage = lazy(() => import("./HomePage"));
 const AlertsPage = lazy(() => import("./AlertsPage"));
 const ThanksPage = lazy(() => import("./ThanksPage"));
+const PasPourMoiPage = lazy(() => import("./PasPourMoiPage"));
 const PrivacyPage = lazy(() => import("./PrivacyPage"));
 const TermsPage = lazy(() => import("./TermsPage"));
 const ContactPage = lazy(() => import("./ContactPage"));
@@ -196,6 +197,14 @@ export default function App() {
                   element={
                     <LazyRoute>
                       <ThanksPage />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/jobradar/pas-pour-moi"
+                  element={
+                    <LazyRoute>
+                      <PasPourMoiPage />
                     </LazyRoute>
                   }
                 />

@@ -17,23 +17,36 @@
 //   POST /inbound  : message d'un candidat transmis par Nexora (signé)
 //   POST /run      : passage horaire (x-cron-secret)
 //   POST /test     : envoi immédiat à un compte, pour l'essai (x-cron-secret)
+//   POST /essai    : offres choisies pour un compte, sans envoi (x-cron-secret)
 // L'envoi passe par Nexora (/api/whatsapp/relay), seul détenteur du jeton Meta.
 //
-// _digest_lib.ts est la copie de la logique de sélection déployée avec send_job_alert_digest_v2.
+// Le choix des offres est celui de l'alerte e-mail (send_job_alert_digest_v2), appelé en essai à blanc.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import {
-  baseDiagnostics,
-  buildCriteria,
-  buildRelevanceOrFilter,
-  cleanString,
-  isIncompleteProfile,
-  selectRelevantJobs,
-  type AlertRow,
-  type JobRow,
-  type ProfileRow,
-  type SelectedJob,
-} from "./_digest_lib.ts";
+// Depuis le 19/12/2026, les offres viennent du tri de l'alerte e-mail
+// (send_job_alert_digest_v2, essai à blanc) : une seule règle pour l'e-mail et WhatsApp.
+
+type ProfileRow = {
+  user_id: string;
+  full_name?: string | null;
+  headline?: string | null;
+  location?: string | null;
+  experience_years?: number | null;
+  jobradar_onboarding?: Record<string, unknown> | null;
+  skills?: string[] | null;
+};
+type SelectedJob = {
+  id: string;
+  title: string | null;
+  company_name: string | null;
+  country: string | null;
+  location: string | null;
+  score: number;
+};
+
+function cleanString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
 
 const RELAY_URL = (Deno.env.get("NEXORA_RELAY_URL") ?? "https://nexorabid.app/api/whatsapp/relay").trim();
 const APP_URL = (Deno.env.get("APP_BASE_URL") ?? "https://jobradar.go4jobapp.com").trim().replace(/\/$/, "");
@@ -45,12 +58,6 @@ const MAX_NUDGES = 2;
 const DAY_MS = 24 * 3600 * 1000;
 const CODE_RE = /\bJR-[A-Z0-9]{6}\b/i;
 const STOP_WORDS = new Set(["stop", "arret", "arrêt", "arreter", "arrêter", "desabonner", "désabonner", "unsubscribe"]);
-const JOB_SELECT_COLUMNS = `
-  id, title, company_name, location, country, remote_type, contract_type, seniority,
-  published_at, posted_at, scraped_at, created_at, updated_at, last_seen_at,
-  description_text, official_desc, tags, job_skills, required_skills, optional_skills,
-  job_family, source_url, apply_url, external_id, is_active, is_expired, job_status
-`;
 const DEMAIN = { id: "jr_demain", title: "Recevoir demain" };
 const JUNIOR_RE = /\b(stage|stagiaire|internship|intern|alternance|alternant|apprenti|apprentie|apprentissage)\b/i;
 
@@ -300,46 +307,39 @@ async function findByPhone(db: SupabaseClient, phone: string): Promise<Link | nu
 }
 
 // Offres qui correspondent vraiment, jamais déjà envoyées (e-mail ou WhatsApp) depuis 14 jours.
+// Même tri que l'alerte e-mail : métier dans l'intitulé, pays et contrat respectés, doublons écartés.
 async function matchingJobs(db: SupabaseClient, userId: string, profile: Profile | null): Promise<SelectedJob[]> {
-  const { data: alerts } = await db.from("alerts")
-    .select("id, name, keywords, country, countries, search_query, employment_types, work_modes, skills_keywords, excluded_keywords, frequency, channels, is_active")
-    .eq("user_id", userId).eq("is_active", true);
-  const criteria = buildCriteria(profile, (alerts ?? []) as AlertRow[]);
-  if (isIncompleteProfile(criteria)) return [];
   const since = new Date(Date.now() - 14 * DAY_MS).toISOString().slice(0, 10);
-  const [apps, dismissed, runs] = await Promise.all([
-    db.from("applications").select("job_id").eq("user_id", userId).limit(5000),
-    db.from("job_feedback").select("job_id").eq("user_id", userId).eq("action", "dismissed").limit(5000),
-    db.from("jobradar_digest_runs").select("id").eq("user_id", userId).gte("digest_date", since),
-  ]);
-  const runIds = (runs.data ?? []).map((r: { id: string }) => r.id);
+  const { data: runs } = await db.from("jobradar_digest_runs").select("id").eq("user_id", userId).gte("digest_date", since);
+  const runIds = (runs ?? []).map((r: { id: string }) => r.id);
   const items = runIds.length ? await db.from("jobradar_digest_items").select("job_id").in("run_id", runIds) : { data: [] };
-  const excluded = new Set<string>([
-    ...((dismissed.data ?? []) as { job_id: string }[]).map((r) => String(r.job_id)),
-    ...((items.data ?? []) as { job_id: string }[]).map((r) => String(r.job_id)),
-  ]);
-  const applied = new Set<string>(((apps.data ?? []) as { job_id: string }[]).map((r) => String(r.job_id)));
-  const pool: JobRow[] = [];
-  const base = db.from("jobs").select(JOB_SELECT_COLUMNS).eq("is_active", true)
-    .or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"]);
-  const filter = buildRelevanceOrFilter(criteria);
-  const recent = await base.order("published_at", { ascending: false, nullsFirst: false }).limit(150);
-  pool.push(...((recent.data ?? []) as JobRow[]));
-  if (filter) {
-    const targeted = await db.from("jobs").select(JOB_SELECT_COLUMNS).eq("is_active", true)
-      .or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"])
-      .or(filter).order("published_at", { ascending: false, nullsFirst: false }).limit(300);
-    const seen = new Set(pool.map((j) => j.id));
-    for (const job of (targeted.data ?? []) as JobRow[]) if (!seen.has(job.id)) { seen.add(job.id); pool.push(job); }
+  const already = new Set<string>(((items.data ?? []) as { job_id: string }[]).map((r) => String(r.job_id)));
+  const secret = (Deno.env.get("CRON_SECRET") ?? "").trim();
+  const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+  let list: SelectedJob[] = [];
+  try {
+    const resp = await fetch(`${base}/functions/v1/send_job_alert_digest_v2`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
+        "x-cron-secret": secret,
+      },
+      body: JSON.stringify({ user_id: userId, dry_run: true, limit: 10 }),
+      signal: AbortSignal.timeout(40000),
+    });
+    const out = await resp.json().catch(() => ({}));
+    list = Array.isArray(out?.selected_jobs) ? out.selected_jobs as SelectedJob[] : [];
+    if (!resp.ok) console.warn("tri des offres WhatsApp:", resp.status, String(out?.error ?? "").slice(0, 200));
+  } catch (e) {
+    console.warn("tri des offres WhatsApp:", e instanceof Error ? e.name : e);
+    return [];
   }
-  const selected = selectRelevantJobs({
-    jobs: pool, criteria, savedOrAppliedIds: applied, dismissedIds: excluded, limit: 10,
-    minScorePreview: MIN_SCORE, diagnostics: baseDiagnostics(),
-  });
   // Un profil expérimenté ne reçoit ni stage ni alternance : l'offre doit vraiment lui correspondre.
   const experienced = Number(profile?.experience_years ?? 0) >= 2;
-  return selected
-    .filter((j) => j.score >= MIN_SCORE)
+  return list
+    .filter((j) => j && j.id && !already.has(String(j.id)))
+    .filter((j) => Number(j.score ?? 0) >= MIN_SCORE)
     .filter((j) => !experienced || !JUNIOR_RE.test(cleanString(j.title)))
     .slice(0, MAX_OFFERS);
 }
@@ -519,6 +519,17 @@ Deno.serve(async (req) => {
       console.error("inbound WhatsApp:", e instanceof Error ? e.message : e);
       return json(200, { handled: false });
     }
+  }
+
+  // Essai à blanc : les offres qu'Ama choisirait pour un compte, sans rien envoyer.
+  if (route === "essai") {
+    if (!cronOk(req)) return json(401, { ok: false });
+    let userId = "";
+    try { userId = String(JSON.parse(raw || "{}").user_id ?? ""); } catch { /* corps illisible */ }
+    if (!userId) return json(400, { ok: false, error: "user_id manquant" });
+    const profile = await fetchProfile(db, userId);
+    const jobs = await matchingJobs(db, userId, profile);
+    return json(200, { ok: true, offres: jobs.map((j) => ({ titre: j.title, employeur: j.company_name, pays: j.country, score: j.score })) });
   }
 
   if (route === "run" || route === "test") {

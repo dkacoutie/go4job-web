@@ -67,6 +67,8 @@ export type Intent = {
   remoteOnly: boolean;
   contracts: Set<string> | null; // null = tous contrats
   level: "starter" | "junior" | "intermediate" | "senior" | "executive" | null;
+  sauf?: string[]; // mots d'intitulé écartés pour ce métier
+  appris?: { mots: Set<string>; pays: Set<string>; pasSenior: boolean; pasStage: boolean }; // appris des « Pas pour moi »
 };
 
 export type RapMatch = {
@@ -108,7 +110,7 @@ const GENERIC_WORDS = new Set([
   "job", "jobs", "emploi", "offre", "offres", "opportunite", "opportunity", "opportunities",
   "alerte", "poste", "mission", "travail", "work", "recrutement", "cdi", "cdd", "stage",
   "interim", "alternance", "teletravail", "remote", "hybride", "hybrid", "tous", "toutes",
-  "contrats", "modes", "pays",
+  "contrats", "modes", "pays", "freelance", "freelances", "independant", "independante",
 ].map((w) => stem(w)));
 
 // Mots faibles : utiles dans un métier à plusieurs mots, jamais seuls.
@@ -160,7 +162,10 @@ function phraseIn(needles: string[], hay: string[]): boolean {
     let ok = true;
     for (let k = 1; k < needles.length; k++) {
       const next = hay.indexOf(needles[k], pos + 1);
-      if (next === -1 || next - pos > 2) { ok = false; break; }
+      // Deux mots : côte à côte (« Responsable technique projets » n'est pas « responsable de projet »).
+      // Trois mots ou plus : un mot au plus entre deux mots.
+      const maxGap = needles.length === 2 ? 1 : 2;
+      if (next === -1 || next - pos > maxGap) { ok = false; break; }
       pos = next;
     }
     if (ok) return true;
@@ -203,7 +208,7 @@ const METIERS: string[][] = [
   ["développeur web", "web developer", "développeur front", "développeur frontend", "développeur full stack", "développeur fullstack", "intégrateur web", "frontend developer", "full stack developer"],
   ["infirmier", "nurse", "ide", "infirmière"],
   ["chauffeur", "driver", "conducteur", "chauffeur livreur"],
-  ["poids lourd", "chauffeur pl", "conducteur pl", "spl", "poids lourds", "chauffeur spl"],
+  ["poids lourd", "chauffeur pl", "conducteur pl", "spl", "poids lourds", "chauffeur spl", "chauffeur poids lourd", "conducteur poids lourd", "chauffeur routier", "conducteur routier"],
   ["livreur", "coursier", "delivery driver", "chauffeur livreur", "livreur médical"],
   ["facteur", "postier", "agent de distribution", "distributeur de courrier"],
   ["caissier", "caissière", "cashier", "hôte de caisse", "hôtesse de caisse", "employé de caisse"],
@@ -237,24 +242,33 @@ const METIERS: string[][] = [
   ["aide soignant", "aide soignante", "nursing assistant", "auxiliaire de vie"],
 ];
 
-type Metier = { variants: string[][] };
+// Intitulés écartés pour un métier (ex. un chauffeur poids lourd ne veut pas
+// d'offres de mécanicien poids lourd).
+const METIER_SAUF: Record<string, string[]> = {
+  "poids lourd": ["mécanicien", "mécanique", "technicien", "pneumatique", "carrossier", "atelier", "électricien", "commercial", "vendeur"],
+  "chauffeur": ["mécanicien", "technicien", "carrossier"],
+  "livreur": ["mécanicien", "technicien"],
+};
+
+type Metier = { variants: string[][]; sauf: string[] };
 const METIER_INDEX: Metier[] = METIERS.map((list) => ({
+  sauf: (METIER_SAUF[list[0]] ?? []).flatMap((w) => tokens(w)),
   variants: Array.from(new Map(list.map((v) => {
     const t = tokens(v);
     return [t.join(" "), t] as [string, string[]];
   })).values()).filter((t) => t.length > 0),
 }));
 
-function findMetier(core: string[]): { heads: string[][]; used: Set<string> } | null {
-  let best: { heads: string[][]; used: Set<string>; size: number } | null = null;
+function findMetier(core: string[]): { heads: string[][]; used: Set<string>; sauf: string[] } | null {
+  let best: { heads: string[][]; used: Set<string>; size: number; sauf: string[] } | null = null;
   for (const m of METIER_INDEX) {
     for (const v of m.variants) {
       if (v.every((t) => core.includes(t)) && (!best || v.length > best.size)) {
-        best = { heads: m.variants, used: new Set(v), size: v.length };
+        best = { heads: m.variants, used: new Set(v), size: v.length, sauf: m.sauf };
       }
     }
   }
-  return best ? { heads: best.heads, used: best.used } : null;
+  return best ? { heads: best.heads, used: best.used, sauf: best.sauf.filter((t) => !core.includes(t)) } : null;
 }
 
 // ---------------------------------------------------------------- pays
@@ -340,6 +354,10 @@ function contractOf(value: string): string | null {
 }
 
 function jobContracts(job: RapJob): Set<string> {
+  const t0 = norm(job.title);
+  // Un intitulé « Stagiaire … » ou « Alternance … » décide, quel que soit le contrat affiché.
+  if (/\b(stage|stagiaire|intern|internship)\b/.test(t0)) return new Set(["stage"]);
+  if (/\b(alternance|alternant|apprenti|apprentissage)\b/.test(t0)) return new Set(["alternance"]);
   const out = new Set<string>();
   for (const part of String(job.contract_type ?? "").split(/[,/]/)) {
     const c = contractOf(part);
@@ -395,7 +413,7 @@ function nameSegments(name: string): { core: string; rest: string[] } {
   return { core, rest: parts };
 }
 
-function buildHeadAndQualifiers(coreText: string): { heads: string[][]; qualifiers: string[]; contractHint: string | null } | null {
+function buildHeadAndQualifiers(coreText: string): { heads: string[][]; qualifiers: string[]; contractHint: string | null; sauf?: string[] } | null {
   const contractHint = /^\s*(stage|stagiaire)\b/i.test(coreText) ? "stage"
     : /^\s*(alternance|alternant)\b/i.test(coreText) ? "alternance" : null;
   const core = phraseTokens(coreText);
@@ -403,7 +421,7 @@ function buildHeadAndQualifiers(coreText: string): { heads: string[][]; qualifie
   const metier = findMetier(core);
   if (metier) {
     const qualifiers = core.filter((t) => !metier.used.has(t) && !WEAK_WORDS.has(t));
-    return { heads: metier.heads, qualifiers, contractHint };
+    return { heads: metier.heads, qualifiers, contractHint, sauf: metier.sauf };
   }
   // Métier inconnu du dictionnaire : les 2 premiers mots forment le métier,
   // le reste sert de domaine.
@@ -486,6 +504,7 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
       ...g,
       contracts,
       level: levelOf(rest.join(" ")) ?? levelOf(onb.experienceLevel),
+      sauf: built.sauf ?? [],
     });
   }
   intents.push(...alertIntents);
@@ -508,6 +527,7 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
         ...g,
         contracts: contractsFrom(onb.employmentTypes, built.contractHint),
         level: levelOf(onb.experienceLevel),
+        sauf: built.sauf ?? [],
       });
     }
   }
@@ -529,6 +549,11 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
   // 1. Métier dans l'intitulé
   const head = intent.heads.find((h) => phraseIn(h, titleArr));
   if (!head) return { ok: false, score: 0, reasons, reject: "metier_absent_du_titre" };
+  if (intent.sauf && intent.sauf.some((t) => titleSet.has(t))) return { ok: false, score: 0, reasons, reject: "autre_metier" };
+  const appris = intent.appris;
+  if (appris && appris.mots.size && titleArr.some((t) => appris.mots.has(t) && !head.includes(t))) {
+    return { ok: false, score: 0, reasons, reject: "appris_pas_pour_moi" };
+  }
   let score = 50;
   reasons.push("metier_dans_titre");
   if (intent.heads[0] && intent.heads[0] === head) score += 5;
@@ -554,8 +579,16 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
     }
   }
 
+  if (appris && appris.pays.size && geo.codes.size && Array.from(geo.codes).every((c) => appris.pays.has(c))) {
+    return { ok: false, score: 0, reasons, reject: "appris_pays" };
+  }
+
   // 4. Contrat
   const jc = jobContracts(job);
+  if (appris?.pasStage && (jc.has("stage") || jc.has("alternance")) && !(intent.contracts && (intent.contracts.has("stage") || intent.contracts.has("alternance")))) {
+    return { ok: false, score: 0, reasons, reject: "appris_niveau" };
+  }
+  if (appris?.pasSenior && SENIOR_TITLE.test(titleNorm)) return { ok: false, score: 0, reasons, reject: "appris_niveau" };
   if (intent.contracts) {
     if (jc.size > 0 && !Array.from(jc).some((c) => intent.contracts!.has(c))) {
       return { ok: false, score: 0, reasons, reject: "contrat" };
@@ -583,8 +616,7 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
       reasons.push("domaine_dans_titre");
     } else {
       const descSet = tokenSet(`${descText(job)} ${(job.required_skills ?? []).join(" ")} ${(job.job_skills ?? []).join(" ")}`);
-      const boostInTitle = intent.boosts.some((b) => titleSet.has(b) && !head.includes(b));
-      if (intent.qualifiers.every((q) => qualifierIn(q, descSet)) || boostInTitle) {
+      if (intent.qualifiers.every((q) => qualifierIn(q, descSet))) {
         score += 8;
         reasons.push("domaine_dans_description");
       } else {
@@ -644,20 +676,71 @@ export function dedupeAndDiversify<T extends { title?: string | null; company_na
   const seen = new Set<string>();
   const perCompany = new Map<string, number>();
   const kept: T[] = [];
+  const keptTitles: Set<string>[] = [];
   let dropped = 0;
   for (const job of ranked) {
     const key = duplicateKey(job);
     const company = norm(job.company_name);
     const count = company ? perCompany.get(company) ?? 0 : 0;
-    if (seen.has(key) || (company && count >= maxPerCompany)) {
+    // Même offre relayée par deux sites (intitulé long presque identique, employeur différent).
+    const words = new Set(tokens(job.title).filter((t) => !/^\d+$/.test(t)));
+    const sameAd = words.size >= 4 && keptTitles.some((k) => {
+      let common = 0;
+      for (const w of words) if (k.has(w)) common += 1;
+      return common / (words.size + k.size - common) >= 0.8;
+    });
+    if (seen.has(key) || sameAd || (company && count >= maxPerCompany)) {
       dropped += 1;
       continue;
     }
     seen.add(key);
+    keptTitles.push(words);
     if (company) perCompany.set(company, count + 1);
     kept.push(job);
   }
   return { kept, dropped };
+}
+
+// Apprendre des « Pas pour moi » d'une personne (comme le pouce vers le bas
+// d'Indeed ou « Pas intéressé » de LinkedIn) :
+//  - un mot de l'intitulé refusé deux fois (ou une fois avec la raison
+//    « pas mon métier ») n'est plus proposé, sauf s'il fait partie du métier demandé ;
+//  - « pas le bon pays » écarte ce pays, sauf s'il a été choisi dans l'alerte ;
+//  - « pas mon niveau » sur un stage écarte les stages, sur un poste senior
+//    (deux fois) écarte les postes seniors.
+export type Refus = { title?: string | null; country?: string | null; location?: string | null; reason?: string | null };
+
+export function apprendreDesRefus(intents: Intent[], refus: Refus[]): void {
+  if (!refus.length) return;
+  const poids = new Map<string, number>();
+  const pays = new Set<string>();
+  let stage = 0;
+  let senior = 0;
+  for (const r of refus) {
+    const raison = norm(r.reason);
+    const t = norm(r.title);
+    if (raison === "lieu") {
+      for (const c of jobGeo({ id: "", country: r.country, location: r.location }).codes) pays.add(c);
+      continue;
+    }
+    if (raison === "niveau") {
+      if (/\b(stage|stagiaire|intern|internship|alternance|alternant)\b/.test(t)) stage += 1;
+      if (SENIOR_TITLE.test(t)) senior += 1;
+      continue;
+    }
+    const w = raison === "metier" ? 2 : 1;
+    for (const tok of new Set(phraseTokens(String(r.title ?? "")))) {
+      if (tok.length < 4 || WEAK_WORDS.has(tok) || /^\d+$/.test(tok)) continue;
+      poids.set(tok, (poids.get(tok) ?? 0) + w);
+    }
+  }
+  for (const intent of intents) {
+    const proteges = new Set<string>([...intent.heads.flat(), ...intent.qualifiers, ...intent.boosts]);
+    const mots = new Set<string>();
+    for (const [tok, p] of poids) if (p >= 2 && !proteges.has(tok)) mots.add(tok);
+    const paysAppris = new Set(Array.from(pays).filter((c) => !(intent.countries && intent.countries.has(c))));
+    intent.appris = { mots, pays: paysAppris, pasSenior: senior >= 2, pasStage: stage >= 1 };
+  }
 }
 
 // Termes pour aller chercher en base les offres dont l'intitulé contient le
