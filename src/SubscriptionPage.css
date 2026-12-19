@@ -55,12 +55,6 @@
   border-radius: var(--radius-sm);
 }
 
-.subscription-hero .subscription-hero__cta {
-  background: #fff;
-  color: var(--brand-800);
-}
-
-.subscription-hero .subscription-hero__cta:hover { background: var(--brand-50); }
 
 .subscription-hero__kicker { letter-spacing: 0.12em; }
 
