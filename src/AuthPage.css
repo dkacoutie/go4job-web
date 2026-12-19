@@ -320,3 +320,11 @@
   font-weight: 800;
   color: var(--muted);
 }
+
+/* Inscription directe depuis « Créer mon alerte gratuite » (19/12/2026) :
+   sur téléphone, le formulaire passe avant le bloc de présentation, qui
+   devient inutile (le visiteur sait déjà pourquoi il est là). */
+@media (max-width: 920px){
+  .auth-shell--quick .hero{ display: none; }
+  .auth-shell--quick .card{ order: -1; }
+}

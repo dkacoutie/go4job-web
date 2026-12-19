@@ -1,0 +1,134 @@
+import { supabase } from "./supabaseClient";
+
+// Alerte en deux gestes (19/12/2026) : le visiteur venu d'une pub ou d'une
+// recherche tape son métier sur une page d'offres, crée son compte, et son
+// alerte gratuite est créée tout de suite, sans repasser par l'onboarding.
+// La demande est gardée dans le navigateur le temps de l'inscription (aller
+// retour Google compris), puis consommée par /jobradar/alerte-creee.
+
+const PENDING_KEY = "jr_pending_alert";
+const SOURCE_KEY = "jr_visit_source";
+const SEEN_PREFIX = "jr_mesure_";
+const PENDING_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+
+export const QUICK_ALERT_FINISH_PATH = "/jobradar/alerte-creee";
+
+export type PendingAlert = {
+  keyword: string;
+  country: string | null;
+  place: string;
+  at: number;
+};
+
+function cleanKeyword(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
+/** Métier lisible tiré d'un titre d'offre : « Comptable (H/F) — SOGENA — Abidjan » devient « Comptable ». */
+export function keywordFromJobTitle(title: string | null | undefined): string {
+  if (!title) return "";
+  const first = title.split(/\s[—–-]\s|\s\(|\s\/\s|,/)[0] ?? "";
+  const cleaned = first.replace(/\b(H\/F|F\/H|H\s?-\s?F)\b/gi, "").replace(/\s+/g, " ").trim();
+  if (cleaned.length < 3) return "";
+  const lower = cleaned.toLocaleLowerCase("fr-FR");
+  return cleanKeyword(lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1));
+}
+
+export function savePendingAlert(keyword: string, country: string | null, place: string) {
+  const value: PendingAlert = { keyword: cleanKeyword(keyword), country, place, at: Date.now() };
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(value));
+  } catch {
+    // stockage indisponible : l'utilisateur passera par l'onboarding classique
+  }
+}
+
+export function readPendingAlert(): PendingAlert | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingAlert;
+    if (!parsed || typeof parsed.at !== "number" || Date.now() - parsed.at > PENDING_MAX_AGE_MS) {
+      localStorage.removeItem(PENDING_KEY);
+      return null;
+    }
+    return { ...parsed, keyword: cleanKeyword(String(parsed.keyword ?? "")) };
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingAlert() {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Source de la visite, gardée pour toute la session de navigation : meta, google, whatsapp, direct... */
+export function visitSource(): string {
+  try {
+    const stored = sessionStorage.getItem(SOURCE_KEY);
+    if (stored) return stored;
+    const params = new URLSearchParams(window.location.search);
+    const utm = (params.get("utm_source") ?? "").toLowerCase();
+    let source = "direct";
+    if (params.has("fbclid") || /^(fb|facebook|instagram|ig|meta)/.test(utm)) source = "meta";
+    else if (utm) source = utm;
+    else if (params.has("gclid")) source = "google";
+    else if (document.referrer) {
+      try {
+        const host = new URL(document.referrer).hostname;
+        if (/facebook|instagram|fb\./.test(host)) source = "meta";
+        else if (/google\./.test(host)) source = "google";
+        else if (/whatsapp|wa\.me/.test(host)) source = "whatsapp";
+        else if (!host.endsWith("go4jobapp.com")) source = "autre_site";
+      } catch {
+        // referrer illisible
+      }
+    }
+    source = source.replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "direct";
+    sessionStorage.setItem(SOURCE_KEY, source);
+    return source;
+  } catch {
+    return "direct";
+  }
+}
+
+export type FunnelStep =
+  | "visite_offres"
+  | "visite_offre"
+  | "clic_alerte"
+  | "page_inscription"
+  | "compte_cree"
+  | "alerte_creee";
+
+/**
+ * Compte une étape de l'entonnoir (sans donnée personnelle ni cookie). Les
+ * visites et la page d'inscription ne comptent qu'une fois par session de
+ * navigation, pour mesurer des personnes et pas des rechargements.
+ */
+export function trackFunnel(step: FunnelStep) {
+  try {
+    if (step === "visite_offres" || step === "visite_offre" || step === "page_inscription") {
+      const key = `${SEEN_PREFIX}${step === "visite_offre" ? "visite_offres" : step}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    }
+  } catch {
+    // ignore
+  }
+  const source = visitSource();
+  void supabase.rpc("jobradar_mesure", { p_etape: step === "visite_offre" ? "visite_offres" : step, p_source: source }).then(
+    () => undefined,
+    () => undefined
+  );
+}
+
+/** Garde la demande d'alerte puis ouvre l'inscription. */
+export function startQuickAlert(go: (path: string) => void, keyword: string, country: string | null, place: string) {
+  savePendingAlert(keyword, country && /^[A-Z]{2}$/.test(country) ? country : null, place);
+  trackFunnel("clic_alerte");
+  go("/auth?inscription=1");
+}

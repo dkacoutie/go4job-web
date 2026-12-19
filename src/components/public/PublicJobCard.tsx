@@ -14,7 +14,10 @@ export default function PublicJobCard({ job, compact = false }: Props) {
   const salary = formatSalary(job);
   const contract = formatContract(job.contract_type);
   const when = formatRelativeDate(job.posted_at);
-  const place = job.location?.trim() || null;
+  // Certaines sources envoient une zone technique (« AFRICA_WEST ») au lieu
+  // d'une ville : on ne l'affiche pas (19/12/2026).
+  const rawPlace = job.location?.trim() || null;
+  const place = rawPlace && !/^[A-Z]+(_[A-Z]+)+$/.test(rawPlace) ? rawPlace : null;
 
   return (
     <Link

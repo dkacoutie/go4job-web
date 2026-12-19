@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   fetchPublicJobsInCountry,
   PUBLIC_JOBS_PAGE_SIZE,
@@ -14,6 +14,10 @@ import { GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
 import PublicJobCard from "./components/public/PublicJobCard";
 import FeaturedOffers from "./components/FeaturedOffers";
 import { openGuide } from "./components/guide/guideEvents";
+import QuickAlertCard from "./components/public/QuickAlertCard";
+import QuickAlertSticky from "./components/public/QuickAlertSticky";
+import { useSession } from "./lib/useSession";
+import { startQuickAlert, trackFunnel } from "./lib/quickAlert";
 import "./PublicOffersPreviewPage.css";
 
 // /offres : recherche libre dans les offres d'un pays, sans compte
@@ -28,6 +32,7 @@ function clampPage(raw: string | null): number {
 
 export default function PublicOffersPreviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const q = (searchParams.get("q") ?? "").trim();
   const page = clampPage(searchParams.get("page"));
   const country = findCountry(searchParams.get("pays")) ?? getSavedCountry();
@@ -36,6 +41,14 @@ export default function PublicOffersPreviewPage() {
   const [result, setResult] = useState<CountrySearchResult | null>(null);
   const [error, setError] = useState(false);
   const metiers = useMetierReferentiel(draft);
+  const { session, loading: sessionLoading } = useSession();
+  // Visiteur sans compte : on lui propose l'alerte gratuite (19/12/2026).
+  const showAlertOffer = !sessionLoading && !session;
+  const alertCountry = country.code.length === 2 ? country.code : null;
+
+  useEffect(() => {
+    trackFunnel("visite_offres");
+  }, []);
 
   usePageMeta({
     title: q ? `Offres « ${q} » ${country.inName}` : `Offres d'emploi et de stage ${country.inName}`,
@@ -192,6 +205,10 @@ export default function PublicOffersPreviewPage() {
         </div>
       </header>
 
+      {showAlertOffer && (
+        <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_haut" variant="hero" />
+      )}
+
       {!q && page === 1 && <FeaturedOffers countryCode={country.code} />}
 
       <p className="offers-summary" aria-live="polite">
@@ -221,8 +238,13 @@ export default function PublicOffersPreviewPage() {
 
       {!error && jobs !== null && jobs.length > 0 && (
         <div className="offers-list">
-          {jobs.map((job) => (
-            <PublicJobCard key={job.id} job={job} />
+          {jobs.map((job, index) => (
+            <Fragment key={job.id}>
+              <PublicJobCard job={job} />
+              {showAlertOffer && index === 5 && jobs.length > 8 && (
+                <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_liste" />
+              )}
+            </Fragment>
           ))}
         </div>
       )}
@@ -234,9 +256,13 @@ export default function PublicOffersPreviewPage() {
             dès qu'une offre sort, même pour un métier rare.
           </p>
           <div className="offers-note__actions">
-            <Link className="btn btnPrimary" to="/auth" state={{ from: `/jobradar/alerts?nom=${encodeURIComponent(q)}` }}>
+            <button
+              type="button"
+              className="btn btnPrimary"
+              onClick={() => startQuickAlert((path) => navigate(path), q, alertCountry, "offres_vide")}
+            >
               Créer une alerte
-            </Link>
+            </button>
             <button type="button" className="btn" onClick={() => openGuide("search")}>
               Demander à {GUIDE_NAME}
             </button>
@@ -271,6 +297,8 @@ export default function PublicOffersPreviewPage() {
           )}
         </nav>
       )}
+
+      {showAlertOffer && <QuickAlertSticky keyword={q} country={alertCountry} place="offres_barre" />}
 
       <nav className="offers-places" aria-label="Parcourir par ville ou pays">
         <span>Par lieu :</span>
