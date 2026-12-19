@@ -46,7 +46,7 @@
   font-size: 13.5px;
 }
 
-.pill{
+.alerts-shell .pill{
   display:inline-flex;
   align-items:center;
   height: 24px;
@@ -183,14 +183,15 @@
   font-weight: 740;
 }
 
-.title{
+.alerts-shell .title{
+  margin: 0 0 4px;
   font-size: 18px;
   font-weight: 700;
   margin-top: 4px;
   letter-spacing: -0.02em;
 }
 
-.sub{
+.alerts-shell .sub{
   margin-top: 6px;
   color: var(--muted);
   font-size: 13px;
@@ -220,7 +221,7 @@
   }
 }
 
-.label{
+.alerts-shell .label{
   display:grid;
   gap: 7px;
   font-weight: 600;
@@ -228,7 +229,7 @@
   color: var(--text);
 }
 
-.input{
+.alerts-shell .input{
   height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
@@ -239,7 +240,7 @@
   transition: box-shadow 140ms ease, border-color 140ms ease;
 }
 
-.input:focus{
+.alerts-shell .input:focus{
   border-color: var(--brand-600);
   box-shadow: var(--ring);
 }
@@ -552,7 +553,7 @@
   gap: 8px;
 }
 
-.chip{
+.alerts-shell .chip{
   background: var(--bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -703,3 +704,16 @@
 @media (prefers-reduced-motion: reduce) {
   .skeletonCard{ animation: none; }
 }
+
+/* ===== Refonte 19/12/2026 : même famille visuelle que le fil d'offres ===== */
+.alerts-hero {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.alerts-hero h1 { font-family: var(--font-display); color: var(--brand-900); }
+.alerts-hero p { color: var(--text-soft) !important; }
+.alerts-hero .btn { border-color: var(--border-strong); }
+.alerts-shell .mutedTitle { text-transform: none; letter-spacing: 0; font-size: 18px; font-weight: 800; color: var(--brand-900); }
+.alerts-hero .pill { background: var(--leaf-100); color: var(--leaf-700); border-color: transparent; }
+.alerts-hero p { font-size: 15px; }

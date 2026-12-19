@@ -354,7 +354,7 @@ export default function PricingPlansBlock({
       {!paystackEnabled && (
         <div className="pricing-error">Le paiement est temporairement indisponible. Réessaie dans quelques instants.</div>
       )}
-      {errorMsg && <div className="pricing-error">Erreur : {errorMsg}</div>}
+      {errorMsg && <div className="pricing-error" role="alert">{errorMsg}</div>}
       {infoMsg && <div className="pricing-info">{infoMsg}</div>}
 
       {showIntent && intendedPlan && (
@@ -376,7 +376,7 @@ export default function PricingPlansBlock({
       )}
 
       {showPostCheckout && showActions && (
-        <div className="pricing-success-actions" aria-label="Suite apres achat">
+        <div className="pricing-success-actions" aria-label="Suite après achat">
           <button
             type="button"
             className="pricing-success-actions__primary"
@@ -395,7 +395,7 @@ export default function PricingPlansBlock({
       )}
 
       {loading ? (
-        <div className="pricing-loading">Chargement...</div>
+        <div className="pricing-loading">Un instant…</div>
       ) : (
         <>
           <section className="pricing-grid">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
@@ -627,10 +628,10 @@ export default function JobDetailsPage() {
           </button>
         </div>
 
-        {errorMsg && <div className="jd-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="jd-error" role="alert">{errorMsg}</div>}
 
         {busy ? (
-          <div className="jd-empty">Chargement de l'offre...</div>
+          <div className="jd-empty">Un instant, on ouvre l'offre…</div>
         ) : !job ? (
           <div className="jd-missing">
             <div className="jd-missingTitle">Cette offre n'est plus disponible</div>
@@ -663,7 +664,7 @@ export default function JobDetailsPage() {
                   imgClassName="jd-avatarImg"
                 />
                 <div>
-                  <h1 className="jd-title">{job.title ?? "Offre"}</h1>
+                  <h1 className="jd-title">{cleanJobTitle(job.title, job.company_name).title}</h1>
                   <div className="jd-sub">
                     {(job.company_name ?? "-") +
                       " | " +
@@ -704,7 +705,7 @@ export default function JobDetailsPage() {
             <WhatsAppChannelButton
               place="offre_connecte"
               className="jd-waChannel"
-              text="Reçois d'autres offres comme celle-ci chaque jour sur la chaîne WhatsApp JobRadar."
+              text="D’autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
             />
 
             {allowPremium ? (

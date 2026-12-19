@@ -955,7 +955,7 @@
   margin-bottom: 12px;
 }
 
-.chip {
+.jr-shell .chip {
   display: inline-flex;
   align-items: center;
   font-size: 12px;
@@ -967,13 +967,13 @@
   line-height: 1;
 }
 
-.chipStrong {
+.jr-shell .chipStrong {
   border-color: transparent;
   background: var(--brand-100);
   color: var(--brand-800);
 }
 
-.chipSoft {
+.jr-shell .chipSoft {
   border-color: var(--jr-border);
   background: var(--bg);
   color: var(--jr-muted);
@@ -1275,7 +1275,7 @@
     margin-bottom: 8px;
   }
 
-  .chip {
+  .jr-shell .chip {
     font-size: 11px;
     padding: 5px 8px;
   }
@@ -1386,7 +1386,7 @@
     margin-bottom: 6px;
   }
 
-  .chip {
+  .jr-shell .chip {
     font-size: 10.5px;
     padding: 4px 7px;
   }
@@ -1511,4 +1511,59 @@
     height: auto;
     padding: 0 14px;
   }
+}
+
+/* ===== Refonte 19/12/2026 =====
+   Le fil s'aligne sur l'en-tête, l'en-tête du fil est plus léger,
+   et le geste principal d'une carte devient « Voir l'offre ». */
+.jr-main { max-width: none; padding: 0; }
+.jr-shell { padding-top: 10px; }
+.jr-hero { background: var(--panel); padding: 24px; }
+.jr-hero::before { display: none; }
+.jr-hero h1 { font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); color: var(--brand-900); margin: 0; }
+.jr-cardActions--v2 { align-items: stretch; }
+.jr-cardActions--v2 .jr-ctaSm { width: 100%; max-width: none; min-height: 44px; font-size: 14.5px; }
+.jr-cardActions--v2 .jr-footerActions { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+.jr-saveBtn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--brand-800);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jr-saveBtn:hover { background: var(--brand-50); border-color: var(--brand-400); }
+.jr-saveBtn:disabled { opacity: 0.6; cursor: default; }
+.jr-cardActions--v2 .jr-dangerOutline { min-height: 40px; }
+
+/* Téléphone : recherche en pleine largeur, tri et actualisation sur une ligne,
+   filtres en grille régulière (refonte du 19 déc. 2026). */
+@media (max-width: 720px) {
+  .jr-shell .jr-searchRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .jr-shell .jr-searchRow > .jr-searchInput { grid-column: 1 / -1; }
+  .jr-shell .jr-searchRow > .jr-modeToggle { min-width: 0; }
+  .jr-shell .jr-searchRow > .jrBtnOutline { width: auto; padding: 0 16px; }
+  .jr-shell .jr-searchRow > .jrBtnOutline:only-of-type:first-child { grid-column: 1 / -1; }
+
+  .jr-shell .jr-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .jr-shell .jr-filterSelect {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+  }
+  .jr-shell .jr-filterSelect select { flex: 1; width: 100%; min-width: 0; font-size: 16px; text-overflow: ellipsis; }
 }

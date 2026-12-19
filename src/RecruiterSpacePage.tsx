@@ -104,7 +104,7 @@ export default function RecruiterSpacePage() {
   usePageMeta({
     title: "Espace recruteur JobRadar : publiez votre offre d'emploi gratuitement",
     description:
-      "Déposez votre offre d'emploi en Côte d'Ivoire gratuitement. Collez vos TDR, Ama rédige une offre claire, vous corrigez et publiez.",
+      "Publiez votre offre d'emploi gratuitement. Collez votre fiche de poste, Ama rédige une offre claire, vous la relisez et vous publiez.",
     path: "/recruteurs",
   });
 
@@ -128,7 +128,7 @@ export default function RecruiterSpacePage() {
   }, [recharger]);
 
   if (chargement) {
-    return <div className="recr recr--center">Chargement de votre espace…</div>;
+    return <div className="recr recr--center">Un instant, on ouvre votre espace…</div>;
   }
 
   if (!moi) {
@@ -214,9 +214,9 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
         <p className="recr-kicker">Espace recruteur</p>
         <h1>Publiez votre offre d'emploi gratuitement</h1>
         <p>
-          Collez vos TDR ou votre fiche de poste. {GUIDE_NAME}, l'assistante automatique de JobRadar, en fait
-          une offre claire. Vous la corrigez, vous publiez, et elle part dans les alertes des candidats
-          concernés.
+          Collez votre fiche de poste ou vos termes de référence (TDR). {GUIDE_NAME}, l'assistante automatique
+          de JobRadar, en fait une offre claire. Vous la relisez, vous publiez, et elle part dans les alertes des
+          candidats qui cherchent ce métier.
         </p>
       </header>
 
@@ -228,20 +228,30 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
               <p className="recr-muted">Pas de mot de passe : on vous envoie un code par e-mail.</p>
               <label>
                 E-mail professionnel
-                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  inputMode="email"
+                  placeholder="prenom.nom@entreprise.com"
+                />
               </label>
               <label>
                 Structure qui recrute
-                <input value={structure} onChange={(e) => setStructure(e.target.value)} placeholder="Entreprise, ONG, cabinet…" />
+                <input value={structure} onChange={(e) => setStructure(e.target.value)} placeholder="Entreprise, ONG, cabinet…" autoComplete="organization" />
               </label>
-              <label>
-                Votre nom
-                <input value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="name" />
-              </label>
-              <label>
-                Téléphone
-                <input value={telephone} onChange={(e) => setTelephone(e.target.value)} autoComplete="tel" inputMode="tel" />
-              </label>
+              <div className="recr-fields">
+                <label>
+                  Votre nom
+                  <input value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="name" placeholder="Prénom et nom" />
+                </label>
+                <label>
+                  Téléphone
+                  <input value={telephone} onChange={(e) => setTelephone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="+225 07 00 00 00 00" />
+                </label>
+              </div>
               {erreur && <p className="recr-error">{erreur}</p>}
               <button className="btn btnPrimary" type="submit" disabled={envoi}>
                 {envoi ? "Envoi du code…" : "Recevoir mon code"}
@@ -280,7 +290,7 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
         <section className="recr-card recr-card--soft">
           <h2>Comment ça marche</h2>
           <ol className="recr-steps">
-            <li>Vous collez vos TDR, une fiche de poste ou quelques lignes.</li>
+            <li>Vous collez une fiche de poste, des termes de référence ou quelques lignes.</li>
             <li>{GUIDE_NAME} complète l'offre avec ce que demandent les offres proches, et vous demande ce qu'elle ne peut pas deviner.</li>
             <li>Vous corrigez ce qui ne va pas et vous cliquez sur Publier.</li>
             <li>Un contrôle automatique vérifie qu'aucun argent n'est demandé aux candidats, puis l'offre est en ligne.</li>
@@ -374,7 +384,7 @@ function Tableau({
       {moi.offres.length === 0 ? (
         <section className="recr-card recr-empty">
           <h2>Aucune offre pour l'instant</h2>
-          <p className="recr-muted">Collez vos TDR et {GUIDE_NAME} vous prépare l'offre en quelques secondes.</p>
+          <p className="recr-muted">Collez votre fiche de poste et {GUIDE_NAME} vous prépare l'offre en quelques secondes.</p>
           <button className="btn btnPrimary" type="button" onClick={onNouvelle}>
             Déposer ma première offre
           </button>

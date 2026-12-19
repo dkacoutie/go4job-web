@@ -116,9 +116,14 @@ export default function LandingPage() {
             Les offres d'emploi {country.inName}, réunies chaque matin.
           </h1>
           <p className="home-hero__lead">
-            On relève chaque jour les annonces publiées sur les sites d'emploi et sur les sites des
-            entreprises. Tu lis l'offre en entier et tu postules, sans compte et sans payer.
+            On rassemble les annonces des sites d'emploi et des entreprises. Tu lis l'offre en
+            entier et tu postules, sans compte et sans payer.
           </p>
+          <ul className="home-hero__proof" aria-label="Ce que JobRadar te garantit">
+            <li>Lecture gratuite, sans compte</li>
+            <li>La source et la date sur chaque offre</li>
+            <li>Aucun paiement demandé pour un emploi</li>
+          </ul>
         </div>
 
         <div className="home-chat" aria-label={`Message de ${GUIDE_NAME}`}>
@@ -169,7 +174,7 @@ export default function LandingPage() {
           <WhatsAppChannelButton
             place="accueil_haut"
             className="home-waChannel"
-            text="Les meilleures offres du jour arrivent aussi sur notre chaîne WhatsApp, gratuitement."
+            text="De nouvelles offres passent aussi sur notre chaîne WhatsApp, plusieurs fois par semaine. C’est gratuit."
           />
           <p className="home-otherCountry">
             Tu cherches dans un autre pays ? France, Canada, Belgique, Sénégal et d'autres sont sur{" "}
@@ -210,6 +215,27 @@ export default function LandingPage() {
         )}
       </section>
 
+      <section className="home-steps" aria-labelledby="home-steps-title">
+        <h2 id="home-steps-title" className="home-steps__title">Comment ça marche</h2>
+        <ol className="home-steps__list">
+          <li>
+            <span className="home-steps__num" aria-hidden="true">1</span>
+            <strong>Tape ton métier ou ta ville</strong>
+            <span>Comptable, chauffeur, stage, Abidjan, Paris… Les offres ouvertes s'affichent tout de suite.</span>
+          </li>
+          <li>
+            <span className="home-steps__num" aria-hidden="true">2</span>
+            <strong>Lis l'offre en entier</strong>
+            <span>Tu vois qui recrute, où, le type de contrat et le site d'origine de l'annonce.</span>
+          </li>
+          <li>
+            <span className="home-steps__num" aria-hidden="true">3</span>
+            <strong>Postule, ou laisse-nous te prévenir</strong>
+            <span>Tu postules chez le recruteur. Avec une alerte, les nouvelles offres de ton métier arrivent par e-mail.</span>
+          </li>
+        </ol>
+      </section>
+
       <section className="home-trust" aria-labelledby="home-trust-title">
         <div>
           <h2 id="home-trust-title">Personne ne doit te faire payer pour un emploi</h2>
@@ -228,8 +254,8 @@ export default function LandingPage() {
         <div className="home-card home-card--whatsapp">
           <h2>Les nouvelles offres sur ton WhatsApp</h2>
           <p>
-            Une sélection des nouvelles offres de Côte d'Ivoire, partagée sur notre chaîne
-            WhatsApp. Pas besoin d'ouvrir le site.
+            Une sélection des nouvelles offres, partagée plusieurs fois par semaine sur notre chaîne
+            WhatsApp. Tu la lis comme un message, sans ouvrir le site.
           </p>
           <a className="btn home-btn-whatsapp" href={whatsappOffersLink()} target="_blank" rel="noopener noreferrer">
             {WHATSAPP_CHANNEL_URL ? "Rejoindre la chaîne WhatsApp" : "Recevoir les offres sur WhatsApp"}
@@ -239,8 +265,8 @@ export default function LandingPage() {
         <div className="home-card">
           <h2>Une alerte pour ton métier</h2>
           <p>
-            Dis-nous le poste et la ville. Quand une offre qui colle sort, on t'envoie un e-mail. C'est
-            gratuit, il faut juste un compte.
+            Dis-nous le poste et la ville. Dès qu'une offre qui te correspond sort, tu la reçois par
+            e-mail. C'est gratuit : il te faut juste un compte.
           </p>
           <button
             type="button"
@@ -263,7 +289,7 @@ export default function LandingPage() {
           <div className="home-service">
             <h3>Le guide CV gratuit</h3>
             <p>
-              Ce qui bloque la lecture d'un CV par les recruteurs et leurs logiciels de tri, et comment le
+              Ce qui empêche un recruteur, ou son logiciel de tri, de bien lire ton CV. Et comment le
               corriger toi-même, point par point.
             </p>
             <p className="home-service__price">Gratuit</p>
@@ -285,8 +311,8 @@ export default function LandingPage() {
           <div className="home-service">
             <h3>Tu recrutes ?</h3>
             <p>
-              Colle tes TDR, Ama rédige l'offre, tu corriges et tu publies gratuitement. Si tu veux
-              qu'elle passe devant les autres, tu peux la mettre à la une.
+              Colle ta fiche de poste : Ama en fait une offre claire, tu la relis et tu la publies
+              gratuitement. Pour qu'elle passe devant les autres, tu peux la mettre à la une.
             </p>
             <p className="home-service__price">Publication gratuite · À la une {PRICES.featuredOffer}</p>
             <Link className="home-service__link" to="/recruteurs">

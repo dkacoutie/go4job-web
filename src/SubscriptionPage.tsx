@@ -154,9 +154,9 @@ export default function SubscriptionPage() {
     <div className="subscription-shell">
       <header className="subscription-hero">
         <div className="subscription-hero__inner">
-          <div className="subscription-hero__kicker">JOBRADAR</div>
-          <h1>Mon accès JobRadar</h1>
-          <p>Retrouve ton accès actif, les dates utiles et tes paiements au même endroit.</p>
+          <div className="subscription-hero__kicker">Pass JobRadar</div>
+          <h1>Mon pass</h1>
+          <p>Les offres restent gratuites pour tous. Le pass te donne plus de candidatures prêtes. Ici, tu vois si ton pass est actif, jusqu’à quand, et tes paiements.</p>
           <button
             type="button"
             className="btn btnPrimary subscription-hero__cta"
@@ -168,14 +168,14 @@ export default function SubscriptionPage() {
       </header>
 
       <main className="subscription-main">
-        {errorMsg && <div className="subscription-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="subscription-error" role="alert">{errorMsg}</div>}
 
         <section className="subscription-card">
           <div className="subscription-card__head">
             <div>
-              <h2>Mon accès actuel</h2>
+              <h2>Mon pass actuel</h2>
               <p className="subscription-card__sub">
-                État de ton accès complet et prochaine échéance importante.
+                Son état et sa date de fin.
               </p>
             </div>
             {passStatus && (
@@ -186,12 +186,12 @@ export default function SubscriptionPage() {
           </div>
 
           {pageLoading ? (
-            <div className="subscription-loading">Chargement...</div>
+            <div className="subscription-loading">Un instant…</div>
           ) : !currentPass ? (
             <div className="subscription-empty">
               <div className="subscription-empty__title">Aucun pass actif</div>
               <div className="subscription-empty__text">
-                Tu peux choisir ou prolonger ton pass depuis la page JobRadar.
+                Tu utilises JobRadar gratuitement. Un pass est utile si tu veux préparer plus d’une candidature par semaine.
               </div>
             </div>
           ) : (
@@ -224,7 +224,7 @@ export default function SubscriptionPage() {
             <div>
               <h2>Gérer mon Pass JobRadar</h2>
               <p className="subscription-card__sub">
-                Choisis, prolonge ou consulte les pass disponibles sur la page JobRadar.
+                Vois les pass proposés, leur durée et leur prix.
               </p>
             </div>
           </div>
@@ -242,18 +242,18 @@ export default function SubscriptionPage() {
             <div>
               <h2>Mes paiements</h2>
               <p className="subscription-card__sub">
-                Historique simplifié des derniers paiements et activations.
+                Tes derniers paiements et pass activés.
               </p>
             </div>
           </div>
 
           {pageLoading ? (
-            <div className="subscription-loading">Chargement...</div>
+            <div className="subscription-loading">Un instant…</div>
           ) : payments.length === 0 ? (
             <div className="subscription-empty">
               <div className="subscription-empty__title">Aucun paiement enregistré</div>
               <div className="subscription-empty__text">
-                Tes futurs paiements apparaîtront ici dès qu’un pass sera activé.
+                Tes paiements s’afficheront ici après l’activation d’un pass.
               </div>
             </div>
           ) : (

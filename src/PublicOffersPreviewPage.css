@@ -478,3 +478,10 @@
   font-size: 14px;
   color: rgba(15, 23, 42, 0.7);
 }
+
+/* ===== Refonte 19/12/2026 ===== */
+/* La carte d'alerte glissée dans la liste prend toute la largeur :
+   elle n'étire plus les cartes voisines. */
+.offers-list__break { grid-column: 1 / -1; }
+.offers-list__break > * { margin: 0; }
+.offers-note__title { font-weight: 800; color: var(--brand-900); font-size: 16.5px; margin-bottom: 4px; }

@@ -20,7 +20,7 @@ export default function CareerArticlesPage() {
   usePageMeta({
     title: "Le blog emploi",
     description:
-      "Conseils gratuits pour chercher un emploi en Côte d'Ivoire : CV, logiciels de tri (ATS), fausses offres, premier emploi, candidature par mail.",
+      "Conseils gratuits pour chercher un emploi : CV, logiciels de tri (ATS), fausses offres, premier emploi, candidature par e-mail.",
     path: "/conseils-carriere",
     noindex: preview,
   });

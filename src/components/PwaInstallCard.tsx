@@ -168,7 +168,7 @@ function InstallGuideSheet({
             <h2 id="pwa-guide-title">{guide.title}</h2>
           </div>
           <button className="pwaGuideSheet__close" type="button" aria-label="Fermer" onClick={onClose}>
-            x
+            ×
           </button>
         </div>
         <p className="pwaGuideSheet__intro">{guide.intro}</p>
@@ -288,7 +288,7 @@ export default function PwaInstallCard() {
     <>
       <section className="pwaInstallCard" aria-label="Accès rapide JobRadar">
         <div className="pwaInstallCard__icon" aria-hidden="true">
-          JR
+          <img src="/icons/jobradar-icon-192.png" alt="" width="44" height="44" />
         </div>
         <div className="pwaInstallCard__body">
           <div className="pwaInstallCard__eyebrow">Accès rapide</div>

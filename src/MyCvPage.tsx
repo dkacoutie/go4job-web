@@ -360,7 +360,7 @@ export default function MyCvPage() {
     });
 
     if (error) {
-      let msg = error.message ?? "Erreur Edge Function";
+      let msg = error.message ?? "Le service ne répond pas pour l’instant. Réessaie dans quelques instants.";
       const anyErr = error as any;
       if (anyErr?.context instanceof Response) {
         const t = await anyErr.context.text();
@@ -372,6 +372,9 @@ export default function MyCvPage() {
             msg = t;
           }
         }
+      }
+      if (msg.includes("non-2xx")) {
+        msg = "Ton CV n’a pas pu être enregistré. Réessaie dans quelques instants.";
       }
       throw new Error(msg);
     }
@@ -589,7 +592,7 @@ export default function MyCvPage() {
       });
 
       if (error) {
-        let msg = error.message ?? "Erreur Edge Function";
+        let msg = error.message ?? "Le service ne répond pas pour l’instant. Réessaie dans quelques instants.";
         const anyErr = error as any;
         if (anyErr?.context instanceof Response) {
           const t = await anyErr.context.text();
@@ -603,7 +606,7 @@ export default function MyCvPage() {
           }
         }
         if (msg.includes("non-2xx")) {
-          msg = "Erreur serveur lors de l'analyse. Réessaie dans quelques instants.";
+          msg = "L’analyse de ton CV n’a pas abouti. Réessaie dans quelques instants.";
         }
         throw new Error(msg);
       }
@@ -946,10 +949,10 @@ export default function MyCvPage() {
       )}
 
       <div className="cv-guidance">
-        <div className="cv-guidance__title">Ajoute ton CV pour améliorer les offres recommandées</div>
+        <div className="cv-guidance__title">Ajoute ton CV pour recevoir des offres qui te ressemblent</div>
         <div className="cv-guidance__text">
-          JobRadar analyse ton CV pour mieux comprendre ton profil et te proposer des offres plus pertinentes.
-          Tu pourras vérifier et corriger les informations détectées.
+          JobRadar lit ton CV pour comprendre ton profil et mieux choisir tes offres.
+          Tu vérifies ensuite ce qui a été repéré, et tu corriges si besoin.
         </div>
       </div>
 
@@ -959,7 +962,7 @@ export default function MyCvPage() {
             <div>
               <div className="cv-panelTitle">Importer un CV</div>
               <div className="cv-panelSub">
-                Un seul CV est conservé. Formats acceptés : PDF ou DOCX (max {MAX_CV_MB} MB).
+                On garde un seul CV. Formats acceptés : PDF ou Word (.docx), {MAX_CV_MB} Mo au plus.
               </div>
             </div>
           </div>
@@ -969,7 +972,7 @@ export default function MyCvPage() {
               <div className="cv-fileEmpty">
                 <div className="cv-fileEmptyTitle">Aucun CV enregistré</div>
                 <div className="cv-fileEmptyText">
-                  Téléverse ton CV pour aider JobRadar à mieux comprendre ton profil et recommander les offres.
+                  Ajoute ton CV depuis ton téléphone ou ton ordinateur. JobRadar s’en sert pour mieux choisir tes offres.
                 </div>
                 <button
                   className="btn btnPrimary"
@@ -977,7 +980,7 @@ export default function MyCvPage() {
                   onClick={() => fileInputRef.current?.click()}
                   disabled={cvUploading}
                 >
-                  Téléverser mon CV
+                  Ajouter mon CV
                 </button>
               </div>
             ) : (
@@ -1007,7 +1010,7 @@ export default function MyCvPage() {
               </div>
             )}
 
-            {cvUploading && <div className="cv-fileLoading">Téléversement en cours…</div>}
+            {cvUploading && <div className="cv-fileLoading">Envoi de ton CV en cours…</div>}
             {cvError && <div className="cv-fileError">{cvError}</div>}
 
             <input
@@ -1031,7 +1034,7 @@ export default function MyCvPage() {
                 className="textarea"
                 value={cvText}
                 onChange={(e) => setCvText(e.target.value)}
-                placeholder="Colle ton CV ici si besoin..."
+                placeholder="Tu peux aussi coller le texte de ton CV ici"
               />
             </div>
           )}
@@ -1054,7 +1057,7 @@ export default function MyCvPage() {
 
             <div className="cv-actionsRight">
               <button className="btn btnPrimary" type="button" onClick={analyzeAndSave} disabled={busy}>
-                {busy ? "Analyse..." : "Analyser & enregistrer"}
+                {busy ? "Analyse en cours…" : "Analyser et enregistrer"}
               </button>
             </div>
           </div>

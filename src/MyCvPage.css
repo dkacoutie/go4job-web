@@ -106,19 +106,19 @@
   align-items: center;
 }
 
-.field {
+.mycv-shell .field {
   display: grid;
   gap: 6px;
   margin-bottom: 12px;
 }
 
-.label {
+.mycv-shell .label {
   font-size: 12px;
   color: var(--muted);
 }
 
-.input,
-.textarea {
+.mycv-shell .input,
+.mycv-shell .textarea {
   width: 100%;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -132,9 +132,13 @@
   padding-top: 8px;
 }
 
-.textarea {
-  min-height: 260px;
+.mycv-shell .textarea {
+  min-height: 220px;
   resize: vertical;
+}
+
+@media (max-width: 720px) {
+  .mycv-shell .textarea { min-height: 140px; }
 }
 
 .file-meta {
@@ -147,13 +151,13 @@
   color: var(--muted);
 }
 
-.btnSm {
+.mycv-shell .btnSm {
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
 }
 
-.muted {
+.mycv-shell .muted {
   color: var(--muted);
   font-size: 13px;
 }
@@ -398,7 +402,7 @@
   gap: 8px;
 }
 
-.pill {
+.mycv-shell .pill {
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid rgba(37, 99, 235, 0.25);
@@ -441,6 +445,7 @@
 }
 
 .cv-fileEmptyText {
+  margin-bottom: 12px;
   font-size: 12.5px;
   color: rgba(11, 18, 32, 0.6);
   margin-top: 4px;

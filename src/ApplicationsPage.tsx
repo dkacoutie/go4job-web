@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
@@ -347,12 +348,12 @@ export default function ApplicationsPage() {
   }
 
   return (
-    <div className="app-shell">
-      <main className="app-main">
+    <div className="apps-page">
+      <div className="apps-page__inner">
         <section className="app-hero">
           <div className="app-heroTop">
             <div>
-              <h1>Candidatures</h1>
+              <h1>Mes candidatures</h1>
               <p>
                 Tes offres sauvegardées et les candidatures que tu suis dans JobRadar.
                 <span className="app-pill">{counts.all} au total</span>
@@ -396,7 +397,7 @@ export default function ApplicationsPage() {
                 className="input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Rechercher par titre, entreprise, pays ou télétravail..."
+                placeholder="Rechercher : poste, entreprise, pays…"
               />
             </div>
           </div>
@@ -404,18 +405,18 @@ export default function ApplicationsPage() {
 
         <ReadyApplicationsList />
 
-        {errorMsg && <div className="app-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="app-error" role="alert">{errorMsg}</div>}
 
         {busy ? (
-          <div className="app-empty">Chargement des candidatures…</div>
+          <div className="app-empty">Un instant, on récupère tes candidatures…</div>
         ) : filtered.length === 0 ? (
           openRows.length === 0 ? (
             <EmptyState
-              title={closedRows.length > 0 ? "Aucune offre ouverte dans ta liste" : "Tu n’as pas encore d’offres sauvegardées"}
+              title={closedRows.length > 0 ? "Aucune offre ouverte dans ta liste" : "Tu n’as encore gardé aucune offre"}
               description={
                 closedRows.length > 0
                   ? "Les offres que tu avais gardées ont été retirées par les recruteurs. Explore les nouvelles offres pour en ajouter."
-                  : "Explore les offres et ajoute celles qui t’intéressent à ta liste À postuler."
+                  : "Sur une offre qui t’intéresse, touche « Garder pour plus tard » : elle arrive ici, dans À postuler."
               }
               primaryAction={{ label: "Explorer les offres", to: "/jobradar/feed" }}
               tone="info"
@@ -433,14 +434,14 @@ export default function ApplicationsPage() {
               return (
                 <div className="app-card" key={r.id}>
                   <div className="app-cardTop">
-                    <div className="app-title">{job?.title ?? "Offre"}</div>
+                    <div className="app-title">{cleanJobTitle(job?.title, job?.company_name).title}</div>
                     <span className={`chip chipStatus ${statusClass(r.status)}`}>{statusLabel(r.status)}</span>
                   </div>
 
                   <div className="app-meta">
-                    {(job?.company_name ?? "Entreprise non précisée") +
+                    {(cleanJobTitle(job?.title, job?.company_name).company ?? "Entreprise non indiquée") +
                       " · " +
-                      (job?.location ?? job?.country ?? "Lieu non précisé") +
+                      (job?.location ?? job?.country ?? "Lieu non indiqué") +
                       (job?.remote_type ? ` · ${job.remote_type}` : "")}
                   </div>
 
@@ -558,7 +559,7 @@ export default function ApplicationsPage() {
             )}
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

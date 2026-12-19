@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import go4jobLogo from "../assets/go4job-logo.png";
+import { JobRadarBrand } from "./PublicHeader";
 import { useSession } from "../lib/useSession";
 import { supabase } from "../lib/supabaseClient";
 import {
@@ -10,6 +10,8 @@ import {
   type JobRadarOnboardingState,
 } from "../lib/jobradarOnboarding";
 import "./DesiredRoleGate.css";
+import PageLoader from "./ui/PageLoader";
+import { useMetierReferentiel } from "../lib/metiersReferentiel";
 
 type ProfileRow = {
   jobradar_onboarding?: JobRadarOnboardingState | null;
@@ -28,9 +30,7 @@ function buildOnboardingFeedHref(desiredRole: string) {
 
 function GateLoader() {
   return (
-    <div className="desiredRoleGate desiredRoleGate--loading">
-      <div className="desiredRoleGate__loader">Chargement...</div>
-    </div>
+    <PageLoader label="On prépare ton espace…" />
   );
 }
 
@@ -44,6 +44,8 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [desiredRoleInput, setDesiredRoleInput] = useState("");
+  const metierListId = useId();
+  const metiers = useMetierReferentiel(desiredRoleInput);
   const [onboardingState, setOnboardingState] = useState<JobRadarOnboardingState>(EMPTY_JOBRADAR_ONBOARDING);
 
   const currentDesiredRole = useMemo(
@@ -144,11 +146,11 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
   return (
     <div className="desiredRoleGate">
       <div className="desiredRoleGate__panel">
-        <img className="desiredRoleGate__logo" src={go4jobLogo} alt="JobRadar" />
-        <div className="desiredRoleGate__eyebrow">Configuration rapide</div>
-        <h1 className="desiredRoleGate__title">Quel poste recherches-tu ?</h1>
+        <JobRadarBrand />
+        <div className="desiredRoleGate__eyebrow">Bienvenue sur JobRadar</div>
+        <h1 className="desiredRoleGate__title">Quel poste cherches-tu ?</h1>
         <p className="desiredRoleGate__body">
-          Choisis ton poste, de belles opportunités t’attendent.
+          Écris ton métier : je te montre tout de suite les offres qui y correspondent.
         </p>
 
         <form className="desiredRoleGate__form" onSubmit={handleSubmit}>
@@ -158,17 +160,23 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
               className="desiredRoleGate__input"
               value={desiredRoleInput}
               onChange={(event) => setDesiredRoleInput(event.target.value)}
-              placeholder="Ex : Data Analyst"
+              placeholder="Ex. : comptable, chauffeur, infirmière"
               autoFocus
               autoComplete="organization-title"
               spellCheck={false}
+              list={metierListId}
             />
           </label>
+          <datalist id={metierListId}>
+            {metiers.suggestions.map((metier) => (
+              <option key={metier} value={metier} />
+            ))}
+          </datalist>
 
           {errorMsg ? <div className="desiredRoleGate__error">{errorMsg}</div> : null}
 
           <button className="desiredRoleGate__submit" type="submit" disabled={saving}>
-            {saving ? "Enregistrement..." : "Continuer"}
+            {saving ? "Un instant…" : "Voir mes offres"}
           </button>
         </form>
       </div>

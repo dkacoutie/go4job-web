@@ -166,12 +166,12 @@ export default function NotificationsPage() {
 
       {busy ? (
         <div className="notifications-panel">
-          <div className="notifications-loading">Chargement des notifications...</div>
+          <div className="notifications-loading">Un instant, on récupère tes notifications…</div>
         </div>
       ) : unavailable ? (
         <EmptyState
-          title="Centre en cours d'activation"
-          description="La page est prête. Il reste à appliquer la migration Supabase pour commencer à recevoir les notifications internes."
+          title="Pas de notifications ici pour l’instant"
+          description="Les notifications ne sont pas encore actives sur ton compte. Tes alertes continuent d'arriver par e-mail."
           primaryAction={{ label: "Retour aux offres", to: "/jobradar/feed" }}
           secondaryAction={{ label: "Voir mes alertes", to: "/jobradar/alerts" }}
           tone="info"

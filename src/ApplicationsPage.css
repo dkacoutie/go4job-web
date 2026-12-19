@@ -17,16 +17,16 @@
   --app-focus: rgba(18, 62, 138, 0.25);
 }
 
-.app-shell {
+/* Refonte 19/12/2026 : ces deux noms étaient .app-shell et .app-main, les mêmes
+   que le cadre de tout le site. Une fois la page chargée, ils changeaient la
+   largeur de toutes les pages visitées ensuite. */
+.apps-page {
   width: 100%;
-  padding: 18px 0 42px;
+  padding: 10px 0 42px;
 }
 
-.app-main {
+.apps-page__inner {
   width: 100%;
-  max-width: var(--app-max);
-  margin: 0 auto;
-  padding: 0 var(--app-pad);
 }
 
 /* HERO */
@@ -255,7 +255,7 @@
 }
 
 /* Chips (autonomes, pas besoin d'un .chip global) */
-.chip {
+.apps-page .chip {
   display: inline-flex;
   align-items: center;
   font-size: 12px;
@@ -267,37 +267,37 @@
   line-height: 1;
 }
 
-.chipStatus {
+.apps-page .chipStatus {
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
 }
 
-.chipQueued {
+.apps-page .chipQueued {
   border-color: transparent;
   background: var(--brand-100);
   color: var(--brand-800);
 }
 
-.chipInProgress {
+.apps-page .chipInProgress {
   border-color: transparent;
   background: var(--warning-100);
   color: var(--warning-600);
 }
 
-.chipSubmitted {
+.apps-page .chipSubmitted {
   border-color: transparent;
   background: var(--success-100);
   color: var(--success-600);
 }
 
-.chipFailed {
+.apps-page .chipFailed {
   border-color: transparent;
   background: var(--error-100);
   color: var(--error-600);
 }
 
-.chipRetired {
+.apps-page .chipRetired {
   border-color: var(--border-strong);
   background: var(--bg);
   color: var(--muted);
@@ -324,3 +324,6 @@
 .app-card.isClosed {
   opacity: 0.85;
 }
+
+/* Espace entre l'en-tête et la liste ou l'état vide (refonte du 19 déc. 2026). */
+.apps-page .app-hero + * { margin-top: 14px; }

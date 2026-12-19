@@ -115,13 +115,13 @@ const COUNTRY_OPTIONS_SORTED: CountryOption[] = [...COUNTRY_OPTIONS].sort((a, b)
 );
 
 function freqLabel(freq: string) {
-  if (freq === "instant") return "Instant";
-  if (freq === "daily") return "Quotidien";
-  if (freq === "weekly") return "Hebdo";
+  if (freq === "instant") return "Dès qu'une offre sort";
+  if (freq === "daily") return "Une fois par jour";
+  if (freq === "weekly") return "Une fois par semaine";
   return freq;
 }
 function channelLabel(ch: string) {
-  if (ch === "email") return "Email";
+  if (ch === "email") return "E-mail";
   if (ch === "whatsapp") return "WhatsApp";
   if (ch === "telegram") return "Telegram";
   return ch;
@@ -448,7 +448,7 @@ export default function AlertsPage() {
     const legacyCountry = countriesToSave && countriesToSave.length ? countriesToSave[0] : null;
 
     if (!n) {
-      const msg = "Donne un nom à ton alerte (ex: Data Analyst).";
+      const msg = "Donne un nom à ton alerte (ex. : Comptable à Abidjan).";
       setErrorMsg(msg);
       pushToast({ kind: "error", title: "Nom d’alerte requis", message: msg });
       return;
@@ -466,7 +466,7 @@ export default function AlertsPage() {
       return;
     }
     if (channels.length === 0) {
-      const msg = "Choisis au moins un canal (Email).";
+      const msg = "Choisis au moins un moyen de réception (e-mail).";
       setErrorMsg(msg);
       pushToast({ kind: "error", title: "Canal requis", message: msg });
       return;
@@ -696,7 +696,7 @@ export default function AlertsPage() {
           <div>
             <h1>Alertes</h1>
             <p>
-              Configure tes alertes (mots-clés, pays, fréquence) et reçois les opportunités.
+              Dis-nous le métier et le lieu qui t'intéressent : les nouvelles offres arrivent par e-mail.
               <span className="pill">
                 {countActive} active{countActive > 1 ? "s" : ""}
               </span>
@@ -713,7 +713,7 @@ export default function AlertsPage() {
         </div>
       </section>
 
-      {errorMsg && <div className="alerts-error">Erreur : {errorMsg}</div>}
+      {errorMsg && <div className="alerts-error" role="alert">{errorMsg}</div>}
 
       <PwaInstallCard />
 
@@ -726,7 +726,7 @@ export default function AlertsPage() {
             <div className="alerts-freeActiveBody">
               <div className="alerts-freeActiveTitle">Ton alerte gratuite est active</div>
               <p>
-                JobRadar surveille maintenant les nouvelles offres selon tes critères. Tu recevras un digest par email
+                JobRadar surveille maintenant les nouvelles offres selon tes critères. Tu recevras un digest par e-mail
                 dès qu’il y a des opportunités pour toi.
               </p>
               <p className="alerts-freeActiveSecondary">
@@ -750,9 +750,8 @@ export default function AlertsPage() {
           <section className="alerts-card">
         <div className="alerts-cardHeader">
           <div>
-            <div className="mutedTitle">CRÉER UNE ALERTE</div>
-            <div className="title">Nouvelle alerte</div>
-            <div className="sub">Ex: “Data Analyst, Power BI, Remote”.</div>
+            <h2 className="title">Créer une alerte</h2>
+            <div className="sub">Un métier, quelques mots-clés, et tu reçois les nouvelles offres. Seuls le nom et un mot-clé sont obligatoires.</div>
           </div>
         </div>
 
@@ -763,7 +762,7 @@ export default function AlertsPage() {
               className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ex: menuisier, pilote de ligne, géologue"
+              placeholder="ex. : Comptable à Abidjan"
               list="jr-metiers-alerte"
               autoComplete="off"
             />
@@ -814,7 +813,7 @@ export default function AlertsPage() {
                 setKeywordsDirty(true);
                 setKeywordsText(e.target.value);
               }}
-              placeholder="ex: data analyst, power bi, sql"
+              placeholder="ex. : comptable, comptabilité, audit"
             />
           </label>
 
@@ -908,7 +907,7 @@ export default function AlertsPage() {
                     setCountries(values);
                   }}
                   style={{ minHeight: 90 }}
-                  title="Maintiens Ctrl (Windows) / Cmd (Mac) pour sélectionner plusieurs pays"
+                  title="Sur ordinateur, maintiens Ctrl (ou Cmd sur Mac) pour choisir plusieurs pays"
                 >
                   {COUNTRY_OPTIONS_SORTED.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -917,9 +916,6 @@ export default function AlertsPage() {
                   ))}
                 </select>
 
-                <div style={{ fontSize: 12, opacity: 0.75 }}>
-                  Astuce : Ctrl/Cmd + clic pour multi-sélection.
-                </div>
               </div>
             </label>
 
@@ -930,18 +926,18 @@ export default function AlertsPage() {
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value as "instant" | "daily" | "weekly")}
               >
-                <option value="instant">Instant</option>
-                <option value="daily">Quotidien</option>
-                <option value="weekly">Hebdo</option>
+                <option value="instant">Dès qu'une offre sort</option>
+                <option value="daily">Une fois par jour</option>
+                <option value="weekly">Une fois par semaine</option>
               </select>
             </label>
           </div>
 
           <div className="channels">
-            <div className="channelsTitle">Canaux</div>
+            <div className="channelsTitle">Recevoir par</div>
 
             <label className="check">
-              <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> Email
+              <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> E-mail
             </label>
             <WhatsAppAlertsOptIn userId={userId} compact />
           </div>
@@ -967,7 +963,7 @@ export default function AlertsPage() {
             message={
               onboardingFlow
                 ? "Ton profil, ton CV et ton alerte sont configurés. Tu peux maintenant ouvrir tes offres."
-                : "Découvre les offres correspondant à cette alerte ou améliore ton ciblage."
+                : "Regarde les offres qui répondent à cette alerte, ou ajuste ses mots-clés."
             }
             primaryAction={
               onboardingFlow
@@ -988,7 +984,7 @@ export default function AlertsPage() {
       )}
 
       <section className="alerts-list">
-        <div className="mutedTitle">MES ALERTES</div>
+        <div className="mutedTitle">Mes alertes</div>
 
         {listLoading ? (
           <div className="skeletonGrid">

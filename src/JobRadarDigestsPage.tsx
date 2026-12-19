@@ -60,7 +60,7 @@ export default function JobRadarDigestsPage() {
         <div>
           <div className="digests-eyebrow">JobRadar</div>
           <h1>Mes alertes reçues</h1>
-          <p>Retrouve ici les sélections d'offres envoyées par JobRadar, même si tu n'as pas ouvert l'email.</p>
+          <p>Retrouve ici les sélections d'offres envoyées par JobRadar, même si tu n'as pas ouvert l'e-mail.</p>
         </div>
         <div className="digests-summary">
           <span>{busy ? "..." : rows.length}</span>
@@ -72,7 +72,7 @@ export default function JobRadarDigestsPage() {
 
       {busy ? (
         <div className="digests-panel">
-          <div className="digests-loading">Chargement des alertes reçues...</div>
+          <div className="digests-loading">Un instant, on récupère tes alertes reçues…</div>
         </div>
       ) : rows.length === 0 ? (
         <EmptyState

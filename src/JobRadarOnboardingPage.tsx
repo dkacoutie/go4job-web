@@ -318,20 +318,20 @@ function buildPreviewLocationReason(job: PreviewJob, kind: PreviewCardKind) {
 
   if (remote.includes("remote")) {
     return kind === "match"
-      ? "Le mode teletravail correspond a ce que tu recherches."
-      : "Le teletravail rend cette piste plus simple a explorer.";
+      ? "Le mode télétravail correspond à ce que tu recherches."
+      : "Le télétravail rend cette piste plus simple à explorer.";
   }
 
   if (remote.includes("hybrid") || remote.includes("hybride")) {
     return kind === "match"
-      ? "Le mode de travail correspond a ce que tu recherches."
+      ? "Le mode de travail correspond à ce que tu recherches."
       : "Le mode de travail reste compatible avec tes critères.";
   }
 
   if (location) {
     return kind === "match"
-      ? "La localisation correspond a la zone que tu vises."
-      : "Cette offre correspond a l'ouverture geographique que tu as indiquee.";
+      ? "La localisation correspond à la zone que tu vises."
+      : "Cette offre correspond à l'ouverture géographique que tu as indiquée.";
   }
 
   return null;
@@ -360,7 +360,7 @@ function buildPreviewEmploymentReason(job: PreviewJob, employmentTypes: Employme
     {
       type: "freelance",
       tests: ["freelance", "contractor", "consultant independant"],
-      reason: "Le format freelance correspond a ton cap actuel.",
+      reason: "Le format freelance correspond à ce que tu cherches.",
     },
     {
       type: "part-time",
@@ -391,21 +391,21 @@ function buildPreviewExperienceReason(job: PreviewJob, experienceLevel: Experien
 
   if (experienceLevel === "senior" || experienceLevel === "executive") {
     if ((min != null && min >= 5) || previewTitleHasAny(job, ["senior", "lead", "head", "director", "principal"])) {
-      return "Le niveau du poste parait coherent avec ton experience.";
+      return "Le niveau du poste paraît cohérent avec ton expérience.";
     }
   }
 
   if (experienceLevel === "intermediate") {
     if ((min != null && min <= 5 && (max == null || max >= 3)) || !previewTitleHasAny(job, ["intern", "junior", "head", "director"])) {
       return kind === "match"
-        ? "Cette offre semble bien correspondre a un profil de ton niveau."
-        : "Le niveau de responsabilite parait assez proche de ton profil.";
+        ? "Cette offre semble bien correspondre à un profil de ton niveau."
+        : "Le niveau de responsabilité paraît assez proche de ton profil.";
     }
   }
 
   if (experienceLevel === "junior" || experienceLevel === "starter") {
     if ((max != null && max <= 3) || previewTitleHasAny(job, ["junior", "intern", "stage", "trainee", "assistant"])) {
-      return "Le niveau du poste reste compatible avec ton experience actuelle.";
+      return "Le niveau du poste reste compatible avec ton expérience actuelle.";
     }
   }
 
@@ -445,10 +445,10 @@ function buildPreviewReasons(
     add(
       params.desiredRole
         ? params.kind === "match"
-          ? "Le poste reste proche du type de role que tu recherches."
+          ? "Le poste reste proche du type de rôle que tu recherches."
           : "Cette offre se rapproche de la fonction que tu sembles viser."
         : params.kind === "match"
-        ? "Le role propose reste proche du cap que tu as defini."
+        ? "Le rôle proposé reste proche de l’objectif que tu as défini."
         : "Cette piste reste dans une logique proche de ton objectif."
     );
   }
@@ -456,8 +456,8 @@ function buildPreviewReasons(
   if (matchedAlertKeyword) {
     add(
       params.kind === "match"
-        ? "L'intitule et le contenu restent proches de ce que tu recherches."
-        : "Cette piste reste proche des themes que tu sembles viser."
+        ? "L'intitulé et le contenu restent proches de ce que tu recherches."
+        : "Cette piste reste proche des thèmes que tu sembles viser."
     );
   }
 
@@ -471,7 +471,7 @@ function buildPreviewReasons(
   if (matchedCvSignal && params.hasCv) {
     add(
       params.kind === "match"
-        ? "Ton profil rend cette offre plus interessante pour toi."
+        ? "Ton profil rend cette offre plus intéressante pour toi."
         : "Ton profil donne déjà un peu plus de poids à cette piste."
     );
   }
@@ -479,19 +479,19 @@ function buildPreviewReasons(
   if (!params.hasCv && (scored.why.cv.length > 0 || scored.skillsQuality.points_awarded > 0)) {
     add(
       params.kind === "match"
-        ? "Ton profil peut encore etre affine pour confirmer ce type d'offre."
-        : "Cette piste est proche, mais ton profil peut encore etre affine."
+        ? "Ton profil peut encore être affiné pour confirmer ce type d'offre."
+        : "Cette piste est proche, mais ton profil peut encore être affiné."
     );
   }
 
   if (params.kind === "match" && params.desiredRole && reasons.length < 2) {
-    add("Le role propose reste dans une logique proche de ton objectif.");
+    add("Le rôle proposé reste proche de ton objectif.");
   }
 
   if (!reasons.length) {
     add(
       params.kind === "match"
-        ? "Cette offre parait globalement proche de ton objectif."
+        ? "Cette offre paraît globalement proche de ton objectif."
         : "Cette piste peut valoir le détour pendant que ta recherche se précise."
     );
   }
@@ -746,20 +746,20 @@ export default function JobRadarOnboardingPage() {
         title: "Ces offres semblent déjà bien alignées avec ton projet.",
         body:
           "On voit déjà une bonne correspondance entre le métier visé, tes informations et les opportunités proposées. En continuant, JobRadar pourra élargir et rendre cette sélection plus utile.",
-        chips: ["Metier cible pris en compte", "Informations prises en compte", "Plus d'offres apres activation"],
+        chips: ["Métier visé pris en compte", "Informations prises en compte", "Plus d'offres après activation"],
         emptyTitle: "JobRadar affine encore la première sélection.",
         emptyBody:
-          "Ton cap est clair, mais il n'y a pas encore assez d'offres solides a montrer maintenant. Enrichis ton profil pour debloquer des resultats plus convaincants.",
+          "Ton objectif est clair, mais il n'y a pas encore assez d'offres solides à te montrer. Complète ton profil pour voir des résultats plus proches de ta recherche.",
       };
     }
 
     return {
-      eyebrow: "Opportunites proches",
+      eyebrow: "Offres proches",
       title: "Voici quelques opportunités proches pour démarrer.",
       body:
         "Ton profil donne déjà une direction, mais il manque encore quelques informations pour afficher des offres vraiment ciblées. Ajoute ton CV, active tes alertes et ajuste tes critères pour obtenir des recommandations plus précises.",
       chips: ["Ajoute ton CV", "Active tes alertes", "Ajuste tes critères"],
-      emptyTitle: "Le ciblage demarre, mais reste encore leger.",
+      emptyTitle: "Le ciblage démarre, mais reste encore léger.",
       emptyBody:
         "Complète ton profil, ajoute ton CV et précise tes critères pour faire remonter des offres plus utiles dès la prochaine étape.",
     };
@@ -900,17 +900,9 @@ export default function JobRadarOnboardingPage() {
   }
 
   function openPreviewJob(jobId: string) {
-    if (onboarding.hasActivePass) {
-      navigate(`/jobradar/jobs/${jobId}`);
-      return;
-    }
-
-    pushToast({
-      kind: "info",
-      title: "Active ton pass pour voir cette offre et postuler.",
-      message: "Tu debloqueras ensuite le detail complet de l'offre et l'acces complet aux offres.",
-    });
-    void savePreviewSeen();
+    // Les offres sont gratuites pour tous depuis le 11 déc. 2026 (migration
+    // 20261211170000_jobradar_gratuit_sans_pass) : la fiche s'ouvre directement.
+    navigate(`/jobradar/jobs/${jobId}`);
   }
 
   const stepMeta = JOBRADAR_FLOW_STEPS.find((item) => item.key === currentStep)!;
@@ -955,7 +947,7 @@ export default function JobRadarOnboardingPage() {
         </div>
         <div className="jrOnbField">
           Quel type de poste veux-tu ?
-          <small className="jrOnbFieldHint">CDI, CDD, stage, freelance, remote… choisis ce qui correspond à ta recherche.</small>
+          <small className="jrOnbFieldHint">CDI, CDD, stage, indépendant, télétravail… choisis ce qui correspond à ta recherche.</small>
           <div className="jrOnbPills">
             {EMPLOYMENT_TYPE_OPTIONS.map((option) => {
               const active = employmentTypes.includes(option.value);
@@ -1189,7 +1181,7 @@ export default function JobRadarOnboardingPage() {
           {onboarding.alertsCount > 0 && (
             <div className="jrOnbValuePanel jrOnbValuePanel--soft">
               <h2>Ton alerte est active.</h2>
-              <p>Tu recevras par email les offres qui correspondent à ces critères, gratuitement, dès maintenant.</p>
+              <p>Tu recevras par e-mail les offres qui correspondent à ces critères, gratuitement, dès maintenant.</p>
             </div>
           )}
           <JobRadarAdvisor
@@ -1252,7 +1244,7 @@ export default function JobRadarOnboardingPage() {
                     openPreviewJob(card.job.id);
                   }}
                 >
-                  {onboarding.hasActivePass ? "Voir l'offre" : "Voir cette offre"}
+                  Voir l'offre
                 </button>
               </div>
             </article>
@@ -1286,7 +1278,7 @@ export default function JobRadarOnboardingPage() {
       {onboarding.alertsCount > 0 && (
         <div className="jrOnbValuePanel jrOnbValuePanel--soft">
           <h2>Ton alerte gratuite est déjà active.</h2>
-          <p>Tu reçois déjà par email les offres qui correspondent à tes critères. Ce qui suit est une amélioration, pas une condition pour continuer à en profiter.</p>
+          <p>Tu reçois déjà par e-mail les offres qui correspondent à tes critères. Ce qui suit est une amélioration, pas une condition pour continuer à en profiter.</p>
         </div>
       )}
       <div className="jrOnbBenefitGrid">
@@ -1421,7 +1413,7 @@ export default function JobRadarOnboardingPage() {
             {preferencesStep}
             {alertDraftsBlock}
             <p className="jrOnbConsentNote">
-              En continuant, une première alerte gratuite est activée avec ces critères : tu recevras par email
+              En continuant, une première alerte gratuite est activée avec ces critères : tu recevras par e-mail
               les offres qui correspondent. Tu pourras la modifier ou la désactiver à tout moment depuis la page
               Alertes.
             </p>

@@ -377,7 +377,7 @@ export default function PartnerPortalPage() {
       <div className="partnerPortal">
         <div className="partnerPortal__state card">
           <h1>Espace partenaire</h1>
-          <p className="subtitle">Chargement de votre dashboard partenaire...</p>
+          <p className="subtitle">Un instant, on ouvre votre espace partenaire…</p>
         </div>
       </div>
     );

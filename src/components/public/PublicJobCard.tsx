@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { formatContract, formatRelativeDate, formatSalary } from "../../lib/publicJobFormat";
+import { cleanJobTitle, formatContract, formatRelativeDate, formatSalary } from "../../lib/publicJobFormat";
 import type { PublicJobPreview } from "../../lib/publicJobsPreview";
 import { trackSelectContent } from "../../lib/analytics";
 import "./PublicJobCard.css";
@@ -18,6 +18,7 @@ export default function PublicJobCard({ job, compact = false }: Props) {
   // d'une ville : on ne l'affiche pas (19/12/2026).
   const rawPlace = job.location?.trim() || null;
   const place = rawPlace && !/^[A-Z]+(_[A-Z]+)+$/.test(rawPlace) ? rawPlace : null;
+  const { title, company } = cleanJobTitle(job.title, job.company_name);
 
   return (
     <Link
@@ -26,10 +27,10 @@ export default function PublicJobCard({ job, compact = false }: Props) {
       onClick={() => trackSelectContent({ itemId: job.id })}
     >
       <div className="pjCard__top">
-        <h3 className="pjCard__title">{job.title ?? "Offre d'emploi"}</h3>
+        <h3 className="pjCard__title">{title}</h3>
         {when && <span className="pjCard__when">{when}</span>}
       </div>
-      <p className="pjCard__company">{job.company_name ?? "Entreprise non précisée"}</p>
+      {company && <p className="pjCard__company">{company}</p>}
       <VerifiedRecruiterBadge jobId={job.id} />
       <div className="pjCard__tags">
         {place && <span className="pjCard__tag">{place}</span>}

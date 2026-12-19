@@ -10,8 +10,8 @@ type SubjectOption = {
 
 const CONTACT_EMAIL = "contact@go4jobapp.com";
 const SUBJECTS: SubjectOption[] = [
-  { value: "support", label: "Support / Problème technique" },
-  { value: "feedback", label: "Feedback / Suggestion" },
+  { value: "support", label: "Un problème sur le site" },
+  { value: "feedback", label: "Une idée ou une suggestion" },
   { value: "partnership", label: "Partenariat" },
   { value: "other", label: "Autre" },
 ];
@@ -39,21 +39,21 @@ const INITIAL_STATE: FormState = {
 function mapContactError(message: string) {
   const lower = message.toLowerCase();
   if (lower.includes("rate_limited")) {
-    return "Trop de demandes. Réessayez dans une minute.";
+    return "Trop de messages d’un coup. Réessaie dans une minute.";
   }
   if (lower.includes("invalid_email")) {
-    return "Email invalide. Vérifiez l’adresse.";
+    return "Cette adresse e-mail ne semble pas complète. Vérifie-la.";
   }
   if (lower.includes("invalid_message")) {
-    return "Message trop court. Merci d’ajouter plus de détails.";
+    return "Ton message est un peu court. Ajoute quelques détails.";
   }
   if (lower.includes("subject_required")) {
     return "Sujet requis.";
   }
   if (lower.includes("spam_detected")) {
-    return "Envoi bloqué par sécurité. Réessayez.";
+    return "L’envoi a été bloqué par sécurité. Réessaie dans un instant.";
   }
-  return "Impossible d’envoyer votre message pour le moment.";
+  return "Ton message n’est pas parti. Réessaie dans un instant.";
 }
 
 export default function ContactPage() {
@@ -146,7 +146,7 @@ export default function ContactPage() {
       });
     } catch (err: any) {
       setStatus("error");
-      setServerError(err?.message || "Impossible d’envoyer votre message pour le moment.");
+      setServerError(err?.message || "Ton message n’est pas parti. Réessaie dans un instant.");
     } finally {
       setSubmitting(false);
     }
@@ -155,16 +155,16 @@ export default function ContactPage() {
   return (
     <div className="app-container contact-shell">
       <div className="contact-header">
-        <h1>Contactez-nous</h1>
+        <h1>Écris-nous</h1>
         <p>Notre équipe répond sous 24h ouvrées.</p>
-        <span>Pour une réponse plus rapide, privilégiez WhatsApp.</span>
+        <span>Pour une réponse plus rapide, passe par WhatsApp.</span>
       </div>
 
       <div className="contact-grid">
         <section className="contact-card contact-form" aria-labelledby="contact-form-title">
           <h2 id="contact-form-title">Envoyer un message</h2>
           <p className="contact-intro">
-            Décrivez votre demande et nous vous répondrons rapidement par email.
+            Explique ta demande en quelques lignes. On te répond par e-mail.
           </p>
           <form className="contact-form__body" onSubmit={handleSubmit} aria-live="polite">
             <label className="contact-label">
@@ -242,7 +242,7 @@ export default function ContactPage() {
 
             {status === "success" && (
               <div className="contact-success" role="status">
-                <div className="contact-success__title">Merci ! Votre message a été envoyé.</div>
+                <div className="contact-success__title">Merci ! Ton message est bien parti.</div>
                 <div className="contact-success__text">Réponse sous 24h ouvrées.</div>
                 <a className="contact-whatsappBtn" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">
                   Écrire sur WhatsApp
@@ -252,16 +252,16 @@ export default function ContactPage() {
 
             {status === "error" && (
               <div className="contact-errorBox" role="status">
-                <div className="contact-errorBox__title">Impossible d’envoyer votre message pour le moment.</div>
+                <div className="contact-errorBox__title">Ton message n’est pas parti.</div>
                 <div className="contact-errorBox__text">
-                  {serverError || "Réessayez dans quelques instants."}
+                  {serverError || "Réessaie dans quelques instants."}
                 </div>
                 <div className="contact-errorBox__actions">
                   <button className="contact-btn" type="submit" disabled={submitting}>
                     Réessayer
                   </button>
                   <a className="contact-errorBox__link" href={`mailto:${CONTACT_EMAIL}`}>
-                    Ou écrivez-nous à {CONTACT_EMAIL}
+                    Ou écris-nous à {CONTACT_EMAIL}
                   </a>
                 </div>
               </div>
@@ -282,7 +282,7 @@ export default function ContactPage() {
 
           <section className="contact-card contact-email">
             <h3>Email</h3>
-            <p>Pour un suivi détaillé, contactez-nous par email.</p>
+            <p>Pour un suivi détaillé, écris-nous par e-mail.</p>
             <a className="contact-email__link" href={`mailto:${CONTACT_EMAIL}`}>
               {CONTACT_EMAIL}
             </a>

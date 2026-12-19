@@ -118,7 +118,7 @@ export default function TermsPage() {
       <p>
         Go4Job peut modifier le service ou les présentes conditions pour les adapter à l'évolution du
         produit, de la loi ou des moyens de paiement. Les changements importants pourront être
-        signalés dans le service ou par email.
+        signalés dans le service ou par e-mail.
       </p>
 
       <h2>10. Contact</h2>

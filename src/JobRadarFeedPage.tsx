@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canonicalizeText } from "./lib/taxonomy";
 import {
@@ -326,7 +327,7 @@ const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
   { value: "CA", label: "Canada" },
   { value: "US", label: "États-Unis" },
   { value: "GB", label: "Royaume-Uni" },
-  { value: "REMOTE", label: "Remote / international" },
+  { value: "REMOTE", label: "Télétravail, tous pays" },
 ];
 
 const CONTRACT_FILTER_OPTIONS: FilterOption[] = [
@@ -342,7 +343,7 @@ const WORK_MODE_FILTER_OPTIONS: FilterOption[] = [
   { value: "", label: "Tous les modes" },
   { value: "onsite", label: "Sur site" },
   { value: "hybrid", label: "Hybride" },
-  { value: "remote", label: "Remote" },
+  { value: "remote", label: "Télétravail" },
 ];
 
 function supportedOptionValue(options: FilterOption[], value: string) {
@@ -1879,7 +1880,7 @@ export default function JobRadarFeedPage() {
         setAlerts((prev) => [created, ...prev.filter((alert) => alert.id !== created.id)]);
       }
 
-      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par email.";
+      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par e-mail.";
       setAlertNotice({ kind: "success", title: "Alerte créée", message });
       pushToast({ kind: "success", title: "Alerte créée", message });
     } catch {
@@ -2270,7 +2271,6 @@ export default function JobRadarFeedPage() {
         <section className="jr-hero">
           <div className="jr-heroTop">
             <div>
-              <div className="jr-kicker">JobRadar</div>
               <h1>{shadowUi.heroTitle}</h1>
               <p>{shadowUi.heroDescription}</p>
             </div>
@@ -2302,7 +2302,7 @@ export default function JobRadarFeedPage() {
                 className="input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Filtrer (ex. data analyst, react, project manager…)"
+                placeholder="Filtrer : comptable, chauffeur, Abidjan…"
                 aria-label="Filtrer les offres"
               />
               {q ? (
@@ -2403,7 +2403,7 @@ export default function JobRadarFeedPage() {
                 onClick={saveCurrentSearchAsAlert}
                 disabled={alertSaveBusy || busy}
               >
-                {alertSaveBusy ? "Création…" : "Recevoir ces offres par email"}
+                {alertSaveBusy ? "Création…" : "Recevoir ces offres par e-mail"}
               </button>
               <button
                 className="jrBtn jrBtnGhost"
@@ -2492,7 +2492,7 @@ export default function JobRadarFeedPage() {
 
         {errorMsg && (
           <div className="jr-error">
-            <div className="jr-errorText">Erreur : {errorMsg}</div>
+            <div className="jr-errorText">{errorMsg}</div>
             <button className="jrBtn jrBtnGhost" onClick={load} type="button">
               Recharger les offres
             </button>
@@ -2523,7 +2523,7 @@ export default function JobRadarFeedPage() {
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title="Astuce JobRadar"
-              message="Sauvegarde les offres intéressantes pour les retrouver plus tard."
+              message="Touche « Garder pour plus tard » sur une offre : tu la retrouves ensuite dans Mes candidatures."
               primaryAction={{ label: "Compris", onClick: () => setShowTip(false) }}
               tone="info"
             />
@@ -2612,7 +2612,7 @@ export default function JobRadarFeedPage() {
             title="Tu n’as pas encore d’alerte"
             description="Crée une alerte pour recevoir des offres mieux ciblées."
             primaryAction={{ label: "Créer une alerte", to: "/jobradar/alerts" }}
-            secondaryAction={{ label: "Améliorer mon profil", to: "/jobradar/profile" }}
+            secondaryAction={{ label: "Compléter mon profil", to: "/profile" }}
             tone="info"
           />
         ) : displayed.length === 0 ? (
@@ -2685,12 +2685,12 @@ export default function JobRadarFeedPage() {
                                 avatarClassName="jr-avatar"
                                 imgClassName="jr-avatarImg"
                               />
-                              <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
+                              <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                             </div>
                             <span className="jr-score jr-scoreWidened">Résultat élargi</span>
                           </div>
                           <div className="jr-meta">
-                            <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
+                            <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
                             <span className="jr-metaSep">•</span>
                             <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                       <VerifiedRecruiterBadge jobId={job.id} />
@@ -2720,8 +2720,8 @@ export default function JobRadarFeedPage() {
           ) : shadowUi.profileMode === "alerts_only" ? (
             <EmptyState
               title="Tes alertes ne suffisent pas encore pour personnaliser les offres"
-              description="Définis un rôle cible pour aider JobRadar à mieux recommander les offres selon ton projet."
-              primaryAction={{ label: "Définir mon rôle cible", to: "/jobradar/profile" }}
+              description="Indique le poste que tu cherches : JobRadar triera les offres selon ton projet."
+              primaryAction={{ label: "Indiquer le poste que je cherche", to: "/profile" }}
               secondaryAction={{
                 label: "Rafraîchir",
                 onClick: () => load(),
@@ -2829,12 +2829,12 @@ export default function JobRadarFeedPage() {
                           avatarClassName="jr-avatar"
                           imgClassName="jr-avatarImg"
                         />
-                        <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
+                        <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                       </div>
                       <span className={scoreClass}>{relevanceLabel}</span>
                     </div>
                     <div className="jr-meta">
-                      <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
+                      <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
                       <span className="jr-metaSep">•</span>
                       <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                       <VerifiedRecruiterBadge jobId={job.id} />
@@ -2849,31 +2849,31 @@ export default function JobRadarFeedPage() {
                       </ul>
                     </div>
 
-                    <div className="jr-cardActions">
+                    <div className="jr-cardActions jr-cardActions--v2">
                       <button
                         className="jr-ctaSm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          trackJobRadarEvent("job_save_click", eventPayload);
-                          addToApplications(job.id);
+                          openJob(job.id, job.title, { ...eventPayload, action: "detail" });
                         }}
-                        disabled={isAdding}
-                        title="Sauvegarder dans Mes candidatures (À postuler)"
                         type="button"
                       >
-                        {isAdding ? "Sauvegarde…" : "Sauvegarder"}
+                        Voir l’offre
                       </button>
 
                       <div className="jr-footerActions">
                         <button
-                          className="jr-link"
+                          className="jr-saveBtn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openJob(job.id, job.title, { ...eventPayload, action: "detail" });
+                            trackJobRadarEvent("job_save_click", eventPayload);
+                            addToApplications(job.id);
                           }}
+                          disabled={isAdding}
+                          title="Garder cette offre dans Mes candidatures (À postuler)"
                           type="button"
                         >
-                          Voir l’offre →
+                          {isAdding ? "Enregistrement…" : "Garder pour plus tard"}
                         </button>
 
                         <button
