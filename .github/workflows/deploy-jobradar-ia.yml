@@ -1,4 +1,4 @@
-name: Deploy Edge Functions (IA JobRadar : analyse du CV, candidature prête)
+name: "Deploy Edge Functions (IA JobRadar, analyse du CV et candidature prête)"
 
 # L'analyse du CV (cv_extract) et le message de candidature
 # (jobradar_application_message) sont mis en ligne depuis le dépôt, pour que
