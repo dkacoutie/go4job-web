@@ -705,7 +705,7 @@ export default function JobDetailsPage() {
             <WhatsAppChannelButton
               place="offre_connecte"
               className="jd-waChannel"
-              text="Reçois d'autres offres comme celle-ci chaque jour sur la chaîne WhatsApp JobRadar."
+              text="D’autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
             />
 
             {allowPremium ? (
