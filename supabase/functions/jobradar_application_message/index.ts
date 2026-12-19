@@ -28,7 +28,15 @@ import {
   geminiJson,
   htmlToText,
   nameFromCv,
+  S,
 } from "../_shared/jobradarIa.ts";
+
+const SCHEMA = S.obj({
+  langue: S.str(),
+  paragraphes: S.list(S.str()),
+  relance: S.list(S.str()),
+  exigences: S.list(S.obj({ exigence: S.str(), preuve: S.str(true) })),
+});
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -295,6 +303,7 @@ async function rediger(
     temperature: 0.5,
     timeoutMs: 70000,
     fallbackTimeoutMs: 50000,
+    schema: SCHEMA,
   });
   if (!ai.ok) {
     console.error("message_ia_echec", ai.error);
@@ -311,7 +320,7 @@ async function rediger(
     const retry = await geminiJson<IaMessage>(
       SYSTEM,
       `${prompt}\n\nTon premier jet avait ces défauts, corrige-les tous : ${problemes.join(" ; ")}.\nPremier jet :\n${message}`,
-      { maxTokens: 2000, temperature: 0.3, timeoutMs: 50000, fallbackTimeoutMs: 40000 },
+      { maxTokens: 2000, temperature: 0.3, timeoutMs: 50000, fallbackTimeoutMs: 40000, schema: SCHEMA },
     );
     if (retry.ok) {
       const m2 = stripPlaceholders(joinParas(retry.data.paragraphes ?? retry.data.message));
