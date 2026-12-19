@@ -54,6 +54,8 @@ function paystackAmount(amountMinor: number, currency: string) {
 
 const PRODUCT_WEBHOOKS: Record<string, string> = {
   maestro_: "https://maestro-ebon-seven.vercel.app/api/paystack/webhook",
+  // Nexora : abonnements payés par carte (19/12/2026). Nexora vérifie la signature et relit le paiement chez Paystack.
+  nex_: "https://nexorabid.app/api/billing/webhook",
 };
 
 async function forwardToProductWebhook(
