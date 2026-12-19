@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { RegionLockNotice } from "./components/job/RegionLockNotice";
+import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
@@ -186,6 +188,7 @@ export default function PublicJobDetailPage() {
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
   const applyHref = job.apply_url ?? job.source_url;
+  const regionLock = getRegionLock(job.apply_url, job.source_url);
   const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
   const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
@@ -261,6 +264,7 @@ export default function PublicJobDetailPage() {
             {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
           </a>
           <span>{isMail ? "Ta messagerie s'ouvre avec l'adresse du recruteur." : "Tu postules directement sur le site qui a publié l'offre. C'est gratuit."}</span>
+          {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
         </div>
       )}
 

@@ -1,4 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RegionLockChip } from "./components/job/RegionLockNotice";
+import { getRegionLock } from "./lib/regionLock";
 import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canonicalizeText } from "./lib/taxonomy";
@@ -2804,6 +2806,7 @@ export default function JobRadarFeedPage() {
                 });
                 const locationLabel = [job.location ?? job.country, job.remote_type].filter(Boolean).join(" · ");
                 const jobUrls = getJobApplyUrls(job);
+                const regionLock = getRegionLock(jobUrls.applyUrl, jobUrls.sourceUrl);
 
                   return (
                     <div
@@ -2838,6 +2841,7 @@ export default function JobRadarFeedPage() {
                       <span className="jr-metaSep">•</span>
                       <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                       <VerifiedRecruiterBadge jobId={job.id} />
+                      {regionLock && <RegionLockChip lock={regionLock} />}
                     </div>
 
                     <div className="jr-whyBox">
