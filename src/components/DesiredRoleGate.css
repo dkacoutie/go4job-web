@@ -36,19 +36,21 @@
 }
 
 .desiredRoleGate__eyebrow {
-  margin-bottom: 10px;
+  margin: 22px 0 8px;
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #2f6fb0;
+  color: var(--brand-600);
 }
 
 .desiredRoleGate__title {
   margin: 0 0 12px;
-  font-size: clamp(2rem, 4vw, 2.6rem);
-  line-height: 1.02;
-  color: #13263c;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.3rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--brand-900, #13263c);
 }
 
 .desiredRoleGate__body {
@@ -103,7 +105,7 @@
   min-height: 56px;
   border: none;
   border-radius: 16px;
-  background: linear-gradient(135deg, #17324d 0%, #2f6fb0 100%);
+  background: var(--brand-700);
   color: #fff;
   font-size: 1rem;
   font-weight: 800;
