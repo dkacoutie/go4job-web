@@ -86,26 +86,57 @@ function escapeRegExp(s: string) {
  * Remplace les synonymes FR/EN par leurs formes "canoniques".
  * Ex: "chef de projet" -> "project manager", "powerbi" -> "power bi"
  */
-export function canonicalizeText(input: string, tax: Taxonomy = taxonomyV1): string {
-  let text = (input ?? "").toLowerCase();
+type CompiledVariant = { v: string; canonical: string; re: RegExp };
+const compiledByTaxonomy = new WeakMap<Taxonomy, CompiledVariant[]>();
+const canonicalCache = new Map<string, string>();
+const CANONICAL_CACHE_MAX = 3000;
 
-  const replaceFrom = (dict: Record<string, string[]>) => {
+// Les expressions sont préparées une seule fois par taxonomie, au lieu d'être
+// recréées pour chaque offre (c'est ce qui figeait la page des offres).
+function compiledVariants(tax: Taxonomy): CompiledVariant[] {
+  const hit = compiledByTaxonomy.get(tax);
+  if (hit) return hit;
+  const list: CompiledVariant[] = [];
+  const add = (dict: Record<string, string[]>) => {
     for (const [canonical, syns] of Object.entries(dict)) {
       const variants = [canonical, ...(syns ?? [])]
         .map((x) => x.toLowerCase().trim())
         .filter(Boolean);
-
       for (const v of variants) {
         // Remplace uniquement sur frontières de mots (évite les collisions)
-        const re = new RegExp(`\\b${escapeRegExp(v)}\\b`, "g");
-        text = text.replace(re, canonical);
+        list.push({ v, canonical, re: new RegExp(`\\b${escapeRegExp(v)}\\b`, "g") });
       }
     }
   };
-
   // Ordre important : rôles puis skills
-  replaceFrom(tax.roles);
-  replaceFrom(tax.skills);
+  add(tax.roles);
+  add(tax.skills);
+  compiledByTaxonomy.set(tax, list);
+  return list;
+}
 
+export function canonicalizeText(input: string, tax: Taxonomy = taxonomyV1): string {
+  const source = (input ?? "").toLowerCase();
+  const useCache = tax === taxonomyV1;
+  if (useCache) {
+    const cached = canonicalCache.get(source);
+    if (cached !== undefined) return cached;
+  }
+
+  let text = source;
+  for (const { v, canonical, re } of compiledVariants(tax)) {
+    // Sans le mot dans le texte, l'expression ne peut rien trouver : on passe.
+    if (!text.includes(v)) continue;
+    re.lastIndex = 0;
+    text = text.replace(re, canonical);
+  }
+
+  if (useCache) {
+    if (canonicalCache.size >= CANONICAL_CACHE_MAX) {
+      const first = canonicalCache.keys().next().value;
+      if (first !== undefined) canonicalCache.delete(first);
+    }
+    canonicalCache.set(source, text);
+  }
   return text;
 }

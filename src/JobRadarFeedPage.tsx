@@ -922,7 +922,25 @@ export default function JobRadarFeedPage() {
   const [addingJobId, setAddingJobId] = useState<string | null>(null);
   const savingJobIdsRef = useRef<Set<string>>(new Set());
   const [savedHint, setSavedHint] = useState(false);
-  const [showTip, setShowTip] = useState(true);
+  // L'astuce « Garder pour plus tard » ne revient plus une fois comprise ou
+  // une fois qu'une offre a été gardée.
+  const [showTip, setShowTipState] = useState(() => {
+    try {
+      return localStorage.getItem("jr_feed_tip_seen_v1") !== "1";
+    } catch {
+      return true;
+    }
+  });
+  const setShowTip = (value: boolean) => {
+    setShowTipState(value);
+    if (!value) {
+      try {
+        localStorage.setItem("jr_feed_tip_seen_v1", "1");
+      } catch {
+        /* rien */
+      }
+    }
+  };
 
   const [dismissedJobIds, setDismissedJobIds] = useState<Set<string>>(new Set());
   const [dismissingJobId, setDismissingJobId] = useState<string | null>(null);
@@ -1727,6 +1745,7 @@ export default function JobRadarFeedPage() {
           message: "Retrouve-la dans ta liste “À postuler”.",
         });
         setSavedHint(true);
+        setShowTip(false);
       } catch {
         const msg = GENERIC_SERVER_ERROR;
         setErrorMsg(msg);
@@ -2272,6 +2291,17 @@ export default function JobRadarFeedPage() {
   );
   const hasServerSearchQuery = normalizeSearchText(q).length > 0;
 
+  // Un seul encadré d'aide à la fois au-dessus des offres, le plus utile d'abord.
+  const topNotice: "alert" | "saved" | "advisor" | "tip" | null = alertNotice
+    ? "alert"
+    : savedHint
+      ? "saved"
+      : !shadowUi.guidanceCard && feedAdvisor
+        ? "advisor"
+        : showTip
+          ? "tip"
+          : null;
+
   return (
     <div className="jr-shell">
       <main className="jr-main">
@@ -2482,7 +2512,7 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {!shadowUi.guidanceCard && feedAdvisor && (
+        {topNotice === "advisor" && feedAdvisor && (
           <JobRadarAdvisor
             {...feedAdvisor}
             variant="compact"
@@ -2508,7 +2538,7 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {alertNotice && (
+        {topNotice === "alert" && alertNotice && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title={alertNotice.title}
@@ -2528,7 +2558,7 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {showTip && (
+        {topNotice === "tip" && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title="Astuce JobRadar"
@@ -2597,7 +2627,7 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {savedHint && (
+        {topNotice === "saved" && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title="Offre sauvegardée dans À postuler"
