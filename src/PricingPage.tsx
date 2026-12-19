@@ -174,7 +174,7 @@ const FAQ_ITEMS = [
   {
     question: "Qu’est-ce qui est gratuit sur JobRadar ?",
     answer:
-      "Tu peux créer ton compte, lancer une recherche et voir un aperçu de 4 offres, avec une alerte active par email, sans carte bancaire. Un pass débloque l’accès aux offres complètes, le lien de candidature, la sauvegarde d’offres et plusieurs alertes actives en parallèle.",
+      "Tu peux créer ton compte, lancer une recherche et voir un aperçu de 4 offres, avec une alerte active par e-mail, sans carte bancaire. Un pass débloque l’accès aux offres complètes, le lien de candidature, la sauvegarde d’offres et plusieurs alertes actives en parallèle.",
   },
   {
     question: "Que débloque un pass JobRadar ?",
@@ -864,7 +864,7 @@ export default function PricingPage() {
                 </div>
                 <ul className="pricing-card__bullets">
                   <li>Aperçu de 4 offres par recherche</li>
-                  <li>1 alerte active par email</li>
+                  <li>1 alerte active par e-mail</li>
                   <li>Aucune carte bancaire requise</li>
                 </ul>
 

@@ -242,7 +242,7 @@ export default function CapcarriereApplicationsPage() {
             {!draftId ? (
               <div className="cc-candidate__state cc-candidate__state--inside">
                 <strong>Ouvre un dossier pour le relire.</strong>
-                <p>Tu verras l’email, la lettre de motivation et le CV associés avant de décider.</p>
+                <p>Tu verras l’e-mail, la lettre de motivation et le CV associés avant de décider.</p>
               </div>
             ) : !selectedDraft ? (
               <div className="cc-candidate__state cc-candidate__state--inside">

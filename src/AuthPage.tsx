@@ -172,7 +172,7 @@ export default function AuthPage() {
           return;
         }
 
-        // Quand l'email a déjà un compte confirmé, Supabase ne renvoie pas
+        // Quand l'e-mail a déjà un compte confirmé, Supabase ne renvoie pas
         // d'erreur (protection anti-énumération intégrée à GoTrue) : il renvoie
         // un utilisateur sans identité (identities: []). C'est le signal
         // documenté par Supabase pour distinguer "compte déjà existant" de

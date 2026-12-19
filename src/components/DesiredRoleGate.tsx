@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import go4jobLogo from "../assets/go4job-logo.png";
+import { JobRadarBrand } from "./PublicHeader";
 import { useSession } from "../lib/useSession";
 import { supabase } from "../lib/supabaseClient";
 import {
@@ -143,7 +143,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
   return (
     <div className="desiredRoleGate">
       <div className="desiredRoleGate__panel">
-        <img className="desiredRoleGate__logo" src={go4jobLogo} alt="JobRadar" />
+        <JobRadarBrand />
         <div className="desiredRoleGate__eyebrow">Configuration rapide</div>
         <h1 className="desiredRoleGate__title">Quel poste recherches-tu ?</h1>
         <p className="desiredRoleGate__body">

@@ -74,7 +74,7 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
       pushToast({
         kind: "success",
         title: "Avis envoye",
-        message: "Merci ! Ton avis sera visible apres validation par l'equipe.",
+        message: "Merci ! Ton avis sera visible après validation par l'équipe.",
       });
     } catch (err) {
       pushToast({

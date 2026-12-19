@@ -170,8 +170,8 @@ export default function NotificationsPage() {
         </div>
       ) : unavailable ? (
         <EmptyState
-          title="Centre en cours d'activation"
-          description="La page est prête. Il reste à appliquer la migration Supabase pour commencer à recevoir les notifications internes."
+          title="Notifications bientôt disponibles"
+          description="Les notifications ne sont pas encore actives sur ton compte. Tes alertes continuent d'arriver par e-mail."
           primaryAction={{ label: "Retour aux offres", to: "/jobradar/feed" }}
           secondaryAction={{ label: "Voir mes alertes", to: "/jobradar/alerts" }}
           tone="info"

@@ -164,7 +164,7 @@ export default function ContactPage() {
         <section className="contact-card contact-form" aria-labelledby="contact-form-title">
           <h2 id="contact-form-title">Envoyer un message</h2>
           <p className="contact-intro">
-            Décrivez votre demande et nous vous répondrons rapidement par email.
+            Décrivez votre demande et nous vous répondrons rapidement par e-mail.
           </p>
           <form className="contact-form__body" onSubmit={handleSubmit} aria-live="polite">
             <label className="contact-label">
@@ -282,7 +282,7 @@ export default function ContactPage() {
 
           <section className="contact-card contact-email">
             <h3>Email</h3>
-            <p>Pour un suivi détaillé, contactez-nous par email.</p>
+            <p>Pour un suivi détaillé, contactez-nous par e-mail.</p>
             <a className="contact-email__link" href={`mailto:${CONTACT_EMAIL}`}>
               {CONTACT_EMAIL}
             </a>

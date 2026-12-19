@@ -45,7 +45,7 @@ export default function RefundPolicyPage() {
         <a href="mailto:contact@go4jobapp.com">contact@go4jobapp.com</a> avec :
       </p>
       <ul>
-        <li>l'email du compte ;</li>
+        <li>l'e-mail du compte ;</li>
         <li>la date du paiement ;</li>
         <li>le plan acheté ;</li>
         <li>la preuve ou référence de paiement ;</li>

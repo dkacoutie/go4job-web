@@ -14,20 +14,19 @@ export default function NotFoundPage() {
   });
 
   return (
-    <section style={{ maxWidth: 560, margin: "48px auto", padding: "0 4px", textAlign: "left" }}>
-      <p style={{ margin: 0, fontWeight: 700, color: "var(--leaf-700)" }}>{GUIDE_NAME}</p>
-      <h1 style={{ margin: "8px 0 12px", fontFamily: "var(--font-display)", fontSize: 30, lineHeight: 1.15 }}>
-        Je ne trouve pas cette page.
-      </h1>
-      <p style={{ margin: "0 0 24px", lineHeight: 1.6, color: "rgba(15, 23, 42, 0.74)" }}>
-        Le lien est peut-être ancien, ou l'offre a été retirée par l'entreprise. Les offres récentes sont toujours
+    <section className="jr-notFound">
+      <img src="/ama/ama-avatar.webp?v=5" alt="" width={64} height={64} className="jr-notFound__ama" />
+      <p className="jr-eyebrow">{GUIDE_NAME}, l'assistante de JobRadar</p>
+      <h1 className="jr-title">Je ne trouve pas cette page.</h1>
+      <p className="jr-lead">
+        Le lien est peut-être ancien, ou l'offre a été retirée par l'entreprise. Les offres récentes t'attendent
         sur la page des offres.
       </p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        <Link to="/offres" className="btn btnPrimary">
-          Voir les offres
+      <div className="jr-notFound__actions">
+        <Link to="/offres" className="btn btnPrimary btnLg">
+          Voir les offres du jour
         </Link>
-        <Link to="/" className="btn">
+        <Link to="/" className="btn btnLg">
           Revenir à l'accueil
         </Link>
       </div>

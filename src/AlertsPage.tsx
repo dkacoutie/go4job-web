@@ -448,7 +448,7 @@ export default function AlertsPage() {
     const legacyCountry = countriesToSave && countriesToSave.length ? countriesToSave[0] : null;
 
     if (!n) {
-      const msg = "Donne un nom à ton alerte (ex: Data Analyst).";
+      const msg = "Donne un nom à ton alerte (ex. : Comptable à Abidjan).";
       setErrorMsg(msg);
       pushToast({ kind: "error", title: "Nom d’alerte requis", message: msg });
       return;
@@ -466,7 +466,7 @@ export default function AlertsPage() {
       return;
     }
     if (channels.length === 0) {
-      const msg = "Choisis au moins un canal (Email).";
+      const msg = "Choisis au moins un moyen de réception (e-mail).";
       setErrorMsg(msg);
       pushToast({ kind: "error", title: "Canal requis", message: msg });
       return;
@@ -726,7 +726,7 @@ export default function AlertsPage() {
             <div className="alerts-freeActiveBody">
               <div className="alerts-freeActiveTitle">Ton alerte gratuite est active</div>
               <p>
-                JobRadar surveille maintenant les nouvelles offres selon tes critères. Tu recevras un digest par email
+                JobRadar surveille maintenant les nouvelles offres selon tes critères. Tu recevras un digest par e-mail
                 dès qu’il y a des opportunités pour toi.
               </p>
               <p className="alerts-freeActiveSecondary">
@@ -750,9 +750,9 @@ export default function AlertsPage() {
           <section className="alerts-card">
         <div className="alerts-cardHeader">
           <div>
-            <div className="mutedTitle">CRÉER UNE ALERTE</div>
+            <div className="mutedTitle">Créer une alerte</div>
             <div className="title">Nouvelle alerte</div>
-            <div className="sub">Ex: “Data Analyst, Power BI, Remote”.</div>
+            <div className="sub">Ex. : « comptable, comptabilité, Abidjan ».</div>
           </div>
         </div>
 
@@ -908,7 +908,7 @@ export default function AlertsPage() {
                     setCountries(values);
                   }}
                   style={{ minHeight: 90 }}
-                  title="Maintiens Ctrl (Windows) / Cmd (Mac) pour sélectionner plusieurs pays"
+                  title="Sur ordinateur, maintiens Ctrl (ou Cmd sur Mac) pour choisir plusieurs pays"
                 >
                   {COUNTRY_OPTIONS_SORTED.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -967,7 +967,7 @@ export default function AlertsPage() {
             message={
               onboardingFlow
                 ? "Ton profil, ton CV et ton alerte sont configurés. Tu peux maintenant ouvrir tes offres."
-                : "Découvre les offres correspondant à cette alerte ou améliore ton ciblage."
+                : "Regarde les offres qui répondent à cette alerte, ou ajuste ses mots-clés."
             }
             primaryAction={
               onboardingFlow

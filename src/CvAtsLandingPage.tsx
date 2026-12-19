@@ -113,7 +113,7 @@ const FAQ_ITEMS = [
   {
     question: "Comment vais-je recevoir le guide ?",
     answer:
-      "Vous pouvez ouvrir une conversation WhatsApp avec le message prérempli, ou choisir l'email avec le formulaire prénom + adresse email.",
+      "Vous pouvez ouvrir une conversation WhatsApp avec le message prérempli, ou choisir l'e-mail avec le formulaire prénom + adresse email.",
   },
   {
     question: "Mes coordonnées sont-elles protégées ?",
@@ -429,7 +429,7 @@ export default function CvAtsLandingPage() {
                 Recevoir le guide sur WhatsApp
               </a>
               <button className="cvats-emailLink" type="button" onClick={focusForm}>
-                Je préfère le recevoir par email
+                Je préfère le recevoir par e-mail
               </button>
               <span>Gratuit. Aucun spam. Vos coordonnées servent uniquement à vous envoyer le guide.</span>
             </div>
@@ -453,7 +453,7 @@ export default function CvAtsLandingPage() {
         <section className="cvats-emailSection" aria-labelledby="cvats-email-title">
           <div className="cvats-emailSection__copy">
             <span className="cvats-section__eyebrow">Option email</span>
-            <h2 id="cvats-email-title">Recevoir le guide par email</h2>
+            <h2 id="cvats-email-title">Recevoir le guide par e-mail</h2>
             <p>Indiquez votre prénom et votre adresse email si vous préférez recevoir le guide dans votre boîte mail.</p>
           </div>
 
@@ -489,7 +489,7 @@ export default function CvAtsLandingPage() {
               {errors.email && <span className="cvats-field-error">{errors.email}</span>}
             </label>
             <button className="cvats-primaryBtn" type="submit" disabled={submitting || supabaseConfigError}>
-              {submitting ? "Envoi en cours..." : "Recevoir le guide par email"}
+              {submitting ? "Envoi en cours..." : "Recevoir le guide par e-mail"}
             </button>
             <p className="cvats-microcopy">
               Gratuit. Aucun spam. Vos coordonnées servent uniquement à vous envoyer le guide.
@@ -596,7 +596,7 @@ export default function CvAtsLandingPage() {
         <section className="cvats-finalCta" aria-labelledby="cvats-final-title">
           <div>
             <h2 id="cvats-final-title">Avant votre prochaine candidature, vérifiez votre CV.</h2>
-            <p>Le guide est gratuit. Choisissez WhatsApp ou l'email.</p>
+            <p>Le guide est gratuit. Choisissez WhatsApp ou l'e-mail.</p>
           </div>
           <a
             className="cvats-finalCta__button"
@@ -608,7 +608,7 @@ export default function CvAtsLandingPage() {
             Recevoir le guide sur WhatsApp
           </a>
           <button type="button" className="cvats-finalCta__email" onClick={focusForm}>
-            Je préfère le recevoir par email
+            Je préfère le recevoir par e-mail
           </button>
           <span>Gratuit. Aucun spam. Vos coordonnées servent uniquement à vous envoyer le guide.</span>
         </section>

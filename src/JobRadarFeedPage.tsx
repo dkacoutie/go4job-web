@@ -1880,7 +1880,7 @@ export default function JobRadarFeedPage() {
         setAlerts((prev) => [created, ...prev.filter((alert) => alert.id !== created.id)]);
       }
 
-      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par email.";
+      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par e-mail.";
       setAlertNotice({ kind: "success", title: "Alerte créée", message });
       pushToast({ kind: "success", title: "Alerte créée", message });
     } catch {
@@ -2303,7 +2303,7 @@ export default function JobRadarFeedPage() {
                 className="input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Filtrer (ex. data analyst, react, project manager…)"
+                placeholder="Filtrer : comptable, chauffeur, Abidjan…"
                 aria-label="Filtrer les offres"
               />
               {q ? (
@@ -2404,7 +2404,7 @@ export default function JobRadarFeedPage() {
                 onClick={saveCurrentSearchAsAlert}
                 disabled={alertSaveBusy || busy}
               >
-                {alertSaveBusy ? "Création…" : "Recevoir ces offres par email"}
+                {alertSaveBusy ? "Création…" : "Recevoir ces offres par e-mail"}
               </button>
               <button
                 className="jrBtn jrBtnGhost"
@@ -2493,7 +2493,7 @@ export default function JobRadarFeedPage() {
 
         {errorMsg && (
           <div className="jr-error">
-            <div className="jr-errorText">Erreur : {errorMsg}</div>
+            <div className="jr-errorText">{errorMsg}</div>
             <button className="jrBtn jrBtnGhost" onClick={load} type="button">
               Recharger les offres
             </button>
@@ -2613,7 +2613,7 @@ export default function JobRadarFeedPage() {
             title="Tu n’as pas encore d’alerte"
             description="Crée une alerte pour recevoir des offres mieux ciblées."
             primaryAction={{ label: "Créer une alerte", to: "/jobradar/alerts" }}
-            secondaryAction={{ label: "Améliorer mon profil", to: "/jobradar/profile" }}
+            secondaryAction={{ label: "Compléter mon profil", to: "/profile" }}
             tone="info"
           />
         ) : displayed.length === 0 ? (
@@ -2721,8 +2721,8 @@ export default function JobRadarFeedPage() {
           ) : shadowUi.profileMode === "alerts_only" ? (
             <EmptyState
               title="Tes alertes ne suffisent pas encore pour personnaliser les offres"
-              description="Définis un rôle cible pour aider JobRadar à mieux recommander les offres selon ton projet."
-              primaryAction={{ label: "Définir mon rôle cible", to: "/jobradar/profile" }}
+              description="Indique le poste que tu cherches : JobRadar triera les offres selon ton projet."
+              primaryAction={{ label: "Indiquer le poste que je cherche", to: "/profile" }}
               secondaryAction={{
                 label: "Rafraîchir",
                 onClick: () => load(),

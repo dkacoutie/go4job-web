@@ -226,3 +226,8 @@ body.jr-noScroll .socialRail {
     bottom: 84px;
   }
 }
+
+/* Page introuvable */
+.jr-notFound { max-width: 620px; margin: 56px auto; padding: 0 4px; display: grid; gap: 12px; justify-items: start; }
+.jr-notFound__ama { border-radius: 999px; box-shadow: var(--shadow-sm); }
+.jr-notFound__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }

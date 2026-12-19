@@ -362,3 +362,14 @@ p.recr-doc__vide { display: inline-block; }
   .recr-doc__apercu { border: 0 !important; background: none !important; }
   .recr-doc__vide { background: none; color: inherit; }
 }
+
+/* ===== Refonte 19/12/2026 : formulaire aéré, champs à la taille du pouce ===== */
+.recr-form { display: grid; gap: 16px; }
+.recr-form h2 { margin: 0; }
+.recr-form .recr-muted { margin: -8px 0 0; }
+.recr-form input,
+.recr-form select { min-height: 46px; width: 100%; box-sizing: border-box; }
+.recr-form .btn { min-height: 48px; justify-self: start; padding: 0 22px; }
+@media (max-width: 640px) { .recr-form .btn { justify-self: stretch; } }
+.recr-steps { display: grid; gap: 10px; padding-left: 20px; line-height: 1.55; }
+.recr-head h1 { font-family: var(--font-display); }

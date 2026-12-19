@@ -399,7 +399,7 @@ export default function AdminPartnersPage() {
       pushToast({
         kind: "error",
         title: "Email requis",
-        message: "Renseigne l'email d'un compte existant pour lui ouvrir l'acces admin.",
+        message: "Renseigne l'e-mail d'un compte existant pour lui ouvrir l'acces admin.",
       });
       return;
     }
@@ -1282,7 +1282,7 @@ export default function AdminPartnersPage() {
 
               <form className="adminPartners__adminForm" onSubmit={handleAdminSubmit}>
                 <label className="adminPartners__field">
-                  <span>Ajouter un admin par email</span>
+                  <span>Ajouter un admin par e-mail</span>
                   <input
                     value={adminForm.email}
                     onChange={(event) => setAdminForm({ email: event.target.value })}

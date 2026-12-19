@@ -682,7 +682,7 @@ function BillingPanel({ billing }: { billing: AdminHealthBilling | undefined }) 
       {alerts > 0 ? (
         <div className="adminHealth__infoNotice">
           {fmtNumber(alerts)} alerte(s) de paiement non resolue(s) — paiement recu, acces jamais active. Voir aussi
-          l'onglet Signaux et l'email d'alerte (jobradar_monitor_alert_email).
+          l'onglet Signaux et l'e-mail d'alerte (jobradar_monitor_alert_email).
         </div>
       ) : null}
 
