@@ -49,7 +49,7 @@ export function formatContract(raw: string | null): string | null {
   const first = parts[0];
   const isShout = first === first.toUpperCase() && first.length > 4;
   const label = isShout ? first.charAt(0) + first.slice(1).toLowerCase() : first;
-  return label.replace(/^Interim$/i, "Intérim");
+  return translateContract(label.replace(/^Interim$/i, "Intérim"));
 }
 
 /** Date lisible : "posté le 9 décembre". */
@@ -63,4 +63,73 @@ export function formatLongDate(iso: string | null): string | null {
     month: "long",
     ...(sameYear ? {} : { year: "numeric" }),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Refonte 19/12/2026 : lisibilité des titres reçus des sites sources.
+// Affichage seulement : rien n'est modifié dans la base.
+// ---------------------------------------------------------------------------
+
+const CONTRACT_EN: Record<string, string> = {
+  permanent: "CDI",
+  contract: "CDD",
+  "fixed-term": "CDD",
+  temporary: "Intérim",
+  internship: "Stage",
+  "full-time": "Temps plein",
+  full_time: "Temps plein",
+  "part-time": "Temps partiel",
+  part_time: "Temps partiel",
+  freelance: "Freelance",
+  volunteer: "Bénévolat",
+};
+
+/** Traduit les types de contrat anglais (« permanent », « contract »…). */
+export function translateContract(label: string | null): string | null {
+  if (!label) return null;
+  return CONTRACT_EN[label.trim().toLowerCase()] ?? label;
+}
+
+function isMostlyUppercase(text: string) {
+  const letters = text.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+  if (letters.length < 8) return false;
+  const upper = letters.replace(/[^A-ZÀ-ÖØ-Þ]/g, "").length;
+  return upper / letters.length > 0.8;
+}
+
+const SMALL_WORDS = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "un", "une", "sur", "par", "pour", "à", "a", "d", "l"]);
+
+function softenUppercase(text: string) {
+  // Garde les sigles courts (H/F, RH, CDI, BTP…) et met le reste en minuscules.
+  const lowered = text
+    .split(/(\s+)/)
+    .map((word) => {
+      const bare = word.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+      if (/\//.test(word)) return word;
+      if (bare.length <= 3 && !SMALL_WORDS.has(bare.toLowerCase())) return word;
+      return word.toLowerCase();
+    })
+    .join("");
+  return lowered.charAt(0).toUpperCase() + lowered.slice(1);
+}
+
+/**
+ * Titre lisible : retire une date collée au début (« 18/12/2026 – … »), sépare
+ * « Poste — Entreprise — Ville » quand la source met tout dans le titre, et
+ * adoucit les titres écrits tout en majuscules.
+ */
+export function cleanJobTitle(
+  rawTitle: string | null | undefined,
+  rawCompany?: string | null
+): { title: string; company: string | null } {
+  let title = (rawTitle ?? "").trim();
+  let company = rawCompany?.trim() || null;
+  title = title.replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s*[–—-]\s*/, "");
+  const parts = title.split(/\s+—\s+/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    title = parts[0];
+    if (!company) company = parts[1];
+  }
+  if (isMostlyUppercase(title)) title = softenUppercase(title);
+  return { title: title || "Offre d'emploi", company };
 }

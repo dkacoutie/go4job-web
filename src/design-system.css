@@ -218,3 +218,11 @@ body.jr-noScroll .socialRail {
 @media (max-width: 1279px) {
   .socialRail { display: none !important; }
 }
+
+/* Une barre « Postuler » fixe en bas d'écran : Ama remonte au-dessus. */
+@media (max-width: 720px) {
+  body:has(.jobDetail__stickyApply) .ama,
+  body:has(.jd-stickyApply) .ama {
+    bottom: 84px;
+  }
+}

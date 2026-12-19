@@ -328,3 +328,221 @@
   .auth-shell--quick .hero{ display: none; }
   .auth-shell--quick .card{ order: -1; }
 }
+
+/* =========================================================
+   Refonte 19/12/2026 : un seul formulaire avec deux onglets
+   (comme Notion ou Stripe), Google d'abord, puis l'e-mail.
+   À droite, ce que le compte apporte, en vrai.
+========================================================= */
+.auth-shell--v2 .auth-main {
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  justify-content: center;
+  align-items: start;
+  gap: 48px;
+  padding-top: 18px;
+}
+
+.auth-shell--v2 .auth-topLink {
+  border: 0;
+  background: transparent;
+  color: var(--brand-700);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 10px 6px;
+  border-radius: 8px;
+}
+.auth-shell--v2 .auth-topLink:hover { text-decoration: underline; }
+
+.auth-shell--v2 .card {
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.auth-tab {
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-tab.is-on {
+  background: var(--panel);
+  color: var(--brand-900);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.auth-tab:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.auth-title {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.15;
+  color: var(--brand-900);
+}
+
+.auth-shell--v2 .sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.auth-shell--v2 .btnGoogle {
+  min-height: 50px;
+  gap: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 15px;
+}
+.auth-shell--v2 .btnGoogle:hover { background: var(--bg); }
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.auth-shell--v2 .form { display: grid; gap: 14px; }
+.auth-shell--v2 .label { gap: 6px; font-size: 13.5px; font-weight: 700; }
+.auth-shell--v2 .input { height: 48px; font-size: 15.5px; width: 100%; }
+
+.auth-labelRow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+
+.auth-linkBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--brand-700);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auth-linkBtn:disabled { opacity: 0.6; cursor: default; }
+
+.auth-pwd { position: relative; display: block; }
+.auth-pwd .input { padding-right: 92px; }
+.auth-pwdToggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-shell--v2 .error {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--error-100);
+  color: var(--error-600);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.auth-info {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--leaf-100);
+  color: var(--leaf-700);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.auth-switch { margin: 0; text-align: center; color: var(--muted); font-size: 14px; }
+
+.auth-shell--v2 .hero {
+  background: transparent;
+  color: var(--text);
+  padding: 28px 0 0;
+  border: 0;
+  box-shadow: none;
+}
+.auth-shell--v2 .hero-content { display: grid; gap: 20px; max-width: 460px; }
+
+.auth-ama { display: flex; align-items: center; gap: 14px; }
+.auth-ama img { border-radius: 999px; flex: 0 0 auto; border: 2px solid #fff; box-shadow: var(--shadow-sm); }
+.auth-ama p { margin: 0; font-size: 17px; line-height: 1.45; color: var(--brand-900); }
+
+.auth-benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.auth-benefits li {
+  display: grid;
+  gap: 3px;
+  padding-left: 34px;
+  position: relative;
+}
+.auth-benefits li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--leaf-100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%231d5c3f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+.auth-benefits strong { font-size: 15.5px; color: var(--brand-900); }
+.auth-benefits span { color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+
+.auth-trust {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sand-100);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 920px) {
+  .auth-shell--v2 .auth-main { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .auth-shell--v2 .hero { padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .auth-shell--v2 .card { padding: 20px 16px; border-radius: 14px; }
+  .auth-shell--v2 .auth-top { padding: 12px 16px; }
+  .auth-shell--v2 .auth-main { padding: 8px 12px 32px; }
+  .auth-shell--v2 .jr-brand__text span { display: none; }
+}

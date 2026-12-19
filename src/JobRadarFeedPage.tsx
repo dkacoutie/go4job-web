@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canonicalizeText } from "./lib/taxonomy";
 import {
@@ -2685,12 +2686,12 @@ export default function JobRadarFeedPage() {
                                 avatarClassName="jr-avatar"
                                 imgClassName="jr-avatarImg"
                               />
-                              <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
+                              <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                             </div>
                             <span className="jr-score jr-scoreWidened">Résultat élargi</span>
                           </div>
                           <div className="jr-meta">
-                            <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
+                            <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
                             <span className="jr-metaSep">•</span>
                             <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                       <VerifiedRecruiterBadge jobId={job.id} />
@@ -2829,12 +2830,12 @@ export default function JobRadarFeedPage() {
                           avatarClassName="jr-avatar"
                           imgClassName="jr-avatarImg"
                         />
-                        <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
+                        <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                       </div>
                       <span className={scoreClass}>{relevanceLabel}</span>
                     </div>
                     <div className="jr-meta">
-                      <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
+                      <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
                       <span className="jr-metaSep">•</span>
                       <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
                       <VerifiedRecruiterBadge jobId={job.id} />

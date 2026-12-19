@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
-import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
+import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
 import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
@@ -187,7 +187,7 @@ export default function PublicJobDetailPage() {
   const posted = formatLongDate(job.posted_at);
   const applyHref = job.apply_url ?? job.source_url;
   const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
-  const title = job.title ?? "Offre d'emploi";
+  const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
   const alertCountry = /^[a-z]{2}$/i.test(job.country ?? "") ? (job.country as string).toUpperCase() : null;
 
@@ -222,9 +222,10 @@ export default function PublicJobDetailPage() {
         </div>
       )}
 
+      <div className="jobDetail__layout">
       <header className="jobDetail__head">
         <h1>{title}</h1>
-        <p className="jobDetail__company">{job.company_name ?? "Entreprise non précisée"}</p>
+        {company && <p className="jobDetail__company">{company}</p>}
         <div className="jobDetail__tags">
           {job.location && <span>{job.location}</span>}
           {contract && <span className="is-contract">{contract}</span>}
@@ -246,8 +247,10 @@ export default function PublicJobDetailPage() {
         )}
       </header>
 
+      <aside className="jobDetail__side" aria-label="Postuler à cette offre">
       {applyHref && (
         <div className="jobDetail__apply" id="postuler">
+          <p className="jobDetail__applyTitle">Intéressé par ce poste ?</p>
           <a
             className="btn btnPrimary"
             href={applyHref}
@@ -257,11 +260,9 @@ export default function PublicJobDetailPage() {
           >
             {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
           </a>
-          <span>{isMail ? "Le lien ouvre ta messagerie avec l'adresse du recruteur." : "Le lien ouvre le site où l'offre a été publiée."}</span>
+          <span>{isMail ? "Ta messagerie s'ouvre avec l'adresse du recruteur." : "Tu postules directement sur le site qui a publié l'offre. C'est gratuit."}</span>
         </div>
       )}
-
-      <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
 
       <div className="rap-teaser">
         <p>
@@ -273,6 +274,9 @@ export default function PublicJobDetailPage() {
           Préparer ma candidature
         </Link>
       </div>
+
+      <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
+      </aside>
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
         {descriptionHtml ? (
@@ -293,7 +297,7 @@ export default function PublicJobDetailPage() {
         ) : (
           <p className="jobDetail__noDesc">
             Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
-            {applyHref ? "Ouvre l'annonce d'origine pour lire les détails avant de postuler." : ""}
+            {applyHref ? "L'annonce d'origine donne plus de détails. Ouvre-la avant de postuler." : ""}
           </p>
         )}
       </section>
@@ -319,7 +323,7 @@ export default function PublicJobDetailPage() {
       <WhatsAppChannelButton
         place="offre_publique"
         className="jobDetail__waChannel"
-        text="Reçois d'autres offres comme celle-ci chaque jour sur la chaîne WhatsApp JobRadar."
+        text="D'autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
       />
 
       <div className="jobDetail__more">
@@ -332,6 +336,21 @@ export default function PublicJobDetailPage() {
           Être prévenu des offres similaires
         </button>
       </div>
+      </div>
+
+      {applyHref && (
+        <div className="jobDetail__stickyApply">
+          <a
+            className="btn btnPrimary btnLg"
+            href={applyHref}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            onClick={() => trackSelectContent({ itemId: job.id })}
+          >
+            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+          </a>
+        </div>
+      )}
     </article>
   );
 }

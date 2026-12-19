@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
@@ -433,14 +434,14 @@ export default function ApplicationsPage() {
               return (
                 <div className="app-card" key={r.id}>
                   <div className="app-cardTop">
-                    <div className="app-title">{job?.title ?? "Offre"}</div>
+                    <div className="app-title">{cleanJobTitle(job?.title, job?.company_name).title}</div>
                     <span className={`chip chipStatus ${statusClass(r.status)}`}>{statusLabel(r.status)}</span>
                   </div>
 
                   <div className="app-meta">
-                    {(job?.company_name ?? "Entreprise non précisée") +
+                    {(cleanJobTitle(job?.title, job?.company_name).company ?? "Entreprise non indiquée") +
                       " · " +
-                      (job?.location ?? job?.country ?? "Lieu non précisé") +
+                      (job?.location ?? job?.country ?? "Lieu non indiqué") +
                       (job?.remote_type ? ` · ${job.remote_type}` : "")}
                   </div>
 

@@ -11,6 +11,8 @@ import "./TestimonialsSection.css";
 // et AboutPage.tsx. Ne rend rien tant qu'il n'y a aucun avis approuve, pour
 // eviter d'afficher "0 avis" sur un site jeune.
 
+const MIN_AVIS = 3;
+
 function Stars({ rating }: { rating: number }) {
   const rounded = Math.round(rating);
   return (
@@ -52,7 +54,9 @@ export default function TestimonialsSection() {
     };
   }, []);
 
-  if (!items || items.length === 0) return null;
+  // Refonte 19/12/2026 : une note « 5,0 sur 1 avis » rassure moins qu'aucun avis.
+  // Le bloc attend au moins MIN_AVIS avis approuvés avant de s'afficher.
+  if (!items || items.length < MIN_AVIS) return null;
 
   return (
     <section className="testimonials-section" aria-labelledby="testimonials-heading">

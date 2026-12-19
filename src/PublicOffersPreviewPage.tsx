@@ -217,8 +217,8 @@ export default function PublicOffersPreviewPage() {
 
       {result && !result.keywordSearch && (
         <p className="offers-hint">
-          {country.name} : pour l'instant, je cherche ton mot dans le lieu de l'offre (ville, région). La
-          recherche par métier arrive bientôt pour ce pays.
+          {country.name} : je cherche ton mot dans le lieu de l'offre. Tape le nom d'une ville ou d'une
+          région pour voir ce qui est ouvert.
         </p>
       )}
 
@@ -242,7 +242,9 @@ export default function PublicOffersPreviewPage() {
             <Fragment key={job.id}>
               <PublicJobCard job={job} />
               {showAlertOffer && index === 5 && jobs.length > 8 && (
-                <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_liste" />
+                <div className="offers-list__break">
+                  <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_liste" />
+                </div>
               )}
             </Fragment>
           ))}
@@ -251,9 +253,10 @@ export default function PublicOffersPreviewPage() {
 
       {!error && jobs !== null && jobs.length === 0 && q && (
         <div className="offers-note">
+          <p className="offers-note__title">Rien pour « {q} » pour l'instant.</p>
           <p>
-            Aucune offre ouverte pour ce métier aujourd'hui. Crée une alerte : on te prévient par e-mail
-            dès qu'une offre sort, même pour un métier rare.
+            Essaie un mot plus court ou un autre métier proche. Tu peux aussi créer une alerte : je te
+            préviens par e-mail dès qu'une offre sort, même pour un métier rare.
           </p>
           <div className="offers-note__actions">
             <button
