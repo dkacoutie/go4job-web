@@ -569,9 +569,9 @@ export default function CvAtsLandingPage() {
 
         <section className="cvats-section cvats-different" aria-labelledby="cvats-different-title">
           <span className="cvats-section__eyebrow">Pourquoi ce guide est différent</span>
-          <h2 id="cvats-different-title">Pensé pour l'Afrique francophone</h2>
+          <h2 id="cvats-different-title">Pensé pour les candidats francophones</h2>
           <p>
-            Il est pensé pour les candidats en Côte d'Ivoire et en Afrique francophone, avec des conseils simples,
+            Que vous postuliez à Abidjan, à Dakar, à Paris ou à Montréal, vous y trouvez des conseils simples,
             concrets et applicables sans jargon.
           </p>
         </section>
@@ -588,7 +588,7 @@ export default function CvAtsLandingPage() {
           </div>
           <aside className="cvats-jobradarCard">
             <h3>JobRadar</h3>
-            <p>Alertes emploi personnalisées · Côte d'Ivoire & France</p>
+            <p>Alertes emploi gratuites sur votre métier, chaque matin</p>
             <a href={JOBRADAR_FEED_PATH}>Découvrir JobRadar →</a>
           </aside>
         </section>
@@ -634,7 +634,7 @@ export default function CvAtsLandingPage() {
             <a href="/privacy">Politique de confidentialité</a>
             <a href="mailto:contact@go4jobapp.com?subject=Désinscription">Se désinscrire</a>
           </nav>
-          <p>© 2025 Go4Job. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} Global Dreams & Co. Tous droits réservés.</p>
         </div>
       </footer>
     </div>
