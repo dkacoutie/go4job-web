@@ -900,17 +900,9 @@ export default function JobRadarOnboardingPage() {
   }
 
   function openPreviewJob(jobId: string) {
-    if (onboarding.hasActivePass) {
-      navigate(`/jobradar/jobs/${jobId}`);
-      return;
-    }
-
-    pushToast({
-      kind: "info",
-      title: "Active ton pass pour voir cette offre et postuler.",
-      message: "Tu pourras ensuite ouvrir le détail de chaque offre.",
-    });
-    void savePreviewSeen();
+    // Les offres sont gratuites pour tous depuis le 11 déc. 2026 (migration
+    // 20261211170000_jobradar_gratuit_sans_pass) : la fiche s'ouvre directement.
+    navigate(`/jobradar/jobs/${jobId}`);
   }
 
   const stepMeta = JOBRADAR_FLOW_STEPS.find((item) => item.key === currentStep)!;
@@ -1252,7 +1244,7 @@ export default function JobRadarOnboardingPage() {
                     openPreviewJob(card.job.id);
                   }}
                 >
-                  {onboarding.hasActivePass ? "Voir l'offre" : "Voir cette offre"}
+                  Voir l'offre
                 </button>
               </div>
             </article>

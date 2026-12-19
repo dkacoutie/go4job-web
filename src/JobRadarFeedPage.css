@@ -1540,3 +1540,31 @@
 .jr-saveBtn:hover { background: var(--brand-50); border-color: var(--brand-400); }
 .jr-saveBtn:disabled { opacity: 0.6; cursor: default; }
 .jr-cardActions--v2 .jr-dangerOutline { min-height: 40px; }
+
+/* Téléphone : recherche en pleine largeur, tri et actualisation sur une ligne,
+   filtres en grille régulière (refonte du 19 déc. 2026). */
+@media (max-width: 720px) {
+  .jr-shell .jr-searchRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .jr-shell .jr-searchRow > .jr-searchInput { grid-column: 1 / -1; }
+  .jr-shell .jr-searchRow > .jr-modeToggle { min-width: 0; }
+  .jr-shell .jr-searchRow > .jrBtnOutline { width: auto; padding: 0 16px; }
+  .jr-shell .jr-searchRow > .jrBtnOutline:only-of-type:first-child { grid-column: 1 / -1; }
+
+  .jr-shell .jr-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .jr-shell .jr-filterSelect {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+  }
+  .jr-shell .jr-filterSelect:first-child { grid-column: 1 / -1; }
+  .jr-shell .jr-filterSelect select { flex: 1; width: 100%; font-size: 15px; }
+}

@@ -327,7 +327,7 @@ const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
   { value: "CA", label: "Canada" },
   { value: "US", label: "États-Unis" },
   { value: "GB", label: "Royaume-Uni" },
-  { value: "REMOTE", label: "Remote / international" },
+  { value: "REMOTE", label: "Télétravail, tous pays" },
 ];
 
 const CONTRACT_FILTER_OPTIONS: FilterOption[] = [
@@ -343,7 +343,7 @@ const WORK_MODE_FILTER_OPTIONS: FilterOption[] = [
   { value: "", label: "Tous les modes" },
   { value: "onsite", label: "Sur site" },
   { value: "hybrid", label: "Hybride" },
-  { value: "remote", label: "Remote" },
+  { value: "remote", label: "Télétravail" },
 ];
 
 function supportedOptionValue(options: FilterOption[], value: string) {
@@ -2523,7 +2523,7 @@ export default function JobRadarFeedPage() {
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title="Astuce JobRadar"
-              message="Sauvegarde les offres intéressantes pour les retrouver plus tard."
+              message="Touche « Garder pour plus tard » sur une offre : tu la retrouves ensuite dans Mes candidatures."
               primaryAction={{ label: "Compris", onClick: () => setShowTip(false) }}
               tone="info"
             />
