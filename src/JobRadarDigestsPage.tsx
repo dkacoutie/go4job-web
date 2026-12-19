@@ -167,9 +167,9 @@ export default function JobRadarDigestsPage() {
       ) : rows.length === 0 ? (
         <EmptyState
           title="Aucune alerte reçue pour l'instant"
-          description="Tes prochaines sélections d'offres envoyées par JobRadar apparaîtront ici."
+          description="Dès que de nouvelles offres correspondent à ton alerte, JobRadar te les envoie par e-mail et tu les retrouves ici. Pas encore d’alerte ? Crée-la en une minute."
           primaryAction={{ label: "Voir mes offres", to: "/jobradar/feed" }}
-          secondaryAction={{ label: "Gérer mes alertes", to: "/jobradar/alerts" }}
+          secondaryAction={{ label: "Créer ou régler mon alerte", to: "/jobradar/alerts" }}
           tone="info"
         />
       ) : (
