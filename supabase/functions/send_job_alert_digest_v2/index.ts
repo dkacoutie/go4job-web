@@ -25,6 +25,12 @@ import {
   type SelectedJob,
 } from "../preview_job_alert_digest/_lib.ts";
 import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
+import {
+  buildIntents,
+  countryColumnValues,
+  duplicateKey,
+  titleSearchPatterns,
+} from "../_shared/jobradar/rapprochement.ts";
 import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
 const JOB_SELECT_COLUMNS = `
@@ -55,6 +61,8 @@ type FeedbackRow = {
 
 type RecentDigestItemRow = {
   job_id?: string | null;
+  title?: string | null;
+  company_name?: string | null;
 };
 
 type ExistingNotificationLog = {
@@ -77,7 +85,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "digest_history_v1_recent_exclusion";
+const CODE_VERSION = "rapprochement_v2_20261219";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -331,7 +339,7 @@ async function fetchRecentlySentJobIds(
 
   return await supabase
     .from("jobradar_digest_items")
-    .select("job_id")
+    .select("job_id, title, company_name")
     .in("run_id", runIds)
     .returns<RecentDigestItemRow[]>();
 }
@@ -449,7 +457,9 @@ serve(async (req) => {
     return json(400, { ok: false, error: "invalid_json" });
   }
 
-  const dryRun = body.dry_run !== false;
+  // Fonction d'essai jobradar_tri_essai : même code, jamais d'envoi.
+  const essai = new URL(req.url).pathname.includes("jobradar_tri_essai");
+  const dryRun = essai || body.dry_run !== false;
   const mode = dryRun ? "dry_run" : "controlled_send";
   const userId = cleanString(body.user_id);
   const digestDate = digestDateFrom(body);
@@ -535,10 +545,12 @@ serve(async (req) => {
         .from("job_feedback")
         .select("job_id")
         .eq("user_id", userId)
-        .eq("action", "dismissed")
+        .in("action", ["dismissed", "down"])
         .limit(5000)
         .returns<FeedbackRow[]>(),
-      fetchRecentlySentJobIds(supabase, userId, recentExclusionCutoff),
+      essai && (body as { ignore_history?: boolean }).ignore_history
+        ? Promise.resolve({ data: [] as RecentDigestItemRow[], error: null })
+        : fetchRecentlySentJobIds(supabase, userId, recentExclusionCutoff),
       supabase
         .from("email_suppressions")
         .select("reason, source")
@@ -601,18 +613,43 @@ serve(async (req) => {
       diagnostics.notes.push(
         `recent_digest_exclusion: ${recentlySentIds.size} job(s) already sent since ${recentExclusionCutoff} excluded from re-selection (JR-0052, window=${RECENT_DIGEST_EXCLUSION_DAYS}d).`,
       );
-      const relevanceFilter = buildRelevanceOrFilter(criteria);
+      // 19/12/2026 : rapprochement v2. Les offres déjà refusées ou déjà
+      // envoyées sont aussi écartées sous leurs copies (même titre, même employeur).
+      const intents = buildIntents(profile, alerts);
+      const dislikedKeys = new Set<string>(
+        (recentDigestRes.data ?? []).filter((row) => row.title).map((row) => duplicateKey(row)),
+      );
+      const dismissedJobIds = (feedbackRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean);
+      if (dismissedJobIds.length) {
+        const { data: refused } = await supabase
+          .from("jobs")
+          .select("title, company_name")
+          .in("id", dismissedJobIds.slice(0, 300));
+        for (const row of refused ?? []) dislikedKeys.add(duplicateKey(row));
+      }
+      diagnostics.notes.push(`intentions: ${JSON.stringify(intents.map((i) => ({ metier: i.label, variantes: i.heads.length, domaine: i.qualifiers, pays: i.countries ? Array.from(i.countries) : "tous", contrats: i.contracts ? Array.from(i.contracts) : "tous", niveau: i.level })))}`);
+      const patterns = titleSearchPatterns(intents);
+      const relevanceFilter = intents.length
+        ? (patterns.length ? patterns.map((p) => `title.ilike.*${p.replace(/e/g, "_")}*`).join(",") : null)
+        : buildRelevanceOrFilter(criteria);
+      const anyWorld = intents.some((i) => !i.countries && !i.remoteOnly);
+      const countryValues = anyWorld ? null : Array.from(new Set(intents.flatMap((i) => [
+        ...(countryColumnValues(i.countries) ?? []),
+        ...(i.allowRemote ? ["REMOTE"] : []),
+      ])));
       const candidateJobs: JobRow[] = [...(jobsRes.data ?? [])];
       if (relevanceFilter) {
-        const targetedRes = await supabase
+        let targetedQuery = supabase
           .from("jobs")
           .select(JOB_SELECT_COLUMNS)
           .eq("is_active", true)
           .or("is_expired.eq.false,is_expired.is.null")
           .in("job_status", ["active", "stale"])
-          .or(relevanceFilter)
+          .or(relevanceFilter);
+        if (countryValues && countryValues.length) targetedQuery = targetedQuery.in("country", countryValues);
+        const targetedRes = await targetedQuery
           .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(300)
+          .limit(400)
           .returns<JobRow[]>();
 
         if (targetedRes.error) {
@@ -640,6 +677,8 @@ serve(async (req) => {
         limit,
         minScorePreview,
         diagnostics,
+        intents,
+        dislikedKeys,
       });
       const realSendEligibleJobs = selectedJobs.filter((job) => job.score >= minScoreToSend);
       reason = reasonForCount({
@@ -648,6 +687,10 @@ serve(async (req) => {
         minPreview: minJobsPreview,
         minSend: minJobsToSend,
       });
+      if (intents.length === 0) {
+        selectedJobs = [];
+        reason = "metier_non_defini";
+      }
 
       if (selectedJobs.length < minJobsPreview) {
         recordBelowPreviewThresholdJobs(diagnostics, selectedJobs);
@@ -708,7 +751,16 @@ serve(async (req) => {
     };
 
     if (dryRun || !eligibleToSend) {
-      return json(200, { ok: true, ...responseBase });
+      return json(200, {
+        ok: true,
+        ...responseBase,
+        selected_jobs: dryRun
+          ? selectedJobs.map((job) => ({
+            id: job.id, title: job.title, company_name: job.company_name, country: job.country,
+            location: job.location, contract_type: job.contract_type, score: job.score, reasons: job.score_reasons,
+          }))
+          : undefined,
+      });
     }
 
     // Dates limites du calendrier CapCarriere, dans le meme e-mail (aucun envoi en plus).

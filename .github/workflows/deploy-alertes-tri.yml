@@ -1,0 +1,42 @@
+name: Deploy tri des alertes JobRadar
+
+on:
+  push:
+    branches: [rapprochement-alertes-v2, dev]
+    paths:
+      - 'supabase/functions/_shared/jobradar/**'
+      - 'supabase/functions/send_job_alert_digest_v2/**'
+      - 'supabase/functions/preview_job_alert_digest/_lib.ts'
+      - 'supabase/functions/jobradar_tri_essai/**'
+      - '.github/workflows/deploy-alertes-tri.yml'
+  workflow_dispatch:
+    inputs:
+      production:
+        description: "Déployer aussi send_job_alert_digest_v2 (envoi réel)"
+        type: boolean
+        default: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy jobradar_tri_essai (banc d'essai, aucun envoi)
+        run: supabase functions deploy jobradar_tri_essai --project-ref "$SUPABASE_PROJECT_ID"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy send_job_alert_digest_v2 (production)
+        if: ${{ github.ref == 'refs/heads/dev' || inputs.production == true || contains(github.event.head_commit.message, '[prod]') }}
+        run: supabase functions deploy send_job_alert_digest_v2 --project-ref "$SUPABASE_PROJECT_ID"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}

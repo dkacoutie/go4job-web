@@ -1,3 +1,10 @@
+import {
+  dedupeAndDiversify,
+  duplicateKey,
+  matchJob,
+  type Intent,
+} from "../_shared/jobradar/rapprochement.ts";
+
 export type PreviewJobAlertBody = {
   user_id?: string | null;
   dry_run?: boolean | null;
@@ -162,8 +169,8 @@ export type DigestBlock = {
 
 const MAX_CANDIDATE_AGE_DAYS = 45;
 const DEFAULT_LIMIT = 30;
-const DEFAULT_MIN_JOBS_PREVIEW = 3;
-const DEFAULT_MIN_JOBS_TO_SEND = 5;
+const DEFAULT_MIN_JOBS_PREVIEW = 1;
+const DEFAULT_MIN_JOBS_TO_SEND = 1;
 const DEFAULT_MIN_SCORE_PREVIEW = 30;
 const DEFAULT_MIN_SCORE_TO_SEND = 35;
 const DEFAULT_MAX_BLOCKS = 5;
@@ -691,8 +698,13 @@ export function selectRelevantJobs(params: {
   limit: number;
   minScorePreview: number;
   diagnostics: Diagnostics;
+  // 19/12/2026 : nouveau rapprochement (voir _shared/jobradar/rapprochement.ts).
+  intents?: Intent[] | null;
+  dislikedKeys?: Set<string> | null;
 }): SelectedJob[] {
   const selected: SelectedJob[] = [];
+  const useIntents = Array.isArray(params.intents) && params.intents.length > 0;
+  const rejectCounts: Record<string, number> = {};
 
   for (const job of params.jobs) {
     params.diagnostics.candidates_checked += 1;
@@ -725,6 +737,39 @@ export function selectRelevantJobs(params: {
     if (hasPoorData(job)) {
       params.diagnostics.excluded_poor_data += 1;
       recordRejectedJob(params.diagnostics, job, "poor_data");
+      continue;
+    }
+
+    if (useIntents) {
+      if (params.dislikedKeys && params.dislikedKeys.has(duplicateKey(job))) {
+        params.diagnostics.excluded_dismissed += 1;
+        recordRejectedJob(params.diagnostics, job, "dismissed");
+        continue;
+      }
+      const m = matchJob(job, params.intents as Intent[], Date.now(), getJobTimeMs(job));
+      if (!m.ok) {
+        rejectCounts[m.reject ?? "autre"] = (rejectCounts[m.reject ?? "autre"] ?? 0) + 1;
+        if (m.reject === "mot_exclu") params.diagnostics.excluded_keyword_match += 1;
+        else params.diagnostics.excluded_weak_match_signal += 1;
+        recordRejectedJob(params.diagnostics, job, m.reject === "mot_exclu" ? "excluded_keyword" : "weak_job_signal", { score: m.score, reasons: [m.reject ?? ""] });
+        continue;
+      }
+      const relevantMs = getJobTimeMs(job);
+      selected.push({
+        id: job.id,
+        title: cleanString(job.title) || null,
+        company_name: cleanString(job.company_name) || null,
+        country: cleanString(job.country) || null,
+        location: cleanString(job.location) || null,
+        remote_type: cleanString(job.remote_type) || null,
+        contract_type: cleanString(job.contract_type) || null,
+        job_family: cleanString(job.job_family) || null,
+        score: m.score,
+        score_reasons: m.intent ? [...m.reasons, `alerte:${m.intent}`] : m.reasons,
+        url_available: true,
+        freshness_ms: relevantMs,
+        relevant_at: relevantMs ? new Date(relevantMs).toISOString() : null,
+      });
       continue;
     }
 
@@ -770,10 +815,17 @@ export function selectRelevantJobs(params: {
     });
   }
 
-  const sorted = selected.sort((a, b) => {
+  const ranked = selected.sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return b.freshness_ms - a.freshness_ms;
     });
+  let sorted = ranked;
+  if (useIntents) {
+    const { kept, dropped } = dedupeAndDiversify(ranked, 2);
+    sorted = kept;
+    params.diagnostics.excluded_over_limit += dropped;
+    params.diagnostics.notes.push(`rapprochement_v2: rejets=${JSON.stringify(rejectCounts)} copies_ou_meme_employeur=${dropped}`);
+  }
   const limited = sorted.slice(0, params.limit);
   params.diagnostics.excluded_over_limit += Math.max(0, sorted.length - limited.length);
   for (const job of sorted.slice(params.limit)) {
@@ -813,8 +865,10 @@ function freshnessBonus(job: SelectedJob): number {
 
 export function buildSubject(hero: SelectedJob | null, count: number): string {
   if (hero?.company_name && hero.title) {
-    return `${hero.company_name} recrute ${hero.title} + ${count} offres pour toi`;
+    if (count <= 1) return `${hero.company_name} recrute ${hero.title}`;
+    return `${hero.company_name} recrute ${hero.title} + ${count - 1} autre${count - 1 > 1 ? "s" : ""} offre${count - 1 > 1 ? "s" : ""} pour toi`;
   }
+  if (count <= 1) return "1 offre selectionnee pour toi sur JobRadar";
   return `${count} offres selectionnees pour toi sur JobRadar`;
 }
 

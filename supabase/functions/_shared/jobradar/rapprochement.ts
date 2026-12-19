@@ -1,0 +1,663 @@
+// Rapprochement offre / profil JobRadar (19/12/2026).
+//
+// Une seule règle pour toutes les alertes, actuelles et futures :
+//   1. FILTRES DURS (une offre qui en rate un n'est jamais envoyée) :
+//      - le métier demandé est dans l'INTITULÉ de l'offre (avec ses synonymes,
+//        féminin/masculin, singulier/pluriel, français/anglais) ;
+//      - le pays demandé (ou, à défaut, le pays du profil) ;
+//      - le type de contrat quand la personne en a choisi un ;
+//      - le niveau (pas de « Senior/Directeur » pour un débutant, pas de stage
+//        pour un profil confirmé) ;
+//      - les mots exclus de l'alerte (dans l'intitulé) ;
+//      - les offres déjà refusées (« Pas pour moi ») et leurs copies.
+//   2. CLASSEMENT des offres restantes : précision du métier dans l'intitulé,
+//      domaine demandé (ex. « finance »), compétences, fraîcheur.
+//   3. NETTOYAGE : une seule copie d'une même offre, 2 offres maximum par
+//      employeur.
+// Inspiré de France Travail (intitulé exact d'abord, puis intitulés du même
+// métier) et de Welcome to the Jungle (contrat, niveau, lieu = filtres durs ;
+// l'intitulé = premier critère de classement).
+//
+// Module sans dépendance : utilisable par l'e-mail, WhatsApp et les tests.
+
+export type RapJob = {
+  id: string;
+  title?: string | null;
+  company_name?: string | null;
+  location?: string | null;
+  country?: string | null;
+  remote_type?: string | null;
+  contract_type?: string | null;
+  description_text?: string | null;
+  official_desc?: string | null;
+  tags?: string[] | string | null;
+  job_skills?: string[] | null;
+  required_skills?: string[] | null;
+  optional_skills?: string[] | null;
+};
+
+export type RapAlert = {
+  id?: string;
+  name?: string | null;
+  keywords?: string[] | null;
+  country?: string | null;
+  countries?: string[] | null;
+  search_query?: string | null;
+  employment_types?: string[] | null;
+  work_modes?: string[] | null;
+  skills_keywords?: string[] | null;
+  excluded_keywords?: string[] | null;
+  is_active?: boolean | null;
+};
+
+export type RapProfile = {
+  location?: string | null;
+  skills?: string[] | null;
+  jobradar_onboarding?: Record<string, unknown> | null;
+};
+
+export type Intent = {
+  label: string;
+  heads: string[][]; // variantes du métier (jetons racinisés), une suffit
+  qualifiers: string[]; // domaine exigé (titre ou description)
+  boosts: string[]; // compétences / mots utiles pour classer
+  excluded: string[][]; // mots exclus (jetons racinisés)
+  countries: Set<string> | null; // null = tous pays
+  allowRemote: boolean;
+  remoteOnly: boolean;
+  contracts: Set<string> | null; // null = tous contrats
+  level: "starter" | "junior" | "intermediate" | "senior" | "executive" | null;
+};
+
+export type RapMatch = {
+  ok: boolean;
+  score: number;
+  reasons: string[];
+  reject?: string;
+  intent?: string;
+};
+
+// ---------------------------------------------------------------- texte
+
+export function norm(input: unknown): string {
+  return String(input ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[’'`]/g, " ")
+    .replace(/\b[hfx]\s*\/\s*[hfx](\s*\/\s*[hfx])?\b/g, " ")
+    .replace(/[^a-z0-9+#]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const STOP = new Set([
+  "de", "du", "des", "la", "le", "les", "l", "d", "en", "et", "a", "au", "aux", "pour", "par",
+  "sur", "dans", "un", "une", "the", "of", "and", "for", "in", "to", "at", "with", "avec",
+  "h", "f", "x", "hf", "fh", "m", "w", "e", "er", "ere", "ne", "option", "ou", "or",
+]);
+
+// Mots de niveau : jamais comptés comme métier.
+const LEVEL_WORDS = new Set([
+  "junior", "jr", "senior", "sr", "confirme", "experimente", "debutant", "entry", "level",
+  "associate", "starter", "intermediate", "executive", "expert", "premier", "first",
+  "lead", "principal", "mid",
+]);
+
+// Mots qui ne disent rien du métier.
+const GENERIC_WORDS = new Set([
+  "job", "jobs", "emploi", "offre", "offres", "opportunite", "opportunity", "opportunities",
+  "alerte", "poste", "mission", "travail", "work", "recrutement", "cdi", "cdd", "stage",
+  "interim", "alternance", "teletravail", "remote", "hybride", "hybrid", "tous", "toutes",
+  "contrats", "modes", "pays",
+]);
+
+// Mots faibles : utiles dans un métier à plusieurs mots, jamais seuls.
+const WEAK_WORDS = new Set([
+  "chef", "responsable", "manager", "directeur", "coordinateur", "superviseur", "assistant",
+  "charge", "agent", "technicien", "conseiller", "projet", "equipe", "service", "gestion",
+  "suivi", "support", "pilotage", "conducteur", "officer", "specialist", "specialiste",
+  "consultant", "employe", "operateur", "gestionnaire", "analyst", "analyste", "ingenieur",
+  "collaborateur", "aide", "attache", "hote", "hotesse", "equipier",
+]);
+
+export function stem(word: string): string {
+  let w = word;
+  if (w.length > 3 && /[sx]$/.test(w) && !/(ss|us|is)$/.test(w)) w = w.slice(0, -1);
+  const rules: Array<[RegExp, string]> = [
+    [/euse$/, "eur"], [/trice$/, "teur"], [/rice$/, "eur"], [/iere$/, "ier"], [/ere$/, "er"],
+    [/ienne$/, "ien"], [/elle$/, "el"], [/ive$/, "if"], [/ee$/, "e"],
+  ];
+  for (const [re, rep] of rules) {
+    if (re.test(w) && w.length > 4) {
+      w = w.replace(re, rep);
+      break;
+    }
+  }
+  if (w.length > 4 && w.endsWith("e")) w = w.slice(0, -1);
+  return w;
+}
+
+export function tokens(text: unknown): string[] {
+  return norm(text).split(" ").filter((t) => t && !STOP.has(t)).map(stem);
+}
+
+function tokenSet(text: unknown): Set<string> {
+  return new Set(tokens(text));
+}
+
+function phraseTokens(phrase: string): string[] {
+  return tokens(phrase).filter((t) => !LEVEL_WORDS.has(t) && !GENERIC_WORDS.has(t));
+}
+
+function allIn(needles: string[], hay: Set<string>): boolean {
+  return needles.length > 0 && needles.every((t) => hay.has(t));
+}
+
+// Domaines : formes proches acceptées (ex. « bilingue » = anglais courant).
+const QUALIFIER_SYNONYMS: Record<string, string[]> = {
+  bilingu: ["anglai", "english", "bilingual"],
+  financ: ["financier", "financial", "fintech"],
+  batiment: ["btp", "construction"],
+};
+
+function qualifierIn(q: string, hay: Set<string>): boolean {
+  return prefixIn(q, hay) || (QUALIFIER_SYNONYMS[q] ?? []).some((alt) => prefixIn(alt, hay));
+}
+
+function prefixIn(needle: string, hay: Set<string>): boolean {
+  if (hay.has(needle)) return true;
+  if (needle.length < 5) return false;
+  for (const t of hay) if (t.startsWith(needle) || (t.length >= 5 && needle.startsWith(t))) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- métiers
+// Variantes d'un même métier (comme les appellations d'un code ROME).
+// Écrire chaque forme une fois, avec ses accents : la comparaison les retire.
+// Ajouter une ligne suffit pour qu'un nouveau métier soit bien reconnu.
+const METIERS: string[][] = [
+  ["chef de projet", "chef de projets", "project manager", "gestionnaire de projet", "responsable de projet", "pmo", "program manager", "directeur de projet", "cheffe de projet"],
+  ["comptable", "accountant", "comptabilité", "accounting", "aide comptable", "assistant comptable", "collaborateur comptable", "chef comptable"],
+  ["analyste financier", "financial analyst", "analyste finance", "analyste crédit", "contrôleur de gestion"],
+  ["data analyst", "analyste de données", "analyste data", "data analyste", "business intelligence", "bi analyst"],
+  ["développeur", "developer", "développeuse", "software engineer", "ingénieur logiciel", "programmeur"],
+  ["développeur web", "web developer", "développeur front", "développeur frontend", "développeur full stack", "développeur fullstack", "intégrateur web", "frontend developer", "full stack developer"],
+  ["infirmier", "nurse", "ide", "infirmière"],
+  ["chauffeur", "driver", "conducteur", "chauffeur livreur"],
+  ["poids lourd", "chauffeur pl", "conducteur pl", "spl", "poids lourds", "chauffeur spl"],
+  ["livreur", "coursier", "delivery driver", "chauffeur livreur", "livreur médical"],
+  ["facteur", "postier", "agent de distribution", "distributeur de courrier"],
+  ["caissier", "caissière", "cashier", "hôte de caisse", "hôtesse de caisse", "employé de caisse"],
+  ["vendeur", "vendeuse", "sales associate", "conseiller de vente", "vendeur conseil", "employé de vente"],
+  ["commercial", "sales", "business developer", "account executive", "attaché commercial", "technico commercial", "chargé d affaires", "ingénieur commercial", "business development"],
+  ["achat", "acheteur", "acheteuse", "approvisionnement", "purchasing", "procurement", "buyer", "approvisionneur"],
+  ["marketing", "marketeur", "growth", "chargé de marketing", "marketing manager", "chef de produit marketing"],
+  ["communication", "chargé de communication", "communication officer", "communications", "responsable communication", "chargé de communication digitale"],
+  ["réseaux sociaux", "community manager", "social media", "social media manager", "gestionnaire de communauté", "community management"],
+  ["copywriter", "copywriting", "rédacteur", "rédactrice", "concepteur rédacteur", "content writer", "rédacteur web"],
+  ["relation client", "service client", "conseiller clientèle", "customer service", "chargé de clientèle", "téléconseiller", "customer success", "customer support", "relation clients", "gestionnaire relation client", "chargé de relation client"],
+  ["assistant de direction", "assistante de direction", "executive assistant", "office manager", "secrétaire de direction", "assistant exécutif"],
+  ["assistant administratif", "assistante administrative", "administrative assistant", "secrétaire", "agent administratif", "employé administratif"],
+  ["assistant virtuel", "virtual assistant", "assistant administratif à distance", "télésecrétaire"],
+  ["électricité", "électricien", "electrician", "électrotechnicien", "électrotechnique", "technicien électrique", "électromécanicien"],
+  ["électrotechnique", "électrotechnicien", "électricien", "électromécanicien", "électrotechnique"],
+  ["génie civil", "civil engineer", "ingénieur génie civil", "technicien génie civil", "ingénieur btp", "technicien bâtiment", "conducteur de travaux"],
+  ["ingénieur des mines", "mining engineer", "ingénieur minier", "géologue", "ingénieur géologue", "ingénieur mines"],
+  ["préparateur en pharmacie", "préparatrice en pharmacie", "pharmacy technician", "préparateur pharmacie"],
+  ["employé polyvalent", "employée polyvalente", "équipier polyvalent", "agent polyvalent", "équipier", "employé libre service"],
+  ["immobilier", "agent immobilier", "négociateur immobilier", "conseiller immobilier", "real estate"],
+  ["conseiller en insertion professionnelle", "conseiller insertion", "chargé d insertion", "conseiller emploi", "chargé d accompagnement emploi", "job coach"],
+  ["gérant de boutique", "responsable de boutique", "store manager", "responsable de magasin", "gérant de magasin", "directeur de magasin", "gérante boutique", "gérant boutique"],
+  ["ressources humaines", "rh", "human resources", "hr", "chargé rh", "gestionnaire rh", "responsable rh"],
+  ["logisticien", "logistique", "supply chain", "agent logistique", "gestionnaire logistique"],
+  ["juriste", "legal counsel", "legal officer", "juriste d entreprise"],
+  ["auditeur", "auditor", "audit", "auditeur financier", "auditeur interne"],
+  ["secrétaire", "secretary", "secrétaire médicale", "assistante médicale"],
+  ["enseignant", "professeur", "teacher", "formateur", "instituteur"],
+  ["médecin", "doctor", "physician", "médecin généraliste"],
+  ["aide soignant", "aide soignante", "nursing assistant", "auxiliaire de vie"],
+];
+
+type Metier = { variants: string[][] };
+const METIER_INDEX: Metier[] = METIERS.map((list) => ({
+  variants: Array.from(new Map(list.map((v) => {
+    const t = phraseTokens(v);
+    return [t.join(" "), t] as [string, string[]];
+  })).values()).filter((t) => t.length > 0),
+}));
+
+function findMetier(core: string[]): { heads: string[][]; used: Set<string> } | null {
+  let best: { heads: string[][]; used: Set<string>; size: number } | null = null;
+  for (const m of METIER_INDEX) {
+    for (const v of m.variants) {
+      if (v.every((t) => core.includes(t)) && (!best || v.length > best.size)) {
+        best = { heads: m.variants, used: new Set(v), size: v.length };
+      }
+    }
+  }
+  return best ? { heads: best.heads, used: best.used } : null;
+}
+
+// ---------------------------------------------------------------- pays
+
+const COUNTRY_NAMES: Record<string, string> = {
+  "france": "FR", "cote d ivoire": "CI", "cote divoire": "CI", "ivory coast": "CI", "senegal": "SN",
+  "benin": "BJ", "cameroun": "CM", "cameroon": "CM", "togo": "TG", "burkina faso": "BF", "mali": "ML",
+  "niger": "NE", "guinee": "GN", "guinea": "GN", "gabon": "GA", "congo": "CG", "rdc": "CD",
+  "democratic republic of the congo": "CD", "congo the democratic republic of the": "CD",
+  "maroc": "MA", "morocco": "MA", "tunisie": "TN", "tunisia": "TN", "algerie": "DZ", "algeria": "DZ",
+  "canada": "CA", "belgique": "BE", "belgium": "BE", "suisse": "CH", "switzerland": "CH",
+  "luxembourg": "LU", "united states": "US", "usa": "US", "etats unis": "US", "united kingdom": "GB",
+  "royaume uni": "GB", "germany": "DE", "allemagne": "DE", "nigeria": "NG", "ghana": "GH",
+  "kenya": "KE", "madagascar": "MG", "mauritanie": "MR", "mauritania": "MR", "tchad": "TD", "chad": "TD",
+  "rwanda": "RW", "spain": "ES", "espagne": "ES", "italy": "IT", "italie": "IT", "portugal": "PT",
+  "netherlands": "NL", "pays bas": "NL", "south africa": "ZA", "afrique du sud": "ZA", "india": "IN",
+  "egypt": "EG", "egypte": "EG", "ethiopia": "ET", "liberia": "LR", "sierra leone": "SL",
+  "guinea bissau": "GW", "cabo verde": "CV", "gambia": "GM", "centrafrique": "CF",
+  "central african republic": "CF", "djibouti": "DJ", "comoros": "KM", "comores": "KM",
+  "haiti": "HT", "reunion": "RE", "martinique": "MQ", "guadeloupe": "GP",
+};
+const CI_PLACES = ["abidjan", "yopougon", "cocody", "plateau", "bouake", "san pedro", "yamoussoukro", "daloa", "korhogo", "marcory", "treichville", "abobo", "adjame", "koumassi", "bingerville", "riviera", "bongouanou", "man", "gagnoa"];
+
+export type JobGeo = { codes: Set<string>; remote: boolean };
+
+export function jobGeo(job: RapJob): JobGeo {
+  const codes = new Set<string>();
+  let remote = /remote|teletravail|full remote|anywhere|worldwide/.test(norm(job.remote_type));
+  const raw = String(job.country ?? "");
+  for (const part of raw.split(/[,;/|]/)) {
+    const p = part.trim();
+    if (!p) continue;
+    if (/^[A-Z]{2}$/.test(p)) { codes.add(p); continue; }
+    const n = norm(p);
+    if (/^(remote|global|worldwide|anywhere)/.test(n)) { remote = true; continue; }
+    if (COUNTRY_NAMES[n]) codes.add(COUNTRY_NAMES[n]);
+  }
+  const loc = norm(job.location);
+  if (/global remote|^remote|worldwide|anywhere/.test(loc)) remote = true;
+  if (codes.size === 0 && loc) {
+    for (const [name, code] of Object.entries(COUNTRY_NAMES)) {
+      if (loc.includes(name)) codes.add(code);
+    }
+    if (codes.size === 0 && CI_PLACES.some((p) => new RegExp(`\\b${p}\\b`).test(loc))) codes.add("CI");
+  }
+  return { codes, remote };
+}
+
+function countryCode(value: string): string | null {
+  const v = value.trim();
+  if (!v) return null;
+  if (/^[A-Za-z]{2}$/.test(v)) return v.toUpperCase();
+  const n = norm(v);
+  if (n === "all" || n === "tous les pays") return "ALL";
+  if (n === "remote") return "REMOTE";
+  return COUNTRY_NAMES[n] ?? null;
+}
+
+export function profileCountry(location: string | null | undefined): string | null {
+  const loc = String(location ?? "");
+  if (!loc.trim()) return null;
+  const parts = loc.split("/").map((p) => p.trim()).filter(Boolean);
+  for (const p of parts.reverse()) {
+    const c = countryCode(p);
+    if (c && c !== "ALL" && c !== "REMOTE") return c;
+  }
+  const geo = jobGeo({ id: "", location: loc });
+  return geo.codes.size === 1 ? Array.from(geo.codes)[0] : null;
+}
+
+// ---------------------------------------------------------------- contrat & niveau
+
+function contractOf(value: string): string | null {
+  const n = norm(value);
+  if (!n) return null;
+  if (/\bcdi\b|permanent/.test(n)) return "cdi";
+  if (/\bcdd\b|fixed term|^contract$|temporary/.test(n)) return "cdd";
+  if (/stage|intern|stagiaire/.test(n)) return "stage";
+  if (/alternan|apprenti/.test(n)) return "alternance";
+  if (/interim/.test(n)) return "interim";
+  if (/freelance|consultance|independant|contractor/.test(n)) return "freelance";
+  return null;
+}
+
+function jobContracts(job: RapJob): Set<string> {
+  const out = new Set<string>();
+  for (const part of String(job.contract_type ?? "").split(/[,/]/)) {
+    const c = contractOf(part);
+    if (c) out.add(c);
+  }
+  const t = norm(job.title);
+  if (/\b(stage|stagiaire|intern|internship)\b/.test(t)) out.add("stage");
+  if (/\b(alternance|alternant|apprenti|apprentissage)\b/.test(t)) out.add("alternance");
+  if (/\binterim\b/.test(t)) out.add("interim");
+  if (/\bcdd\b/.test(t)) out.add("cdd");
+  if (/\bcdi\b/.test(t)) out.add("cdi");
+  if (/\bfreelance\b|independant/.test(t)) out.add("freelance");
+  return out;
+}
+
+const SENIOR_TITLE = /\b(senior|sr|lead|principal|head|director|directeur|directrice|vp|vice president|chief|cto|cfo|ceo|coo|cco|chef de service|manager senior|staff)\b/;
+
+function levelOf(value: string): Intent["level"] {
+  const n = norm(value);
+  if (/starter|debutant|entry|premier poste|stagiaire/.test(n)) return "starter";
+  if (/junior/.test(n)) return "junior";
+  if (/intermediate|confirme|mid/.test(n)) return "intermediate";
+  if (/executive|direction generale/.test(n)) return "executive";
+  if (/senior|expert/.test(n)) return "senior";
+  return null;
+}
+
+// ---------------------------------------------------------------- intentions
+
+function clean(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  return values.map((v) => String(v ?? "").trim()).filter(Boolean);
+}
+
+function readOnboarding(profile: RapProfile | null) {
+  const raw = profile?.jobradar_onboarding;
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+  const p = (src.profile && typeof src.profile === "object" ? src.profile : {}) as Record<string, unknown>;
+  const pref = (src.preferences && typeof src.preferences === "object" ? src.preferences : {}) as Record<string, unknown>;
+  return {
+    desiredRole: String(p.desiredRole ?? "").trim(),
+    countryCodes: clean(p.countryCodes),
+    employmentTypes: clean(p.employmentTypes),
+    experienceLevel: String(p.experienceLevel ?? "").trim(),
+    workModes: clean(pref.workModes),
+    keywords: clean(pref.keywords),
+  };
+}
+
+function nameSegments(name: string): { core: string; rest: string[] } {
+  const parts = name.split(/[·•|]/).map((s) => s.trim()).filter(Boolean);
+  const core = (parts.shift() ?? "").replace(/^alerte\s+/i, "").trim();
+  return { core, rest: parts };
+}
+
+function buildHeadAndQualifiers(coreText: string): { heads: string[][]; qualifiers: string[]; contractHint: string | null } | null {
+  const contractHint = /^\s*(stage|stagiaire)\b/i.test(coreText) ? "stage"
+    : /^\s*(alternance|alternant)\b/i.test(coreText) ? "alternance" : null;
+  const core = phraseTokens(coreText);
+  if (core.length === 0) return null;
+  const metier = findMetier(core);
+  if (metier) {
+    const qualifiers = core.filter((t) => !metier.used.has(t) && !WEAK_WORDS.has(t));
+    return { heads: metier.heads, qualifiers, contractHint };
+  }
+  // Métier inconnu du dictionnaire : les 2 premiers mots forment le métier,
+  // le reste sert de domaine.
+  if (core.length <= 2) {
+    if (core.length === 1 && WEAK_WORDS.has(core[0])) return null;
+    return { heads: [core], qualifiers: [], contractHint };
+  }
+  return { heads: [core.slice(0, 2)], qualifiers: core.slice(2).filter((t) => !WEAK_WORDS.has(t)), contractHint };
+}
+
+export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): Intent[] {
+  const onb = readOnboarding(profile);
+  const homeCountry = profileCountry(profile?.location);
+  const onbCountries = onb.countryCodes.map(countryCode).filter(Boolean) as string[];
+  const intents: Intent[] = [];
+
+  const geo = (codes: string[], workModes: string[]) => {
+    const wantsRemote = workModes.some((m) => /remote|teletravail/.test(norm(m)));
+    const list = codes.length ? codes : onbCountries.length ? onbCountries : homeCountry ? [homeCountry] : [];
+    if (list.includes("ALL") || list.length === 0) {
+      return { countries: null, allowRemote: true, remoteOnly: false };
+    }
+    const real = list.filter((c) => c !== "REMOTE");
+    const remoteChosen = list.includes("REMOTE");
+    return {
+      countries: real.length ? new Set(real) : null,
+      allowRemote: wantsRemote || remoteChosen,
+      remoteOnly: remoteChosen && real.length === 0,
+    };
+  };
+
+  const contractsFrom = (values: string[], hint: string | null) => {
+    const set = new Set<string>();
+    for (const v of values) {
+      const c = contractOf(v === "internship" ? "stage" : v);
+      if (c) set.add(c);
+    }
+    if (hint) set.add(hint);
+    return set.size ? set : null;
+  };
+
+  const alertIntents: Intent[] = [];
+  for (const alert of alerts.filter((a) => a.is_active !== false)) {
+    const { core, rest } = nameSegments(String(alert.name ?? alert.search_query ?? ""));
+    let built = buildHeadAndQualifiers(core);
+    const kw = clean(alert.keywords);
+    if (!built) {
+      // Nom vide ou générique (« Télétravail », « Freelance ») : essayer les
+      // mots-clés à plusieurs mots, puis le métier du profil.
+      const phrase = kw.find((k) => phraseTokens(k).length >= 2) ?? onb.desiredRole;
+      built = phrase ? buildHeadAndQualifiers(phrase) : null;
+    }
+    if (!built) continue;
+    const restText = rest.join(" ");
+    const alertCodes = [...clean(alert.countries), String(alert.country ?? "")]
+      .map(countryCode).filter(Boolean) as string[];
+    const restCodes = rest.map(countryCode).filter((c) => c && c !== "REMOTE") as string[];
+    const workModes = [...clean(alert.work_modes), ...onb.workModes];
+    const g = geo(Array.from(new Set([...alertCodes, ...restCodes])), workModes);
+    const restContracts = /tous les contrats/i.test(restText) ? [] : rest;
+    const contracts = contractsFrom([...clean(alert.employment_types), ...restContracts], built.contractHint);
+    const boosts = Array.from(new Set([...kw, ...clean(alert.skills_keywords)]
+      .flatMap((k) => phraseTokens(k))
+      .filter((t) => t.length >= 3 && !WEAK_WORDS.has(t))));
+    alertIntents.push({
+      label: core || String(alert.name ?? ""),
+      heads: built.heads,
+      qualifiers: built.qualifiers,
+      boosts,
+      excluded: clean(alert.excluded_keywords).map(phraseTokens).filter((t) => t.length > 0),
+      ...g,
+      contracts,
+      level: levelOf(rest.join(" ")) ?? levelOf(onb.experienceLevel),
+    });
+  }
+  intents.push(...alertIntents);
+
+  // Le métier du profil compte aussi, sauf s'il est déjà contenu dans une
+  // alerte plus précise (« chef de projet » dans « Chef de projet finance »).
+  if (onb.desiredRole) {
+    const roleTokens = phraseTokens(onb.desiredRole);
+    const covered = alertIntents.some((i) => i.heads.some((h) => roleTokens.length > 0 && h.every((t) => roleTokens.includes(t))) ||
+      roleTokens.every((t) => i.heads.some((h) => h.includes(t))));
+    const built = covered ? null : buildHeadAndQualifiers(onb.desiredRole);
+    if (built) {
+      const g = geo([], onb.workModes);
+      intents.push({
+        label: onb.desiredRole,
+        heads: built.heads,
+        qualifiers: built.qualifiers,
+        boosts: Array.from(new Set([...onb.keywords, ...clean(profile?.skills)].flatMap(phraseTokens).filter((t) => t.length >= 3 && !WEAK_WORDS.has(t)))),
+        excluded: [],
+        ...g,
+        contracts: contractsFrom(onb.employmentTypes, built.contractHint),
+        level: levelOf(onb.experienceLevel),
+      });
+    }
+  }
+  return intents;
+}
+
+// ---------------------------------------------------------------- évaluation
+
+function descText(job: RapJob): string {
+  return String(job.description_text || job.official_desc || "").slice(0, 4000);
+}
+
+export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), freshnessMs = 0): RapMatch {
+  const reasons: string[] = [];
+  const titleSet = tokenSet(job.title);
+  const titleNorm = norm(job.title);
+
+  // 1. Métier dans l'intitulé
+  const head = intent.heads.find((h) => allIn(h, titleSet));
+  if (!head) return { ok: false, score: 0, reasons, reject: "metier_absent_du_titre" };
+  let score = 50;
+  reasons.push("metier_dans_titre");
+  if (intent.heads[0] && intent.heads[0] === head) score += 5;
+
+  // 2. Mots exclus (intitulé + employeur)
+  const exclHay = tokenSet(`${job.title ?? ""} ${job.company_name ?? ""}`);
+  if (intent.excluded.some((e) => allIn(e, exclHay))) return { ok: false, score: 0, reasons, reject: "mot_exclu" };
+
+  // 3. Lieu
+  const geo = jobGeo(job);
+  if (intent.remoteOnly) {
+    if (!geo.remote) return { ok: false, score: 0, reasons, reject: "pas_teletravail" };
+    score += 5;
+  } else if (intent.countries) {
+    const inCountry = Array.from(intent.countries).some((c) => geo.codes.has(c));
+    if (inCountry) {
+      score += 5;
+      reasons.push("pays");
+    } else if (!(intent.allowRemote && geo.remote && geo.codes.size === 0)) {
+      return { ok: false, score: 0, reasons, reject: "hors_pays" };
+    } else {
+      reasons.push("teletravail");
+    }
+  }
+
+  // 4. Contrat
+  const jc = jobContracts(job);
+  if (intent.contracts) {
+    if (jc.size > 0 && !Array.from(jc).some((c) => intent.contracts!.has(c))) {
+      return { ok: false, score: 0, reasons, reject: "contrat" };
+    }
+    if (jc.size > 0) { score += 5; reasons.push("contrat"); }
+  } else if ((jc.has("stage") || jc.has("alternance")) && intent.level && ["intermediate", "senior", "executive"].includes(intent.level)) {
+    return { ok: false, score: 0, reasons, reject: "niveau_stage" };
+  }
+
+  // 5. Niveau
+  if ((intent.level === "starter" || intent.level === "junior") && SENIOR_TITLE.test(titleNorm)) {
+    return { ok: false, score: 0, reasons, reject: "niveau_trop_haut" };
+  }
+
+  // 6. Domaine demandé (ex. « finance » dans « Chef de projet finance »)
+  if (intent.qualifiers.length) {
+    const inTitle = intent.qualifiers.every((q) => qualifierIn(q, titleSet));
+    if (inTitle) {
+      score += 20;
+      reasons.push("domaine_dans_titre");
+    } else {
+      const descSet = tokenSet(`${descText(job)} ${(job.required_skills ?? []).join(" ")} ${(job.job_skills ?? []).join(" ")}`);
+      const boostInTitle = intent.boosts.some((b) => titleSet.has(b) && !head.includes(b));
+      if (intent.qualifiers.every((q) => qualifierIn(q, descSet)) || boostInTitle) {
+        score += 8;
+        reasons.push("domaine_dans_description");
+      } else {
+        return { ok: false, score: 0, reasons, reject: "domaine_absent" };
+      }
+    }
+  }
+
+  // 7. Compétences et mots utiles
+  const extra = intent.boosts.filter((b) => !head.includes(b));
+  const inTitle = extra.filter((b) => titleSet.has(b)).length;
+  if (inTitle) { score += Math.min(15, inTitle * 5); reasons.push("competences_titre"); }
+  if (extra.length) {
+    const descSet = tokenSet(descText(job));
+    const inDesc = extra.filter((b) => descSet.has(b)).length;
+    if (inDesc) { score += Math.min(8, inDesc * 2); reasons.push("competences_description"); }
+  }
+
+  // 8. Fraîcheur
+  if (freshnessMs) {
+    const days = (nowMs - freshnessMs) / 86_400_000;
+    if (days <= 3) score += 10;
+    else if (days <= 7) score += 7;
+    else if (days <= 21) score += 3;
+  }
+
+  return { ok: true, score: Math.min(100, score), reasons, intent: intent.label };
+}
+
+export function matchJob(job: RapJob, intents: Intent[], nowMs = Date.now(), freshnessMs = 0): RapMatch {
+  let best: RapMatch | null = null;
+  let firstReject: string | undefined;
+  for (const intent of intents) {
+    const m = matchJobIntent(job, intent, nowMs, freshnessMs);
+    if (m.ok && (!best || m.score > best.score)) best = m;
+    if (!m.ok && !firstReject) firstReject = m.reject;
+  }
+  return best ?? { ok: false, score: 0, reasons: [], reject: firstReject ?? "aucune_alerte" };
+}
+
+// Clé d'une offre pour repérer ses copies (même intitulé, même employeur).
+export function duplicateKey(job: { title?: string | null; company_name?: string | null }): string {
+  const title = tokens(job.title).filter((t) => !/^\d+$/.test(t)).sort().join(" ");
+  return `${title}|${norm(job.company_name)}`;
+}
+
+export function titleKey(title: string | null | undefined): string {
+  return tokens(title).filter((t) => !/^\d+$/.test(t)).sort().join(" ");
+}
+
+// Garde une seule copie de chaque offre et 2 offres maximum par employeur,
+// en conservant l'ordre (les meilleures d'abord).
+export function dedupeAndDiversify<T extends { title?: string | null; company_name?: string | null }>(
+  ranked: T[],
+  maxPerCompany = 2,
+): { kept: T[]; dropped: number } {
+  const seen = new Set<string>();
+  const perCompany = new Map<string, number>();
+  const kept: T[] = [];
+  let dropped = 0;
+  for (const job of ranked) {
+    const key = duplicateKey(job);
+    const company = norm(job.company_name);
+    const count = company ? perCompany.get(company) ?? 0 : 0;
+    if (seen.has(key) || (company && count >= maxPerCompany)) {
+      dropped += 1;
+      continue;
+    }
+    seen.add(key);
+    if (company) perCompany.set(company, count + 1);
+    kept.push(job);
+  }
+  return { kept, dropped };
+}
+
+// Termes pour aller chercher en base les offres dont l'intitulé contient le
+// métier (motif ILIKE ; « _ » remplace une lettre accentuée).
+export function titleSearchPatterns(intents: Intent[], max = 14): string[] {
+  const out: string[] = [];
+  for (const intent of intents) {
+    for (const head of intent.heads) {
+      const strong = head.filter((t) => !WEAK_WORDS.has(stem(t)) && !WEAK_WORDS.has(t));
+      const longest = [...(strong.length ? strong : head)].sort((a, b) => b.length - a.length)[0];
+      if (!longest || longest.length < 3) continue;
+      const frag = longest.length > 6 ? longest.slice(0, Math.max(5, longest.length - 2)) : longest;
+      if (!out.includes(frag)) out.push(frag);
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+}
+
+// Valeurs de la colonne jobs.country pour un code pays (filtre en base).
+export function countryColumnValues(codes: Set<string> | null): string[] | null {
+  if (!codes) return null;
+  const out: string[] = [];
+  for (const code of codes) {
+    out.push(code);
+    for (const [name, c] of Object.entries(COUNTRY_NAMES)) {
+      if (c === code) {
+        out.push(name.replace(/\b\w/g, (m) => m.toUpperCase()));
+      }
+    }
+  }
+  if (codes.has("CI")) out.push("Cote d'Ivoire", "Côte d'Ivoire", "Côte d’Ivoire");
+  if (codes.has("SN")) out.push("Sénégal");
+  if (codes.has("BJ")) out.push("Bénin");
+  return Array.from(new Set(out));
+}
