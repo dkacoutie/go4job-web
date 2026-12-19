@@ -750,9 +750,8 @@ export default function AlertsPage() {
           <section className="alerts-card">
         <div className="alerts-cardHeader">
           <div>
-            <div className="mutedTitle">Créer une alerte</div>
-            <div className="title">Nouvelle alerte</div>
-            <div className="sub">Ex. : « comptable, comptabilité, Abidjan ».</div>
+            <h2 className="title">Créer une alerte</h2>
+            <div className="sub">Un métier, quelques mots-clés, et tu reçois les nouvelles offres. Seuls le nom et un mot-clé sont obligatoires.</div>
           </div>
         </div>
 
