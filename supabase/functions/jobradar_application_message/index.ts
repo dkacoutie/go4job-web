@@ -42,10 +42,11 @@ function json(status: number, body: unknown) {
 
 type IaMessage = {
   langue?: string;
-  objet?: string;
-  message?: string;
-  relance?: string;
+  paragraphes?: string[];
+  relance?: string[] | string;
   exigences?: Array<{ exigence?: string; preuve?: string | null }>;
+  // anciens noms, gardés si le modèle les renvoie quand même
+  message?: string;
 };
 
 const SYSTEM = `Tu es un recruteur et coach carrière expérimenté, aux normes internationales. Tu prépares la candidature d'une personne à l'offre fournie. Elle relira et enverra elle-même.
@@ -55,7 +56,8 @@ Langue : écris l'objet, le message et la relance dans la langue de l'offre (fra
 Règles absolues :
 - N'invente rien. Utilise seulement les faits du CV et de l'offre fournis. Aucun chiffre, employeur, diplôme, outil ou qualité qui n'est pas écrit dans le CV.
 - Si le CV est absent ou très court, n'affirme aucune expérience : écris un message plus court, centré sur l'offre et l'envie d'en parler.
-- Le genre de la personne est inconnu : aucun accord au masculin ou au féminin quand elle parle d'elle (pas de "motivé", "diplômée", "Forte de"). Écris par exemple "J'ai mené...", "Mon expérience de...".
+- Le genre de la personne est inconnu : aucun accord au masculin ou au féminin quand elle parle d'elle, et aucune forme inclusive pour elle (jamais "motivé", "motivé(e)", "ravi(e)", "convaincu(e)", "diplômée", "Forte de"). Reformule : "Votre projet me parle", "J'ai mené...", "Ce serait un plaisir d'échanger avec vous".
+- Orthographe et grammaire impeccables : relis chaque phrase avant de répondre.
 - Reprends l'intitulé du poste en casse normale (pas tout en majuscules), avec la forme inclusive de l'offre si elle en a une (ex. "Ingénieur(e)").
 - Ne cite jamais le site où l'offre a été trouvée par son nom technique. Tu peux dire "votre annonce".
 - Pas de nom, pas de signature, pas de coordonnées, pas de crochets à remplir : la signature est ajoutée après.
@@ -69,14 +71,55 @@ Le message (130 à 200 mots), comme un e-mail de candidature qu'un recruteur lit
 5. Appel à l'action : proposition d'échange, CV joint.
 6. Formule de politesse courte et adaptée au pays.
 
-La relance (60 à 100 mots), à envoyer une semaine après sans réponse : rappelle le poste, redonne en une phrase la preuve la plus forte, demande poliment où en est le recrutement. Même langue que le message, même formule d'appel, pas de signature.
+Chaque étape ci-dessus est un paragraphe séparé dans la liste "paragraphes" (4 à 6 éléments : formule d'appel seule, accroche, une ou deux preuves, disponibilité et appel à l'action, formule de politesse).
 
-L'objet : "Candidature : " puis l'intitulé du poste (dans la langue de l'offre, ex. "Application: ..." en anglais), et la référence si elle est fournie.
+La relance (60 à 100 mots), à envoyer une semaine après sans réponse : rappelle le poste, redonne en une phrase la preuve la plus forte, demande poliment où en est le recrutement. Même langue que le message, même formule d'appel, pas de signature. Elle aussi en liste de paragraphes.
 
 "exigences" : les 3 à 6 attentes principales de l'offre (diplôme, expérience, compétences, outils, langues), chacune avec la preuve trouvée dans le CV en quelques mots, ou null si le CV ne montre rien.
 
 Réponds uniquement avec ce JSON :
-{"langue": "fr", "objet": "...", "message": "...", "relance": "...", "exigences": [{"exigence": "...", "preuve": "..." ou null}]}`;
+{"langue": "fr", "paragraphes": ["Madame, Monsieur,", "...", "..."], "relance": ["Madame, Monsieur,", "...", "..."], "exigences": [{"exigence": "...", "preuve": "..." ou null}]}`;
+
+const OBJET: Record<string, string> = {
+  fr: "Candidature : ",
+  en: "Application: ",
+  es: "Candidatura: ",
+  pt: "Candidatura: ",
+  de: "Bewerbung: ",
+  it: "Candidatura: ",
+  nl: "Sollicitatie: ",
+};
+
+function joinParas(v: unknown): string {
+  if (Array.isArray(v)) {
+    return v
+      .map((p) => cleanAiText(p))
+      .filter(Boolean)
+      .join("\n\n");
+  }
+  return cleanAiText(v);
+}
+
+function sansAccents(s: string) {
+  return s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+
+/** Défauts qu'un recruteur relèverait : formes inclusives, accords, longueur, un seul bloc. */
+function defauts(message: string, titre: string): string[] {
+  const out: string[] = [];
+  const titreNorm = sansAccents(titre);
+  const inclusives = [...message.matchAll(/[\p{L}]+\((?:e|ne|le|se|euse|rice|ice)\)|[\p{L}]+·e/giu)]
+    .map((m) => m[0])
+    .filter((w) => !titreNorm.includes(sansAccents(w)));
+  if (inclusives.length) out.push(`formes inclusives à reformuler sans accord : ${[...new Set(inclusives)].join(", ")}`);
+  const genres = message.match(/(?<![\p{L}])(convaincue?|motivée?|ravie?|diplômée?|passionnée?|heureuse?|intéressée?|forte? de)(?![\p{L}])/giu);
+  if (genres) out.push(`mots accordés au masculin ou au féminin : ${[...new Set(genres)].join(", ")}`);
+  const mots = (message.match(/\S+/g) ?? []).length;
+  if (mots < 110) out.push(`message trop court (${mots} mots, viser 130 à 200)`);
+  if (mots > 240) out.push(`message trop long (${mots} mots, viser 130 à 200)`);
+  if (message.split(/\n\n/).length < 4) out.push("message en un seul bloc : un paragraphe par étape");
+  return out;
+}
 
 function stripPlaceholders(s: string): string {
   return s
@@ -259,14 +302,36 @@ async function rediger(
     return { ok: false, error: ai.error };
   }
 
-  const message = stripPlaceholders(cleanAiText(ai.data.message));
-  const relance = stripPlaceholders(cleanAiText(ai.data.relance));
-  let objet = cleanAiText(ai.data.objet).replace(/\s+/g, " ").slice(0, 160);
+  const titre = String(job.title ?? "");
+  let res = ai;
+  let message = stripPlaceholders(joinParas(ai.data.paragraphes ?? ai.data.message));
+  let problemes = defauts(message, titre);
+  if (problemes.length) {
+    // Un seul second jet, avec les défauts nommés : on garde le meilleur des deux.
+    const retry = await geminiJson<IaMessage>(
+      SYSTEM,
+      `${prompt}\n\nTon premier jet avait ces défauts, corrige-les tous : ${problemes.join(" ; ")}.\nPremier jet :\n${message}`,
+      { maxTokens: 2000, temperature: 0.3, timeoutMs: 50000, fallbackTimeoutMs: 40000 },
+    );
+    if (retry.ok) {
+      const m2 = stripPlaceholders(joinParas(retry.data.paragraphes ?? retry.data.message));
+      const p2 = defauts(m2, titre);
+      if (m2.length >= 200 && p2.length < problemes.length) {
+        res = retry;
+        message = m2;
+        problemes = p2;
+      }
+    }
+  }
+  const relance = stripPlaceholders(joinParas(res.data.relance));
   if (message.length < 200) {
     await marquerEchec(admin, app, "AI_EMPTY");
     return { ok: false, error: "AI_EMPTY" };
   }
-  if (app.reference && objet && !objet.includes(app.reference)) objet = `${objet} (réf. ${app.reference})`;
+  const langue = String(res.data.langue ?? "fr").slice(0, 2).toLowerCase();
+  const { data: titrePropre } = await admin.rpc("jobradar_titre_propre", { p_title: titre });
+  const intitule = String(titrePropre ?? titre).trim() || titre;
+  const objet = `${OBJET[langue] ?? OBJET.fr}${intitule}${app.reference ? ` (réf. ${app.reference})` : ""}`.slice(0, 180);
 
   // Signature ajoutée ici, jamais envoyée à l'IA.
   // deno-lint-ignore no-explicit-any
@@ -277,7 +342,7 @@ async function rediger(
   const signature = [fullName, phone, email].filter(Boolean).join("\n");
   const withSignature = (t: string) => (signature ? `${t}\n\n${signature}` : t);
 
-  const exigences = (Array.isArray(ai.data.exigences) ? ai.data.exigences : [])
+  const exigences = (Array.isArray(res.data.exigences) ? res.data.exigences : [])
     .map((e) => ({
       exigence: cleanAiText(e?.exigence).slice(0, 140),
       preuve: e?.preuve ? cleanAiText(e.preuve).slice(0, 200) : null,
@@ -287,21 +352,22 @@ async function rediger(
 
   const update: Record<string, unknown> = {
     body: withSignature(message),
-    generation_model: `gemini-v2:${ai.model}`,
+    generation_model: `gemini-v2:${res.model}`,
     updated_at: new Date().toISOString(),
     match_notes: {
       version: 2,
-      langue: ai.data.langue ?? null,
+      langue,
+      defauts_restants: problemes,
       exigences,
       cv_utilise: Boolean(cvForAi),
       texte_offre: descriptionSource,
-      duree_ms: ai.ms,
+      duree_ms: res.ms,
       en_cours: null,
       echec: null,
       commence: startedAt,
     },
   };
-  if (objet) update.subject = objet;
+  update.subject = objet;
   if (relance.length >= 80) update.followup_body = withSignature(relance);
 
   const { data: updated, error } = await admin
@@ -318,7 +384,7 @@ async function rediger(
   }
   console.log(
     "message_ia_ok",
-    JSON.stringify({ ms: ai.ms, model: ai.model, offre: descriptionSource, desc_len: description.length, cv: Boolean(cvForAi), fetch_ms: fetchMs }),
+    JSON.stringify({ ms: res.ms, model: res.model, second_jet: res !== ai, defauts: problemes.length, offre: descriptionSource, desc_len: description.length, cv: Boolean(cvForAi), fetch_ms: fetchMs }),
   );
   return { ok: true, application: updated };
 }

@@ -145,7 +145,8 @@ async function geminiOnce<T>(
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return { ok: false, error: "AI_NOT_CONFIGURED" };
   const t0 = Date.now();
-  const thinkingOptions: Array<Record<string, unknown> | null> = [{ thinkingBudget: 0 }, { thinkingLevel: "low" }, null];
+  // Gemini 3 : thinkingLevel ; Gemini 2.5 : thinkingBudget. On essaie dans cet ordre.
+  const thinkingOptions: Array<Record<string, unknown> | null> = [{ thinkingLevel: "low" }, { thinkingBudget: 0 }, null];
   let lastStatus: number | undefined;
 
   for (const thinking of thinkingOptions) {
@@ -223,7 +224,12 @@ export async function geminiJson<T>(
   prompt: string,
   opts: { maxTokens?: number; temperature?: number; timeoutMs?: number; fallbackTimeoutMs?: number } = {},
 ): Promise<GeminiResult<T>> {
-  const first = await geminiOnce<T>(IA_MODEL, system, prompt, opts);
+  let first = await geminiOnce<T>(IA_MODEL, system, prompt, opts);
+  if (!first.ok && first.status === 503) {
+    // Modèle saturé : un seul nouvel essai après une courte pause.
+    await new Promise((r) => setTimeout(r, 1500));
+    first = await geminiOnce<T>(IA_MODEL, system, prompt, opts);
+  }
   if (first.ok || first.error === "AI_NOT_CONFIGURED" || first.error === "AI_REFUSED") return first;
   if (IA_MODEL_SECOURS === IA_MODEL) return first;
   return await geminiOnce<T>(IA_MODEL_SECOURS, system, prompt, { ...opts, timeoutMs: opts.fallbackTimeoutMs ?? 30000 });
