@@ -147,7 +147,7 @@ const PLAN_CARD_DETAILS: Record<string, { benefit: string; bullets: string[] }> 
   pass_7d: {
     benefit: "7 jours pour découvrir JobRadar et repérer tes premières opportunités.",
     bullets: [
-      "Accès complet aux offres débloquées",
+      "Jusqu'à 30 candidatures prêtes",
       "Alertes ciblées selon ton profil",
       "Paiement unique, sans abonnement",
     ],
@@ -163,7 +163,7 @@ const PLAN_CARD_DETAILS: Record<string, { benefit: string; bullets: string[] }> 
   pass_90d: {
     benefit: "90 jours pour suivre tes opportunités plus longtemps, au meilleur rapport durée/prix.",
     bullets: [
-      "Tout l’accès JobRadar pendant 90 jours",
+      "Candidatures prêtes pendant 90 jours",
       "Plus de temps pour suivre les bonnes offres",
       "Meilleur rapport durée/prix",
     ],
@@ -174,12 +174,12 @@ const FAQ_ITEMS = [
   {
     question: "Qu’est-ce qui est gratuit sur JobRadar ?",
     answer:
-      "Tu peux créer ton compte, lancer une recherche et voir un aperçu de 4 offres, avec une alerte active par e-mail, sans carte bancaire. Un pass débloque l’accès aux offres complètes, le lien de candidature, la sauvegarde d’offres et plusieurs alertes actives en parallèle.",
+      "Toutes les offres, en entier, avec le lien pour postuler, la sauvegarde d’offres et les alertes par e-mail. Une candidature prête est offerte chaque semaine. Aucune carte bancaire n’est demandée.",
   },
   {
-    question: "Que débloque un pass JobRadar ?",
+    question: "À quoi sert un pass JobRadar ?",
     answer:
-      "Un pass te donne accès aux offres complètes et aux fonctionnalités prévues pendant la durée choisie. Tu peux consulter, suivre et organiser plus facilement les opportunités qui correspondent à ta recherche.",
+      "Les offres restent gratuites. Le pass te donne jusqu’à 30 candidatures prêtes pendant la durée choisie, en un seul paiement.",
   },
   {
     question: "Quand mon accès est-il activé ?",
