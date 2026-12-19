@@ -28,6 +28,7 @@ import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
 import {
   buildIntents,
   countryColumnValues,
+  ajouterVariantes,
   apprendreDesRefus,
   duplicateKey,
   titleSearchPatterns,
@@ -87,7 +88,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v3_20261219";
+const CODE_VERSION = "rapprochement_v4_20261219";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -620,6 +621,20 @@ serve(async (req) => {
       // 19/12/2026 : rapprochement v2. Les offres déjà refusées ou déjà
       // envoyées sont aussi écartées sous leurs copies (même titre, même employeur).
       const intents = buildIntents(profile, alerts);
+      // Référentiel des métiers (ESCO, français et anglais) : autres intitulés du même métier.
+      const textesMetier = Array.from(new Set(intents.map((i) => i.texteMetier ?? "").filter(Boolean)));
+      if (textesMetier.length) {
+        const { data: variantes, error: variantesError } = await supabase
+          .rpc("jobradar_variantes_metier", { p_metiers: textesMetier });
+        if (variantesError) {
+          diagnostics.notes.push(`referentiel_metiers_indisponible: ${variantesError.message}`);
+        } else {
+          const rows = (variantes ?? []) as Array<{ metier: string; libelle: string; source: string }>;
+          for (const intent of intents) {
+            ajouterVariantes(intent, rows.filter((r) => r.metier === intent.texteMetier));
+          }
+        }
+      }
       const dislikedKeys = new Set<string>(
         (recentDigestRes.data ?? []).filter((row) => row.title).map((row) => duplicateKey(row)),
       );

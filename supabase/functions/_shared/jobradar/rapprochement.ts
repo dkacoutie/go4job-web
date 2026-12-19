@@ -68,6 +68,8 @@ export type Intent = {
   contracts: Set<string> | null; // null = tous contrats
   level: "starter" | "junior" | "intermediate" | "senior" | "executive" | null;
   sauf?: string[]; // mots d'intitulé écartés pour ce métier
+  texteMetier?: string; // le métier tel qu'écrit, pour le référentiel des métiers
+  dico?: boolean; // métier reconnu par la liste METIERS ci-dessous
   appris?: { mots: Set<string>; pays: Set<string>; pasSenior: boolean; pasStage: boolean }; // appris des « Pas pour moi »
 };
 
@@ -413,7 +415,10 @@ function nameSegments(name: string): { core: string; rest: string[] } {
   return { core, rest: parts };
 }
 
-function buildHeadAndQualifiers(coreText: string): { heads: string[][]; qualifiers: string[]; contractHint: string | null; sauf?: string[] } | null {
+type Built = { heads: string[][]; qualifiers: string[]; contractHint: string | null; sauf?: string[]; texte: string; dico: boolean };
+
+function buildHeadAndQualifiers(coreText: string): Built | null {
+  const texte = coreText.replace(/^\s*(stage|stagiaire|alternance|alternant)\s+(en\s+|de\s+|d\s*'\s*)?/i, "").trim();
   const contractHint = /^\s*(stage|stagiaire)\b/i.test(coreText) ? "stage"
     : /^\s*(alternance|alternant)\b/i.test(coreText) ? "alternance" : null;
   const core = phraseTokens(coreText);
@@ -421,15 +426,15 @@ function buildHeadAndQualifiers(coreText: string): { heads: string[][]; qualifie
   const metier = findMetier(core);
   if (metier) {
     const qualifiers = core.filter((t) => !metier.used.has(t) && !WEAK_WORDS.has(t));
-    return { heads: metier.heads, qualifiers, contractHint, sauf: metier.sauf };
+    return { heads: metier.heads, qualifiers, contractHint, sauf: metier.sauf, texte, dico: true };
   }
   // Métier inconnu du dictionnaire : les 2 premiers mots forment le métier,
   // le reste sert de domaine.
   if (core.length <= 2) {
     if (core.length === 1 && WEAK_WORDS.has(core[0])) return null;
-    return { heads: [core], qualifiers: [], contractHint };
+    return { heads: [core], qualifiers: [], contractHint, texte, dico: false };
   }
-  return { heads: [core.slice(0, 2)], qualifiers: core.slice(2).filter((t) => !WEAK_WORDS.has(t)), contractHint };
+  return { heads: [core.slice(0, 2)], qualifiers: core.slice(2).filter((t) => !WEAK_WORDS.has(t)), contractHint, texte, dico: false };
 }
 
 export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): Intent[] {
@@ -505,6 +510,8 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
       contracts,
       level: levelOf(rest.join(" ")) ?? levelOf(onb.experienceLevel),
       sauf: built.sauf ?? [],
+      texteMetier: built.texte,
+      dico: built.dico,
     });
   }
   intents.push(...alertIntents);
@@ -528,6 +535,8 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
         contracts: contractsFrom(onb.employmentTypes, built.contractHint),
         level: levelOf(onb.experienceLevel),
         sauf: built.sauf ?? [],
+        texteMetier: built.texte,
+        dico: built.dico,
       });
     }
   }
@@ -754,6 +763,40 @@ export function apprendreDesRefus(intents: Intent[], refus: Refus[]): void {
     const paysAppris = new Set(Array.from(pays).filter((c) => !(intent.countries && intent.countries.has(c))));
     intent.appris = { mots, pays: paysAppris, pasSenior: senior >= 2, pasStage: stage >= 1 };
   }
+}
+
+// Référentiel des métiers (France Travail ROME 4.0 + ESCO, table
+// public.jobradar_metiers) : ajoute les autres intitulés du même métier, en
+// français et en anglais (« sage-femme » = « maïeuticien » = « midwife »).
+// La règle ne change pas : un de ces intitulés doit être dans l'intitulé de l'offre.
+// Pour un métier hors de la liste METIERS, l'intitulé exact remplace la règle
+// « 2 premiers mots + domaine » (« pilote de ligne aérienne » entier).
+export type VarianteMetier = { libelle: string; source: string };
+
+export function ajouterVariantes(intent: Intent, variantes: VarianteMetier[], max = 24): void {
+  if (!variantes.length) return;
+  const vues = new Set(intent.heads.map((h) => h.join(" ")));
+  const ajouts: string[][] = [];
+  for (const v of variantes) {
+    // Métier connu : on n'ajoute que les intitulés ESCO (un métier précis, fr et en).
+    if (intent.dico && v.source !== "esco") continue;
+    const t = phraseTokens(v.libelle);
+    if (t.length === 0) continue;
+    if (t.length === 1 && (WEAK_WORDS.has(t[0]) || t[0].length < 4)) continue;
+    const k = t.join(" ");
+    if (vues.has(k)) continue;
+    vues.add(k);
+    ajouts.push(t);
+  }
+  if (!ajouts.length) return;
+  if (!intent.dico) {
+    const entier = phraseTokens(intent.texteMetier ?? "");
+    if (entier.length >= 2) {
+      intent.heads = [entier, ...intent.heads.filter((h) => h.join(" ") !== entier.join(" "))];
+      intent.qualifiers = [];
+    }
+  }
+  intent.heads = [...intent.heads, ...ajouts].slice(0, max);
 }
 
 // Termes pour aller chercher en base les offres dont l'intitulé contient le
