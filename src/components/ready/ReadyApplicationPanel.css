@@ -40,3 +40,11 @@
 .rap-match-gap::before { content: "!"; color: #8a4b00; }
 .rap-match-req { font-weight: 600; }
 .rap-match-proof { font-size: 0.92rem; color: var(--jr-muted, #5b574e); }
+
+/* Sur téléphone, le texte d'Ama prend toute la largeur sous sa photo et son nom. */
+@media (max-width: 560px) {
+  .rap-ama { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.6rem; }
+  .rap-ama > div { display: contents; }
+  .rap-amaName { margin: 0; }
+  .rap-lead { grid-column: 1 / -1; margin-top: 0.5rem; }
+}
