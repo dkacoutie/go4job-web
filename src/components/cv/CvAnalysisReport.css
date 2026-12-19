@@ -1,0 +1,19 @@
+.cvr { display: flex; flex-direction: column; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+.cvr-score { display: flex; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; border-radius: 14px; }
+.cvr-note { font-size: 2rem; font-weight: 700; line-height: 1; }
+.cvr-note small { font-size: 0.9rem; font-weight: 600; opacity: 0.7; margin-left: 0.1rem; }
+.cvr-scoreLabel { font-weight: 600; line-height: 1.35; }
+.cvr-good { background: #e5f4ea; color: #1d5d34; }
+.cvr-mid { background: #fff4e0; color: #7a4a00; }
+.cvr-low { background: #fde8e4; color: #8a2a14; }
+.cvr-block h4 { margin: 0 0 0.35rem; font-size: 0.98rem; }
+.cvr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.cvr-list li { display: flex; flex-direction: column; gap: 0.15rem; padding-left: 1.4rem; position: relative; line-height: 1.45; }
+.cvr-list li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.cvr-plus li::before, .cvr-ok::before { content: "✓"; color: #1d5d34; }
+.cvr-fix li::before, .cvr-ko::before { content: "!"; color: #8a4b00; }
+.cvr-list small { font-weight: 500; opacity: 0.7; margin-left: 0.3rem; }
+.cvr-list span { font-size: 0.93rem; color: var(--jr-muted, #5b574e); }
+.cvr-checks summary { cursor: pointer; font-weight: 600; padding: 0.2rem 0; }
+.cvr-checks .cvr-list { margin-top: 0.5rem; }
+.cvr-muted { margin: 0; font-size: 0.88rem; color: var(--jr-muted, #6b665c); }

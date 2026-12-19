@@ -1,20 +1,31 @@
-// Message de candidature réécrit par l'IA (Google Gemini, formule gratuite)
-// pour une candidature prête.
+// Candidature prête : message rédigé par l'IA (Google Gemini) à partir de
+// l'offre complète et du CV du candidat, comme le ferait un recruteur ou un
+// coach expérimenté. Le candidat relit et envoie lui-même : JobRadar n'envoie
+// jamais de mail.
 //
-// Sans secret GEMINI_API_KEY, la fonction répond 503 AI_NOT_CONFIGURED et le
-// site garde le message rédigé par la base (modele-redige-v1).
+// Ce que fait la fonction :
+// - lit l'offre ; si la base n'a qu'un extrait (Adzuna, flux RSS), lit le texte
+//   complet sur la page d'origine ;
+// - lit le CV actif du candidat (texte et analyse), coordonnées retirées avant
+//   l'envoi à l'IA ;
+// - demande l'objet, le message, la relance et la liste « ce que demande
+//   l'offre / ce que montre ton CV », dans la langue de l'offre ;
+// - ajoute la signature (nom, téléphone, e-mail) après coup, sans passer par l'IA.
 //
-// Règles :
-// - JobRadar n'envoie jamais de mail. Cette fonction réécrit seulement le texte
-//   que le candidat relira et enverra lui-même.
-// - Sur la formule gratuite, Google peut lire les textes reçus. On n'envoie donc
-//   ni nom, ni téléphone, ni e-mail du candidat : la signature est ajoutée ici,
-//   après la réponse de l'IA.
+// Appel : { id } pour un premier texte, { id, regenerate: true } pour refaire
+// le texte (par exemple après l'ajout du CV). Sans GEMINI_API_KEY : 503, le
+// brouillon écrit par la base reste en place.
 
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const MODEL = Deno.env.get("JOBRADAR_AI_MODEL") ?? "gemini-flash-latest";
+import {
+  anonymiseCv,
+  cleanAiText,
+  fetchFullJobText,
+  geminiJson,
+  htmlToText,
+  IA_MODEL,
+  nameFromCv,
+} from "../_shared/jobradarIa.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -26,23 +37,57 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 
-const SYSTEM = `Tu rédiges le corps d'un e-mail de candidature pour une personne qui répond à l'offre fournie, où qu'elle vive.
-Écris dans la langue de l'offre : en français si l'offre est en français, en anglais si elle est en anglais. Dans le doute, écris en français.
-Règles :
-- 120 mots au plus, ton poli et simple, vouvoiement du recruteur.
-- Commence par "Madame, Monsieur," (en anglais : "Dear Hiring Manager,") et finis par une formule de politesse courte. N'écris ni nom ni signature : elle sera ajoutée après.
-- N'invente rien : seulement les faits du profil et de l'offre fournis. Si une information manque, n'en parle pas.
-- Dis que le CV est joint.
-- Tu ne connais pas le genre du candidat : n'accorde aucun adjectif ni participe au masculin ou au féminin quand il parle de lui (évite "Forte de", "motivé", "diplômée"; écris par exemple "J'ai une expérience en...", "J'ai envie de...").
-- Pas de tiret cadratin, pas de liste, pas de mise en forme.
-Réponds uniquement avec le texte de l'e-mail.`;
+type IaMessage = {
+  langue?: string;
+  objet?: string;
+  message?: string;
+  relance?: string;
+  exigences?: Array<{ exigence?: string; preuve?: string | null }>;
+};
 
-serve(async (req) => {
+const SYSTEM = `Tu es un recruteur et coach carrière expérimenté, aux normes internationales. Tu prépares la candidature d'une personne à l'offre fournie. Elle relira et enverra elle-même.
+
+Langue : écris l'objet, le message et la relance dans la langue de l'offre (français, anglais, espagnol, portugais, allemand...). La liste "exigences" est toujours en français.
+
+Règles absolues :
+- N'invente rien. Utilise seulement les faits du CV et de l'offre fournis. Aucun chiffre, employeur, diplôme, outil ou qualité qui n'est pas écrit dans le CV.
+- Si le CV est absent ou très court, n'affirme aucune expérience : écris un message plus court, centré sur l'offre et l'envie d'en parler.
+- Le genre de la personne est inconnu : aucun accord au masculin ou au féminin quand elle parle d'elle (pas de "motivé", "diplômée", "Forte de"). Écris par exemple "J'ai mené...", "Mon expérience de...".
+- Reprends l'intitulé du poste en casse normale (pas tout en majuscules), avec la forme inclusive de l'offre si elle en a une (ex. "Ingénieur(e)").
+- Ne cite jamais le site où l'offre a été trouvée par son nom technique. Tu peux dire "votre annonce".
+- Pas de nom, pas de signature, pas de coordonnées, pas de crochets à remplir : la signature est ajoutée après.
+- Texte simple : pas de liste à puces, pas de markdown, pas de tiret cadratin, pas d'émoji.
+
+Le message (130 à 200 mots), comme un e-mail de candidature qu'un recruteur lit en entier :
+1. Formule d'appel selon l'usage du pays de l'offre ("Madame, Monsieur," en français ; "Dear Hiring Team," en anglais ; le nom du contact si l'offre en donne un).
+2. Accroche : le poste précis et ce qui, dans la mission ou l'entreprise décrite par l'offre, motive la candidature. Une idée concrète tirée du texte de l'offre, pas une phrase passe-partout.
+3. Deux ou trois preuves : chacune relie une exigence ou une mission précise de l'offre à un fait du CV (résultat chiffré, projet, outil, responsabilité). Une preuve par phrase ou deux.
+4. Si c'est utile et écrit dans le CV : disponibilité, durée de stage, langue demandée.
+5. Appel à l'action : proposition d'échange, CV joint.
+6. Formule de politesse courte et adaptée au pays.
+
+La relance (60 à 100 mots), à envoyer une semaine après sans réponse : rappelle le poste, redonne en une phrase la preuve la plus forte, demande poliment où en est le recrutement. Même langue que le message, même formule d'appel, pas de signature.
+
+L'objet : "Candidature : " puis l'intitulé du poste (dans la langue de l'offre, ex. "Application: ..." en anglais), et la référence si elle est fournie.
+
+"exigences" : les 3 à 6 attentes principales de l'offre (diplôme, expérience, compétences, outils, langues), chacune avec la preuve trouvée dans le CV en quelques mots, ou null si le CV ne montre rien.
+
+Réponds uniquement avec ce JSON :
+{"langue": "fr", "objet": "...", "message": "...", "relance": "...", "exigences": [{"exigence": "...", "preuve": "..." ou null}]}`;
+
+function stripPlaceholders(s: string): string {
+  return s
+    .split("\n")
+    .filter((l) => !/\[[^\]]{2,40}\]/.test(l))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
-
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) return json(503, { error: "AI_NOT_CONFIGURED" });
+  if (!Deno.env.get("GEMINI_API_KEY")) return json(503, { error: "AI_NOT_CONFIGURED" });
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -51,12 +96,15 @@ serve(async (req) => {
 
   const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
   const { data: userData } = await userClient.auth.getUser();
-  const userId = userData?.user?.id;
-  if (!userId) return json(401, { error: "AUTH_REQUIRED" });
+  const user = userData?.user;
+  if (!user?.id) return json(401, { error: "AUTH_REQUIRED" });
 
   let id: string | undefined;
+  let regenerate = false;
   try {
-    ({ id } = await req.json());
+    const b = await req.json();
+    id = b?.id;
+    regenerate = b?.regenerate === true;
   } catch {
     return json(400, { error: "BAD_REQUEST" });
   }
@@ -65,87 +113,145 @@ serve(async (req) => {
   const admin = createClient(url, service);
   const { data: app } = await admin
     .from("jobradar_ready_applications")
-    .select("id, user_id, job_id, reference, generation_model")
+    .select("id, user_id, job_id, reference, generation_model, status, updated_at")
     .eq("id", id)
-    .eq("user_id", userId)
+    .eq("user_id", user.id)
     .maybeSingle();
   if (!app) return json(404, { error: "NOT_FOUND" });
-  if (app.generation_model !== "modele-redige-v1") return json(200, { status: "already_done" });
+  const isDraft = app.generation_model === "modele-redige-v1";
+  if (!isDraft && !regenerate) return json(200, { status: "already_done" });
+  if (regenerate && app.status !== "ready") return json(409, { error: "ALREADY_SENT" });
+  if (regenerate && !isDraft && Date.now() - new Date(app.updated_at).getTime() < 15000) {
+    return json(429, { error: "TOO_SOON" });
+  }
 
-  const [{ data: job }, { data: prof }] = await Promise.all([
-    admin.from("jobs").select("title, company_name, location, description_text, official_desc").eq("id", app.job_id).maybeSingle(),
+  const [{ data: job }, { data: prof }, { data: cvRow }] = await Promise.all([
     admin
-      .from("profiles")
-      .select("full_name, headline, phone, email, experience_years, years_experience, cv_skills, skills")
-      .eq("user_id", userId)
+      .from("jobs")
+      .select(
+        "title, company_name, location, country, contract_type, description_text, description_html, official_desc, ai_description, apply_url, source_url, required_skills, experience_years_min, degree_required",
+      )
+      .eq("id", app.job_id)
+      .maybeSingle(),
+    admin.from("profiles").select("full_name, phone, email, headline, cv_skills, skills").eq("user_id", user.id).maybeSingle(),
+    admin
+      .from("user_cvs")
+      .select("cv_text, cv_json, contact")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
       .maybeSingle(),
   ]);
   if (!job) return json(404, { error: "JOB_NOT_FOUND" });
 
-  const description = String(job.description_text ?? job.official_desc ?? "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .slice(0, 6000);
-  const signature = [prof?.full_name, prof?.phone, prof?.email]
-    .map((v) => (typeof v === "string" ? v.trim() : ""))
+  // Texte de l'offre : le plus complet possible.
+  let description = [job.description_text, job.official_desc, job.description_html ? htmlToText(job.description_html) : ""]
+    .map((t) => String(t ?? "").trim())
+    .sort((a, b) => b.length - a.length)[0];
+  let descriptionSource = "base";
+  if (description.length < 1200) {
+    const full = await fetchFullJobText(job.apply_url ?? job.source_url, description.length + 300);
+    if (full) {
+      description = full;
+      descriptionSource = "page_origine";
+    }
+  }
+  if (description.length < 300 && job.ai_description) description = `${description}\n${job.ai_description}`;
+  description = description.replace(/\s+\n/g, "\n").slice(0, 8000);
+
+  // CV : texte complet si possible, sinon l'analyse, sinon les compétences du profil.
+  const cvText = String(cvRow?.cv_text ?? "").trim();
+  // deno-lint-ignore no-explicit-any
+  const analysis: any = (cvRow?.cv_json as any)?.analysis ?? null;
+  let cvForAi = "";
+  if (cvText.length >= 200) {
+    cvForAi = anonymiseCv(cvText).slice(0, 7000);
+  } else if (analysis?.ia) {
+    cvForAi = JSON.stringify({
+      titre: analysis.titre,
+      experiences: analysis.experiences,
+      formations: analysis.formations,
+      langues: analysis.langues,
+    }).slice(0, 7000);
+  } else {
+    const skills = (prof?.cv_skills?.length ? prof.cv_skills : prof?.skills ?? []).slice(0, 15);
+    if (prof?.headline || skills.length) {
+      cvForAi = `Titre : ${prof?.headline ?? "non précisé"}\nCompétences : ${skills.join(", ")}`;
+    }
+  }
+
+  const offre = [
+    `Intitulé : ${job.title ?? ""}`,
+    `Entreprise : ${job.company_name ?? "non précisée"}`,
+    `Lieu : ${[job.location, job.country].filter(Boolean).join(", ") || "non précisé"}`,
+    job.contract_type ? `Contrat : ${job.contract_type}` : "",
+    app.reference ? `Référence : ${app.reference}` : "",
+    job.degree_required ? `Diplôme demandé : ${job.degree_required}` : "",
+    job.experience_years_min ? `Expérience demandée : ${job.experience_years_min} an(s) minimum` : "",
+    job.required_skills?.length ? `Compétences demandées : ${job.required_skills.slice(0, 15).join(", ")}` : "",
+    `Texte de l'offre :\n${description || "(texte non disponible)"}`,
+  ]
     .filter(Boolean)
     .join("\n");
-  const profile = {
-    titre: prof?.headline ?? null,
-    annees_experience: prof?.experience_years ?? prof?.years_experience ?? null,
-    competences: (prof?.cv_skills?.length ? prof.cv_skills : prof?.skills ?? []).slice(0, 15),
-  };
 
-  const prompt =
-    `Offre : ${job.title ?? ""} chez ${job.company_name ?? "entreprise non précisée"}` +
-    (app.reference ? ` (référence ${app.reference})` : "") +
-    `\nTexte de l'offre :\n${description}\n\nProfil du candidat : ${JSON.stringify(profile)}`;
+  const prompt = `OFFRE\n${offre}\n\nCV DU CANDIDAT (coordonnées retirées)\n${cvForAi || "(aucun CV fourni)"}`;
 
-  let res: Response;
-  try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
-      }),
-    });
-  } catch {
-    return json(502, { error: "AI_UNREACHABLE" });
-  }
-  if (res.status === 429) return json(429, { error: "AI_RATE_LIMITED" });
-  if (!res.ok) {
-    console.error("gemini_error", res.status, (await res.text()).slice(0, 500));
-    return json(502, { error: "AI_ERROR" });
+  const ai = await geminiJson<IaMessage>(SYSTEM, prompt, { maxTokens: 2000, temperature: 0.5, timeoutMs: 35000 });
+  if (!ai.ok) {
+    console.error("message_ia_echec", ai.error);
+    const status = ai.error === "AI_RATE_LIMITED" ? 429 : ai.error === "AI_REFUSED" ? 422 : 502;
+    return json(status, { error: ai.error });
   }
 
+  const message = stripPlaceholders(cleanAiText(ai.data.message));
+  const relance = stripPlaceholders(cleanAiText(ai.data.relance));
+  let objet = cleanAiText(ai.data.objet).replace(/\s+/g, " ").slice(0, 160);
+  if (message.length < 200) return json(502, { error: "AI_EMPTY" });
+  if (app.reference && objet && !objet.includes(app.reference)) objet = `${objet} (réf. ${app.reference})`;
+
+  // Signature ajoutée ici, jamais envoyée à l'IA.
   // deno-lint-ignore no-explicit-any
-  const data: any = await res.json();
-  const cand = data?.candidates?.[0];
-  if (!cand || cand.finishReason === "SAFETY" || cand.finishReason === "PROHIBITED_CONTENT") {
-    return json(422, { error: "AI_REFUSED" });
-  }
-  const text = (cand.content?.parts ?? [])
-    // deno-lint-ignore no-explicit-any
-    .filter((p: any) => typeof p.text === "string" && !p.thought)
-    // deno-lint-ignore no-explicit-any
-    .map((p: any) => p.text)
-    .join("")
-    .replace(/—/g, ",")
-    .trim();
-  if (text.length < 40) return json(502, { error: "AI_EMPTY" });
+  const contact: any = cvRow?.contact ?? {};
+  const fullName = String(prof?.full_name ?? "").trim() || String(contact?.name ?? "").trim() || nameFromCv(cvText) || "";
+  const phone = String(prof?.phone ?? "").trim() || String(contact?.phone ?? "").trim();
+  const email = String(prof?.email ?? "").trim() || String(contact?.email ?? "").trim() || String(user.email ?? "").trim();
+  const signature = [fullName, phone, email].filter(Boolean).join("\n");
+  const withSignature = (t: string) => (signature ? `${t}\n\n${signature}` : t);
 
-  const finalBody = signature ? `${text}\n\n${signature}` : text;
+  const exigences = (Array.isArray(ai.data.exigences) ? ai.data.exigences : [])
+    .map((e) => ({
+      exigence: cleanAiText(e?.exigence).slice(0, 140),
+      preuve: e?.preuve ? cleanAiText(e.preuve).slice(0, 200) : null,
+    }))
+    .filter((e) => e.exigence)
+    .slice(0, 6);
+
+  const update: Record<string, unknown> = {
+    body: withSignature(message),
+    generation_model: `gemini-v2:${IA_MODEL}`,
+    updated_at: new Date().toISOString(),
+    match_notes: {
+      version: 2,
+      langue: ai.data.langue ?? null,
+      exigences,
+      cv_utilise: Boolean(cvForAi),
+      texte_offre: descriptionSource,
+      duree_ms: ai.ms,
+    },
+  };
+  if (objet) update.subject = objet;
+  if (relance.length >= 80) update.followup_body = withSignature(relance);
 
   const { data: updated, error } = await admin
     .from("jobradar_ready_applications")
-    .update({ body: finalBody, generation_model: `gemini:${MODEL}`, updated_at: new Date().toISOString() })
+    .update(update)
     .eq("id", app.id)
-    .eq("user_id", userId)
+    .eq("user_id", user.id)
     .select("*")
     .single();
-  if (error) return json(500, { error: "SAVE_FAILED" });
+  if (error) {
+    console.error("message_save_failed", error.message);
+    return json(500, { error: "SAVE_FAILED" });
+  }
+  console.log("message_ia_ok", JSON.stringify({ ms: ai.ms, offre: descriptionSource, desc_len: description.length, cv: Boolean(cvForAi) }));
   return json(200, { status: "ok", application: updated });
 });

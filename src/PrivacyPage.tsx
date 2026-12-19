@@ -45,6 +45,12 @@ export default function PrivacyPage() {
         Netlify pour l'hébergement frontend, Supabase pour le backend et la base de données,
         Paystack pour le paiement actuel, ainsi que des prestataires email ou support si nécessaire.
       </p>
+      <p>
+        Pour analyser votre CV et préparer vos candidatures, le texte de votre CV et celui de l'offre sont
+        lus par un service d'intelligence artificielle (Google Gemini). Votre nom, votre e-mail, votre
+        téléphone, vos liens et votre adresse sont retirés avant l'envoi. Le résultat vous est montré : vous
+        le relisez, et c'est vous qui décidez de l'envoyer.
+      </p>
 
       <h2>4. Partage des données</h2>
       <p>

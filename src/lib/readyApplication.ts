@@ -20,6 +20,16 @@ export type ReadyApplication = {
   sent_at: string | null;
   followup_due_at: string | null;
   created_at: string;
+  match_notes?: MatchNotes | null;
+};
+
+/** Ce que demande l'offre et ce que montre le CV, rempli par l'IA. */
+export type MatchNotes = {
+  version: number;
+  langue: string | null;
+  exigences: Array<{ exigence: string; preuve: string | null }>;
+  cv_utilise: boolean;
+  texte_offre: "base" | "page_origine";
 };
 
 export type ReadyQuota = {
@@ -202,11 +212,11 @@ export function formatDateFr(iso: string | null | undefined): string {
  * Renvoie null si l'IA n'est pas branchée ou ne répond pas : le message
  * rédigé par la base reste alors en place.
  */
-export async function improveApplicationText(id: string): Promise<ReadyApplication | null> {
+export async function improveApplicationText(id: string, regenerate = false): Promise<ReadyApplication | null> {
   try {
     const { data, error } = await supabase.functions.invoke<{ status: string; application?: ReadyApplication }>(
       "jobradar_application_message",
-      { body: { id } },
+      { body: { id, regenerate } },
     );
     if (error || !data || data.status !== "ok" || !data.application) return null;
     return data.application;

@@ -1,0 +1,38 @@
+name: Deploy Edge Functions (IA JobRadar : analyse du CV, candidature prête)
+
+# L'analyse du CV (cv_extract) et le message de candidature
+# (jobradar_application_message) sont mis en ligne depuis le dépôt, pour que
+# le code en ligne et le code du dépôt restent les mêmes. Les deux fonctions
+# demandent un utilisateur connecté (JWT vérifié).
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/cv_extract/**'
+      - 'supabase/functions/jobradar_application_message/**'
+      - 'supabase/functions/_shared/jobradarIa.ts'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy cv_extract
+        run: supabase functions deploy cv_extract --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy jobradar_application_message
+        run: supabase functions deploy jobradar_application_message --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
