@@ -14,7 +14,8 @@ import { trackShare } from "./lib/analytics";
 import BlogAmaByline from "./components/BlogAmaByline";
 import "./App.css";
 import "./CareerArticles.css";
-import CareerArticleCover from "./components/CareerArticleCover";
+import CareerArticleImage from "./components/CareerArticleImage";
+import { CAREER_ARTICLE_IMAGES } from "./lib/careerArticleImages";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -136,7 +137,21 @@ export default function CareerArticleDetailPage() {
         </p>
       )}
 
-      <CareerArticleCover category={article.category} className="careerArticles__cover" />
+      <figure className="careerArticles__figure">
+        <CareerArticleImage
+          slug={article.slug}
+          category={article.category}
+          className="careerArticles__cover"
+          ratio={16 / 7}
+          sizes="(max-width: 880px) 100vw, 800px"
+          priority
+        />
+        {CAREER_ARTICLE_IMAGES[article.slug] && (
+          <figcaption className="careerArticles__credit">
+            Photo : {CAREER_ARTICLE_IMAGES[article.slug].credit}, Unsplash
+          </figcaption>
+        )}
+      </figure>
       {article.category && <span className="careerArticles__category">{article.category}</span>}
       <h1>{article.title}</h1>
 

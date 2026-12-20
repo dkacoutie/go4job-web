@@ -9,7 +9,7 @@ import {
   readingMinutes,
 } from "./lib/careerArticlesContent";
 import { GUIDE_AVATAR_URL, GUIDE_NAME, TRUST_LINE, WHATSAPP_CHANNEL_URL } from "./lib/jobradarVoice";
-import CareerArticleCover from "./components/CareerArticleCover";
+import CareerArticleImage from "./components/CareerArticleImage";
 import "./App.css";
 import "./CareerArticles.css";
 
@@ -208,7 +208,14 @@ export default function CareerArticlesPage() {
         {featured && (
           <article className="advice-featured">
             <Link to={articleLink(featured)} className="advice-featured__media" tabIndex={-1} aria-hidden="true">
-              <CareerArticleCover category={featured.category} className="advice-cover" />
+              <CareerArticleImage
+                slug={featured.slug}
+                category={featured.category}
+                className="advice-cover"
+                ratio={1.5}
+                sizes="(max-width: 960px) 100vw, 640px"
+                priority
+              />
             </Link>
             <div className="advice-featured__body">
               <div className="advice-featured__tags">
@@ -232,7 +239,12 @@ export default function CareerArticlesPage() {
             {rest.map((a) => (
               <li key={a.slug} className="advice-card">
                 <Link to={articleLink(a)} className="advice-card__media" tabIndex={-1} aria-hidden="true">
-                  <CareerArticleCover category={a.category} className="advice-cover" />
+                  <CareerArticleImage
+                    slug={a.slug}
+                    category={a.category}
+                    className="advice-cover"
+                    sizes="(max-width: 680px) 100vw, (max-width: 1100px) 50vw, 400px"
+                  />
                 </Link>
                 <div className="advice-card__body">
                   {a.category && <span className="advice-pill">{a.category}</span>}
