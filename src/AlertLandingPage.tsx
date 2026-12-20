@@ -6,7 +6,6 @@ import { findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry } from "./l
 import { startQuickAlert, trackFunnel } from "./lib/quickAlert";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useSession } from "./lib/useSession";
-import "./components/public/QuickAlertCard.css";
 import "./AlertLandingPage.css";
 
 // /alerte : page d'arrivée de la pub « Alerte gratuite » (20/12/2026).
@@ -30,8 +29,8 @@ export default function AlertLandingPage() {
   }, []);
 
   usePageMeta({
-    title: "Crée ton alerte emploi gratuite",
-    description: "Dis à Ama ton métier et ton pays : chaque matin, elle t'envoie par e-mail les nouvelles offres qui te correspondent. Gratuit, et tu arrêtes quand tu veux.",
+    title: "Les nouvelles offres d'emploi pour toi, chaque matin",
+    description: "Dis à Ama le poste que tu cherches : chaque matin, elle t'envoie par e-mail les nouvelles offres qui te vont. Gratuit, sans engagement.",
     path: "/alerte",
   });
 
@@ -49,26 +48,23 @@ export default function AlertLandingPage() {
 
   return (
     <main className="alertLanding" id="main">
-      <section className="qaCard qaCard--hero alertLanding__card" aria-labelledby={`${inputId}-title`}>
-        <div className="qaCard__head">
-          <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} className="qaCard__avatar" width={56} height={56} decoding="async" />
-          <div>
-            <h1 id={`${inputId}-title`} className="alertLanding__title">Crée ton alerte emploi gratuite</h1>
-            <p className="qaCard__text">
-              Dis à {GUIDE_NAME} ton métier et ton pays. Chaque matin, elle t'envoie par e-mail les nouvelles offres qui te
-              correspondent. C'est gratuit, et tu arrêtes quand tu veux.
-            </p>
-          </div>
+      <section className="alertHero" aria-labelledby={`${inputId}-title`}>
+        <div className="alertHero__ama">
+          <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} className="alertHero__avatar" width={64} height={64} decoding="async" />
+          <p className="alertHero__bubble">
+            Dis-moi quel poste tu cherches. Chaque matin, je regarde les nouvelles offres à ta place et je t'envoie celles qui te vont.
+          </p>
         </div>
-        <form className="alertLanding__form" onSubmit={onSubmit} noValidate>
-          <label className="alertLanding__label" htmlFor={inputId}>Ton métier</label>
+        <h1 id={`${inputId}-title`} className="alertHero__title">Les nouvelles offres d'emploi pour toi, chaque matin par e-mail</h1>
+        <form className="alertForm" onSubmit={onSubmit} noValidate>
+          <label className="alertForm__label" htmlFor={inputId}>Quel poste cherches-tu ?</label>
           <input
             id={inputId}
-            className="qaCard__input"
+            className="alertForm__input"
             type="text"
             value={keyword}
             onChange={(event) => { setKeyword(event.target.value); setError(false); }}
-            placeholder="Ex : comptable, chauffeur, stage"
+            placeholder="Ex : comptable, chauffeur, commercial"
             autoComplete="off"
             enterKeyHint="next"
             list={listId}
@@ -81,18 +77,29 @@ export default function AlertLandingPage() {
               <option key={metier} value={metier} />
             ))}
           </datalist>
-          {error && <p id={`${inputId}-err`} className="alertLanding__error" role="alert">Écris ton métier, par exemple comptable.</p>}
-          <label className="alertLanding__label" htmlFor={`${inputId}-pays`}>Ton pays</label>
-          <select id={`${inputId}-pays`} className="qaCard__input" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
+          {error && <p id={`${inputId}-err`} className="alertForm__error" role="alert">Écris le poste que tu cherches, par exemple comptable.</p>}
+          <label className="alertForm__label" htmlFor={`${inputId}-pays`}>Dans quel pays ?</label>
+          <select id={`${inputId}-pays`} className="alertForm__input" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
             {PUBLIC_COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>{c.name}</option>
             ))}
           </select>
-          <button type="submit" className="btn btnPrimary qaCard__btn alertLanding__btn">
-            Créer mon alerte gratuite
-          </button>
+          <button type="submit" className="btn btnPrimary alertForm__btn">Recevoir mes offres</button>
+          <p className="alertForm__foot">Gratuit, sans engagement. Tu arrêtes quand tu veux.</p>
         </form>
-        <p className="qaCard__foot">Ensuite, ton e-mail ou ton compte Google suffit. Aucun paiement.</p>
+      </section>
+      <section className="alertSample" aria-label="Exemple de message d'Ama">
+        <p className="alertSample__label">Exemple du message que tu reçois</p>
+        <div className="alertSample__mail">
+          <div className="alertSample__from">
+            <img src={GUIDE_AVATAR_URL} alt="" width={28} height={28} decoding="async" />
+            <span><b>{GUIDE_NAME}, JobRadar</b><br />Tes nouvelles offres de ce matin</span>
+          </div>
+          <p className="alertSample__text">Bonjour, voici les nouvelles offres qui correspondent à ce que tu cherches.</p>
+          <div className="alertSample__line" aria-hidden="true"><span /><span /></div>
+          <div className="alertSample__line" aria-hidden="true"><span /><span /></div>
+          <div className="alertSample__line" aria-hidden="true"><span /><span /></div>
+        </div>
       </section>
     </main>
   );

@@ -339,8 +339,8 @@ export default function AuthPage() {
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : quickSignup
                 ? pendingAlert?.keyword
-                  ? `Ton alerte « ${pendingAlert.keyword} » sera prête dès que ton compte est créé. Gratuit, sans paiement, tu arrêtes quand tu veux.`
-                  : "Ton alerte sera prête dès que ton compte est créé. Gratuit, sans paiement, tu arrêtes quand tu veux."
+                  ? `Les nouvelles offres « ${pendingAlert.keyword} » arriveront dès que ton compte est créé. Gratuit, et tu arrêtes quand tu veux.`
+                  : "Tes nouvelles offres arriveront dès que ton compte est créé. Gratuit, et tu arrêtes quand tu veux."
                 : "Une minute suffit. Tu recevras les offres de ton métier et tu suivras tes candidatures."
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
