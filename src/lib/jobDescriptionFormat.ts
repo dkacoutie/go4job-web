@@ -389,7 +389,8 @@ const SECTION_LABEL_ALTERNATION = LABELS_BY_LENGTH_DESC.map(escapeRegExp).join("
 const GLUE_BEFORE_ALTERNATION = GLUE_BEFORE_LABELS.map(escapeRegExp).join("|");
 
 function reflowFlattenedSectionLabels(text: string): string {
-  const beforeRe = new RegExp(`([^\\n\\s])[ \\t]+(${GLUE_BEFORE_ALTERNATION})(\\s*:)`, "gi");
+  // Pas après une puce (« - Temps de travail : … » reste un élément de liste).
+  const beforeRe = new RegExp(`([^\\n\\s\\-*•])[ \\t]+(${GLUE_BEFORE_ALTERNATION})(\\s*:)`, "gi");
   let out = text.replace(beforeRe, (_m, before, label, colon) => `${before}\n${label}${colon}`);
 
   // Seulement en début de ligne : « - Rémunération : 12 € » dans une liste

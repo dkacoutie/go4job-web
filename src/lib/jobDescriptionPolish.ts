@@ -321,6 +321,70 @@ function trimCutTail(text: string): { text: string; truncated: boolean } {
   return { text: t, truncated: true };
 }
 
+
+// « ## Position Overview The Project Manager leads… » : intitulé Markdown dont
+// le retour à la ligne a disparu. L'intitulé s'arrête avant le premier mot qui
+// commence la phrase (mot en majuscule suivi d'un mot en minuscule).
+const SMALL_TITLE_WORDS = new Set(["of", "and", "the", "for", "to", "de", "du", "des", "la", "le", "les", "et", "à", "en", "d'", "l'"]);
+
+const SENTENCE_STARTERS = new Set(["The", "A", "An", "We", "Our", "You", "Your", "This", "As", "In", "Le", "La", "Les", "L'", "Nous", "Vous", "Notre", "Votre", "Un", "Une", "En", "Dans"]);
+
+function reflowInlineMarkdownHeadings(text: string): string {
+  if (!/(^|\s)#{2,4}\s+\S/.test(text)) return text;
+  return text.replace(/(?<=^|\s)#{2,4}\s+([^#\n]+)/g, (_m, rest: string) => {
+    const lead = "";
+    const words = rest.trim().split(/\s+/);
+    let k = 0;
+    while (
+      k < words.length &&
+      k < 8 &&
+      !(k > 0 && SENTENCE_STARTERS.has(words[k])) &&
+      (/^[A-ZÀ-Ý0-9]/.test(words[k]) || (k > 0 && SMALL_TITLE_WORDS.has(words[k].toLowerCase())))
+    )
+      k += 1;
+    if (k === 0) return `${lead}${rest}`;
+    const nextIsLower = k < words.length && /^[a-zà-ÿ]/.test(words[k]) && !SENTENCE_STARTERS.has(words[k - 1]);
+    const headCount = nextIsLower && k >= 2 ? k - 1 : k;
+    const heading = words.slice(0, headCount).join(" ").replace(/[:\s]+$/, "");
+    const body = words.slice(headCount).join(" ").replace(/^[–:]\s*/, "");
+    return `\n${MD_HEADING}${heading}\n${body}${/\s$/.test(rest) ? " " : ""}`;
+  });
+}
+
+// « • Contribute … • Explore … » : puces gardées dans une ligne.
+function reflowInlineBullets(text: string): string {
+  const n = text.match(/\s•\s/g)?.length ?? 0;
+  return n >= 2 ? text.replace(/\s•\s+/g, "\n- ") : text;
+}
+
+// « Employeur : X Métier(s) : Y Grade(s) : Z … » : une fiche à champs mise
+// à plat. Un libellé = un mot en majuscule et jusqu'à quatre mots en minuscule.
+const FIELD_LABEL = /(?<=^|\s)([A-ZÀ-Ý][\p{L}'’]*(?:\(s\))?(?:\s(?:[a-zà-ÿ'’][\p{L}'’]*(?:\(s\))?)){0,4})\s:\s/gu;
+
+function reflowFieldRuns(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      const hits = line.match(FIELD_LABEL);
+      if (!hits || hits.length < 3) return line;
+      return line.replace(FIELD_LABEL, (m) => `\n- ${m}`).replace(/^\n/, "");
+    })
+    .join("\n");
+}
+
+// Plusieurs phrases complètes, une par ligne, sans puce : c'était une liste.
+function bulletSentenceLines(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((block) => {
+      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 3) return block;
+      const ok = lines.every((l) => l.length >= 15 && l.length <= 300 && /[.;!]$/.test(l) && !/^[-*•]/.test(l) && !l.startsWith(MD_HEADING) && !l.startsWith(FACT_LINE));
+      return ok ? lines.map((l) => `- ${l}`).join("\n") : block;
+    })
+    .join("\n\n");
+}
+
 export function prepareSourceText(raw: string, ctx: DescriptionContext): { text: string; truncated: boolean } {
   let text = (raw ?? "").replace(/\r\n?/g, "\n").trim();
   // « …métallique.Dans le cadre… » : l'espace perdu après le point.
@@ -328,6 +392,10 @@ export function prepareSourceText(raw: string, ctx: DescriptionContext): { text:
   text = stripLeadingHeader(text, ctx);
   const cut = trimCutTail(text);
   text = structureEmojis(cut.text, ctx);
+  text = reflowInlineMarkdownHeadings(text);
+  text = reflowInlineBullets(text);
+  text = reflowFieldRuns(text);
+  text = bulletSentenceLines(text);
   text = splitRunOnMissions(text);
   return { text: text.replace(/\n{3,}/g, "\n\n").trim(), truncated: cut.truncated };
 }
