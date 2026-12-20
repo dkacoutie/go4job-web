@@ -617,7 +617,7 @@
   margin: var(--space-6) 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: var(--space-6);
 }
 
@@ -640,7 +640,7 @@
 
 .advice-card__media {
   display: block;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
 }
 
