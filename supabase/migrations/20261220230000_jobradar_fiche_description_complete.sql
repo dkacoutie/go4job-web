@@ -7,6 +7,7 @@
 -- riche que le texte (30 % et 200 caractères de plus une fois les balises
 -- retirées), sinon le texte comme avant. Même signature, même colonne : la page
 -- reconnaît déjà le HTML et le nettoie à l'affichage. La table ne change pas.
+-- Complément (même soir) : HTML aussi quand il est structuré et le texte à plat.
 -- Retour arrière : rollback_20261220230000_jobradar_fiche_description_complete.sql
 
 begin;
@@ -25,6 +26,13 @@ as $function$
       when length(btrim(regexp_replace(regexp_replace(coalesce(j.description_html, ''), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')))
            > greatest(length(coalesce(j.description_text, j.official_desc, '')) * 1.3,
                       length(coalesce(j.description_text, j.official_desc, '')) + 200)
+        then left(j.description_html, 40000)
+      -- Même longueur, mais le HTML a des intitulés ou des listes et le texte
+      -- n'a plus aucun retour à la ligne (Jobicy, RemoteYeah…) : le HTML se lit mieux.
+      when j.description_html ~* '<(h[1-6]|li)[\s>]'
+           and coalesce(j.description_text, j.official_desc, '') !~ '\n'
+           and length(btrim(regexp_replace(regexp_replace(coalesce(j.description_html, ''), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')))
+               >= length(coalesce(j.description_text, j.official_desc, '')) * 0.8
         then left(j.description_html, 40000)
       else nullif(left(coalesce(j.description_text, j.official_desc, ''), 15000), '')
     end as description_text,
