@@ -440,7 +440,13 @@
   margin-bottom: var(--space-6);
 }
 
+.advice > * {
+  min-width: 0;
+}
+
 .advice-topics {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
@@ -875,9 +881,17 @@
     align-items: stretch;
   }
 
-  .advice-topics {
-    margin: 0 calc(-1 * var(--gutter-x, 16px));
-    padding: 2px var(--gutter-x, 16px);
+  .advice-ama__bubble {
+    display: none;
+  }
+
+  .advice-ama {
+    padding: var(--space-4);
+  }
+
+  .advice-ama__next {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
   }
 
   .advice-featured__body {
