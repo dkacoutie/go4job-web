@@ -4,7 +4,8 @@ import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
-import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
 import { PUBLIC_LOCATIONS, type PublicLocationConfig } from "./lib/publicLocationsConfig";
@@ -80,10 +81,6 @@ function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
   );
 }
 
-function looksLikeHtml(text: string): boolean {
-  return /<(p|br|ul|ol|li|div|strong|b|h[1-6])\b/i.test(text);
-}
-
 function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
   return {
     ...job,
@@ -128,12 +125,22 @@ export default function PublicJobDetailPage() {
     };
   }, [id, session]);
 
-  const descriptionHtml = useMemo(() => {
+  // 20/12/2026 : description complète quand la source la donne (la base renvoie
+  // le HTML d'origine plutôt que le court résumé du flux), rangée en sections,
+  // sans le bandeau de la source ni le titre répété.
+  const formatted = useMemo(() => {
     const raw = job?.description_text?.trim();
-    if (!raw) return "";
-    const html = looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
-    return lierMotPostuler(html, job?.apply_url ?? job?.source_url);
-  }, [job?.description_text, job?.apply_url, job?.source_url]);
+    if (!raw || !job) return { html: "", truncated: false };
+    const res = formatJobDescription(raw, {
+      title: job.title,
+      company: job.company_name,
+      location: job.location,
+      contract: formatContract(job.contract_type),
+      sourceName: job.source_name,
+    });
+    return { html: lierMotPostuler(res.html, job.apply_url ?? job.source_url), truncated: res.truncated };
+  }, [job]);
+  const descriptionHtml = formatted.html;
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
   const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
@@ -190,6 +197,7 @@ export default function PublicJobDetailPage() {
   const applyHref = job.apply_url ?? job.source_url;
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
+  const readMoreHref = [job.source_url, job.apply_url].find((u) => /^https?:\/\//i.test(u ?? "")) ?? null;
   const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
   const alertCountry = /^[a-z]{2}$/i.test(job.country ?? "") ? (job.country as string).toUpperCase() : null;
@@ -298,7 +306,20 @@ export default function PublicJobDetailPage() {
             }}
             dangerouslySetInnerHTML={{ __html: descriptionHtml }}
           />
-        ) : (
+        ) : null}
+        {descriptionHtml && formatted.truncated && (
+          <p className="jobDetail__readMore">
+            {regionLock
+              ? `${regionLock.source} ne transmet que le début de l'annonce. Le texte complet est sur le site de l'employeur.`
+              : "Le site d'origine ne nous a transmis que le début de l'annonce."}{" "}
+            {!regionLock && readMoreHref && (
+              <a href={readMoreHref} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackSelectContent({ itemId: job.id })}>
+                Lire l'offre complète
+              </a>
+            )}
+          </p>
+        )}
+        {!descriptionHtml && (
           <p className="jobDetail__noDesc">
             Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
             {applyHref ? "L'annonce d'origine donne plus de détails. Ouvre-la avant de postuler." : ""}
