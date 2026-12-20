@@ -5,5 +5,5 @@
 .alertLanding__label { font-weight: 600; font-size: 0.95rem; }
 .alertLanding__btn { margin-top: 8px; width: 100%; }
 .alertLanding__error { color: #b42318; margin: 0; font-size: 0.9rem; }
-.alertLanding__form .qaCard__input,
-.alertLanding__form .qaCard__btn { flex: none; min-height: 48px; height: auto; width: 100%; }
+.alertLanding__form .qaCard__input { flex: none; height: 48px; width: 100%; }
+.alertLanding__form .qaCard__btn { flex: none; min-height: 48px; width: 100%; }
