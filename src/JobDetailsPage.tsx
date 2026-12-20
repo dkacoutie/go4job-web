@@ -391,7 +391,7 @@ export default function JobDetailsPage() {
     // source et titre répété retirés, emojis et tableaux de mise en page rangés).
     const ctx = {
       title: job?.title ?? null,
-      company: job?.company_name ?? null,
+      company: job?.company_name || cleanJobTitle(job?.title, job?.company_name).company,
       location: job?.location ?? null,
       contract: null,
       sourceName: safeHostLabel(job?.source_url ?? job?.apply_url ?? null) || null,

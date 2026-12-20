@@ -133,7 +133,8 @@ export default function PublicJobDetailPage() {
     if (!raw || !job) return { html: "", truncated: false };
     const res = formatJobDescription(raw, {
       title: job.title,
-      company: job.company_name,
+      // Plusieurs sources mettent l'entreprise dans le titre et laissent le champ vide.
+      company: job.company_name || cleanJobTitle(job.title, job.company_name).company,
       location: job.location,
       contract: formatContract(job.contract_type),
       sourceName: job.source_name,
