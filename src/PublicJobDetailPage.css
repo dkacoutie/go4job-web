@@ -125,16 +125,110 @@
   margin-bottom: 0;
 }
 
+/* 20/12/2026 : description rangée en sections (intitulés, listes, pastilles),
+   inspirée des fiches Welcome to the Jungle et Indeed : intitulés nets,
+   paragraphes aérés, listes à puces, informations courtes en pastilles. */
 .jobDetail__desc h2,
 .jobDetail__desc h3,
-.jobDetail__desc h4 {
-  font-size: 16px;
-  margin: 18px 0 6px;
+.jobDetail__desc h4,
+.jobDetail__desc .jd-desc-heading {
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  margin: 26px 0 8px;
+}
+
+.jobDetail__desc > :first-child,
+.jobDetail__desc > div:first-child > :first-child {
+  margin-top: 0;
+}
+
+.jobDetail__desc p {
+  margin: 0 0 12px;
 }
 
 .jobDetail__desc ul,
 .jobDetail__desc ol {
-  padding-left: 20px;
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.jobDetail__desc li {
+  margin: 0 0 6px;
+  padding-left: 2px;
+}
+
+.jobDetail__desc li::marker {
+  color: var(--brand-500);
+}
+
+.jobDetail__desc ul.jd-facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+.jobDetail__desc ul.jd-facts li {
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  border: 1px solid var(--brand-100);
+  color: var(--brand-800);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.jobDetail__desc .jd-deadline,
+.jobDetail__desc ul.jd-facts li.jd-deadline {
+  color: var(--warning-600);
+  font-weight: 600;
+}
+
+.jobDetail__desc ul.jd-facts li.jd-deadline {
+  background: var(--warning-100);
+  border-color: transparent;
+}
+
+.jobDetail__desc table {
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.jobDetail__desc td,
+.jobDetail__desc th {
+  border: 1px solid var(--border-strong);
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.jobDetail__readMore {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.jobDetail__readMore a {
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
+@media (max-width: 640px) {
+  .jobDetail__desc {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .jobDetail__desc ul.jd-facts li {
+    font-size: 13.5px;
+  }
 }
 
 .jobDetail__desc a {

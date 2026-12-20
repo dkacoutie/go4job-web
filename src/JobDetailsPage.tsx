@@ -5,7 +5,8 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { usePass } from "./lib/usePass";
 import { trackApplicationStarted } from "./lib/analytics";
-import { formatPlainDescriptionToHtml, formatSourceHtml, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
@@ -386,8 +387,18 @@ export default function JobDetailsPage() {
     const htmlRaw = (job?.description_html ?? "").trim();
     const jsonDesc = extractDescFromJobJson(job?.job_json ?? null);
 
+    // 20/12/2026 : même mise en forme que la fiche publique (bandeau de la
+    // source et titre répété retirés, emojis et tableaux de mise en page rangés).
+    const ctx = {
+      title: job?.title ?? null,
+      company: job?.company_name || cleanJobTitle(job?.title, job?.company_name).company,
+      location: job?.location ?? null,
+      contract: null,
+      sourceName: safeHostLabel(job?.source_url ?? job?.apply_url ?? null) || null,
+    };
     const htmlSource = htmlRaw || jsonDesc.html || "";
-    const html = htmlSource ? formatSourceHtml(htmlSource) : "";
+    const htmlFormatted = htmlSource ? formatJobDescription(htmlSource, ctx) : { html: "", truncated: false };
+    const html = htmlFormatted.html;
     const htmlText = html ? stripHtmlToText(html) : "";
     const jsonText = (jsonDesc.text ?? "").trim();
 
@@ -401,7 +412,9 @@ export default function JobDetailsPage() {
     // Le HTML fourni par la source prime toujours (déjà structuré, on ne le
     // retouche pas). A défaut, on reconstruit une structure sûre à partir du
     // texte brut, sans jamais inventer de contenu absent du texte source.
-    const formattedFromText = !html && baseText ? formatPlainDescriptionToHtml(baseText) : "";
+    const textFormatted = !html && baseText ? formatJobDescription(baseText, ctx) : { html: "", truncated: false };
+    const formattedFromText = textFormatted.html;
+    const truncated = html ? htmlFormatted.truncated : textFormatted.truncated;
 
     return {
       scrapedOk,
@@ -413,6 +426,7 @@ export default function JobDetailsPage() {
       texteLie: lierMotPostuler(formattedFromText, null),
       aiText,
       baseLen,
+      truncated,
     };
   }, [job]);
 
@@ -767,7 +781,16 @@ export default function JobDetailsPage() {
                 )}
               </div>
 
-              {regionLock && (desc.baseText ?? "").trim().endsWith("…") && (
+              {desc.scrapedOk && desc.truncated && !regionLock && applyLink && (
+                <p className="jd-dateSmall">
+                  Le site d’origine ne nous a transmis que le début de l’annonce.{" "}
+                  <a href={applyLink} target="_blank" rel="noopener noreferrer nofollow">
+                    Lire l’offre complète
+                  </a>
+                </p>
+              )}
+
+              {regionLock && ((desc.baseText ?? "").trim().endsWith("…") || desc.truncated) && (
                 <p className="jd-dateSmall">
                   {regionLock.source} ne transmet que le début de l’annonce. Le texte complet est sur le site de l’employeur.
                 </p>

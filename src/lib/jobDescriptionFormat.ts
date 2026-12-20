@@ -214,12 +214,17 @@ function isKnownSectionLabel(line: string): boolean {
 type Block =
   | { type: "heading"; text: string }
   | { type: "list"; items: string[]; ordered: boolean }
+  | { type: "facts"; items: string[] }
   | { type: "paragraph"; text: string };
 
 
 // Marqueur interne (caractere invisible) qui signale une ligne d'intitule
 // reconstruite a partir de Markdown aplati. Jamais affiche : retire au rendu.
-const MD_HEADING = "\u2063";
+export const MD_HEADING = "\u2063";
+
+// Marqueur interne d'une ligne « fiche » courte (lieu, contrat, diplôme, date
+// limite) reconnue devant un emoji par prepareSourceText. Jamais affiché.
+export const FACT_LINE = "\u2064";
 
 /**
  * Certaines sources envoient du Markdown dont les retours a la ligne ont ete
@@ -261,6 +266,14 @@ function segmentLines(lines: string[]): Block[] {
   let paragraphBuf: string[] = [];
   let listBuf: string[] = [];
   let listOrdered = false;
+  let factBuf: string[] = [];
+
+  const flushFacts = () => {
+    if (factBuf.length) {
+      blocks.push({ type: "facts", items: factBuf });
+      factBuf = [];
+    }
+  };
 
   const flushParagraph = () => {
     if (paragraphBuf.length) {
@@ -283,6 +296,15 @@ function segmentLines(lines: string[]): Block[] {
       flushList();
       continue;
     }
+
+    if (line.startsWith(FACT_LINE)) {
+      flushParagraph();
+      flushList();
+      const text = line.slice(FACT_LINE.length).trim();
+      if (text) factBuf.push(text);
+      continue;
+    }
+    flushFacts();
 
     if (line.startsWith(MD_HEADING)) {
       flushParagraph();
@@ -313,6 +335,7 @@ function segmentLines(lines: string[]): Block[] {
 
   flushParagraph();
   flushList();
+  flushFacts();
 
   return blocks;
 }
@@ -366,11 +389,14 @@ const SECTION_LABEL_ALTERNATION = LABELS_BY_LENGTH_DESC.map(escapeRegExp).join("
 const GLUE_BEFORE_ALTERNATION = GLUE_BEFORE_LABELS.map(escapeRegExp).join("|");
 
 function reflowFlattenedSectionLabels(text: string): string {
-  const beforeRe = new RegExp(`([^\\n\\s])[ \\t]+(${GLUE_BEFORE_ALTERNATION})(\\s*:)`, "gi");
+  // Pas après une puce (« - Temps de travail : … » reste un élément de liste).
+  const beforeRe = new RegExp(`([^\\n\\s\\-*•])[ \\t]+(${GLUE_BEFORE_ALTERNATION})(\\s*:)`, "gi");
   let out = text.replace(beforeRe, (_m, before, label, colon) => `${before}\n${label}${colon}`);
 
-  const afterRe = new RegExp(`(${SECTION_LABEL_ALTERNATION})(\\s*:)[ \\t]+(\\S)`, "gi");
-  out = out.replace(afterRe, (_m, label, colon, after) => `${label}${colon}\n${after}`);
+  // Seulement en début de ligne : « - Rémunération : 12 € » dans une liste
+  // reste un élément de liste, sans être coupé en deux.
+  const afterRe = new RegExp(`(^|\\n)(${SECTION_LABEL_ALTERNATION})(\\s*:)[ \\t]+(\\S)`, "gi");
+  out = out.replace(afterRe, (_m, start, label, colon, after) => `${start}${label}${colon}\n${after}`);
 
   return out;
 }
@@ -396,6 +422,9 @@ function renderBlocksToHtml(blocks: Block[]): string {
     if (block.type === "heading") {
       const escaped = linkifyEscaped(escapeHtml(block.text));
       parts.push(`<p class="jd-desc-heading">${escaped}</p>`);
+    } else if (block.type === "facts") {
+      const items = block.items.map((item) => `<li>${linkifyEscaped(escapeHtml(item))}</li>`).join("");
+      if (items) parts.push(`<ul class="jd-facts">${items}</ul>`);
     } else if (block.type === "list") {
       const tag = block.ordered ? "ol" : "ul";
       const items = block.items

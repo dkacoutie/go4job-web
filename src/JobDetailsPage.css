@@ -470,3 +470,38 @@
 }
 .jd-report { margin-top: 18px; }
 .jd-html a.jobDesc__postuler { font-weight: 700; color: var(--primary, #1d4ed8); text-decoration: underline; cursor: pointer; }
+
+/* 20/12/2026 : pastilles et date limite, comme sur la fiche publique. */
+.jd-html ul.jd-facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+.jd-html ul.jd-facts li {
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  border: 1px solid var(--brand-100);
+  color: var(--brand-800);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.jd-html .jd-deadline {
+  color: var(--warning-600);
+  font-weight: 600;
+}
+
+.jd-html ul.jd-facts li.jd-deadline {
+  background: var(--warning-100);
+  border-color: transparent;
+}
+
+.jd-html li::marker {
+  color: var(--brand-500);
+}
