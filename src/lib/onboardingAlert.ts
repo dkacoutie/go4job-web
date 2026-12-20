@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient";
 import type { OnboardingAlertDraft } from "./jobradarOnboarding";
+import { corrigerMetier } from "./metierCorrection";
 
 export type OnboardingAlertResult = {
   id: string;
@@ -44,8 +45,10 @@ export async function activateOnboardingAlert(params: {
   alertDrafts: OnboardingAlertDraft[];
   frequency?: string;
 }): Promise<OnboardingAlertResult | null> {
-  const keywords = primaryKeywords(params.desiredRole, params.alertDrafts);
-  if (!keywords.length) return null;
+  const brut = primaryKeywords(params.desiredRole, params.alertDrafts);
+  if (!brut.length) return null;
+  // Les fautes de frappe empêchent l'envoi du matin (aucune offre trouvée) : on les corrige ici.
+  const keywords = Array.from(new Set(await Promise.all(brut.map((k) => corrigerMetier(k)))));
 
   const countries = primaryCountries(params.countryCodes, params.alertDrafts);
   const name = params.alertDrafts[0]?.name || params.desiredRole.trim() || "Mon alerte JobRadar";
