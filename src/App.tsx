@@ -26,6 +26,7 @@ import AmaGuide from "./components/guide/AmaGuide";
 import ShareReferralCapture from "./components/share/ShareReferralCapture";
 
 const AuthPage = lazy(() => import("./AuthPage"));
+const AlertLandingPage = lazy(() => import("./AlertLandingPage"));
 const HomePage = lazy(() => import("./HomePage"));
 const AlertsPage = lazy(() => import("./AlertsPage"));
 const ThanksPage = lazy(() => import("./ThanksPage"));
@@ -328,6 +329,14 @@ export default function App() {
                 />
                 {/* La vitrine vit sur "/" depuis le 17/12/2026 (301 dans public/_redirects). */}
                 <Route path="/landing" element={<Navigate to="/" replace />} />
+                <Route
+                  path="/alerte"
+                  element={
+                    <LazyRoute>
+                      <AlertLandingPage />
+                    </LazyRoute>
+                  }
+                />
                 <Route
                   path="/offres"
                   element={
