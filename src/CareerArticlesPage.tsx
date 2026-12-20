@@ -28,6 +28,17 @@ function fold(s: string): string {
 
 const ALL = "Tous";
 
+/** Tout le texte d'un article, pour que la recherche trouve aussi les mots du corps. */
+function searchText(a: CareerArticle): string {
+  const parts: string[] = [a.title, a.description, a.category ?? "", a.intro];
+  for (const b of a.blocks) {
+    if (b.kind === "p" || b.kind === "h2") parts.push(b.text);
+    else if (b.kind === "quote") parts.push(...b.lines);
+    else parts.push(...b.items);
+  }
+  return fold(parts.join(" "));
+}
+
 // Blog emploi de JobRadar (refonte visuelle du 20/12/2026).
 // Reperes suivis : Indeed Career Guide (rubriques, article choisi en tete),
 // Glassdoor (grand article a la une, grille de cartes avec image et rubrique,
@@ -74,7 +85,7 @@ export default function CareerArticlesPage() {
   const filtered = articles.filter((a) => {
     if (topic !== ALL && a.category !== topic) return false;
     if (!q) return true;
-    return fold(`${a.title} ${a.description} ${a.category ?? ""}`).includes(q);
+    return searchText(a).includes(q);
   });
 
   const showFeatured = topic === ALL && !q && filtered.length > 0;
@@ -121,7 +132,10 @@ export default function CareerArticlesPage() {
               type="search"
               placeholder="CV, entretien, arnaque…"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setTopic(ALL);
+              }}
               autoComplete="off"
             />
           </form>
