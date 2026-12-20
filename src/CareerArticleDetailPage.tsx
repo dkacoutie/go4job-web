@@ -14,6 +14,7 @@ import { trackShare } from "./lib/analytics";
 import BlogAmaByline from "./components/BlogAmaByline";
 import "./App.css";
 import "./CareerArticles.css";
+import CareerArticleCover from "./components/CareerArticleCover";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -135,6 +136,7 @@ export default function CareerArticleDetailPage() {
         </p>
       )}
 
+      <CareerArticleCover category={article.category} className="careerArticles__cover" />
       {article.category && <span className="careerArticles__category">{article.category}</span>}
       <h1>{article.title}</h1>
 

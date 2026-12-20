@@ -249,3 +249,697 @@
   border-color: var(--brand-700);
   color: var(--brand-700);
 }
+
+/* =========================================================
+   Page Conseils emploi (refonte visuelle du 20/12/2026)
+   Reperes : Indeed Career Guide, Glassdoor (article a la une,
+   cartes avec image et rubrique, recherche). Memes couleurs et
+   memes composants que l'accueil (fond sable, Ama, boutons).
+========================================================= */
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding-bottom: var(--space-12);
+}
+
+/* ---------- En-tete ---------- */
+.advice-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: var(--space-10);
+  align-items: center;
+  padding: 44px 40px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(109, 147, 214, 0.18), transparent 55%),
+    var(--sand-50);
+  border: 1px solid var(--sand-200);
+}
+
+.advice-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 4.6vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--brand-900);
+}
+
+.advice-hero__lead {
+  margin: var(--space-4) 0 0;
+  max-width: 58ch;
+  color: var(--text-soft);
+  font-size: clamp(15.5px, 1.6vw, 17.5px);
+  line-height: 1.6;
+}
+
+.advice-search {
+  position: relative;
+  margin-top: var(--space-6);
+  max-width: 520px;
+}
+
+.advice-search__icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.advice-search__input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--control-h-lg);
+  padding: 0 16px 0 46px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.advice-search__input:focus {
+  outline: 3px solid rgba(43, 99, 196, 0.25);
+  border-color: var(--brand-500);
+}
+
+.advice-hero__facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.advice-hero__facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.advice-hero__facts li::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--leaf-100)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%231d5c3f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+  flex-shrink: 0;
+}
+
+/* Carte d'Ama */
+.advice-ama {
+  background: var(--panel);
+  border: 1px solid var(--sand-200);
+  border-radius: 20px;
+  padding: var(--space-6);
+  box-shadow: var(--shadow);
+}
+
+.advice-ama__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.advice-ama__who img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--leaf-100);
+}
+
+.advice-ama__who strong {
+  display: block;
+  color: var(--brand-900);
+  font-size: 15px;
+}
+
+.advice-ama__who span {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.advice-ama__bubble {
+  margin: var(--space-4) 0 0;
+  padding: 14px 16px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--leaf-100);
+  color: var(--leaf-700);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.advice-ama__next {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--sand-200);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.advice-ama__nextLabel {
+  color: var(--accent-600);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.advice-ama__nextTitle {
+  color: var(--brand-900);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* ---------- Bibliotheque ---------- */
+.advice-library__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.advice > * {
+  min-width: 0;
+}
+
+.advice-topics {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px;
+}
+
+.advice-topics::-webkit-scrollbar {
+  display: none;
+}
+
+.advice-topic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.advice-topic:hover {
+  border-color: var(--brand-400);
+  color: var(--brand-700);
+}
+
+.advice-topic[aria-pressed="true"] {
+  background: var(--brand-900);
+  border-color: var(--brand-900);
+  color: #fff;
+}
+
+.advice-topic__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.advice-topic[aria-pressed="true"] .advice-topic__count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.advice-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.advice-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.advice-meta {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* Article a la une */
+.advice-featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.advice-featured:hover {
+  box-shadow: var(--shadow);
+}
+
+.advice-featured__media {
+  display: block;
+  min-height: 300px;
+  overflow: hidden;
+}
+
+.advice-featured__media .advice-cover,
+.advice-card__media .advice-cover {
+  transition: transform 0.4s ease;
+}
+
+.advice-featured:hover .advice-cover,
+.advice-card:hover .advice-cover {
+  transform: scale(1.03);
+}
+
+.advice-featured__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-8) var(--space-8);
+}
+
+.advice-featured__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.advice-featured__flag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-50);
+  color: var(--accent-700);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.advice-featured__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+.advice-featured__title a,
+.advice-card__title a {
+  color: var(--brand-900);
+  text-decoration: none;
+}
+
+.advice-featured__title a:hover,
+.advice-card__title a:hover {
+  color: var(--brand-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.advice-featured__desc {
+  margin: var(--space-3) 0 0;
+  color: var(--text-soft);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.advice-featured__cta {
+  margin-top: var(--space-5);
+}
+
+/* Grille de cartes */
+.advice-grid {
+  list-style: none;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: var(--space-6);
+}
+
+.advice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.advice-card:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+.advice-card__media {
+  display: block;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+}
+
+.advice-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  padding: var(--space-5);
+}
+
+.advice-card__title {
+  margin: var(--space-3) 0 0;
+  font-size: 17.5px;
+  line-height: 1.35;
+  font-weight: 750;
+}
+
+/* Toute la carte est cliquable, le lien reste sur le titre */
+.advice-card__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.advice-card__desc {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.advice-card .advice-meta {
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.advice-empty {
+  padding: var(--space-8);
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px dashed var(--border-strong);
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.advice-empty p {
+  margin: 0 auto var(--space-4);
+  max-width: 52ch;
+  line-height: 1.6;
+}
+
+/* ---------- Outils ---------- */
+.advice-tools__head {
+  margin-bottom: var(--space-6);
+}
+
+.advice-tools__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.advice-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-6);
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+}
+
+.advice-tool--main {
+  background: var(--brand-50);
+  border-color: var(--brand-100);
+}
+
+.advice-tool__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-100);
+  color: var(--brand-700);
+}
+
+.advice-tool--main .advice-tool__icon {
+  background: var(--brand-700);
+  color: #fff;
+}
+
+.advice-tool__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.advice-tool h3 {
+  margin: var(--space-4) 0 0;
+  font-size: 17px;
+  color: var(--brand-900);
+}
+
+.advice-tool p {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.55;
+  flex: 1;
+}
+
+.advice-tool__link {
+  color: var(--brand-700);
+  font-weight: 700;
+  font-size: 14.5px;
+  text-decoration: none;
+  min-height: var(--control-h);
+  display: inline-flex;
+  align-items: center;
+}
+
+.advice-tool__link::after {
+  content: "→";
+  margin-left: 6px;
+  transition: transform 0.15s ease;
+}
+
+.advice-tool__link:hover::after {
+  transform: translateX(3px);
+}
+
+.advice-trust {
+  margin: var(--space-5) 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--sand-50);
+  border: 1px solid var(--sand-200);
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* ---------- Bandeau WhatsApp ---------- */
+.advice-wa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--brand-700) 0%, var(--brand-900) 100%);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.advice-wa::after {
+  content: "";
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  right: -160px;
+  top: -220px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.14), transparent 60%);
+  pointer-events: none;
+}
+
+.advice-wa > * {
+  position: relative;
+  z-index: 1;
+}
+
+.advice-wa__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(21px, 2.6vw, 28px);
+  line-height: 1.2;
+  color: #fff;
+}
+
+.advice-wa__lead {
+  margin: var(--space-2) 0 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+}
+
+.advice-wa .btn {
+  flex-shrink: 0;
+}
+
+/* ---------- Tablette et telephone ---------- */
+@media (max-width: 960px) {
+  .advice-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 24px;
+    gap: var(--space-6);
+  }
+
+  .advice-featured {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .advice-featured__media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .advice-tools__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .advice {
+    gap: var(--space-10);
+  }
+
+  .advice-hero {
+    padding: 24px 18px;
+  }
+
+  .advice-library__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .advice-ama__bubble {
+    display: none;
+  }
+
+  .advice-ama {
+    padding: var(--space-4);
+  }
+
+  .advice-ama__next {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .advice-featured__body {
+    padding: var(--space-5);
+  }
+
+  .advice-featured__cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .advice-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .advice-wa {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .advice-wa .btn {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advice-card,
+  .advice-featured,
+  .advice-cover {
+    transition: none !important;
+  }
+
+  .advice-card:hover,
+  .advice-featured:hover .advice-cover,
+  .advice-card:hover .advice-cover {
+    transform: none;
+  }
+}
+
+/* Couverture en tete d'article (meme illustration que sur la page Conseils) */
+.careerArticles__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 6;
+  margin: 0 0 var(--space-5);
+  border-radius: 14px;
+  overflow: hidden;
+}
