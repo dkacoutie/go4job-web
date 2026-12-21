@@ -29,8 +29,8 @@ export type FeaturedOffer = {
   fin: string | null;
 };
 
-export async function fetchFeaturedOffers(countryCode: string): Promise<FeaturedOffer[]> {
-  const { data, error } = await supabase.rpc("jobradar_offres_a_la_une", { p_countries: [countryCode] });
+export async function fetchFeaturedOffers(countries: string[]): Promise<FeaturedOffer[]> {
+  const { data, error } = await supabase.rpc("jobradar_offres_a_la_une", { p_countries: countries });
   if (error || !Array.isArray(data)) return [];
   return data as FeaturedOffer[];
 }

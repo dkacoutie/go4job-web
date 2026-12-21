@@ -301,8 +301,9 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
             l'offre vous-même au-delà.
           </p>
           <p className="recr-muted">
-            <strong>À la une</strong> : votre offre passe devant les autres pendant 7 jours. {PRICES.featuredOffer}{" "}
-            l'offre, ou {PRICES.featuredPack} les cinq.
+            <strong>À la une</strong> : pendant 7 jours, votre offre s'affiche en tête de l'accueil, de la page des
+            offres, des pages ville et du fil des candidats connectés, avec le badge « À la une ».{" "}
+            {PRICES.featuredOffer} l'offre, paiement unique par carte ou Mobile Money.
           </p>
         </section>
       </div>
@@ -381,7 +382,9 @@ function Tableau({
     }
   }
 
-  const uneActive = new Set(moi.a_la_une.filter((u) => u.statut === "active").map((u) => u.offre_id));
+  const unesActives = moi.a_la_une.filter((u) => u.statut === "active");
+  const uneActive = new Set(unesActives.map((u) => u.offre_id));
+  const finUne = new Map(unesActives.map((u) => [u.offre_id, u.fin]));
 
   return (
     <div className="recr">
@@ -425,7 +428,11 @@ function Tableau({
             <li key={o.id} className="recr-item">
               <div className="recr-item__main">
                 <span className={`recr-badge recr-badge--${o.statut}`}>{STATUTS[o.statut]}</span>
-                {uneActive.has(o.id) && <span className="recr-badge recr-badge--une">À la une</span>}
+                {uneActive.has(o.id) && (
+                  <span className="recr-badge recr-badge--une">
+                    À la une{finUne.get(o.id) ? ` jusqu'au ${formatDate(finUne.get(o.id))}` : ""}
+                  </span>
+                )}
                 <h3>{o.titre || "Offre sans titre"}</h3>
                 <p className="recr-muted">
                   {[o.ville, o.contrat, o.date_limite ? `jusqu'au ${formatDate(o.date_limite)}` : ""].filter(Boolean).join(" · ")}
@@ -451,8 +458,13 @@ function Tableau({
                   {(o.statut === "publiee" || o.statut === "publiee_essai") && (
                     <>
                       {o.statut === "publiee" && !uneActive.has(o.id) && (
-                        <button className="btn" type="button" onClick={() => void aLaUne(o)}>
-                          Mettre à la une
+                        <button
+                          className="btn recr-btn-une"
+                          type="button"
+                          onClick={() => void aLaUne(o)}
+                          title="7 jours en tête de l'accueil et des offres, avec le badge À la une"
+                        >
+                          Mettre à la une · {PRICES.featuredOffer}
                         </button>
                       )}
                       <button className="recr-linkbtn" type="button" onClick={() => void fermer(o)}>

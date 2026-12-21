@@ -15,6 +15,7 @@ import {
   GUIDE_AVATAR_URL,
 } from "./lib/jobradarVoice";
 import PublicJobCard from "./components/public/PublicJobCard";
+import FeaturedOffers from "./components/FeaturedOffers";
 import TestimonialsSection from "./components/TestimonialsSection";
 import { openGuide } from "./components/guide/guideEvents";
 import "./LandingPage.css";
@@ -229,6 +230,8 @@ export default function LandingPage() {
             Voir toutes les offres
           </Link>
         </div>
+
+        <FeaturedOffers countryCode={country.code} />
 
         {latest === null && (
           <div className="home-latest" aria-busy="true">

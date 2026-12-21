@@ -97,8 +97,8 @@ export default function ServicesPage() {
             vous corrigez et vous publiez. Elle part ensuite dans les alertes des candidats concernés.
           </p>
           <p className="services-card__extra">
-            <strong>À la une</strong> : votre offre passe devant les autres pendant 7 jours.{" "}
-            {PRICES.featuredOffer} l'offre, ou {PRICES.featuredPack} les cinq.
+            <strong>À la une</strong> : pendant 7 jours, votre offre s'affiche en tête de l'accueil et de la page
+            des offres, avec le badge « À la une ». {PRICES.featuredOffer} l'offre, paiement unique.
           </p>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/recruteurs">

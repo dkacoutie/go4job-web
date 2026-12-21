@@ -9,6 +9,7 @@ import {
   type PublicJobPreview,
 } from "./lib/publicJobsPreview";
 import PublicJobCard from "./components/public/PublicJobCard";
+import FeaturedOffers from "./components/FeaturedOffers";
 import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
 import { getPublicLocationConfig, PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
@@ -111,6 +112,8 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
           <Link to="/offres">cherche une offre ici</Link>.
         </p>
       )}
+
+      {page === 1 && config && <FeaturedOffers countries={config.countries} />}
 
       {!error && jobs === null && (
         <div className="offersPreview__grid" aria-busy="true">

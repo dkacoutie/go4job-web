@@ -209,7 +209,7 @@ export default function PublicOffersPreviewPage() {
         <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_haut" variant="hero" />
       )}
 
-      {!q && page === 1 && <FeaturedOffers countryCode={country.code} />}
+      {page === 1 && <FeaturedOffers countryCode={country.code} query={q} />}
 
       <p className="offers-summary" aria-live="polite">
         {summary}
