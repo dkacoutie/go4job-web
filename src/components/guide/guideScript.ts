@@ -4,7 +4,7 @@
 // Pour modifier une reponse, changer le texte du noeud. Pour ajouter un
 // sujet, ajouter un noeud et, si besoin, une regle dans INTENTS.
 
-import { GUIDE_NAME, PRICES, whatsappLink, whatsappOffersLink } from "../../lib/jobradarVoice";
+import { GUIDE_NAME, FEATURED_PRICE_LINE, whatsappLink, whatsappOffersLink } from "../../lib/jobradarVoice";
 
 export type GuideReply = {
   label: string;
@@ -97,7 +97,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   recruiter: {
-    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit. Dans l'espace recruteur, tu colles tes TDR, je rédige l'offre, tu corriges et tu publies. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${PRICES.featuredOffer}.`,
+    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit. Dans l'espace recruteur, tu colles tes TDR, je rédige l'offre, tu corriges et tu publies. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${FEATURED_PRICE_LINE}.`,
     replies: [
       { label: "Publier mon offre", to: "/recruteurs" },
       { label: "Voir les détails", to: "/services#recruteurs" },

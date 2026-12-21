@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { GlobalDreamsCard } from "./components/GlobalDreamsServices";
 import { GLOBAL_DREAMS_PRODUCTS } from "./lib/globalDreamsProducts";
 import { usePageMeta } from "./lib/usePageMeta";
-import { GUIDE_NAME, PRICES, TRUST_LINE, whatsappOffersLink } from "./lib/jobradarVoice";
+import { GUIDE_NAME, PRICES, FEATURED_PRICE_LINE, TRUST_LINE, whatsappOffersLink } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { passPriceLabel } from "./lib/passPrice";
 import "./ServicesPage.css";
@@ -97,8 +97,10 @@ export default function ServicesPage() {
             vous corrigez et vous publiez. Elle part ensuite dans les alertes des candidats concernés.
           </p>
           <p className="services-card__extra">
-            <strong>À la une</strong> : pendant 7 jours, votre offre s'affiche en tête de l'accueil et de la page
-            des offres, avec le badge « À la une ». {PRICES.featuredOffer} l'offre, paiement unique.
+            <strong>À la une</strong> : pendant {PRICES.featuredDays} jours, votre offre s'affiche en tête de l'accueil,
+            des recherches et des pages ville, avec le badge « À la une », et nous la partageons sur Facebook et
+            WhatsApp. {FEATURED_PRICE_LINE}, paiement unique. Moins de {PRICES.featuredGuaranteeViews} vues :{" "}
+            {PRICES.featuredGuaranteeDays} jours de plus offerts.
           </p>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/recruteurs">

@@ -83,7 +83,12 @@ export default function TermsPage() {
         anonymisés, pour la rédaction d'autres offres.
       </p>
       <p>
-        La mise « À la une » est une option payante. Son prix est affiché avant tout paiement.
+        La mise « À la une » est une option payante, réglée en une fois, sans renouvellement automatique. Son prix
+        est affiché avant tout paiement. Elle dure 30 jours : l'offre s'affiche en tête de l'accueil, des
+        recherches qui lui correspondent, des pages ville et du fil des candidats connectés, avec le badge « À la
+        une ». Garantie : si l'offre gagne moins de 100 vues pendant ces 30 jours, elle reste à la une 15 jours de
+        plus, sans frais, une fois par achat. Une vue est l'ouverture de la page de l'offre, comptée une fois par
+        visite. À la fin, l'offre reste publiée gratuitement.
       </p>
 
       <h2>6. Usages interdits</h2>
