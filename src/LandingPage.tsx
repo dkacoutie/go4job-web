@@ -336,7 +336,10 @@ export default function LandingPage() {
               Colle ta fiche de poste : Ama en fait une offre claire, tu la relis et tu la publies
               gratuitement. Pour qu'elle passe devant les autres, tu peux la mettre à la une.
             </p>
-            <p className="home-service__price">Publication gratuite · À la une {PRICES.featuredOffer}</p>
+            <p className="home-service__price">
+              Publication gratuite · À la une {PRICES.featuredOffer} les 30 jours
+              {PRICES.featuredLaunchActive ? " jusqu'au 31 janvier" : ""}
+            </p>
             <Link className="home-service__link" to="/recruteurs">
               Publier une offre
             </Link>

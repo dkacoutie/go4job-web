@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "./lib/usePageMeta";
-import { GUIDE_NAME, PRICES } from "./lib/jobradarVoice";
+import { FEATURED_PRICE_LINE, GUIDE_NAME, PRICES } from "./lib/jobradarVoice";
 import {
   getRecruiterToken,
   recruiterCall,
@@ -300,11 +300,13 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
             Publier est gratuit. {GUIDE_NAME} rédige 3 offres par mois offertes, et vous pouvez toujours remplir
             l'offre vous-même au-delà.
           </p>
-          <p className="recr-muted">
-            <strong>À la une</strong> : pendant 7 jours, votre offre s'affiche en tête de l'accueil, de la page des
-            offres, des pages ville et du fil des candidats connectés, avec le badge « À la une ».{" "}
-            {PRICES.featuredOffer} l'offre, paiement unique par carte ou Mobile Money.
-          </p>
+          <div className="recr-une-info">
+            <p className="recr-une-info__title">
+              <span className="recr-une-pill">À la une</span> Option payante, pour être vu en premier
+            </p>
+            <AvantagesALaUne />
+            <p className="recr-une-info__price">{FEATURED_PRICE_LINE}. Paiement unique, sans abonnement.</p>
+          </div>
         </section>
       </div>
 
@@ -363,7 +365,11 @@ function Tableau({
     })();
   }, [onChange]);
 
+  const [choixUne, setChoixUne] = useState<RecruteurOffre | null>(null);
+  const [paiementEnCours, setPaiementEnCours] = useState(false);
+
   async function aLaUne(o: RecruteurOffre) {
+    setPaiementEnCours(true);
     const r = await recruiterCall<{ status: string; montant_xof?: number; authorization_url?: string }>("a_la_une", {
       offre_id: o.id,
       formule: "une",
@@ -373,9 +379,11 @@ function Tableau({
       window.location.assign(r.data.authorization_url);
       return;
     }
+    setPaiementEnCours(false);
+    setChoixUne(null);
     if (r.ok && r.data.status === "paiement_ferme") {
       setMessage(
-        `La mise à la une (${PRICES.featuredOffer}, 7 jours) n'est pas encore ouverte au paiement en ligne. Votre offre reste publiée gratuitement.`,
+        `La mise à la une (${FEATURED_PRICE_LINE}) n'est pas encore ouverte au paiement en ligne. Votre offre reste publiée gratuitement.`,
       );
     } else if (!r.ok) {
       setMessage(recruiterErrorText(r.error));
@@ -413,6 +421,39 @@ function Tableau({
         </p>
       )}
       {message && <p className="recr-banner">{message}</p>}
+
+      {choixUne && (
+        <section className="recr-card recr-une-panel" aria-labelledby="recr-une-panel-title">
+          <p className="recr-une-pill">À la une</p>
+          <h2 id="recr-une-panel-title">Mettre « {choixUne.titre || "votre offre"} » à la une</h2>
+          <p className="recr-une-panel__lead">Votre offre est vue en premier par les candidats pendant 30 jours.</p>
+          <AvantagesALaUne />
+          <div className="recr-une-panel__price">
+            {PRICES.featuredLaunchActive ? (
+              <>
+                <strong>{PRICES.featuredOffer}</strong> <s>{PRICES.featuredOfferNormal}</s>
+                <span>Prix de lancement jusqu'au {PRICES.featuredLaunchEnd}</span>
+              </>
+            ) : (
+              <strong>{PRICES.featuredOffer}</strong>
+            )}
+            <span>Pour 30 jours. Paiement unique par carte ou Mobile Money, sans abonnement ni renouvellement.</span>
+          </div>
+          <p className="recr-muted">
+            Pas encore inclus : l'envoi dans les alertes e-mail du matin. À la fin des 30 jours (ou 45 avec la
+            garantie), votre offre reste publiée gratuitement, à sa place habituelle.
+          </p>
+          <div className="recr-une-panel__actions">
+            <button className="btn btnPrimary" type="button" disabled={paiementEnCours} onClick={() => void aLaUne(choixUne)}>
+              {paiementEnCours ? "Ouverture du paiement…" : `Payer ${PRICES.featuredOffer}`}
+            </button>
+            <button className="recr-linkbtn" type="button" disabled={paiementEnCours} onClick={() => setChoixUne(null)}>
+              Annuler
+            </button>
+          </div>
+          <p className="recr-muted recr-une-panel__note">Le paiement se fait sur la page sécurisée de Paystack. Vous recevez un e-mail de confirmation.</p>
+        </section>
+      )}
 
       {moi.offres.length === 0 ? (
         <section className="recr-card recr-empty">
@@ -461,10 +502,9 @@ function Tableau({
                         <button
                           className="btn recr-btn-une"
                           type="button"
-                          onClick={() => void aLaUne(o)}
-                          title="7 jours en tête de l'accueil et des offres, avec le badge À la une"
+                          onClick={() => setChoixUne(o)}
                         >
-                          Mettre à la une · {PRICES.featuredOffer}
+                          Mettre à la une
                         </button>
                       )}
                       <button className="recr-linkbtn" type="button" onClick={() => void fermer(o)}>
@@ -1263,5 +1303,27 @@ function AvisAma({ offreId }: { offreId: string }) {
         </>
       )}
     </section>
+  );
+}
+
+/** Ce que comprend « À la une », dit de la même façon partout dans l'espace recruteur. */
+function AvantagesALaUne() {
+  return (
+    <ul className="recr-une-list">
+      <li>
+        <strong>30 jours en tête</strong> de l'accueil, des recherches qui correspondent, des pages ville et du fil
+        des candidats, avec le badge « À la une ».
+      </li>
+      <li>
+        <strong>Un partage</strong> sur la page Facebook et la chaîne WhatsApp de JobRadar.
+      </li>
+      <li>
+        <strong>Le nombre de vues</strong> de votre offre, suivi ici, dans votre espace.
+      </li>
+      <li>
+        <strong>Garantie :</strong> moins de {PRICES.featuredGuaranteeViews} vues en 30 jours, et votre offre reste à
+        la une {PRICES.featuredGuaranteeDays} jours de plus, sans frais.
+      </li>
+    </ul>
   );
 }

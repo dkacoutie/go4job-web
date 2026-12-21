@@ -375,3 +375,19 @@ p.recr-doc__vide { display: inline-block; }
 .recr-head h1 { font-family: var(--font-display); }
 .recr-btn-une { background: #efd109; border-color: #d4b106; color: #3d2c00; font-weight: 700; }
 .recr-btn-une:hover { background: #f5dc3a; }
+
+/* « À la une » : présentation et choix avant paiement */
+.recr-une-pill { display: inline-block; margin: 0; padding: 2px 9px; border-radius: 999px; background: #efd109; color: #3d2c00; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle; }
+.recr-une-list { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
+.recr-une-info { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: #fff8db; border: 1px solid #f1dc7a; }
+.recr-une-info__title { margin: 0; font-size: 14px; font-weight: 700; color: #3d2c00; }
+.recr-une-info__price { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: #7a5a00; }
+.recr-une-panel { border: 2px solid #efd109; background: linear-gradient(135deg, #fff8db 0%, #ffffff 55%); }
+.recr-une-panel h2 { margin: 8px 0 4px; font-size: 20px; }
+.recr-une-panel__lead { margin: 0 0 6px; font-size: 15px; }
+.recr-une-panel__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 12px 0; padding: 12px 14px; border-radius: var(--radius); background: #fff; border: 1px solid #ecd98a; }
+.recr-une-panel__price strong { font-size: 24px; color: var(--brand-900); }
+.recr-une-panel__price s { color: var(--muted); font-size: 15px; }
+.recr-une-panel__price span { flex-basis: 100%; font-size: 13px; color: #6b5a2e; }
+.recr-une-panel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px; }
+.recr-une-panel__note { margin-top: 8px; font-size: 13px; }

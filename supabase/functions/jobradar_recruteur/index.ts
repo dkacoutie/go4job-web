@@ -28,8 +28,31 @@ const MODEL = Deno.env.get("JOBRADAR_AI_MODEL") ?? "gemini-flash-latest";
 const SITE = "https://jobradar.go4jobapp.com";
 const SETTINGS_KEY = "jobradar_espace_recruteur";
 const SOURCE_CODE = "jobradar_recruteurs";
-const PRIX = { une: 10000, pack5: 40000 } as const;
-const DUREE_A_LA_UNE_JOURS = 7;
+// « À la une » (décision de Dieudonné du 21/12/2026) : 15 000 FCFA les 30 jours,
+// 7 500 FCFA jusqu'au 31/01/2027 inclus (heure d'Abidjan = UTC). Garantie : moins de
+// 100 vues gagnées pendant les 30 jours, 15 jours de plus sans frais (entretien quotidien).
+const PRIX_UNE_NORMAL = 15000;
+const PRIX_UNE_LANCEMENT = 7500;
+const FIN_LANCEMENT = Date.parse("2027-02-01T00:00:00Z");
+const PRIX_PACK5 = 40000; // pack de 5 : pas vendu en ligne
+const DUREE_A_LA_UNE_JOURS = 30;
+const GARANTIE_VUES = 100;
+const GARANTIE_JOURS = 15;
+function prixUne(): number {
+  return Date.now() < FIN_LANCEMENT ? PRIX_UNE_LANCEMENT : PRIX_UNE_NORMAL;
+}
+function grillePrix() {
+  return {
+    une: prixUne(),
+    pack5: PRIX_PACK5,
+    une_normal: PRIX_UNE_NORMAL,
+    lancement: Date.now() < FIN_LANCEMENT,
+    lancement_jusquau: "2027-01-31",
+    duree_jours: DUREE_A_LA_UNE_JOURS,
+    garantie_vues: GARANTIE_VUES,
+    garantie_jours: GARANTIE_JOURS,
+  };
+}
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -127,6 +150,96 @@ async function sendCodeEmail(to: string, code: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// ---------------------------------------------------------------- « À la une » : e-mail de confirmation
+
+// Envoyé une seule fois par achat, quand la mise à la une est active : au retour du
+// recruteur depuis Paystack, ou à sa visite suivante si le webhook l'a activée seul.
+// Habillage JobRadar (logo, bande aux 4 couleurs, violet #481c4b), signé par l'équipe.
+async function confirmerALaUne(admin: SupabaseClient, reference: string): Promise<void> {
+  const key = clean(Deno.env.get("RESEND_API_KEY"), 300);
+  const from = clean(Deno.env.get("RESEND_FROM"), 300);
+  if (!key || !from) return;
+  // On réserve l'envoi avant d'envoyer, pour qu'un double appel n'envoie pas deux e-mails.
+  const { data: u } = await admin
+    .from("recruteur_a_la_une")
+    .update({ confirmation_envoyee_at: new Date().toISOString() })
+    .eq("paiement_reference", reference)
+    .eq("statut", "active")
+    .is("confirmation_envoyee_at", null)
+    .select("id, montant_xof, fin, duree_jours, offre_id, compte_id")
+    .maybeSingle();
+  if (!u) return;
+  const [{ data: o }, { data: c }] = await Promise.all([
+    admin.from("recruteur_offres").select("titre, job_id").eq("id", u.offre_id).maybeSingle(),
+    admin.from("recruteur_comptes").select("email").eq("id", u.compte_id).maybeSingle(),
+  ]);
+  const to = clean(c?.email, 200);
+  if (!to) return;
+
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const titre = clean(o?.titre, 200) || "votre offre";
+  const fin = u.fin
+    ? new Date(u.fin).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    : "";
+  const duree = Number(u.duree_jours ?? DUREE_A_LA_UNE_JOURS);
+  const montant = `${Number(u.montant_xof ?? 0).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} FCFA`;
+  const lienOffre = o?.job_id ? `${SITE}/offres/${o.job_id}` : `${SITE}/recruteurs`;
+  const lienEspace = `${SITE}/recruteurs`;
+  const sujet = fin ? `Votre offre est à la une jusqu'au ${fin}` : "Votre offre est à la une";
+  const ou = "en tête de l'accueil de JobRadar, de la page des offres, des recherches qui lui correspondent, des pages ville et du fil des candidats connectés, avec le badge « À la une »";
+  const garantie = `Notre garantie : si votre offre gagne moins de ${GARANTIE_VUES} vues pendant ces ${duree} jours, elle reste à la une ${GARANTIE_JOURS} jours de plus, sans frais et sans rien à demander.`;
+  const fin2 = "À la fin, elle reste publiée gratuitement, à sa place habituelle.";
+
+  const text =
+    `Bonjour,\n\nNous avons bien reçu votre paiement de ${montant}. Votre offre « ${titre} » est à la une` +
+    (fin ? ` jusqu'au ${fin}` : "") + `.\n\nPendant ${duree} jours, elle s'affiche ${ou}. ` +
+    `Nous la partageons aussi sur la page Facebook et la chaîne WhatsApp de JobRadar.\n\n${garantie}\n${fin2}\n\n` +
+    `Voir votre offre : ${lienOffre}\nSuivre ses vues dans votre espace recruteur : ${lienEspace}\n\n` +
+    `Référence du paiement : ${reference}\n\nL'équipe JobRadar`;
+
+  const bande = ["#2dcf42", "#efd109", "#2bb1eb", "#e01d5b"]
+    .map((col) => `<td width="25%" height="5" bgcolor="${col}" style="background:${col};font-size:0;line-height:0;">&nbsp;</td>`).join("");
+  const bouton = (href: string, label: string, plein: boolean) =>
+    `<a href="${href}" style="display:inline-block;margin:0 8px 10px 0;padding:12px 20px;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none;` +
+    (plein ? `background:#481c4b;color:#ffffff;` : `background:#ffffff;color:#481c4b;border:1px solid #481c4b;`) + `">${label}</a>`;
+  const html =
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"></head>` +
+    `<body style="margin:0;padding:0;background:#f4f1f5;font-family:Arial,Helvetica,sans-serif;">` +
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Paiement reçu. Votre offre passe en tête pendant ${duree} jours.</div>` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f4f1f5" style="background:#f4f1f5;"><tr><td align="center" style="padding:24px 12px;">` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;"><tr><td style="background:#ffffff;border:1px solid #e6dfe8;border-radius:14px;overflow:hidden;">` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>${bande}</tr></table>` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="padding:22px 28px 26px;color:#1f2937;font-size:16px;line-height:1.6;">` +
+    `<a href="${lienEspace}" style="text-decoration:none;"><img src="https://nexorabid.app/assets/global-dreams/jobradar.png" width="104" height="53" alt="JobRadar" style="display:block;border:0;width:104px;height:53px;margin:0 0 18px;"></a>` +
+    `<p style="margin:0 0 10px;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#efd109;color:#3d2c00;font-size:12px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">À la une</span></p>` +
+    `<p style="margin:0 0 14px;">Bonjour,</p>` +
+    `<p style="margin:0 0 14px;">Nous avons bien reçu votre paiement de <strong>${esc(montant)}</strong>. Votre offre <strong>« ${esc(titre)} »</strong> est à la une${fin ? ` jusqu'au <strong>${esc(fin)}</strong>` : ""}.</p>` +
+    `<p style="margin:0 0 14px;">Pendant ${duree} jours, elle s'affiche ${esc(ou)}. Nous la partageons aussi sur la page Facebook et la chaîne WhatsApp de JobRadar.</p>` +
+    `<p style="margin:0 0 14px;padding:12px 14px;background:#fff8db;border:1px solid #f1dc7a;border-radius:10px;">${esc(garantie)}</p>` +
+    `<p style="margin:0 0 18px;">${esc(fin2)}</p>` +
+    `<p style="margin:0 0 8px;">${bouton(lienOffre, "Voir mon offre", true)}${bouton(lienEspace, "Suivre ses vues", false)}</p>` +
+    `<p style="margin:6px 0 0;font-size:13px;color:#6b5a6e;">Référence du paiement : ${esc(reference)}</p>` +
+    `<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #eee8ef;font-weight:700;color:#481c4b;">L'équipe JobRadar</p>` +
+    `</td></tr></table></td></tr>` +
+    `<tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.6;color:#6b5a6e;"><a href="${lienEspace}" style="color:#6b5a6e;">Espace recruteur JobRadar</a>. JobRadar, un service de Global Dreams &amp; Co</td></tr>` +
+    `</table></td></tr></table></body></html>`;
+
+  let ok = false;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ from, to: [to], subject: sujet, text, html }),
+    });
+    ok = r.ok;
+    if (!ok) console.error("a_la_une_confirmation: resend", r.status);
+  } catch (e) {
+    console.error("a_la_une_confirmation:", String(e));
+  }
+  // Échec d'envoi : on libère la réservation pour réessayer à la prochaine visite.
+  if (!ok) await admin.from("recruteur_a_la_une").update({ confirmation_envoyee_at: null }).eq("id", u.id);
 }
 
 // ---------------------------------------------------------------- IA
@@ -618,10 +731,18 @@ serve(async (req) => {
       .limit(100);
     const ids = (offres ?? []).map((o) => o.id);
     const { data: une } = ids.length
-      ? await admin.from("recruteur_a_la_une").select("offre_id, statut, debut, fin, formule").in("offre_id", ids)
+      ? await admin.from("recruteur_a_la_une").select("offre_id, statut, debut, fin, formule, duree_jours, garantie_prolongee, paiement_reference, confirmation_envoyee_at").in("offre_id", ids)
       : { data: [] };
+    // Filet : une mise à la une activée par le webhook sans retour du recruteur reçoit
+    // son e-mail de confirmation à sa prochaine visite (une seule fois).
+    for (const u of une ?? []) {
+      if (u.statut === "active" && !u.confirmation_envoyee_at && u.paiement_reference) {
+        await confirmerALaUne(admin, u.paiement_reference);
+      }
+    }
     const quota = await quotaIa(admin, compte.id, reglages);
-    return json(200, { compte, offres: offres ?? [], a_la_une: une ?? [], reglages, prix: PRIX, quota });
+    const aLaUne = (une ?? []).map(({ paiement_reference: _r, confirmation_envoyee_at: _c, ...reste }) => reste);
+    return json(200, { compte, offres: offres ?? [], a_la_une: aLaUne, reglages, prix: grillePrix(), quota });
   }
 
   if (action === "profil") {
@@ -862,7 +983,7 @@ serve(async (req) => {
     if (o.statut !== "publiee" && o.statut !== "publiee_essai") return json(409, { error: "OFFRE_NON_PUBLIEE" });
     if (!reglages.paiement_a_la_une || formule !== "une") {
       // Paiement fermé (ou pack de 5, pas encore vendu en ligne) : rien n'est encaissé ni promis.
-      return json(200, { status: "paiement_ferme", montant_xof: PRIX[formule], duree_jours: DUREE_A_LA_UNE_JOURS });
+      return json(200, { status: "paiement_ferme", montant_xof: formule === "une" ? prixUne() : PRIX_PACK5, duree_jours: DUREE_A_LA_UNE_JOURS });
     }
     // Seules les offres « publiee » apparaissent dans la liste à la une : on ne fait pas payer une offre en vérification.
     if (o.statut !== "publiee") return json(409, { error: "OFFRE_EN_VERIFICATION" });
@@ -871,9 +992,10 @@ serve(async (req) => {
     const secret = paystackSecret();
     if (!secret) return json(503, { error: "PAIEMENT_INDISPONIBLE" });
     const reference = `une_${crypto.randomUUID().replace(/-/g, "")}`;
-    const montant = PRIX[formule];
+    const montant = prixUne();
     const { data: ligne, error: insErr } = await admin.from("recruteur_a_la_une").insert({
-      offre_id: o.id, compte_id: compte.id, formule, montant_xof: montant, statut: "demandee", paiement_reference: reference,
+      offre_id: o.id, compte_id: compte.id, formule, montant_xof: montant, duree_jours: DUREE_A_LA_UNE_JOURS,
+      statut: "demandee", paiement_reference: reference,
     }).select("id").single();
     if (insErr || !ligne) return json(500, { error: "PAIEMENT_INDISPONIBLE" });
     const resp = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -903,7 +1025,10 @@ serve(async (req) => {
     if (!/^une_[a-f0-9]{32}$/.test(reference)) return json(400, { error: "REFERENCE_INVALIDE" });
     const { data: ligne } = await admin.from("recruteur_a_la_une").select("id, statut").eq("paiement_reference", reference).eq("compte_id", compte.id).maybeSingle();
     if (!ligne) return json(404, { error: "PAIEMENT_INTROUVABLE" });
-    if (ligne.statut === "active") return json(200, { status: "activee" });
+    if (ligne.statut === "active") {
+      await confirmerALaUne(admin, reference);
+      return json(200, { status: "activee" });
+    }
     const secret = paystackSecret();
     if (!secret) return json(503, { error: "PAIEMENT_INDISPONIBLE" });
     const resp = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
@@ -916,6 +1041,7 @@ serve(async (req) => {
       p_reference: reference, p_montant: Number(d.amount), p_devise: String(d.currency ?? ""),
     });
     if (rpcErr) return json(500, { error: "ACTIVATION_ECHOUEE" });
+    if (res === "activee" || res === "deja_active") await confirmerALaUne(admin, reference);
     return json(200, { status: res === "activee" || res === "deja_active" ? "activee" : String(res) });
   }
 
