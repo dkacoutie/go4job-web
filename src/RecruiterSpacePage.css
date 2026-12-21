@@ -373,3 +373,5 @@ p.recr-doc__vide { display: inline-block; }
 @media (max-width: 640px) { .recr-form .btn { justify-self: stretch; } }
 .recr-steps { display: grid; gap: 10px; padding-left: 20px; line-height: 1.55; }
 .recr-head h1 { font-family: var(--font-display); }
+.recr-btn-une { background: #efd109; border-color: #d4b106; color: #3d2c00; font-weight: 700; }
+.recr-btn-une:hover { background: #f5dc3a; }

@@ -50,6 +50,8 @@ import { useToast } from "./components/useToast";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import "./JobRadarFeedPage.css";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
+import FeaturedOffers from "./components/FeaturedOffers";
+import { getSavedCountry } from "./lib/publicCountries";
 
 type AlertRow = {
   id: string;
@@ -2508,6 +2510,7 @@ export default function JobRadarFeedPage() {
           )}
 
         </section>
+        <FeaturedOffers countryCode={getSavedCountry().code} compact />
 
         {shadowUi.guidanceCard && (
           <div style={{ marginTop: 12 }}>
