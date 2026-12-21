@@ -23,6 +23,7 @@
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { envoyerConfirmationALaUne } from "../_shared/jobradar/aLaUneConfirmation.ts";
 
 const MODEL = Deno.env.get("JOBRADAR_AI_MODEL") ?? "gemini-flash-latest";
 const SITE = "https://jobradar.go4jobapp.com";
@@ -916,6 +917,8 @@ serve(async (req) => {
       p_reference: reference, p_montant: Number(d.amount), p_devise: String(d.currency ?? ""),
     });
     if (rpcErr) return json(500, { error: "ACTIVATION_ECHOUEE" });
+    // « activee » n'est renvoyé qu'une fois : l'e-mail de confirmation part une seule fois.
+    if (res === "activee") await envoyerConfirmationALaUne(admin, reference);
     return json(200, { status: res === "activee" || res === "deja_active" ? "activee" : String(res) });
   }
 

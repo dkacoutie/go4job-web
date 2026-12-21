@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { envoyerConfirmationALaUne } from "../_shared/jobradar/aLaUneConfirmation.ts";
 
 function clean(v: string | null | undefined) {
   return (v ?? "").trim();
@@ -114,6 +115,8 @@ async function handleALaUnePayment(
     return new Response("activate_failed", { status: 500 });
   }
   console.log("paystack_webhook[une]:", { reference, res });
+  // « activee » n'est renvoyé qu'une fois : l'e-mail de confirmation part une seule fois.
+  if (res === "activee") await envoyerConfirmationALaUne(admin, reference);
   return new Response("ok", { status: 200 });
 }
 
