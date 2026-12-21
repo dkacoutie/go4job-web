@@ -30,7 +30,20 @@ export type FeaturedOffer = {
 };
 
 export async function fetchFeaturedOffers(countries: string[]): Promise<FeaturedOffer[]> {
+  const demo = demoFeatured();
+  if (demo) return demo;
   const { data, error } = await supabase.rpc("jobradar_offres_a_la_une", { p_countries: countries });
   if (error || !Array.isArray(data)) return [];
   return data as FeaturedOffer[];
+}
+
+// APERÇU TEMPORAIRE (à retirer avant fusion) : exemples sur les aperçus Netlify seulement.
+export function demoFeatured(): FeaturedOffer[] | null {
+  if (typeof window === "undefined") return null;
+  if (!window.location.hostname.includes("deploy-preview")) return null;
+  if (!new URLSearchParams(window.location.search).has("demo_une")) return null;
+  return [
+    { id: "00000000-0000-0000-0000-000000000001", title: "Comptable confirmé (H/F)", company_name: "Cabinet Exemple", location: "Abidjan", contract_type: "CDI", posted_at: null, fin: null },
+    { id: "00000000-0000-0000-0000-000000000002", title: "Chargé de recrutement", company_name: "Entreprise Exemple", location: "San-Pédro", contract_type: "CDD", posted_at: null, fin: null },
+  ];
 }
