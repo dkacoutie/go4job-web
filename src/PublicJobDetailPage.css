@@ -382,6 +382,8 @@
 .ccPromo .ccPromo__price {
   margin-top: 8px;
   font-weight: 700;
+}
+
 .jobDetail__desc a.jobDesc__postuler { font-weight: 700; color: var(--primary, #1d4ed8); text-decoration: underline; }
 
 /* ===== Refonte 19/12/2026 : deux colonnes comme Indeed ou Welcome to the Jungle =====
