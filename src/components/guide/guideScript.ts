@@ -4,13 +4,13 @@
 // Pour modifier une reponse, changer le texte du noeud. Pour ajouter un
 // sujet, ajouter un noeud et, si besoin, une regle dans INTENTS.
 
-import { GUIDE_NAME, PRICES, whatsappLink, whatsappOffersLink } from "../../lib/jobradarVoice";
 import { CC_OFFERS, ccPriceEur, ccPriceXof } from "../../capcarriere/capcarriereContent";
 import { capcarriereHref, isCapCarrierePromoOn } from "../../capcarriere/capcarrierePromo";
 
 // Proposition CapCarriere (offre premium). Eteinte tant que
 // CAPCARRIERE_PROMO_ENABLED vaut false dans capcarrierePromo.ts.
 const CC_PROMO_ON = isCapCarrierePromoOn();
+import { GUIDE_NAME, FEATURED_PRICE_LINE, whatsappLink, whatsappOffersLink } from "../../lib/jobradarVoice";
 
 export type GuideReply = {
   label: string;
@@ -105,16 +105,16 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   whatsapp: {
-    text: "Chaque matin, on partage une sélection des nouvelles offres de Côte d'Ivoire sur WhatsApp. Ça consomme très peu de données.",
+    text: "On partage une sélection des nouvelles offres de Côte d'Ivoire sur notre chaîne WhatsApp. Ça consomme très peu de données.",
     replies: [
       { label: "Recevoir les offres", href: whatsappOffersLink() },
       { label: "Autre chose", next: "menu" },
     ],
   },
   recruiter: {
-    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit : envoie-nous l'annonce sur WhatsApp et on la met en ligne. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${PRICES.featuredOffer}.`,
+    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit. Dans l'espace recruteur, tu colles tes TDR, je rédige l'offre, tu corriges et tu publies. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${FEATURED_PRICE_LINE}.`,
     replies: [
-      { label: "Envoyer mon offre", href: whatsappLink("Bonjour JobRadar, je veux publier une offre d'emploi.") },
+      { label: "Publier mon offre", to: "/recruteurs" },
       { label: "Voir les détails", to: "/services#recruteurs" },
     ],
   },
@@ -172,8 +172,8 @@ export const NODES: Record<string, GuideNode> = {
 };
 
 /** Noeud d'accueil selon la page ouverte. */
-export function nodeForPath(pathname: string): string {
-  if (pathname === "/landing") return "welcome";
+export function nodeForPath(pathname: string, signedIn = true): string {
+  if (pathname === "/landing" || (pathname === "/" && !signedIn)) return "welcome";
   if (pathname === "/services") return "services";
   if (pathname.startsWith("/conseils-carriere") || pathname.startsWith("/cv-ats")) return "cv";
   if (/^\/offres\/[0-9a-f-]{36}$/i.test(pathname)) return "job";

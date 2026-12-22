@@ -14,6 +14,7 @@ import {
 } from "./guideScript";
 import { GUIDE_OPEN_EVENT, type GuideOpenDetail } from "./guideEvents";
 import "./AmaGuide.css";
+import { useSession } from "../../lib/useSession";
 
 // Guide conversationnel scripte (audit du 11/12/2026). Il accompagne la
 // visite : message d'accueil adapte a la page, reponses rapides, et une
@@ -94,7 +95,8 @@ export default function AmaGuide() {
   const timers = useRef<number[]>([]);
 
   const hidden = isGuideHidden(location.pathname);
-  const pageNode = nodeForPath(location.pathname);
+  const { session } = useSession();
+  const pageNode = nodeForPath(location.pathname, Boolean(session));
 
   useEffect(() => {
     writeStore({ messages, replies, context });

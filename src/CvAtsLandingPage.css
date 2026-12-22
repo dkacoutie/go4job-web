@@ -994,8 +994,8 @@ body {
   .cvats-page main,
   .cvats-header,
   .cvats-footer__inner {
-    width: min(347px, calc(100% - 28px));
-    margin-left: 14px;
+    width: calc(100% - 28px);
+    margin-left: auto;
     margin-right: auto;
   }
 }
@@ -1003,7 +1003,7 @@ body {
 @media (max-width: 390px) {
   .cvats-hero h1,
   .cvats-thanks h1 {
-    font-size: 34px;
+    font-size: 29px;
   }
 
   .cvats-brand__logo {

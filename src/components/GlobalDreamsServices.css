@@ -1,0 +1,118 @@
+.gd-services {
+  padding: 20px 0 6px;
+  border-top: 1px solid var(--footer-border, rgba(0, 0, 0, 0.08));
+}
+
+.gd-services__title {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.gd-services__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+/* Lien vers le site de l'agence, sous les tuiles. */
+.gd-services__agency {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.gd-services__agency a {
+  color: #4a2a6b;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gd-services__agency a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 3px rgba(80, 40, 120, 0.35));
+  border-radius: 4px;
+}
+
+/* Tuile produit : verticale, de même taille que ses voisines. */
+.gd-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--footer-border, rgba(0, 0, 0, 0.1));
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  text-decoration: none;
+  height: 100%;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+a.gd-card:hover {
+  border-color: var(--brand-400, #8a6fb0);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+a.gd-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 3px rgba(80, 40, 120, 0.35));
+}
+
+.gd-card__logo {
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+.gd-card__logo img {
+  max-width: 132px;
+  max-height: 30px;
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.gd-card__pitch {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4b5563;
+  flex: 1;
+}
+
+.gd-card__cta {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a2a6b;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-card { transition: none; }
+  a.gd-card:hover { transform: none; }
+}
+
+/* Encadré contextuel (page Services) */
+.gd-context {
+  margin: 22px 0;
+}
+
+.gd-context__title {
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+}
+
+.gd-context__lead {
+  margin: 0 0 12px;
+  color: var(--muted, #4b5563);
+}
+
+.gd-context .gd-card {
+  max-width: 340px;
+}

@@ -1,15 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { usePass } from "./lib/usePass";
 import { trackApplicationStarted } from "./lib/analytics";
-import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import { RegionLockNotice } from "./components/job/RegionLockNotice";
+import { getRegionLock } from "./lib/regionLock";
 import ShareJobButton from "./components/share/ShareJobButton";
+import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
+import ReportJobButton from "./components/report/ReportJobButton";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import "./JobDetailsPage.css";
+import { countRecruiterOfferView } from "./lib/recruiterOffers";
+import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 
 type ApplicationStatus =
   | "saved"
@@ -250,6 +258,11 @@ export default function JobDetailsPage() {
     if (!loading && !session) navigate("/auth", { replace: true });
   }, [loading, session, navigate]);
 
+  // Vue comptée pour les offres déposées dans l'espace recruteur.
+  useEffect(() => {
+    if (id && isUuid(id)) countRecruiterOfferView(id);
+  }, [id]);
+
   const load = async (isActive: () => boolean = () => true) => {
     if (!id) return;
 
@@ -374,8 +387,18 @@ export default function JobDetailsPage() {
     const htmlRaw = (job?.description_html ?? "").trim();
     const jsonDesc = extractDescFromJobJson(job?.job_json ?? null);
 
+    // 20/12/2026 : même mise en forme que la fiche publique (bandeau de la
+    // source et titre répété retirés, emojis et tableaux de mise en page rangés).
+    const ctx = {
+      title: job?.title ?? null,
+      company: job?.company_name || cleanJobTitle(job?.title, job?.company_name).company,
+      location: job?.location ?? null,
+      contract: null,
+      sourceName: safeHostLabel(job?.source_url ?? job?.apply_url ?? null) || null,
+    };
     const htmlSource = htmlRaw || jsonDesc.html || "";
-    const html = htmlSource ? formatSourceHtml(htmlSource) : "";
+    const htmlFormatted = htmlSource ? formatJobDescription(htmlSource, ctx) : { html: "", truncated: false };
+    const html = htmlFormatted.html;
     const htmlText = html ? stripHtmlToText(html) : "";
     const jsonText = (jsonDesc.text ?? "").trim();
 
@@ -389,7 +412,9 @@ export default function JobDetailsPage() {
     // Le HTML fourni par la source prime toujours (déjà structuré, on ne le
     // retouche pas). A défaut, on reconstruit une structure sûre à partir du
     // texte brut, sans jamais inventer de contenu absent du texte source.
-    const formattedFromText = !html && baseText ? formatPlainDescriptionToHtml(baseText) : "";
+    const textFormatted = !html && baseText ? formatJobDescription(baseText, ctx) : { html: "", truncated: false };
+    const formattedFromText = textFormatted.html;
+    const truncated = html ? htmlFormatted.truncated : textFormatted.truncated;
 
     return {
       scrapedOk,
@@ -397,8 +422,11 @@ export default function JobDetailsPage() {
       baseText,
       html,
       formattedFromText,
+      htmlLie: lierMotPostuler(html, null),
+      texteLie: lierMotPostuler(formattedFromText, null),
       aiText,
       baseLen,
+      truncated,
     };
   }, [job]);
 
@@ -566,6 +594,17 @@ export default function JobDetailsPage() {
     return null;
   };
 
+  // Le mot « Postuler » des descriptions mène au même bouton que la page,
+  // pour que la candidature soit suivie dans « Mes candidatures ».
+  const clicDescription = (e: MouseEvent<HTMLDivElement>) => {
+    const lien = (e.target as HTMLElement).closest("a[data-postuler]");
+    if (!lien) return;
+    e.preventDefault();
+    if (!actionBusy) void postuler();
+  };
+
+  const regionLock = job ? getRegionLock(job.apply_url, job.source_url) : null;
+
   const renderActions = (placement: "top" | "bottom") => (
     <div className={`jd-actions jd-actions--${placement}`}>
       <button className="btn btnPrimary" disabled={actionBusy} onClick={() => postuler()}>
@@ -607,10 +646,10 @@ export default function JobDetailsPage() {
           </button>
         </div>
 
-        {errorMsg && <div className="jd-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="jd-error" role="alert">{errorMsg}</div>}
 
         {busy ? (
-          <div className="jd-empty">Chargement de l'offre...</div>
+          <div className="jd-empty">Un instant, on ouvre l'offre…</div>
         ) : !job ? (
           <div className="jd-missing">
             <div className="jd-missingTitle">Cette offre n'est plus disponible</div>
@@ -643,13 +682,14 @@ export default function JobDetailsPage() {
                   imgClassName="jd-avatarImg"
                 />
                 <div>
-                  <h1 className="jd-title">{job.title ?? "Offre"}</h1>
+                  <h1 className="jd-title">{cleanJobTitle(job.title, job.company_name).title}</h1>
                   <div className="jd-sub">
                     {(job.company_name ?? "-") +
                       " | " +
                       (job.location ?? job.country ?? "-") +
                       (job.remote_type ? ` | ${job.remote_type}` : "")}
                   </div>
+                  <VerifiedRecruiterBadge jobId={job.id} explain />
                 </div>
               </div>
 
@@ -680,8 +720,17 @@ export default function JobDetailsPage() {
               />
             </div>
 
+            <WhatsAppChannelButton
+              place="offre_connecte"
+              className="jd-waChannel"
+              text="D’autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
+            />
+
             {allowPremium ? (
               <>
+            {regionLock && (
+              <RegionLockNotice lock={regionLock} title={cleanJobTitle(job.title, job.company_name).title} company={job.company_name} />
+            )}
             {renderActions("top")}
 
             {userId && job?.id && (
@@ -708,9 +757,9 @@ export default function JobDetailsPage() {
               <div className="jd-desc">
                 {desc.scrapedOk ? (
                   desc.html ? (
-                    <div className="jd-html" dangerouslySetInnerHTML={{ __html: desc.html }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: desc.htmlLie }} />
                   ) : desc.formattedFromText ? (
-                    <div className="jd-html" dangerouslySetInnerHTML={{ __html: desc.formattedFromText }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: desc.texteLie }} />
                   ) : (
                     <div className="jd-descPlain">{desc.baseText}</div>
                   )
@@ -732,6 +781,21 @@ export default function JobDetailsPage() {
                 )}
               </div>
 
+              {desc.scrapedOk && desc.truncated && !regionLock && applyLink && (
+                <p className="jd-dateSmall">
+                  Le site d’origine ne nous a transmis que le début de l’annonce.{" "}
+                  <a href={applyLink} target="_blank" rel="noopener noreferrer nofollow">
+                    Lire l’offre complète
+                  </a>
+                </p>
+              )}
+
+              {regionLock && ((desc.baseText ?? "").trim().endsWith("…") || desc.truncated) && (
+                <p className="jd-dateSmall">
+                  {regionLock.source} ne transmet que le début de l’annonce. Le texte complet est sur le site de l’employeur.
+                </p>
+              )}
+
               {!desc.scrapedOk && !desc.aiOk && applyLink && (
                 <a className="btn btnGhost jd-sourceBtn" href={applyLink} target="_blank" rel="noreferrer">
                   Voir l'offre source
@@ -739,6 +803,9 @@ export default function JobDetailsPage() {
               )}
             </div>
             {renderActions("bottom")}
+            <div className="jd-report">
+              <ReportJobButton jobId={job.id} />
+            </div>
               </>
             ) : isLoadingPass ? (
               <div className="jd-empty">Un instant, je vérifie ton accès…</div>

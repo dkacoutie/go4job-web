@@ -1,4 +1,11 @@
-﻿export type PreviewJobAlertBody = {
+import {
+  dedupeAndDiversify,
+  duplicateKey,
+  matchJob,
+  type Intent,
+} from "../_shared/jobradar/rapprochement.ts";
+
+export type PreviewJobAlertBody = {
   user_id?: string | null;
   dry_run?: boolean | null;
   limit?: number | null;
@@ -16,6 +23,7 @@ export type ProfileRow = {
   location?: string | null;
   experience_years?: number | null;
   jobradar_onboarding?: Record<string, unknown> | null;
+  skills?: string[] | null;
 };
 
 export type AlertRow = {
@@ -161,58 +169,23 @@ export type DigestBlock = {
 
 const MAX_CANDIDATE_AGE_DAYS = 45;
 const DEFAULT_LIMIT = 30;
-const DEFAULT_MIN_JOBS_PREVIEW = 3;
-const DEFAULT_MIN_JOBS_TO_SEND = 5;
+const DEFAULT_MIN_JOBS_PREVIEW = 1;
+const DEFAULT_MIN_JOBS_TO_SEND = 1;
 const DEFAULT_MIN_SCORE_PREVIEW = 30;
 const DEFAULT_MIN_SCORE_TO_SEND = 35;
 const DEFAULT_MAX_BLOCKS = 5;
 
 const WEAK_MATCH_TERMS = new Set([
-  "chef",
-  "responsable",
-  "manager",
-  "directeur",
-  "directrice",
-  "coordinateur",
-  "coordinatrice",
-  "superviseur",
-  "assistant",
-  "assistante",
-  "charge",
-  "chargee",
-  "agent",
-  "technicien",
-  "technicienne",
-  "conseiller",
-  "conseillere",
-  "projet",
-  "equipe",
-  "service",
-  "poste",
-  "profil",
-  "candidat",
-  "candidate",
-  "gestion",
-  "suivi",
-  "support",
-  "pilotage",
-  "conducteur",
-  "conductrice",
+  "chef", "responsable", "manager", "directeur", "directrice", "coordinateur", "coordinatrice",
+  "superviseur", "assistant", "assistante", "charge", "chargee", "agent", "technicien", "technicienne",
+  "conseiller", "conseillere", "projet", "equipe", "service", "poste", "profil", "candidat", "candidate",
+  "gestion", "suivi", "support", "pilotage", "conducteur", "conductrice",
 ]);
 
 const STRONG_EXACT_ALERT_PHRASES = new Set([
-  "chef de projet",
-  "assistant administratif",
-  "assistant de direction",
-  "charge de communication",
-  "chargee de communication",
-  "charge de recrutement",
-  "chargee de recrutement",
-  "responsable rh",
-  "responsable ressources humaines",
-  "responsable commercial",
-  "chef comptable",
-  "directeur financier",
+  "chef de projet", "assistant administratif", "assistant de direction", "charge de communication",
+  "chargee de communication", "charge de recrutement", "chargee de recrutement", "responsable rh",
+  "responsable ressources humaines", "responsable commercial", "chef comptable", "directeur financier",
   "directrice financiere",
 ]);
 
@@ -314,8 +287,6 @@ function cleanArray(value: unknown): string[] {
   return uniq(value.map(cleanString).filter(Boolean));
 }
 
-// Alert refinements preserve storage meaning: null = not configured; [] = configured
-// but empty. Both yield no active terms while invalid runtime values safely become [].
 function refinedKeywordArray(value: unknown): string[] {
   return cleanArray(value);
 }
@@ -339,7 +310,7 @@ function uniq(values: string[]): string[] {
 function normalizeText(input: string): string {
   return input
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9\s+.#-]/g, " ")
     .replace(/\s+/g, " ")
@@ -367,33 +338,9 @@ function readOnboarding(profile: ProfileRow | null) {
   };
 }
 
-/**
- * Construit un filtre PostgREST `or` à partir des termes discriminants des
- * critères, pour aller chercher des offres pertinentes directement en base.
- *
- * Pourquoi : le vivier de candidats était constitué des ~240 offres les plus
- * récentes du catalogue entier, puis filtré en mémoire. À 19 000 offres
- * ingérées par jour, cela représente une vingtaine de minutes de collecte,
- * donc un échantillon quasi aléatoire au regard du métier recherché.
- *
- * Constaté le 28/07/2026 sur une alerte « Chef de projet finance » : sur les
- * 240 offres du vivier, 3 seulement franchissaient le seuil de qualité, alors
- * que le minimum requis pour envoyer est de 5. Le digest était donc retenu
- * faute de quantité, alors que le catalogue contenait 767 postes de chef de
- * projet publiés dans les sept derniers jours.
- *
- * Ce filtre ne remplace pas le vivier récent, il le complète : on ne retire
- * aucun candidat, on en ajoute des pertinents. Le barème, les seuils et la
- * déduplication restent inchangés en aval.
- *
- * Retourne null si aucun terme n'est assez discriminant pour valoir une
- * requête (auquel cas on s'en tient au comportement historique).
- */
 export function buildRelevanceOrFilter(criteria: Criteria): string | null {
   const MAX_TERMS = 12;
 
-  // PostgREST interprète la virgule, les parenthèses et les guillemets dans la
-  // syntaxe `or`. On les retire plutôt que de tenter de les échapper.
   const sanitize = (value: string) =>
     normalizeText(value)
       .replace(/[,().*%"']/g, " ")
@@ -404,14 +351,11 @@ export function buildRelevanceOrFilter(criteria: Criteria): string | null {
     .map(sanitize)
     .filter((term) => {
       if (!term) return false;
-      // Un terme isolé trop court ou trop générique ramènerait la moitié du
-      // catalogue : « job », « chef », « projet » ne discriminent rien seuls.
       if (WEAK_MATCH_TERMS.has(term)) return false;
       const isPhrase = term.includes(" ");
       return isPhrase || term.length >= 5;
     });
 
-  // Les expressions de plusieurs mots d'abord : ce sont les plus sélectives.
   const ordered = uniq(candidates).sort((a, b) => {
     const aPhrase = a.includes(" ") ? 0 : 1;
     const bPhrase = b.includes(" ") ? 0 : 1;
@@ -438,10 +382,11 @@ export function buildCriteria(profile: ProfileRow | null, alerts: AlertRow[]): C
   ]);
   const alertEmploymentTypes = activeAlerts.flatMap((alert) => cleanArray(alert.employment_types));
   const alertWorkModes = activeAlerts.flatMap((alert) => cleanArray(alert.work_modes));
+  const profileSkills = cleanArray(profile?.skills);
 
   return {
     desiredRole: onboarding.desiredRole,
-    keywords: uniq([...onboarding.keywords, ...alertKeywords]).slice(0, 40),
+    keywords: uniq([...onboarding.keywords, ...alertKeywords, ...profileSkills]).slice(0, 40),
     countries: uniq([...onboarding.countryCodes, ...alertCountries].filter(Boolean)).slice(0, 20),
     employmentTypes: uniq([...onboarding.employmentTypes, ...alertEmploymentTypes]).slice(0, 20),
     workModes: uniq([...onboarding.workModes, ...alertWorkModes]).slice(0, 10),
@@ -725,8 +670,6 @@ function applyAlertRefinements(job: JobRow, criteria: Criteria): { excluded: boo
       .filter((keyword) => skillText.includes(keyword));
     return Math.min(10, matchedSkillsKeywords.length * 3);
   };
-  // With one active refined alert there is no competing alert path: its exclusions
-  // must also cover jobs admitted by profile/onboarding criteria.
   const applicableAlerts: AlertRow[] = singleActiveAlert && singleAlertHasExclusions
     ? [singleActiveAlert]
     : criteria.activeAlerts.filter((alert) => alertAppliesHistorically(job, alert) || skillsBoostForAlert(alert) > 0);
@@ -755,8 +698,13 @@ export function selectRelevantJobs(params: {
   limit: number;
   minScorePreview: number;
   diagnostics: Diagnostics;
+  // 19/12/2026 : nouveau rapprochement (voir _shared/jobradar/rapprochement.ts).
+  intents?: Intent[] | null;
+  dislikedKeys?: Set<string> | null;
 }): SelectedJob[] {
   const selected: SelectedJob[] = [];
+  const useIntents = Array.isArray(params.intents) && params.intents.length > 0;
+  const rejectCounts: Record<string, number> = {};
 
   for (const job of params.jobs) {
     params.diagnostics.candidates_checked += 1;
@@ -789,6 +737,39 @@ export function selectRelevantJobs(params: {
     if (hasPoorData(job)) {
       params.diagnostics.excluded_poor_data += 1;
       recordRejectedJob(params.diagnostics, job, "poor_data");
+      continue;
+    }
+
+    if (useIntents) {
+      if (params.dislikedKeys && params.dislikedKeys.has(duplicateKey(job))) {
+        params.diagnostics.excluded_dismissed += 1;
+        recordRejectedJob(params.diagnostics, job, "dismissed");
+        continue;
+      }
+      const m = matchJob(job, params.intents as Intent[], Date.now(), getJobTimeMs(job));
+      if (!m.ok) {
+        rejectCounts[m.reject ?? "autre"] = (rejectCounts[m.reject ?? "autre"] ?? 0) + 1;
+        if (m.reject === "mot_exclu") params.diagnostics.excluded_keyword_match += 1;
+        else params.diagnostics.excluded_weak_match_signal += 1;
+        recordRejectedJob(params.diagnostics, job, m.reject === "mot_exclu" ? "excluded_keyword" : "weak_job_signal", { score: m.score, reasons: [m.reject ?? ""] });
+        continue;
+      }
+      const relevantMs = getJobTimeMs(job);
+      selected.push({
+        id: job.id,
+        title: cleanString(job.title) || null,
+        company_name: cleanString(job.company_name) || null,
+        country: cleanString(job.country) || null,
+        location: cleanString(job.location) || null,
+        remote_type: cleanString(job.remote_type) || null,
+        contract_type: cleanString(job.contract_type) || null,
+        job_family: cleanString(job.job_family) || null,
+        score: m.score,
+        score_reasons: m.intent ? [...m.reasons, `alerte:${m.intent}`] : m.reasons,
+        url_available: true,
+        freshness_ms: relevantMs,
+        relevant_at: relevantMs ? new Date(relevantMs).toISOString() : null,
+      });
       continue;
     }
 
@@ -834,10 +815,17 @@ export function selectRelevantJobs(params: {
     });
   }
 
-  const sorted = selected.sort((a, b) => {
+  const ranked = selected.sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return b.freshness_ms - a.freshness_ms;
     });
+  let sorted = ranked;
+  if (useIntents) {
+    const { kept, dropped } = dedupeAndDiversify(ranked, 2);
+    sorted = kept;
+    params.diagnostics.excluded_over_limit += dropped;
+    params.diagnostics.notes.push(`rapprochement_v2: rejets=${JSON.stringify(rejectCounts)} copies_ou_meme_employeur=${dropped}`);
+  }
   const limited = sorted.slice(0, params.limit);
   params.diagnostics.excluded_over_limit += Math.max(0, sorted.length - limited.length);
   for (const job of sorted.slice(params.limit)) {
@@ -877,14 +865,16 @@ function freshnessBonus(job: SelectedJob): number {
 
 export function buildSubject(hero: SelectedJob | null, count: number): string {
   if (hero?.company_name && hero.title) {
-    return `${hero.company_name} recrute ${hero.title} + ${count} offres pour toi`;
+    if (count <= 1) return `${hero.company_name} recrute ${hero.title}`;
+    return `${hero.company_name} recrute ${hero.title} + ${count - 1} autre${count - 1 > 1 ? "s" : ""} offre${count - 1 > 1 ? "s" : ""} pour toi`;
   }
-  return `${count} offres sélectionnées pour toi sur JobRadar`;
+  if (count <= 1) return "1 offre selectionnee pour toi sur JobRadar";
+  return `${count} offres selectionnees pour toi sur JobRadar`;
 }
 
 export function buildPreheader(count: number, _minJobsToSend: number): string {
   const offerLabel = count === 1 ? "offre proche" : "offres proches";
-  return `${count} ${offerLabel} de ton profil, selon tes critères JobRadar.`;
+  return `${count} ${offerLabel} de ton profil, selon tes criteres JobRadar.`;
 }
 
 export function reasonForCount(params: {
@@ -944,7 +934,7 @@ function blockByRole(jobs: SelectedJob[], criteria: Criteria): DigestBlock | nul
   return {
     key: "role",
     title: `Postes ${label}`,
-    subtitle: "Offres regroupées par poste ou famille métier.",
+    subtitle: "Offres regroupees par poste ou famille metier.",
     count: items.length,
     sample_jobs: blockSamples(items),
     cta_label: "Voir ces offres",
@@ -960,7 +950,7 @@ function blockByCountry(jobs: SelectedJob[]): DigestBlock | null {
   return {
     key: "country",
     title: `Offres en ${country}`,
-    subtitle: "Sélection géographique issue des critères disponibles.",
+    subtitle: "Selection geographique issue des criteres disponibles.",
     count: items.length,
     sample_jobs: blockSamples(items),
     cta_label: "Voir ces offres",
@@ -973,7 +963,7 @@ function blockByRemote(jobs: SelectedJob[]): DigestBlock | null {
   if (!items.length) return null;
   return {
     key: "remote",
-    title: "Remote et télétravail",
+    title: "Remote et teletravail",
     subtitle: "Offres avec signal remote exploitable.",
     count: items.length,
     sample_jobs: blockSamples(items),
@@ -990,7 +980,7 @@ function blockByContract(jobs: SelectedJob[]): DigestBlock | null {
   return {
     key: "contract",
     title: `Contrats ${contract}`,
-    subtitle: "Offres regroupées par type de contrat.",
+    subtitle: "Offres regroupees par type de contrat.",
     count: items.length,
     sample_jobs: blockSamples(items),
     cta_label: "Voir ces offres",
@@ -1009,7 +999,7 @@ function blockByDomain(jobs: SelectedJob[]): DigestBlock | null {
   return {
     key: "domain",
     title: `Domaine ${domain}`,
-    subtitle: "Regroupement approximatif par signaux métier.",
+    subtitle: "Regroupement approximatif par signaux metier.",
     count: items.length,
     sample_jobs: blockSamples(items),
     cta_label: "Voir ces offres",

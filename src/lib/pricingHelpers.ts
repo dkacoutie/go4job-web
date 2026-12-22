@@ -17,11 +17,11 @@ export type PaymentMethodBadge = {
 
 export const FEATURED_PLAN_CODE = "pass_30d";
 export const PRICING_SECTION_EYEBROW = "Plans JobRadar";
-export const PRICING_SECTION_TITLE = "Le pass pour préparer tes candidatures sans compter";
+export const PRICING_SECTION_TITLE = "Le pass pour préparer jusqu'à 30 candidatures";
 export const PRICING_SECTION_SUBTITLE =
-  "Les offres restent gratuites. Le pass te donne des candidatures prêtes sans limite (30 par mois) pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
+  "Les offres restent gratuites. Le pass te donne jusqu'à 30 candidatures prêtes pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
 export const PRICING_ACCESS_MESSAGE =
-  "Candidatures prêtes sans limite (30 par mois) pendant toute la durée choisie.";
+  "Jusqu'à 30 candidatures prêtes pendant toute la durée choisie.";
 export const PRICING_PRICE_NOTE = "Sans renouvellement automatique";
 export const PRICING_REASSURANCE_MESSAGE =
   "Paiement unique · Carte ou Mobile Money · Aucun renouvellement automatique";
@@ -47,7 +47,6 @@ export const ACCEPTED_PAYMENT_METHODS: PaymentMethodBadge[] = [
   { label: "Mastercard", tone: "card" },
   { label: "Orange Money", tone: "orange" },
   { label: "MTN Mobile Money", tone: "mtn" },
-  { label: "Moov Money", tone: "moov" },
   { label: "Wave", tone: "wave" },
 ];
 
@@ -56,7 +55,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass Découverte",
     durationLabel: "7 jours",
     shortLine: "Pour te faire ton propre avis",
-    headline: "7 jours de candidatures prêtes sans limite.",
+    headline: "7 jours de candidatures prêtes, jusqu'à 30.",
     description:
       "Pour une semaine où tu veux postuler à beaucoup d'offres d'un coup.",
     badge: "Disponible",
@@ -70,7 +69,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     shortLine: "Pour une recherche active et organisée",
     headline: "30 jours de candidatures prêtes, jusqu'à 30 par mois.",
     description: "Pour chaque offre, l'e-mail est prêt : l'adresse, l'objet, le message et la relance à 7 jours.",
-    badge: "Le plus choisi",
+    badge: "Recommandé",
     badgeTone: "featured",
     launchNote: PRICING_PRICE_NOTE,
     ctaLabel: "Activer 30 jours",

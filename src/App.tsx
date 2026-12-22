@@ -2,12 +2,14 @@ import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from "react-router-dom";
 
 import ProtectedRoute from "./lib/ProtectedRoute";
+import { QUICK_ALERT_FINISH_PATH, readPendingAlert } from "./lib/quickAlert";
 import AdminRoute from "./lib/AdminRoute";
 import JobRadarOnboardingGate from "./lib/JobRadarOnboardingGate";
 import { useSession } from "./lib/useSession";
 
 import AppLayout from "./AppLayout";
 import PublicHeader from "./components/PublicHeader";
+import PageLoader from "./components/ui/PageLoader";
 import PartnerReferralNotice from "./components/PartnerReferralNotice";
 import SiteFooter from "./components/SiteFooter";
 import DesiredRoleGate from "./components/DesiredRoleGate";
@@ -27,9 +29,11 @@ import { isCapCarriere } from "./lib/brand";
 const CapCarriereApp = lazy(() => import("./capcarriere/CapCarriereApp"));
 
 const AuthPage = lazy(() => import("./AuthPage"));
+const AlertLandingPage = lazy(() => import("./AlertLandingPage"));
 const HomePage = lazy(() => import("./HomePage"));
 const AlertsPage = lazy(() => import("./AlertsPage"));
 const ThanksPage = lazy(() => import("./ThanksPage"));
+const PasPourMoiPage = lazy(() => import("./PasPourMoiPage"));
 const PrivacyPage = lazy(() => import("./PrivacyPage"));
 const TermsPage = lazy(() => import("./TermsPage"));
 const ContactPage = lazy(() => import("./ContactPage"));
@@ -43,6 +47,7 @@ const LandingPage = lazy(() => import("./LandingPage"));
 const NotFoundPage = lazy(() => import("./NotFoundPage"));
 const PublicOffersPreviewPage = lazy(() => import("./PublicOffersPreviewPage"));
 const PublicJobDetailPage = lazy(() => import("./PublicJobDetailPage"));
+const QuickAlertFinishPage = lazy(() => import("./QuickAlertFinishPage"));
 const PassPage = lazy(() => import("./PassPage"));
 const PublicLocationPage = lazy(() => import("./PublicLocationPage"));
 const CvAtsLandingPage = lazy(() => import("./CvAtsLandingPage"));
@@ -58,6 +63,7 @@ const JobRadarDigestDetailPage = lazy(() => import("./JobRadarDigestDetailPage")
 const MyCvPage = lazy(() => import("./MyCvPage"));
 const SubscriptionPage = lazy(() => import("./SubscriptionPage"));
 const ServicesPage = lazy(() => import("./ServicesPage"));
+const RecruiterSpacePage = lazy(() => import("./RecruiterSpacePage"));
 const AdminHealthPage = lazy(() => import("./AdminHealthPage"));
 const AdminSourcesPage = lazy(() => import("./AdminSourcesPage"));
 const AdminPartnersPage = lazy(() => import("./AdminPartnersPage"));
@@ -74,11 +80,7 @@ type AuthLocationState = {
 const REDIRECT_STORAGE_KEY = "go4job_auth_redirect_to";
 
 function RouteLoader() {
-  return (
-    <div style={{ minHeight: "40vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <div style={{ opacity: 0.75, fontWeight: 700 }}>Chargement…</div>
-    </div>
-  );
+  return <PageLoader />;
 }
 
 function LazyRoute({ children }: { children: ReactNode }) {
@@ -136,7 +138,12 @@ function AuthGate() {
 
   if (session) {
     const st = (location.state ?? {}) as AuthLocationState;
-    const redirectTo = isSafeInternalPath(st.from) ? st.from : readStoredRedirect() ?? "/jobradar/onboarding";
+    // Une alerte demandée sur une page d'offres passe avant tout le reste.
+    const redirectTo = readPendingAlert()
+      ? QUICK_ALERT_FINISH_PATH
+      : isSafeInternalPath(st.from)
+        ? st.from
+        : readStoredRedirect() ?? "/jobradar/onboarding";
     return <AuthRedirect to={redirectTo} />;
   }
 
@@ -147,7 +154,7 @@ function AuthGate() {
   );
 }
 
-function PublicLayout() {
+function PublicLayout({ children }: { children?: ReactNode }) {
   const location = useLocation();
   const hideHeader = location.pathname === "/auth" || location.pathname === "/reset-password";
 
@@ -163,7 +170,7 @@ function PublicLayout() {
       <div className="app-container">
         <main className="app-main">
           <PartnerReferralNotice compact />
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
       <SiteFooter variant="public" />
@@ -195,6 +202,14 @@ export default function App() {
               <Route element={<PublicLayout />}>
                 <Route path="/auth" element={<AuthGate />} />
                 <Route
+                  path="/jobradar/alerte-creee"
+                  element={
+                    <LazyRoute>
+                      <QuickAlertFinishPage />
+                    </LazyRoute>
+                  }
+                />
+                <Route
                   path="/reset-password"
                   element={
                     <LazyRoute>
@@ -207,6 +222,14 @@ export default function App() {
                   element={
                     <LazyRoute>
                       <ThanksPage />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/jobradar/pas-pour-moi"
+                  element={
+                    <LazyRoute>
+                      <PasPourMoiPage />
                     </LazyRoute>
                   }
                 />
@@ -298,6 +321,14 @@ export default function App() {
                     </LazyRoute>
                   }
                 />
+                <Route
+                  path="/recruteurs"
+                  element={
+                    <LazyRoute>
+                      <RecruiterSpacePage />
+                    </LazyRoute>
+                  }
+                />
                 {/* Ancienne page des pass : les offres sont gratuites depuis le 11/12/2026. */}
                 <Route path="/pricing" element={<Navigate to="/services" replace />} />
                 <Route
@@ -308,11 +339,13 @@ export default function App() {
                     </LazyRoute>
                   }
                 />
+                {/* La vitrine vit sur "/" depuis le 17/12/2026 (301 dans public/_redirects). */}
+                <Route path="/landing" element={<Navigate to="/" replace />} />
                 <Route
-                  path="/landing"
+                  path="/alerte"
                   element={
                     <LazyRoute>
-                      <LandingPage />
+                      <AlertLandingPage />
                     </LazyRoute>
                   }
                 />
@@ -396,6 +429,38 @@ export default function App() {
                     </LazyRoute>
                   }
                 />
+                <Route
+                  path="/offres/nantes"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="nantes" />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/offres/lille"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="lille" />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/offres/bordeaux"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="bordeaux" />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/offres/marseille"
+                  element={
+                    <LazyRoute>
+                      <PublicLocationPage slug="marseille" />
+                    </LazyRoute>
+                  }
+                />
               </Route>
 
               <Route
@@ -420,7 +485,15 @@ export default function App() {
 
               <Route
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute
+                    publicRoot={
+                      <PublicLayout>
+                        <LazyRoute>
+                          <LandingPage />
+                        </LazyRoute>
+                      </PublicLayout>
+                    }
+                  >
                     <DesiredRoleGate>
                       <AppLayout />
                     </DesiredRoleGate>

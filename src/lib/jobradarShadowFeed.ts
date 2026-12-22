@@ -134,7 +134,7 @@ export type JobRadarShadowUiConfig = {
 function humanizeFallbackReason(reason: string | null | undefined): string {
   switch (reason) {
     case "alert_signals_are_directional_but_not_strong_enough_for_high_confidence_top_match":
-      return "Tes alertes donnent une bonne direction. Ajoute un rôle cible pour obtenir des offres encore mieux recommandées.";
+      return "Tes alertes donnent déjà une bonne direction. Indique aussi le poste que tu cherches pour des offres encore plus justes.";
     case "cv_skills_help_detect_domain_fit_but_role_intent_is_still_implicit":
       return "Tes compétences permettent déjà de repérer un domaine pertinent. Indique le poste recherché pour préciser la sélection.";
     case "not_enough_personalization_signals_yet_for_strong_ranking":
@@ -148,8 +148,8 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
   if (!meta) {
     return {
       profileMode: null,
-      heroTitle: "JobRadar surveille les offres pour toi",
-      heroDescription: "Découvre les opportunités du moment pendant que JobRadar affine la sélection selon ton profil.",
+      heroTitle: "Tes offres du jour",
+      heroDescription: "Les offres récentes, triées selon ton métier et tes alertes. Plus ton profil est précis, plus le tri est juste.",
       showStrictTab: false,
       showOnlyVeryRelevantToggle: false,
       largeTabLabel: "Explorer",
@@ -168,10 +168,10 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
   if (meta.profile_mode === "alerts_only") {
     return {
       profileMode: meta.profile_mode,
-      heroTitle: "Découvre des offres basées sur tes alertes",
+      heroTitle: "Tes offres, d'après tes alertes",
       heroDescription:
         humanizeFallbackReason(meta.fallback_reason) ||
-        "JobRadar met en avant une sélection guidée par tes alertes.",
+        "JobRadar met en avant les offres qui répondent à tes alertes.",
       showStrictTab: false,
       showOnlyVeryRelevantToggle: false,
       largeTabLabel: "Basé sur tes alertes",
@@ -181,8 +181,8 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
         title: "Basé sur tes alertes",
         message:
           humanizeFallbackReason(meta.fallback_reason) ||
-          "Ajoute un rôle cible pour obtenir des offres recommandées plus précises.",
-        primaryActionLabel: "Définir mon rôle cible",
+          "Indique le poste que tu cherches : les offres proposées seront plus justes.",
+        primaryActionLabel: "Indiquer le poste que je cherche",
         primaryActionTo: "/jobradar/profile",
       },
     };
@@ -191,21 +191,21 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
   if (meta.profile_mode === "cv_only") {
     return {
       profileMode: meta.profile_mode,
-      heroTitle: "Des offres alignées avec tes compétences",
+      heroTitle: "Des offres qui collent à ton CV",
       heroDescription:
         humanizeFallbackReason(meta.fallback_reason) ||
-        "JobRadar met en avant les offres cohérentes avec ton CV, puis élargit la sélection pour explorer davantage.",
+        "JobRadar montre d'abord les offres proches de ton CV, puis élargit pour que tu ne rates rien.",
       showStrictTab: true,
       showOnlyVeryRelevantToggle: topCount > 0,
       largeTabLabel: "Explorer",
       preferredMode,
       suppressNoAlertsEmptyState: true,
       guidanceCard: {
-        title: "Affiner le rôle cible",
+        title: "Préciser le poste recherché",
         message:
           humanizeFallbackReason(meta.fallback_reason) ||
-          "Ajoute un rôle cible pour rendre les recommandations encore plus précises.",
-        primaryActionLabel: "Ajouter un rôle cible",
+          "Indique le poste que tu cherches pour des offres encore plus justes.",
+        primaryActionLabel: "Indiquer le poste recherché",
         primaryActionTo: "/jobradar/profile",
       },
     };
@@ -214,21 +214,21 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
   if (meta.profile_mode === "cold_start") {
     return {
       profileMode: meta.profile_mode,
-      heroTitle: "Opportunités récentes pour démarrer",
+      heroTitle: "Les offres récentes pour démarrer",
       heroDescription:
         humanizeFallbackReason(meta.fallback_reason) ||
-        "Complète ton profil pour recevoir des recommandations plus précises.",
+        "Complète ton profil : les offres proposées seront plus proches de ce que tu cherches.",
       showStrictTab: false,
       showOnlyVeryRelevantToggle: false,
       largeTabLabel: "Opportunités récentes",
       preferredMode,
       suppressNoAlertsEmptyState: true,
       guidanceCard: {
-        title: "Complète ton profil JobRadar",
+        title: "Complète ton profil",
         message:
           humanizeFallbackReason(meta.fallback_reason) ||
-          "Plus ton profil est précis, plus les recommandations seront utiles.",
-        primaryActionLabel: "Compléter le profil",
+          "Ton métier, ta ville et ton CV suffisent pour mieux trier les offres.",
+        primaryActionLabel: "Compléter mon profil",
         primaryActionTo: "/jobradar/profile",
       },
     };
@@ -236,8 +236,8 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
 
   return {
     profileMode: meta.profile_mode,
-      heroTitle: "Les meilleures opportunités, sélectionnées pour toi",
-    heroDescription: "JobRadar surveille les offres pour toi et met en avant celles qui correspondent à ton profil.",
+    heroTitle: "Tes meilleures offres du moment",
+    heroDescription: "Les offres qui correspondent le mieux à ton profil passent en premier.",
     showStrictTab: true,
     showOnlyVeryRelevantToggle: true,
     largeTabLabel: "Explorer",
@@ -249,7 +249,7 @@ export function buildJobRadarShadowUi(meta: JobRadarShadowMeta | null, topCount:
 
 export function getJobRadarShadowPillLabel(meta: JobRadarShadowMeta | null, forYouCount: number): string {
   if (!meta) {
-    return "Personnalisation en cours";
+    return "Tri en cours";
   }
   if (meta.profile_mode === "rich") {
     return `${forYouCount} offre${forYouCount > 1 ? "s" : ""} pour toi`;
@@ -264,22 +264,22 @@ export function getJobRadarShadowSubline(
   matchMode: "strict" | "large"
 ): string {
   if (!meta) {
-    return "Explorer : découvre les offres du moment pendant que JobRadar affine ta sélection.";
+    return "Les offres du moment, pendant que JobRadar apprend ce que tu cherches.";
   }
   if (meta.profile_mode === "rich") {
     return matchMode === "strict"
       ? "Pour toi : offres triées par pertinence."
-      : "Explorer : une sélection plus large pour découvrir davantage d’opportunités.";
+      : "Vue large : plus d’offres, un peu moins proches de ton profil.";
   }
   if (meta.profile_mode === "alerts_only") {
     return matchMode === "large"
-      ? "Basé sur tes alertes : une sélection guidée pour élargir les opportunités."
+      ? "D’après tes alertes : les offres qui y répondent, puis d’autres proches."
       : "Pour toi : disponible quand ton profil devient plus précis.";
   }
   if (meta.profile_mode === "cv_only") {
     return matchMode === "strict"
       ? "Pour toi : offres triées d’après tes compétences et ton domaine probable."
-      : "Explorer : d’autres opportunités proches de ta recherche.";
+      : "Vue large : d’autres offres proches de ta recherche.";
   }
   return matchMode === "large"
     ? "Opportunités récentes : une sélection de départ en attendant un profil plus complet."

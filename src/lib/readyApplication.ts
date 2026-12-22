@@ -20,6 +20,17 @@ export type ReadyApplication = {
   sent_at: string | null;
   followup_due_at: string | null;
   created_at: string;
+  match_notes?: MatchNotes | null;
+  updated_at?: string;
+};
+
+/** Ce que demande l'offre et ce que montre le CV, rempli par l'IA. */
+export type MatchNotes = {
+  version: number;
+  langue: string | null;
+  exigences: Array<{ exigence: string; preuve: string | null }>;
+  cv_utilise: boolean;
+  texte_offre: "base" | "page_origine";
 };
 
 export type ReadyQuota = {
@@ -72,7 +83,24 @@ export async function prepareApplication(jobId: string): Promise<PrepareResult> 
 export async function markApplicationSent(id: string): Promise<ReadyApplication> {
   const { data, error } = await supabase.rpc("jobradar_ready_application_mark_sent", { p_id: id });
   if (error) throw error;
-  return data as ReadyApplication;
+  const sent = data as ReadyApplication;
+  // La candidature passe aussi dans « Envoyées » de Mes candidatures, comme
+  // avec « Confirmer que j'ai postulé ».
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth?.user?.id;
+    if (uid && sent?.job_id) {
+      await supabase
+        .from("applications")
+        .upsert(
+          { user_id: uid, job_id: sent.job_id, status: "submitted", submitted_at: sent.sent_at ?? new Date().toISOString() },
+          { onConflict: "user_id,job_id" },
+        );
+    }
+  } catch {
+    /* la candidature prête reste marquée envoyée */
+  }
+  return sent;
 }
 
 export async function closeApplication(id: string): Promise<ReadyApplication> {
@@ -82,18 +110,88 @@ export async function closeApplication(id: string): Promise<ReadyApplication> {
 }
 
 /** Lien de téléchargement du CV du candidat, valable 5 minutes. */
+export type MyCvState = {
+  /** Fichier PDF ou Word déposé, que le candidat peut joindre à son e-mail. */
+  hasFile: boolean;
+  filename: string | null;
+  /** CV saisi ou importé comme texte sur JobRadar, sans fichier à joindre. */
+  hasTextOnly: boolean;
+  /** Nom et téléphone présents : Ama s'en sert pour signer le message. */
+  hasSignature: boolean;
+};
+
+export async function getMyCvState(userId: string): Promise<MyCvState> {
+  const [{ data: prof }, { data: cvRow }] = await Promise.all([
+    supabase.from("profiles").select("cv_file_path, cv_filename, full_name, phone").eq("user_id", userId).maybeSingle(),
+    supabase.from("user_cvs").select("file_path, file_name").eq("user_id", userId).eq("is_active", true).maybeSingle(),
+  ]);
+  const profFile = (prof?.cv_file_path as string | null) ?? null;
+  const rowFile = (cvRow?.file_path as string | null) ?? null;
+  return {
+    hasFile: Boolean(profFile || rowFile),
+    filename: (prof?.cv_filename as string | null) ?? (cvRow?.file_name as string | null) ?? null,
+    hasTextOnly: !profFile && !rowFile && Boolean(cvRow),
+    hasSignature: Boolean(String(prof?.full_name ?? "").trim() && String(prof?.phone ?? "").trim()),
+  };
+}
+
 export async function getMyCvLink(userId: string): Promise<{ url: string; filename: string | null } | null> {
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from("profiles")
     .select("cv_file_path, cv_filename")
     .eq("user_id", userId)
     .maybeSingle();
-  if (error || !data?.cv_file_path) return null;
-  const signed = await supabase.storage.from("cvs").createSignedUrl(data.cv_file_path, 300, {
-    download: data.cv_filename ?? true,
+  let path = (data?.cv_file_path as string | null) ?? null;
+  let filename = (data?.cv_filename as string | null) ?? null;
+  if (!path) {
+    const { data: row } = await supabase
+      .from("user_cvs")
+      .select("file_path, file_name")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .maybeSingle();
+    path = (row?.file_path as string | null) ?? null;
+    filename = (row?.file_name as string | null) ?? filename;
+  }
+  if (!path) return null;
+  const signed = await supabase.storage.from("cvs").createSignedUrl(path, 300, {
+    download: filename ?? true,
   });
   if (signed.error || !signed.data?.signedUrl) return null;
-  return { url: signed.data.signedUrl, filename: data.cv_filename ?? null };
+  return { url: signed.data.signedUrl, filename };
+}
+
+export const CV_MAX_MB = 8;
+export const CV_ALLOWED_EXT = ["pdf", "docx"];
+
+/**
+ * Dépose le CV (PDF ou Word) au même endroit que la page Mon CV : le dossier
+ * « cvs » du candidat, puis son profil. Renvoie un message d'erreur clair, ou null.
+ */
+export async function uploadMyCvFile(userId: string, file: File): Promise<string | null> {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  if (!CV_ALLOWED_EXT.includes(ext)) return "Ce format n'est pas accepté. Choisis un fichier PDF ou Word (.docx).";
+  if (file.size > CV_MAX_MB * 1024 * 1024) return `Ce fichier est trop lourd. ${CV_MAX_MB} Mo au plus.`;
+
+  const { data: prof } = await supabase.from("profiles").select("cv_file_path").eq("user_id", userId).maybeSingle();
+  const previousPath = (prof?.cv_file_path as string | null) ?? null;
+  const path = `${userId}/cv-${Date.now()}.${ext}`;
+
+  const { error: upErr } = await supabase.storage
+    .from("cvs")
+    .upload(path, file, { upsert: true, contentType: file.type || "application/octet-stream" });
+  if (upErr) return "Je n'arrive pas à envoyer ce fichier. Vérifie ta connexion et réessaie.";
+
+  const { error: updErr } = await supabase
+    .from("profiles")
+    .update({ cv_file_path: path, cv_filename: file.name, cv_updated_at: new Date().toISOString() })
+    .eq("user_id", userId);
+  if (updErr) {
+    await supabase.storage.from("cvs").remove([path]);
+    return "Le fichier est parti, mais je n'arrive pas à l'enregistrer sur ton profil. Réessaie dans un instant.";
+  }
+  if (previousPath && previousPath !== path) await supabase.storage.from("cvs").remove([previousPath]);
+  return null;
 }
 
 export function mailtoLink(to: string | null, subject: string, body: string): string {
@@ -132,15 +230,31 @@ export function formatDateFr(iso: string | null | undefined): string {
  * Renvoie null si l'IA n'est pas branchée ou ne répond pas : le message
  * rédigé par la base reste alors en place.
  */
-export async function improveApplicationText(id: string): Promise<ReadyApplication | null> {
+export async function improveApplicationText(id: string, regenerate = false): Promise<ReadyApplication | null> {
+  const startedAt = Date.now();
+  const { data: before } = await supabase.from("jobradar_ready_applications").select("updated_at").eq("id", id).maybeSingle();
+  const previous = (before?.updated_at as string | undefined) ?? null;
   try {
     const { data, error } = await supabase.functions.invoke<{ status: string; application?: ReadyApplication }>(
       "jobradar_application_message",
-      { body: { id } },
+      { body: { id, regenerate } },
     );
-    if (error || !data || data.status !== "ok" || !data.application) return null;
-    return data.application;
+    if (error || !data) return null;
+    if (data.status === "ok" && data.application) return data.application;
+    if (data.status !== "pending") return null;
   } catch {
     return null;
   }
+  // L'IA travaille en arrière-plan : on relit la candidature jusqu'au nouveau texte (2 minutes au plus).
+  while (Date.now() - startedAt < 125000) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const { data: row } = await supabase.from("jobradar_ready_applications").select("*").eq("id", id).maybeSingle();
+    const app = row as (ReadyApplication & { match_notes?: (MatchNotes & { en_cours?: string | null; echec?: string | null }) | null }) | null;
+    if (!app) return null;
+    const notes = app.match_notes;
+    if (notes?.en_cours) continue;
+    if (notes?.echec) return null;
+    if (app.generation_model !== "modele-redige-v1" && app.updated_at !== previous) return app;
+  }
+  return null;
 }

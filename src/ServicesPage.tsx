@@ -1,9 +1,13 @@
 import { Link } from "react-router-dom";
+import { GlobalDreamsCard } from "./components/GlobalDreamsServices";
+import { GLOBAL_DREAMS_PRODUCTS } from "./lib/globalDreamsProducts";
 import { usePageMeta } from "./lib/usePageMeta";
-import { GUIDE_NAME, PRICES, TRUST_LINE, whatsappLink, whatsappOffersLink } from "./lib/jobradarVoice";
+import { GUIDE_NAME, PRICES, FEATURED_PRICE_LINE, TRUST_LINE, whatsappOffersLink } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { passPriceLabel } from "./lib/passPrice";
 import "./ServicesPage.css";
+
+const FACTURION = GLOBAL_DREAMS_PRODUCTS.find((p) => p.id === "facturion")!;
 
 // Remplace l'ancienne page des pass (audit du 11/12/2026) : les offres sont
 // gratuites pour les candidats, les services payants viennent en plus.
@@ -12,7 +16,7 @@ export default function ServicesPage() {
   usePageMeta({
     title: "Services JobRadar : gratuit pour les candidats, guide CV, offres pour recruteurs",
     description:
-      "JobRadar est gratuit pour chercher un emploi en Côte d'Ivoire. Guide CV gratuit, candidatures prêtes et mise à la une des offres pour les recruteurs.",
+      "JobRadar est gratuit pour chercher un emploi, dans tous les pays couverts. Guide CV gratuit, candidatures prêtes et mise à la une des offres pour les recruteurs.",
     path: "/services",
   });
 
@@ -32,9 +36,9 @@ export default function ServicesPage() {
           <p className="services-card__label">Candidats</p>
           <h2>Gratuit</h2>
           <ul>
-            <li>Toutes les offres de Côte d'Ivoire, lisibles sans compte</li>
+            <li>Toutes les offres de tous les pays couverts, lisibles sans compte</li>
             <li>Alertes par e-mail sur ton métier et ta ville</li>
-            <li>Les nouvelles offres chaque matin sur WhatsApp</li>
+            <li>Les nouvelles offres plusieurs fois par semaine sur WhatsApp</li>
             <li>Une candidature prête par semaine</li>
           </ul>
           <div className="services-card__actions">
@@ -57,7 +61,7 @@ export default function ServicesPage() {
             Sept jours après, je te prépare la relance.
           </p>
           <p className="services-card__extra">
-            <strong>Pass 30 jours</strong> : {passPriceLabel()} pour en préparer autant que tu veux, jusqu'à 30 par mois.
+            <strong>Pass 30 jours</strong> : {passPriceLabel()} pour en préparer jusqu'à 30 par mois.
           </p>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/offres">
@@ -89,34 +93,37 @@ export default function ServicesPage() {
           <h2>Publier une offre</h2>
           <p className="services-card__price">Gratuit</p>
           <p>
-            Envoie-nous ton annonce sur WhatsApp ou par e-mail. On la met en ligne et elle part dans les
-            alertes des candidats concernés.
+            Dans l'espace recruteur, vous collez vos TDR ou votre fiche de poste, {GUIDE_NAME} en fait une offre claire,
+            vous corrigez et vous publiez. Elle part ensuite dans les alertes des candidats concernés.
           </p>
           <p className="services-card__extra">
-            <strong>À la une</strong> : ton offre passe devant les autres dans les résultats.{" "}
-            {PRICES.featuredOffer} l'offre, ou {PRICES.featuredPack} les cinq.
+            <strong>À la une</strong> : pendant {PRICES.featuredDays} jours, votre offre s'affiche en tête de l'accueil,
+            des recherches et des pages ville, avec le badge « À la une », et nous la partageons sur Facebook et
+            WhatsApp. {FEATURED_PRICE_LINE}, paiement unique. Moins de {PRICES.featuredGuaranteeViews} vues :{" "}
+            {PRICES.featuredGuaranteeDays} jours de plus offerts.
           </p>
           <div className="services-card__actions">
-            <a
-              className="btn btnPrimary"
-              href={whatsappLink("Bonjour JobRadar, je veux publier une offre d'emploi.")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Publier sur WhatsApp
-            </a>
-            <Link className="services-link" to="/contact">
-              Écrire par e-mail
+            <Link className="btn btnPrimary" to="/recruteurs">
+              Publier une offre
             </Link>
           </div>
         </article>
       </section>
 
+      <section className="gd-context" aria-labelledby="gd-facturion-title">
+        <h2 id="gd-facturion-title" className="gd-context__title">Tu vends aussi à ton compte ?</h2>
+        <p className="gd-context__lead">
+          En attendant le bon poste, ou à côté de ton travail, Facturion t'aide à faire tes factures et à
+          suivre ce que tes clients te doivent.
+        </p>
+        <GlobalDreamsCard product={FACTURION} place="page-services" />
+      </section>
+
       <section className="services-note">
         <h2>Tu avais acheté un pass ?</h2>
         <p>
-          Les offres sont maintenant ouvertes à tout le monde. Jusqu'à la fin de ton pass, tu prépares des
-          candidatures prêtes sans limite (30 par mois). Ton compte, tes offres sauvegardées et tes alertes
+          Les offres sont maintenant ouvertes à tout le monde. Jusqu'à la fin de ton pass, tu prépares jusqu'à
+          30 candidatures prêtes. Ton compte, tes offres sauvegardées et tes alertes
           restent en place. Pour toute question,{" "}
           <Link to="/contact">écris-nous</Link>.
         </p>

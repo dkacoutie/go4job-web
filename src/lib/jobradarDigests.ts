@@ -80,8 +80,12 @@ export function formatDigestDate(value: string | null | undefined) {
   });
 }
 
+// La table jobs ne laisse lire que les offres ouvertes : quand la jointure
+// revient vide, l'offre est close (ou effacée) et le lien mènerait à une page
+// « Cette offre n'est plus disponible ».
 export function isDigestItemExpired(item: JobRadarDigestItem) {
   return !item.job_id ||
+    !item.jobs ||
     item.jobs?.is_expired === true ||
     ["expired", "tombstoned", "pending"].includes(String(item.jobs?.job_status ?? ""));
 }

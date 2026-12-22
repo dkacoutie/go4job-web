@@ -1,6 +1,13 @@
 /* =========================================================
-   Go4Job - Button safety overrides (global)
-   Goal: prevent any CSS from making button text invisible.
+   JobRadar : règles de lisibilité des boutons (globales)
+   Chaque famille de bouton fixe ENSEMBLE son fond et sa couleur de texte,
+   pour qu'aucune feuille de style de page ne puisse produire un texte
+   blanc sur fond blanc (défaut signalé le 19 déc. 2026 sur /me/subscription
+   et après passage par l'administration).
+   - Bouton principal : fond foncé (variable --btn-primary-bg) + texte blanc.
+   - Bouton clair sur fond foncé : .btnOnDark (fond blanc + texte bleu foncé).
+   - Tous les autres boutons : texte foncé par défaut, jamais hérité d'un
+     bandeau foncé.
 ========================================================= */
 
 button,
@@ -13,14 +20,55 @@ a.btn {
   -webkit-text-fill-color: currentColor;
 }
 
-/* Primary buttons must keep white text */
-.btnPrimary { color: #fff !important; }
-
-/* Danger buttons must keep white text */
-.btnDanger { color: #fff !important; }
-
-/* Links that look like buttons keep their color */
+/* Base : un bouton clair a toujours un texte foncé, même dans un bandeau foncé. */
+.btn,
 a.btn,
 a.btn:visited {
-  color: inherit;
+  color: var(--text, #0b1220);
+}
+
+/* Bouton principal : fond et texte verrouillés ensemble. Une page qui veut une
+   autre couleur de fond change la variable --btn-primary-bg (couleur foncée). */
+.btnPrimary,
+.btn.btnPrimary,
+a.btn.btnPrimary,
+.btn--primary,
+.btn.btn--primary {
+  background-color: var(--btn-primary-bg, var(--brand-700, #123e8a)) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.btnPrimary:hover,
+.btn.btnPrimary:hover,
+.btn--primary:hover {
+  background-color: var(--btn-primary-bg-hover, var(--brand-800, #0b2a5c)) !important;
+}
+
+/* Bouton de danger : fond rouge + texte blanc, verrouillés ensemble. */
+.btnDanger,
+.btn.btnDanger {
+  background-color: var(--error-600, #b42318) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* Bouton clair posé sur un bandeau foncé. */
+.btnOnDark,
+.btn.btnOnDark {
+  background-color: #fff !important;
+  border-color: transparent !important;
+  color: var(--brand-800, #0b2a5c) !important;
+  -webkit-text-fill-color: var(--brand-800, #0b2a5c) !important;
+}
+.btnOnDark:hover,
+.btn.btnOnDark:hover {
+  background-color: var(--brand-50, #f1f5fc) !important;
+}
+
+/* Bouton désactivé : reste lisible (texte et fond gardent leur contraste). */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
 }

@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import capCarriereLogo from "./assets/capcarriere-logo.png";
 import { supabase, supabaseConfigError } from "./lib/supabaseClient";
 import { trackMetaCustomEvent } from "./lib/metaPixel";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./CvAtsLandingPage.css";
 
 type QualificationStatus =
@@ -50,6 +51,14 @@ function LogoMark() {
 }
 
 export default function CvAtsThankYouPage() {
+  // CapCarriere est en pause (decembre 2026) : la page reste en ligne pour
+  // les liens deja partages, mais hors de l'index des moteurs.
+  usePageMeta({
+    title: "Merci",
+    description: "Guide gratuit CapCarrière pour rendre ton CV lisible par les logiciels de recrutement.",
+    path: "/cv-ats/merci",
+    noindex: true,
+  });
   const leadId = useMemo(() => getLeadId(), []);
   const [selected, setSelected] = useState<QualificationStatus | "">("");
   const [submitting, setSubmitting] = useState(false);

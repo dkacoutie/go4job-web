@@ -1,0 +1,153 @@
+/* Carte « alerte en deux gestes » et barre collante mobile (19/12/2026). */
+
+.qaCard {
+  display: grid;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  border-radius: var(--radius-lg, 18px);
+  background: linear-gradient(135deg, var(--brand-800, #0b2a5c), var(--brand-600, #1b4fa6));
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(7, 20, 51, 0.18);
+}
+
+.qaCard--inline {
+  background: var(--brand-50, #f1f5fc);
+  color: var(--text, #0b1220);
+  border: 1px solid var(--brand-100, #e1e9f7);
+  box-shadow: none;
+}
+
+.qaCard__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.qaCard__avatar {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+.qaCard__title {
+  margin: 0 0 4px;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.qaCard__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+.qaCard__form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qaCard__input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm, 10px);
+  border: 1px solid var(--border-strong, rgba(15, 23, 42, 0.14));
+  background: #fff;
+  color: var(--text, #0b1220);
+  font: inherit;
+  font-size: 16px;
+}
+
+.qaCard__input:focus {
+  outline: none;
+  box-shadow: var(--ring, 0 0 0 3px rgba(43, 99, 196, 0.35));
+}
+
+.qaCard__btn {
+  flex: 1 1 200px;
+  min-height: 48px;
+  font-weight: 800;
+}
+
+.qaCard--hero .qaCard__btn {
+  --btn-primary-bg: var(--accent-500, #c86438);
+  --btn-primary-bg-hover: var(--accent-600, #b5502a);
+  border-color: var(--accent-500, #c86438);
+  color: #fff;
+}
+
+.qaCard--hero .qaCard__btn:hover {
+  --btn-primary-bg: var(--accent-600, #b5502a);
+}
+
+.qaCard__foot {
+  margin: 0;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+
+/* Barre collante, téléphone seulement */
+.qaSticky {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 72px;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
+  background: var(--brand-800, #0b2a5c);
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(7, 20, 51, 0.3);
+}
+
+.qaSticky__text {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.qaSticky__btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent-500, #c86438);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.qaSticky__close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .qaSticky.is-on {
+    display: flex;
+  }
+}

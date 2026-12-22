@@ -23,11 +23,11 @@ export default function PartnerReferralNotice({ compact = false }: PartnerReferr
   return (
     <div className={`partnerReferralNotice${compact ? " partnerReferralNotice--compact" : ""}`} aria-live="polite">
       <div className="partnerReferralNotice__body">
-        <span className="partnerReferralNotice__label">Code partenaire applique</span>
+        <span className="partnerReferralNotice__label">Code partenaire appliqué</span>
         <strong className="partnerReferralNotice__code">{summary.code}</strong>
         {!compact ? (
           <span className="partnerReferralNotice__text">
-            Il sera conserve pour la suite du parcours et pourra etre reutilise au moment du paiement.
+            Il est gardé pour la suite et sera repris au moment du paiement.
           </span>
         ) : null}
       </div>

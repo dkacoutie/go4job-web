@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import go4jobLogo from "./assets/go4job-logo.png";
+import { JobRadarBrand } from "./components/PublicHeader";
+import { JOBRADAR_SOCIALS } from "./lib/jobradarSocials";
+import { SocialIcon } from "./components/SocialIcon";
 import "./AppNav.css";
 import { fetchIsAdminUser } from "./lib/adminAccess";
 import { useSession } from "./lib/useSession";
@@ -39,11 +41,12 @@ export default function AppNav() {
     return loc.pathname === path || loc.pathname.startsWith(path + "/");
   };
 
-  const jobradarActive = useMemo(() => loc.pathname.startsWith("/jobradar"), [loc.pathname]);
   const accountActive = useMemo(
     () =>
       loc.pathname.startsWith("/me") ||
-      loc.pathname.startsWith("/jobradar/profile"),
+      loc.pathname.startsWith("/profile") ||
+      loc.pathname.startsWith("/jobradar/digests") ||
+      loc.pathname.startsWith("/jobradar/notifications"),
     [loc.pathname]
   );
   const adminActive = useMemo(() => loc.pathname.startsWith("/admin"), [loc.pathname]);
@@ -61,30 +64,28 @@ export default function AppNav() {
 
   const jobradarItems = useMemo(
     () => [
-      { label: "Mes Offres", path: "/jobradar/feed" },
-      {
-        label: "Notifications",
-        path: "/jobradar/notifications",
-        badge: formatNotificationBadge(notificationUnreadCount),
-      },
-      { label: "Mes alertes reçues", path: "/jobradar/digests" },
+      { label: "Mes offres", path: "/jobradar/feed" },
       { label: "Mes alertes", path: "/jobradar/alerts" },
       { label: "Mes candidatures", path: "/jobradar/applications" },
     ],
-    [notificationUnreadCount]
+    []
   );
 
   const accountItems = useMemo(
     () =>
       [
+        { label: "Mon profil", path: "/profile" },
         { label: "Mon CV", path: "/me/cv" },
-        { label: "Mes alertes emploi", path: "/jobradar/alerts" },
-        { label: "Mes candidatures", path: "/jobradar/applications" },
-        { label: "Mon profil", path: "/jobradar/profile" },
+        { label: "Alertes reçues par e-mail", path: "/jobradar/digests" },
+        {
+          label: "Notifications",
+          path: "/jobradar/notifications",
+          badge: formatNotificationBadge(notificationUnreadCount),
+        },
+        { label: "Mon pass", path: "/me/subscription" },
         ...(hasPartnerAccount ? [{ label: "Espace partenaire", path: "/me/partner" }] : []),
-        { label: "Mon accès JobRadar", path: "/me/subscription" },
       ] as NavItem[],
-    [hasPartnerAccount]
+    [hasPartnerAccount, notificationUnreadCount]
   );
 
   const adminItems = useMemo(
@@ -285,7 +286,16 @@ export default function AppNav() {
       aria-label={notificationAriaLabel}
       title="Notifications"
     >
-      <span className="appnav__bell" aria-hidden="true" />
+      <svg className="appnav__bellIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path
+          d="M12 3a6 6 0 0 0-6 6v3.2c0 .6-.2 1.2-.6 1.7L4 15.7V17h16v-1.3l-1.4-1.8c-.4-.5-.6-1.1-.6-1.7V9a6 6 0 0 0-6-6Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path d="M9.5 19.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
       {notificationUnreadCount > 0 && (
         <span className="appnav__floatingBadge">{formatNotificationBadge(notificationUnreadCount)}</span>
       )}
@@ -334,8 +344,8 @@ export default function AppNav() {
         <button type="button" className="appnav__backdrop" aria-label="Fermer le menu" onClick={closeMenus} />
       )}
 
-      <button className="appnav__brand" onClick={() => navigate("/")} type="button" aria-label="Aller au dashboard">
-        <img className="appnav__logo" src={go4jobLogo} alt="JobRadar" />
+      <button className="appnav__brand" onClick={() => navigate("/")} type="button" aria-label="JobRadar, retour à mon accueil">
+        <JobRadarBrand subtitle={false} />
       </button>
 
       {!loading && session && renderNotificationButton("appnav__mobileNotificationBtn")}
@@ -364,10 +374,19 @@ export default function AppNav() {
       {session && (
         <nav className="appnav__links" aria-label="Navigation">
           <button type="button" className={"appnav__btn " + (isActive("/") ? "is-active" : "")} onClick={() => onNavigate("/")}>
-            Tableau de bord
+            Accueil
           </button>
 
-          {renderNotificationButton()}
+          {jobradarItems.map((it) => (
+            <button
+              key={it.path}
+              type="button"
+              className={"appnav__btn " + (isActive(it.path) ? "is-active" : "")}
+              onClick={() => onNavigate(it.path)}
+            >
+              {it.label}
+            </button>
+          ))}
 
           {isAdmin && (
             <button
@@ -379,30 +398,7 @@ export default function AppNav() {
             </button>
           )}
 
-          <div className="appnav__menuWrap" ref={jobWrapRef}>
-            <button
-              type="button"
-              className={"appnav__btn appnav__menuBtn " + (jobradarActive ? "is-active" : "")}
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "jobradar"}
-              onClick={() => toggleMenu("jobradar")}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  if (openMenu !== "jobradar") setOpenMenu("jobradar");
-                  focusFirstItem("jobradar");
-                }
-              }}
-            >
-              JobRadar <span className="appnav__chev" aria-hidden="true" />
-            </button>
-
-            {openMenu === "jobradar" && (
-              <div className="appnav__menu" role="menu" ref={jobMenuRef} aria-label="Menu JobRadar">
-                {jobradarItems.map(renderMenuItem)}
-              </div>
-            )}
-          </div>
+          {renderNotificationButton()}
         </nav>
       )}
 
@@ -443,7 +439,7 @@ export default function AppNav() {
                   onClick={onSignOut}
                   disabled={isSigningOut}
                 >
-                  {isSigningOut ? "Déconnexion..." : "Se déconnecter"}
+                  {isSigningOut ? "Déconnexion…" : "Se déconnecter"}
                 </button>
               </div>
             )}
@@ -465,7 +461,7 @@ export default function AppNav() {
       {!loading && session && mobileNavOpen && (
         <div className="appnav__mobilePanel" id="appnav-mobile-panel" aria-label="Navigation mobile">
           <div className="appnav__mobilePanelHeader">
-            <div className="appnav__mobilePanelTitle">Navigation</div>
+            <div className="appnav__mobilePanelTitle">Mon espace JobRadar</div>
             <div className="appnav__mobilePanelSub">{userLabel}</div>
           </div>
 
@@ -475,8 +471,9 @@ export default function AppNav() {
               className={"appnav__mobileItem " + (isActive("/") ? "is-active" : "")}
               onClick={() => onNavigate("/")}
             >
-              Tableau de bord
+              Accueil
             </button>
+            {jobradarItems.map(renderMobileItem)}
           </div>
 
           {isAdmin && (
@@ -496,11 +493,6 @@ export default function AppNav() {
           )}
 
           <div className="appnav__mobileSection">
-            <div className="appnav__mobileSectionTitle">JobRadar</div>
-            {jobradarItems.map(renderMobileItem)}
-          </div>
-
-          <div className="appnav__mobileSection">
             <div className="appnav__mobileSectionTitle">Compte</div>
             {accountItems.map(renderMobileItem)}
             <button
@@ -509,9 +501,23 @@ export default function AppNav() {
               onClick={onSignOut}
               disabled={isSigningOut}
             >
-              {isSigningOut ? "Déconnexion..." : "Se déconnecter"}
+              {isSigningOut ? "Déconnexion…" : "Se déconnecter"}
             </button>
           </div>
+
+          {JOBRADAR_SOCIALS.length > 0 && (
+            <div className="appnav__mobileSection appnav__mobileSocial">
+              <div className="appnav__mobileSectionTitle">Suis JobRadar</div>
+              <div className="appnav__mobileSocialRow">
+                {JOBRADAR_SOCIALS.map((so) => (
+                  <a key={so.label} className={`public-header__social public-header__social--${so.icon}`} href={so.href} target="_blank" rel="noreferrer">
+                    <SocialIcon name={so.icon} />
+                    <span>{so.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

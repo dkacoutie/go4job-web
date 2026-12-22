@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   closeApplication,
   formatDateFr,
   getMyCvLink,
+  getMyCvState,
+  uploadMyCvFile,
+  type MyCvState,
   getReadyApplicationForJob,
   getReadyQuota,
   gmailComposeLink,
@@ -16,6 +19,7 @@ import {
 } from "../../lib/readyApplication";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import "./ReadyApplicationPanel.css";
+import { analyseCvFile } from "../../lib/cvAnalyse";
 import { passPriceLabel } from "../../lib/passPrice";
 
 type Props = {
@@ -26,6 +30,21 @@ type Props = {
 
 type Phase = "loading" | "idle" | "working" | "ready" | "quota" | "cap" | "gone" | "error";
 
+// Le texte réécrit par l'IA peut arriver après la réponse du navigateur :
+// on relit la candidature pour ne pas laisser le brouillon de départ à l'écran.
+async function upgradeText(current: ReadyApplication, jobId: string): Promise<ReadyApplication> {
+  if (current.generation_model !== "modele-redige-v1") return current;
+  const better = await improveApplicationText(current.id);
+  if (better) return better;
+  try {
+    const again = await getReadyApplicationForJob(jobId);
+    if (again) return again;
+  } catch {
+    /* on garde le brouillon */
+  }
+  return current;
+}
+
 export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [app, setApp] = useState<ReadyApplication | null>(null);
@@ -34,7 +53,77 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
   const [copied, setCopied] = useState<string | null>(null);
   const [cvBusy, setCvBusy] = useState(false);
   const [cvMissing, setCvMissing] = useState(false);
+  const [cv, setCv] = useState<MyCvState | null>(null);
+  const [cvUploading, setCvUploading] = useState(false);
+  const [cvMsg, setCvMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [regenBusy, setRegenBusy] = useState(false);
+  const [regenMsg, setRegenMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [cvFresh, setCvFresh] = useState(false);
   const [now] = useState(() => Date.now());
+
+  const refreshCv = useCallback(async () => {
+    try {
+      setCv(await getMyCvState(userId));
+    } catch {
+      setCv(null);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    void refreshCv();
+  }, [refreshCv]);
+
+  async function onPickCv(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setCvUploading(true);
+    setCvMsg(null);
+    const err = await uploadMyCvFile(userId, f);
+    setCvUploading(false);
+    if (err) {
+      setCvMsg({ kind: "error", text: err });
+      return;
+    }
+    setCvMissing(false);
+    setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. ${GUIDE_NAME} le lit…` });
+    await refreshCv();
+    try {
+      const parsed = await analyseCvFile(userId, f);
+      setCvFresh(Boolean(parsed));
+      setCvMsg(
+        parsed
+          ? {
+              kind: "ok",
+              text: `C'est fait : ${f.name} est enregistré et ${GUIDE_NAME} l'a lu. Refais le message pour qu'il s'appuie sur ton CV.`,
+            }
+          : {
+              kind: "error",
+              text: `${f.name} est enregistré, mais je n'y trouve presque pas de texte (CV scanné ou en image ?). Colle le texte de ton CV dans Mon CV pour que je m'en serve.`,
+            },
+      );
+    } catch {
+      setCvMsg({ kind: "ok", text: `C'est fait : ${f.name} est enregistré. Tu peux le télécharger pour le joindre.` });
+    }
+  }
+
+  async function regenerate() {
+    if (!app) return;
+    setRegenBusy(true);
+    setRegenMsg(null);
+    const better = await improveApplicationText(app.id, true);
+    setRegenBusy(false);
+    if (better) {
+      setApp(better);
+      setBody(better.body);
+      setCvFresh(false);
+      setRegenMsg({ kind: "ok", text: "Nouveau message prêt. Relis-le avant d'envoyer." });
+    } else {
+      setRegenMsg({ kind: "error", text: "Je n'arrive pas à refaire le message pour le moment. Réessaie dans une minute." });
+    }
+  }
+
 
   useEffect(() => {
     let alive = true;
@@ -47,6 +136,13 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           setApp(existing);
           setBody(existing.body);
           setPhase("ready");
+          if (existing.generation_model === "modele-redige-v1" && existing.status === "ready") {
+            const better = await upgradeText(existing, jobId);
+            if (alive && better !== existing) {
+              setApp(better);
+              setBody(better.body);
+            }
+          }
         } else {
           setPhase("idle");
         }
@@ -65,11 +161,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       const res = await prepareApplication(jobId);
       if (res.quota) setQuota(res.quota);
       if ((res.status === "created" || res.status === "existing") && res.application) {
-        let ready = res.application;
-        if (res.status === "created" && ready.generation_model === "modele-redige-v1") {
-          const better = await improveApplicationText(ready.id);
-          if (better) ready = better;
-        }
+        const ready = res.status === "created" ? await upgradeText(res.application, jobId) : res.application;
         setApp(ready);
         setBody(ready.body);
         setPhase("ready");
@@ -101,6 +193,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
     setCvBusy(false);
     if (!link) {
       setCvMissing(true);
+      void refreshCv();
       return;
     }
     window.open(link.url, "_blank", "noopener");
@@ -165,15 +258,20 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       {(phase === "idle" || phase === "working") && (
         <div className="rap-start">
           <button className="btn btnPrimary" onClick={prepare} disabled={phase === "working" || (quota ? !quota.has_pass && quota.free_left === 0 : false)}>
-            {phase === "working" ? "Ama rédige ton message…" : "Préparer ma candidature"}
+            {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Préparer ma candidature"}
           </button>
           {phase === "working" && (
-            <p className="rap-muted" role="status">Ça prend une vingtaine de secondes. Reste sur la page.</p>
+            <p className="rap-muted" role="status">Ça prend environ une minute. Tu peux rester sur la page.</p>
           )}
           {phase === "idle" && freeLine && <p className="rap-muted">{freeLine}</p>}
+          {phase === "idle" && cv && !cv.hasFile && (
+            <p className="rap-muted">
+              Pense à ton CV : tu pourras l'ajouter juste après, ici même, pour le joindre à ton e-mail.
+            </p>
+          )}
           {phase === "idle" && quota && !quota.has_pass && quota.free_left === 0 && (
             <p className="rap-muted">
-              Avec le <Link to="/pass">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares autant que tu veux, jusqu'à 30 par mois.
+              Avec le <Link to="/pass?plan=pass_30d">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares jusqu'à 30 par mois.
             </p>
           )}
         </div>
@@ -182,7 +280,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       {phase === "quota" && (
         <div className="rap-start">
           <p>{freeLine}</p>
-          <Link className="btn btnPrimary" to="/pass">
+          <Link className="btn btnPrimary" to="/pass?plan=pass_30d">
             Voir le pass 30 jours ({passPriceLabel()})
           </Link>
         </div>
@@ -262,20 +360,90 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
             <button className="btn btnGhost" onClick={() => copy(body, "body")}>
               {copied === "body" ? "Message copié" : "Copier le message"}
             </button>
-          </div>
-
-          <div className="rap-cv">
-            <strong>Ton CV</strong> : la messagerie ne peut pas le joindre toute seule. Ajoute-le en pièce jointe avant d'envoyer.
-            <div className="rap-actions">
-              <button className="btn btnGhost" onClick={downloadCv} disabled={cvBusy}>
-                {cvBusy ? "Un instant…" : "Télécharger mon CV"}
+            {app.status === "ready" && (
+              <button className={cvFresh ? "btn btnPrimary" : "btn btnGhost"} onClick={regenerate} disabled={regenBusy}>
+                {regenBusy ? `${GUIDE_NAME} réécrit…` : cvFresh ? "Refaire le message avec mon CV" : "Refaire le message"}
               </button>
-              {cvMissing && (
-                <span className="rap-muted">
-                  Tu n'as pas encore déposé de CV. <Link to="/me/cv">Dépose-le ici</Link>.
-                </span>
+            )}
+          </div>
+          {regenMsg && (
+            <p className={regenMsg.kind === "ok" ? "rap-ok" : "rap-warn"} role="status">
+              {regenMsg.text}
+            </p>
+          )}
+
+          {app.match_notes?.exigences?.length ? (
+            <div className="rap-match">
+              <strong>Ce que demande l'offre, et ce que montre ton CV</strong>
+              <ul>
+                {app.match_notes.exigences.map((e, i) => (
+                  <li key={i} className={e.preuve ? "rap-match-ok" : "rap-match-gap"}>
+                    <span className="rap-match-req">{e.exigence}</span>
+                    <span className="rap-match-proof">
+                      {e.preuve ? e.preuve : "Rien dans ton CV pour l'instant. Si tu l'as fait, ajoute-le à ton CV et au message."}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {!app.match_notes.cv_utilise && (
+                <p className="rap-muted">
+                  Ce message est écrit sans ton CV. Ajoute ton CV ci-dessous, puis refais le message : il citera tes vraies
+                  réalisations.
+                </p>
               )}
             </div>
+          ) : null}
+
+          <div className="rap-cv">
+            <strong>Ton CV</strong> : la messagerie ne peut pas le joindre toute seule. Télécharge-le, puis
+            ajoute-le en pièce jointe avant d'envoyer.
+            {cv && !cv.hasFile && (
+              <p className="rap-muted">
+                {cv.hasTextOnly
+                  ? "Ton CV est enregistré comme texte sur JobRadar, mais il manque le fichier à joindre. Ajoute ton CV en PDF ou en Word."
+                  : "Tu n'as pas encore ajouté de CV. Ajoute-le ici en PDF ou en Word, une seule fois : il servira pour toutes tes candidatures."}
+              </p>
+            )}
+            <div className="rap-actions">
+              {cv?.hasFile ? (
+                <>
+                  <button className="btn btnPrimary" onClick={downloadCv} disabled={cvBusy}>
+                    {cvBusy ? "Un instant…" : "Télécharger mon CV"}
+                  </button>
+                  <button className="btn btnGhost" onClick={() => fileRef.current?.click()} disabled={cvUploading}>
+                    {cvUploading ? "Envoi en cours…" : "Remplacer mon CV"}
+                  </button>
+                </>
+              ) : (
+                <button className="btn btnPrimary" onClick={() => fileRef.current?.click()} disabled={cvUploading}>
+                  {cvUploading ? "Envoi en cours…" : "Ajouter mon CV"}
+                </button>
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="visually-hidden"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={onPickCv}
+              />
+            </div>
+            {cv?.hasFile && cv.filename && !cvMsg && <p className="rap-muted">Fichier enregistré : {cv.filename}</p>}
+            {cvMsg && (
+              <p className={cvMsg.kind === "ok" ? "rap-ok" : "rap-warn"} role="status">
+                {cvMsg.text}
+              </p>
+            )}
+            {cvMissing && !cv?.hasFile && (
+              <p className="rap-warn">Je ne trouve pas ton fichier de CV. Ajoute-le avec le bouton ci-dessus.</p>
+            )}
+            {cv && !cv.hasSignature && (
+              <p className="rap-muted">
+                Ajoute aussi ton nom et ton téléphone dans <Link to="/profile">ton profil</Link> : {GUIDE_NAME} les met en bas
+                de tes prochains messages.
+              </p>
+            )}
           </div>
 
           {app.status === "ready" && (

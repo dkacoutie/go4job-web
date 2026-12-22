@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
-import go4jobLogo from "./assets/go4job-logo.png";
+import { JobRadarBrand } from "./components/PublicHeader";
 import "./AuthPage.css";
 
 export default function ResetPasswordPage() {
@@ -28,7 +28,7 @@ export default function ResetPasswordPage() {
 
     if (!session) {
       setErrorMsg(
-        "Lien invalide ou expiré. Reviens sur la page Connexion et clique sur “Mot de passe oublié ?” pour recevoir un nouveau lien."
+        "Ce lien a expiré. Reviens sur la page de connexion et touche « Mot de passe oublié ? » pour en recevoir un nouveau."
       );
     }
   }, [loading, session]);
@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
 
-      setInfoMsg("Mot de passe mis à jour. Tu peux te reconnecter.");
+      setInfoMsg("C’est fait : ton nouveau mot de passe est enregistré. Tu peux te connecter.");
       await supabase.auth.signOut();
       navigate("/auth", { replace: true });
     } catch {
@@ -71,15 +71,15 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-shell--v2 auth-shell--reset">
       <div className="auth-top">
         <button
           type="button"
           className="auth-brand"
           onClick={() => navigate("/")}
-          aria-label="Aller au dashboard"
+          aria-label="JobRadar, retour à l'accueil"
         >
-          <img src={go4jobLogo} alt="JobRadar" className="auth-brand-logo" draggable={false} />
+          <JobRadarBrand />
         </button>
 
         <a
@@ -89,14 +89,14 @@ export default function ResetPasswordPage() {
             navigate("/auth", { replace: true });
           }}
         >
-          Retour connexion
+          Retour à la connexion
         </a>
       </div>
 
       <div className="auth-main">
         <section className="hero">
           <div className="hero-content">
-            <h1 className="heroTitle">Réinitialisation</h1>
+            <h1 className="auth-title">Nouveau mot de passe</h1>
             <p>Choisis un nouveau mot de passe pour ton compte.</p>
 
             <div className="hero-badges">

@@ -1,17 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatDateFr, listReadyApplications, type ReadyApplication } from "../../lib/readyApplication";
+import { supabase } from "../../lib/supabaseClient";
 import "./ReadyApplicationPanel.css";
 
 // Liste des candidatures prêtes, avec la relance quand elle arrive.
+// La table jobs ne laisse lire que les offres ouvertes : une offre absente de
+// la réponse est close. Une candidature classée sur une offre close ne
+// s'affiche plus ; une prête ou envoyée s'affiche sans lien vers l'offre.
+async function loadWithAvailability(): Promise<{ rows: ReadyApplication[]; open: Set<string> }> {
+  const rows = await listReadyApplications();
+  const ids = Array.from(new Set(rows.map((r) => r.job_id).filter(Boolean)));
+  if (ids.length === 0) return { rows, open: new Set() };
+  const { data, error } = await supabase.from("jobs").select("id").in("id", ids);
+  if (error) return { rows, open: new Set(ids) };
+  return { rows, open: new Set(((data ?? []) as { id: string }[]).map((j) => j.id)) };
+}
+
 export function ReadyApplicationsList() {
   const [items, setItems] = useState<ReadyApplication[] | null>(null);
+  const [openJobs, setOpenJobs] = useState<Set<string>>(new Set());
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
     let alive = true;
-    listReadyApplications()
-      .then((rows) => alive && setItems(rows))
+    loadWithAvailability()
+      .then(({ rows, open }) => {
+        if (!alive) return;
+        setOpenJobs(open);
+        setItems(rows.filter((r) => r.status !== "closed" || open.has(r.job_id)));
+      })
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;
@@ -36,13 +54,17 @@ export function ReadyApplicationsList() {
                   ? "À relancer aujourd'hui"
                   : `Envoyée le ${formatDateFr(a.sent_at)}, relance le ${formatDateFr(a.followup_due_at)}`
                 : "Classée";
+          const isOpen = openJobs.has(a.job_id);
+          const label = (
+            <>
+              <strong>{a.job_title ?? "Offre"}</strong>
+              {a.company_name ? ` · ${a.company_name}` : ""}
+            </>
+          );
           return (
             <li key={a.id} className={due ? "is-due" : undefined}>
-              <Link to={`/jobradar/jobs/${a.job_id}`}>
-                <strong>{a.job_title ?? "Offre"}</strong>
-                {a.company_name ? ` · ${a.company_name}` : ""}
-              </Link>
-              <span className="rap-muted">{state}</span>
+              {isOpen ? <Link to={`/jobradar/jobs/${a.job_id}`}>{label}</Link> : <span>{label}</span>}
+              <span className="rap-muted">{isOpen ? state : `Offre close · ${state}`}</span>
             </li>
           );
         })}

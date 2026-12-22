@@ -147,7 +147,7 @@ const PLAN_CARD_DETAILS: Record<string, { benefit: string; bullets: string[] }> 
   pass_7d: {
     benefit: "7 jours pour découvrir JobRadar et repérer tes premières opportunités.",
     bullets: [
-      "Accès complet aux offres débloquées",
+      "Jusqu'à 30 candidatures prêtes",
       "Alertes ciblées selon ton profil",
       "Paiement unique, sans abonnement",
     ],
@@ -163,7 +163,7 @@ const PLAN_CARD_DETAILS: Record<string, { benefit: string; bullets: string[] }> 
   pass_90d: {
     benefit: "90 jours pour suivre tes opportunités plus longtemps, au meilleur rapport durée/prix.",
     bullets: [
-      "Tout l’accès JobRadar pendant 90 jours",
+      "Candidatures prêtes pendant 90 jours",
       "Plus de temps pour suivre les bonnes offres",
       "Meilleur rapport durée/prix",
     ],
@@ -174,12 +174,12 @@ const FAQ_ITEMS = [
   {
     question: "Qu’est-ce qui est gratuit sur JobRadar ?",
     answer:
-      "Tu peux créer ton compte, lancer une recherche et voir un aperçu de 4 offres, avec une alerte active par email, sans carte bancaire. Un pass débloque l’accès aux offres complètes, le lien de candidature, la sauvegarde d’offres et plusieurs alertes actives en parallèle.",
+      "Toutes les offres, en entier, avec le lien pour postuler, la sauvegarde d’offres et les alertes par e-mail. Une candidature prête est offerte chaque semaine. Aucune carte bancaire n’est demandée.",
   },
   {
-    question: "Que débloque un pass JobRadar ?",
+    question: "À quoi sert un pass JobRadar ?",
     answer:
-      "Un pass te donne accès aux offres complètes et aux fonctionnalités prévues pendant la durée choisie. Tu peux consulter, suivre et organiser plus facilement les opportunités qui correspondent à ta recherche.",
+      "Les offres restent gratuites. Le pass te donne jusqu’à 30 candidatures prêtes pendant la durée choisie, en un seul paiement.",
   },
   {
     question: "Quand mon accès est-il activé ?",
@@ -280,11 +280,10 @@ export default function PricingPage() {
   usePageMeta({
     title: "Tarifs JobRadar - Pass et abonnements",
     description:
-      "Decouvrez les pass JobRadar pour acceder a toutes les offres d'emploi et candidater sans limite.",
+      "Les offres JobRadar sont gratuites. Les pass donnent jusqu'à 30 candidatures prêtes pendant la durée choisie.",
     path: "/pricing",
   });
   const cardsLogoSrc = `${import.meta.env.BASE_URL}logo-visa-mastercard.png`;
-  const mobileMoneyLogoSrc = `${import.meta.env.BASE_URL}mobile-money-operateurs.png`;
 
   const paystackPublicKey = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? "").trim();
   const paystackEnabled = Boolean(paystackPublicKey);
@@ -789,7 +788,7 @@ export default function PricingPage() {
         {!paystackEnabled && (
           <div className="pricing-error">Le paiement est temporairement indisponible. Réessaie dans quelques instants.</div>
         )}
-        {errorMsg && <div className="pricing-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="pricing-error" role="alert">{errorMsg}</div>}
         {paymentWaitPhase && <PaymentWaitingCard phase={paymentWaitPhase} reference={paymentWaitReference} />}
         {infoMsg && <div className="pricing-info">{infoMsg}</div>}
 
@@ -848,7 +847,7 @@ export default function PricingPage() {
           </section>
 
           {loading ? (
-            <div className="pricing-loading">Chargement...</div>
+            <div className="pricing-loading">Un instant…</div>
           ) : (
             <section className="pricing-grid">
               <div className="pricing-card" data-disabled="false">
@@ -866,7 +865,7 @@ export default function PricingPage() {
                 </div>
                 <ul className="pricing-card__bullets">
                   <li>Aperçu de 4 offres par recherche</li>
-                  <li>1 alerte active par email</li>
+                  <li>1 alerte active par e-mail</li>
                   <li>Aucune carte bancaire requise</li>
                 </ul>
 
@@ -972,7 +971,7 @@ export default function PricingPage() {
           <div className="pricing-payments__head">
             <div className="pricing-payments__title">Comment payer ?</div>
             <div className="pricing-payments__sub">
-              Carte bancaire et Mobile Money acceptés. Paiement sécurisé.
+              Carte bancaire (Visa, Mastercard) ou Mobile Money (Orange Money, MTN MoMo, Wave). Paiement sécurisé.
             </div>
           </div>
           <div className="pricing-payments__logos">
@@ -987,16 +986,12 @@ export default function PricingPage() {
                 decoding="async"
               />
             </div>
-            <div className="pricing-payments__logoCard">
-              <img
-                className="pricing-payments__logo pricing-payments__logo--mobile"
-                src={mobileMoneyLogoSrc}
-                alt="Orange Money, MTN Mobile Money, Moov Money et Wave"
-                width="250"
-                height="52"
-                loading="lazy"
-                decoding="async"
-              />
+            <div className="pricing-payments__logoCard pricing-payments__logoCard--mobile">
+              <div className="pricing-payments__chips" aria-label="Mobile Money : Orange Money, MTN Mobile Money et Wave">
+                <span className="pricing-payments__chip pricing-payments__chip--orange">Orange Money</span>
+                <span className="pricing-payments__chip pricing-payments__chip--mtn">MTN MoMo</span>
+                <span className="pricing-payments__chip pricing-payments__chip--wave">Wave</span>
+              </div>
             </div>
           </div>
         </section>
@@ -1024,7 +1019,7 @@ export default function PricingPage() {
           </div>
 
           {accountLoading ? (
-            <div className="pricing-loading">Chargement...</div>
+            <div className="pricing-loading">Un instant…</div>
           ) : payments.length === 0 ? (
             <div className="pass-empty">
               <p>Aucun paiement pour le moment.</p>

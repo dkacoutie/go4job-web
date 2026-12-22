@@ -25,6 +25,14 @@ import {
   type SelectedJob,
 } from "../preview_job_alert_digest/_lib.ts";
 import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
+import {
+  buildIntents,
+  countryColumnValues,
+  ajouterVariantes,
+  apprendreDesRefus,
+  duplicateKey,
+  titleSearchPatterns,
+} from "../_shared/jobradar/rapprochement.ts";
 import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
 const JOB_SELECT_COLUMNS = `
@@ -51,10 +59,13 @@ type ApplicationRow = {
 
 type FeedbackRow = {
   job_id?: string | null;
+  reason?: string | null;
 };
 
 type RecentDigestItemRow = {
   job_id?: string | null;
+  title?: string | null;
+  company_name?: string | null;
 };
 
 type ExistingNotificationLog = {
@@ -72,9 +83,12 @@ type ResendResult = {
 
 const CONFIRM_SEND = "SEND_JOB_ALERT_DIGEST_V2";
 const NOTIFICATION_CHANNEL = "job_alert_digest_v2";
+// Chaine WhatsApp JobRadar (compte Business +225 01 51 67 67 67, creee le 15/12/2026).
+const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO3q";
+const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "digest_history_v1_recent_exclusion";
+const CODE_VERSION = "rapprochement_v4_20261219";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -183,6 +197,7 @@ function buildHtml(params: {
   appUrl: string;
   unsubscribeUrl: string;
   calendrierHtml?: string;
+  pasPourMoi?: Record<string, string>;
 }) {
   const primaryUrl = `${params.appUrl}/jobradar/feed?source=email_digest_v2`;
   const editUrl = `${params.appUrl}/jobradar/onboarding?source=email_digest_v2`;
@@ -197,6 +212,7 @@ function buildHtml(params: {
             ${escapeHtml(job.title || "Offre JobRadar")}
           </a>
           ${meta ? `<div style="margin-top:4px;color:#64748b;font-size:13px;">${escapeHtml(meta)}</div>` : ""}
+          ${params.pasPourMoi?.[job.id] ? `<div style="margin-top:6px;font-size:12px;"><a href="${params.pasPourMoi[job.id]}" style="color:#64748b;text-decoration:underline;">Pas pour moi</a></div>` : ""}
         </td>
       </tr>
     `;
@@ -225,6 +241,14 @@ function buildHtml(params: {
             <tr><td style="padding:0 24px 8px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr>
             ${blockLabels ? `<tr><td style="padding:8px 24px 20px 24px;color:#111827;"><ul style="margin:0;padding-left:18px;">${blockLabels}</ul></td></tr>` : ""}
             ${params.calendrierHtml ?? ""}
+            <tr>
+              <td style="padding:4px 24px 20px 24px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 14px;background:#ecf7f0;border:1px solid #c9e8d4;border-radius:10px;color:#1f2937;font-size:14px;line-height:1.5;">
+                  ${escapeHtml(CHAINE_TEXTE)}<br>
+                  <a href="${CHAINE_WHATSAPP_URL}" style="display:inline-block;margin-top:8px;padding:9px 16px;background:#23704c;border-radius:999px;color:#ffffff;font-weight:800;text-decoration:none;">Suivre la chaîne WhatsApp</a>
+                </td></tr></table>
+              </td>
+            </tr>
             <tr>
               <td style="padding:16px 24px;border-top:1px solid #e5e7eb;color:#64748b;font-size:12px;text-align:center;">
                 <a href="${editUrl}" style="color:#64748b;text-decoration:underline;">Modifier mes criteres</a> ·
@@ -258,6 +282,9 @@ function buildText(params: {
     "",
     ...lines,
     ...(params.calendrierTexte ?? []),
+    "",
+    CHAINE_TEXTE,
+    `Suivre la chaîne WhatsApp : ${CHAINE_WHATSAPP_URL}`,
     "",
     `Voir mes offres selectionnees: ${params.appUrl}/jobradar/feed?source=email_digest_v2`,
     `Modifier mes criteres: ${params.appUrl}/jobradar/onboarding?source=email_digest_v2`,
@@ -317,7 +344,7 @@ async function fetchRecentlySentJobIds(
 
   return await supabase
     .from("jobradar_digest_items")
-    .select("job_id")
+    .select("job_id, title, company_name")
     .in("run_id", runIds)
     .returns<RecentDigestItemRow[]>();
 }
@@ -435,7 +462,9 @@ serve(async (req) => {
     return json(400, { ok: false, error: "invalid_json" });
   }
 
-  const dryRun = body.dry_run !== false;
+  // Fonction d'essai jobradar_tri_essai : même code, jamais d'envoi.
+  const essai = new URL(req.url).pathname.includes("jobradar_tri_essai");
+  const dryRun = essai || body.dry_run !== false;
   const mode = dryRun ? "dry_run" : "controlled_send";
   const userId = cleanString(body.user_id);
   const digestDate = digestDateFrom(body);
@@ -519,12 +548,14 @@ serve(async (req) => {
         .returns<ApplicationRow[]>(),
       supabase
         .from("job_feedback")
-        .select("job_id")
+        .select("job_id, reason")
         .eq("user_id", userId)
-        .eq("action", "dismissed")
+        .in("action", ["dismissed", "down"])
         .limit(5000)
         .returns<FeedbackRow[]>(),
-      fetchRecentlySentJobIds(supabase, userId, recentExclusionCutoff),
+      dryRun && (body as { ignore_history?: boolean }).ignore_history
+        ? Promise.resolve({ data: [] as RecentDigestItemRow[], error: null })
+        : fetchRecentlySentJobIds(supabase, userId, recentExclusionCutoff),
       supabase
         .from("email_suppressions")
         .select("reason, source")
@@ -587,19 +618,73 @@ serve(async (req) => {
       diagnostics.notes.push(
         `recent_digest_exclusion: ${recentlySentIds.size} job(s) already sent since ${recentExclusionCutoff} excluded from re-selection (JR-0052, window=${RECENT_DIGEST_EXCLUSION_DAYS}d).`,
       );
-      const relevanceFilter = buildRelevanceOrFilter(criteria);
+      // 19/12/2026 : rapprochement v2. Les offres déjà refusées ou déjà
+      // envoyées sont aussi écartées sous leurs copies (même titre, même employeur).
+      const intents = buildIntents(profile, alerts);
+      // Référentiel des métiers (ESCO, français et anglais) : autres intitulés du même métier.
+      const textesMetier = Array.from(new Set(intents.map((i) => i.texteMetier ?? "").filter(Boolean)));
+      if (textesMetier.length) {
+        const { data: variantes, error: variantesError } = await supabase
+          .rpc("jobradar_variantes_metier", { p_metiers: textesMetier });
+        if (variantesError) {
+          diagnostics.notes.push(`referentiel_metiers_indisponible: ${variantesError.message}`);
+        } else {
+          const rows = (variantes ?? []) as Array<{ metier: string; libelle: string; source: string }>;
+          for (const intent of intents) {
+            ajouterVariantes(intent, rows.filter((r) => r.metier === intent.texteMetier));
+          }
+        }
+      }
+      const dislikedKeys = new Set<string>(
+        (recentDigestRes.data ?? []).filter((row) => row.title).map((row) => duplicateKey(row)),
+      );
+      const dismissedJobIds = (feedbackRes.data ?? []).map((row) => cleanString(row.job_id)).filter(Boolean);
+      if (dismissedJobIds.length) {
+        const reasonById = new Map<string, string | null>(
+          (feedbackRes.data ?? []).map((row) => [cleanString(row.job_id), cleanString(row.reason) || null]),
+        );
+        const { data: refused } = await supabase
+          .from("jobs")
+          .select("id, title, company_name, country, location")
+          .in("id", dismissedJobIds.slice(0, 300));
+        for (const row of refused ?? []) dislikedKeys.add(duplicateKey(row));
+        // « Pas pour moi » : le tri apprend ce que la personne ne veut pas.
+        apprendreDesRefus(intents, (refused ?? []).map((row) => ({ ...row, reason: reasonById.get(String(row.id)) ?? null })));
+      }
+      diagnostics.notes.push(`intentions: ${JSON.stringify(intents.map((i) => ({ metier: i.label, variantes: i.heads.length, domaine: i.qualifiers, pays: i.countries ? Array.from(i.countries) : "tous", contrats: i.contracts ? Array.from(i.contracts) : "tous", niveau: i.level })))}`);
+      const patterns = titleSearchPatterns(intents);
+      const relevanceFilter = intents.length
+        ? (patterns.length ? patterns.map((p) => `title.ilike.*${p.replace(/e/g, "_")}*`).join(",") : null)
+        : buildRelevanceOrFilter(criteria);
+      const anyWorld = intents.some((i) => !i.countries && !i.remoteOnly);
+      const countryValues = anyWorld ? null : Array.from(new Set(intents.flatMap((i) => [
+        ...(countryColumnValues(i.countries) ?? []),
+        ...(i.allowRemote ? ["REMOTE"] : []),
+      ])));
       const candidateJobs: JobRow[] = [...(jobsRes.data ?? [])];
       if (relevanceFilter) {
-        const targetedRes = await supabase
-          .from("jobs")
-          .select(JOB_SELECT_COLUMNS)
-          .eq("is_active", true)
-          .or("is_expired.eq.false,is_expired.is.null")
-          .in("job_status", ["active", "stale"])
-          .or(relevanceFilter)
-          .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(300)
-          .returns<JobRow[]>();
+        const runTargeted = () => {
+          let targetedQuery = supabase
+            .from("jobs")
+            .select(JOB_SELECT_COLUMNS)
+            .eq("is_active", true)
+            .or("is_expired.eq.false,is_expired.is.null")
+            .in("job_status", ["active", "stale"])
+            .or(relevanceFilter);
+          if (countryValues && countryValues.length) targetedQuery = targetedQuery.in("country", countryValues);
+          return targetedQuery
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(400)
+            .returns<JobRow[]>();
+        };
+        let targetedRes = await runTargeted();
+        // Base occupée (plusieurs alertes en même temps) : une seconde tentative, pour
+        // qu'une personne ne reçoive jamais une alerte vide par manque de temps.
+        if (targetedRes.error && /timeout/i.test(targetedRes.error.message)) {
+          await new Promise((r) => setTimeout(r, 1500));
+          targetedRes = await runTargeted();
+          diagnostics.notes.push("targeted_jobs_retry_after_timeout");
+        }
 
         if (targetedRes.error) {
           diagnostics.notes.push(`targeted_jobs_lookup_failed: ${targetedRes.error.message}`);
@@ -626,6 +711,8 @@ serve(async (req) => {
         limit,
         minScorePreview,
         diagnostics,
+        intents,
+        dislikedKeys,
       });
       const realSendEligibleJobs = selectedJobs.filter((job) => job.score >= minScoreToSend);
       reason = reasonForCount({
@@ -634,6 +721,10 @@ serve(async (req) => {
         minPreview: minJobsPreview,
         minSend: minJobsToSend,
       });
+      if (intents.length === 0) {
+        selectedJobs = [];
+        reason = "metier_non_defini";
+      }
 
       if (selectedJobs.length < minJobsPreview) {
         recordBelowPreviewThresholdJobs(diagnostics, selectedJobs);
@@ -694,7 +785,16 @@ serve(async (req) => {
     };
 
     if (dryRun || !eligibleToSend) {
-      return json(200, { ok: true, ...responseBase });
+      return json(200, {
+        ok: true,
+        ...responseBase,
+        selected_jobs: dryRun
+          ? selectedJobs.map((job) => ({
+            id: job.id, title: job.title, company_name: job.company_name, country: job.country,
+            location: job.location, contract_type: job.contract_type, score: job.score, reasons: job.score_reasons,
+          }))
+          : undefined,
+      });
     }
 
     // Dates limites du calendrier CapCarriere, dans le meme e-mail (aucun envoi en plus).
@@ -710,13 +810,20 @@ serve(async (req) => {
         const rappels = rappelsAVenir(cal ?? [], new Date().toISOString().slice(0, 10));
         calendrierHtml = rappelsHtml(rappels);
         calendrierTexte = rappelsTexte(rappels);
-      } catch (_e) {
+      } catch {
         // Le calendrier ne doit jamais bloquer l'alerte.
         calendrierHtml = "";
         calendrierTexte = [];
       }
     }
-    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml });
+    // Lien « Pas pour moi » sous chaque offre : il ouvre une page de JobRadar qui demande
+    // de confirmer (un robot qui ouvre les liens d'un e-mail ne peut donc rien refuser).
+    const pasPourMoi: Record<string, string> = {};
+    for (const job of selectedJobs.slice(0, 5)) {
+      const t = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `pas_pour_moi:${userId}:${job.id}`);
+      pasPourMoi[job.id] = `${appUrl}/jobradar/pas-pour-moi?u=${encodeURIComponent(userId)}&j=${encodeURIComponent(job.id)}&t=${encodeURIComponent(t)}`;
+    }
+    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
     const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,

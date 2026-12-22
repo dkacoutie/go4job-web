@@ -3,7 +3,7 @@ import { createContext } from "react";
 // Audit JobRadar du 11/12/2026 : les offres sont gratuites pour tous les
 // candidats. Tant que ce drapeau est vrai, toute personne connectee a acces au
 // fil complet, aux fiches completes et aux alertes (hasAccess). Le pass reste
-// en vente : il debloque les candidatures pretes sans limite (hasActivePass,
+// en vente : il debloque jusqu'a 30 candidatures pretes (hasActivePass,
 // lu cote serveur, jamais force).
 // Cote base, save_job et la politique d insertion des candidatures n exigent
 // plus de pass depuis le 11/12/2026 : supabase/migrations/20261211170000_jobradar_gratuit_sans_pass.sql.

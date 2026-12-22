@@ -9,6 +9,7 @@ import {
 } from "./lib/partnerApplicationApi";
 import type { PartnerAccountRow } from "./lib/adminPartnersApi";
 import { PARTNER_PROGRAM_FAQ } from "./lib/partnerProgramContent";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./BecomePartnerPage.css";
 
 type PartnerApplicationFormState = {
@@ -47,7 +48,7 @@ const INITIAL_FORM: PartnerApplicationFormState = {
 };
 
 const PARTNER_ESSENTIAL_TERMS = [
-  "Cette page /devenir-partenaire sert uniquement à rejoindre le programme.",
+  "L’inscription est gratuite et se fait sur cette page.",
   "Votre lien personnel et votre code partenaire sont fournis après activation.",
   "La commission porte sur le premier pass payé du client.",
 ];
@@ -108,10 +109,10 @@ function mapPartnerApplicationError(message: string) {
     return "Le nom du partenaire est requis.";
   }
   if (lower.includes("authenticated_email_required")) {
-    return "Un email de compte est requis pour créer le compte partenaire.";
+    return "Une adresse e-mail de compte est requise pour créer le compte partenaire.";
   }
   if (lower.includes("duplicate key") && lower.includes("contact_email")) {
-    return "Cette adresse email est déjà utilisée par un autre compte partenaire.";
+    return "Cette adresse e-mail est déjà utilisée par un autre compte partenaire.";
   }
 
   return "Impossible d'activer le compte partenaire pour le moment.";
@@ -172,6 +173,11 @@ function partnerStatusCopy(partner: PartnerAccountRow) {
 }
 
 export default function BecomePartnerPage() {
+  usePageMeta({
+    title: "Devenir partenaire",
+    description: "Recommande JobRadar avec ton lien et ton code personnels, et suis tes recommandations depuis ton espace partenaire.",
+    path: "/devenir-partenaire",
+  });
   const navigate = useNavigate();
   const { session, loading } = useSession();
   const { pushToast } = useToast();
@@ -273,7 +279,7 @@ export default function BecomePartnerPage() {
     }
 
     if (!emailIsValid) {
-      setErrorMsg("Renseignez une adresse email valide.");
+      setErrorMsg("Indiquez une adresse e-mail valide.");
       return;
     }
 
@@ -323,7 +329,7 @@ export default function BecomePartnerPage() {
       <div className="partnerApply">
         <section className="partnerApply__state card">
           <h1>Devenir partenaire</h1>
-          <p className="subtitle">Chargement du parcours partenaire...</p>
+          <p className="subtitle">Un instant…</p>
         </section>
       </div>
     );
@@ -402,11 +408,11 @@ export default function BecomePartnerPage() {
                     Présentez simplement votre profil, votre structure ou votre audience. Votre espace partenaire sera créé après activation.
                   </div>
                 </div>
-                <span className="badge badge--blue">Programme officiel</span>
+                
               </div>
 
               <p className="partnerApply__intro">
-                Cette page permet de rejoindre le programme partenaires JobRadar. Une fois l’accès activé, votre espace partenaire vous donne votre lien personnel, votre code de recommandation et le suivi de votre activité.
+                Une fois votre compte activé, votre espace partenaire vous donne votre lien personnel, votre code de recommandation et le suivi de vos ventes.
               </p>
 
               {(!session || infoMsg || errorMsg) && (
@@ -449,7 +455,7 @@ export default function BecomePartnerPage() {
                 </label>
 
                 <label className="partnerApply__label">
-                  Email de contact *
+                  E-mail de contact *
                   <input
                     className={`partnerApply__input${form.contactEmail && !emailIsValid ? " is-error" : ""}`}
                     type="email"

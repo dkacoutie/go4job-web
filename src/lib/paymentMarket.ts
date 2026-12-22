@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabaseClient";
+import { browserInAfricaTimeZone } from "./passPrice";
 
 export type PaymentMarket = "eur" | "xof";
 
@@ -151,7 +152,8 @@ function buildGuestResolution(preferredMarket?: PaymentMarket | null): PaymentMa
   }
 
   const localeRegion = extractLocaleRegion(locale);
-  if (isEuropeMarketCountry(localeRegion)) {
+  // Un téléphone réglé en « fr-FR » à Abidjan reste en FCFA.
+  if (isEuropeMarketCountry(localeRegion) && !browserInAfricaTimeZone()) {
     return buildResolution("eur", "geoip_locale", locale);
   }
 

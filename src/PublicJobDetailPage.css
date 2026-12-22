@@ -24,6 +24,19 @@
   text-decoration: underline;
 }
 
+.jobDetail__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.jobDetail__cityLink {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
 .jobDetail__head h1 {
   margin: 0;
   font-family: var(--font-display);
@@ -112,16 +125,110 @@
   margin-bottom: 0;
 }
 
+/* 20/12/2026 : description rangée en sections (intitulés, listes, pastilles),
+   inspirée des fiches Welcome to the Jungle et Indeed : intitulés nets,
+   paragraphes aérés, listes à puces, informations courtes en pastilles. */
 .jobDetail__desc h2,
 .jobDetail__desc h3,
-.jobDetail__desc h4 {
-  font-size: 16px;
-  margin: 18px 0 6px;
+.jobDetail__desc h4,
+.jobDetail__desc .jd-desc-heading {
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  margin: 26px 0 8px;
+}
+
+.jobDetail__desc > :first-child,
+.jobDetail__desc > div:first-child > :first-child {
+  margin-top: 0;
+}
+
+.jobDetail__desc p {
+  margin: 0 0 12px;
 }
 
 .jobDetail__desc ul,
 .jobDetail__desc ol {
-  padding-left: 20px;
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.jobDetail__desc li {
+  margin: 0 0 6px;
+  padding-left: 2px;
+}
+
+.jobDetail__desc li::marker {
+  color: var(--brand-500);
+}
+
+.jobDetail__desc ul.jd-facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+.jobDetail__desc ul.jd-facts li {
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  border: 1px solid var(--brand-100);
+  color: var(--brand-800);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.jobDetail__desc .jd-deadline,
+.jobDetail__desc ul.jd-facts li.jd-deadline {
+  color: var(--warning-600);
+  font-weight: 600;
+}
+
+.jobDetail__desc ul.jd-facts li.jd-deadline {
+  background: var(--warning-100);
+  border-color: transparent;
+}
+
+.jobDetail__desc table {
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.jobDetail__desc td,
+.jobDetail__desc th {
+  border: 1px solid var(--border-strong);
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.jobDetail__readMore {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.jobDetail__readMore a {
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
+@media (max-width: 640px) {
+  .jobDetail__desc {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .jobDetail__desc ul.jd-facts li {
+    font-size: 13.5px;
+  }
 }
 
 .jobDetail__desc a {
@@ -275,4 +382,93 @@
 .ccPromo .ccPromo__price {
   margin-top: 8px;
   font-weight: 700;
+.jobDetail__desc a.jobDesc__postuler { font-weight: 700; color: var(--primary, #1d4ed8); text-decoration: underline; }
+
+/* ===== Refonte 19/12/2026 : deux colonnes comme Indeed ou Welcome to the Jungle =====
+   À gauche l'offre, à droite un encadré qui reste visible pour postuler.
+   Sur téléphone : une colonne, et un bouton « Postuler » toujours à portée de pouce. */
+.jobDetail { max-width: none; }
+
+.jobDetail__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "head side"
+    "body side"
+    "guide side"
+    "wa side"
+    "more side";
+  column-gap: 28px;
+  row-gap: 18px;
+  align-items: start;
+}
+.jobDetail__layout > .jobDetail__head { grid-area: head; }
+.jobDetail__layout > .jobDetail__side { grid-area: side; }
+.jobDetail__layout > .rap-teaser { grid-area: side; }
+.jobDetail__layout > .jobDetail__body { grid-area: body; }
+.jobDetail__layout > .jobDetail__guide { grid-area: guide; }
+.jobDetail__layout > .jobDetail__waChannel { grid-area: wa; }
+.jobDetail__layout > .jobDetail__more { grid-area: more; }
+
+.jobDetail__side {
+  position: sticky;
+  top: 86px;
+  display: grid;
+  gap: 14px;
+}
+
+.jobDetail__side .jobDetail__apply {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.jobDetail__applyTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brand-900);
+}
+.jobDetail__side .jobDetail__apply .btn { width: 100%; min-height: 50px; font-size: 16px; }
+.jobDetail__side .jobDetail__apply span { line-height: 1.5; }
+
+.jobDetail__side .rap-teaser { margin: 0; }
+
+.jobDetail__head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.6vw, 36px);
+  line-height: 1.15;
+  color: var(--brand-900);
+}
+
+.jobDetail__body { font-size: 15.5px; line-height: 1.7; color: var(--text-soft); }
+
+.jobDetail__stickyApply { display: none; }
+
+@media (max-width: 980px) {
+  .jobDetail__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "side" "body" "guide" "wa" "more";
+  }
+  .jobDetail__side { position: static; }
+}
+
+@media (max-width: 720px) {
+  .jobDetail { padding-bottom: 96px; }
+  .jobDetail__stickyApply {
+    display: block;
+    position: fixed;
+    z-index: 850;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
+  }
+  .jobDetail__stickyApply .btn { width: 100%; }
 }

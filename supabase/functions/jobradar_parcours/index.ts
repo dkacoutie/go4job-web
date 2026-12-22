@@ -1,0 +1,477 @@
+// jobradar_parcours : envoie le bon message d'Ama au bon inscrit.
+//
+// Modes (corps JSON { mode }) :
+//   preview : rend tous les messages avec un exemple, n'envoie rien.
+//   plan    : calcule qui recevrait quoi aujourd'hui, n'envoie rien.
+//   test    : envoie les messages d'exemple à l'adresse de test seulement
+//             (et sur son Telegram s'il est relié). Rien vers les inscrits.
+//   run     : envoi réel. Refusé tant que app_settings 'jobradar_parcours'
+//             n'a pas enabled = true, et il faut confirm = "ENVOYER".
+//
+// Appel protégé par CRON_SECRET (en-tête x-cron-secret ou Bearer).
+
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import {
+  PARCOURS_KEYS,
+  paysNomDepuis,
+  prenomDepuis,
+  renderEmail,
+  renderTelegram,
+  type OffreCarte,
+  type ParcoursContext,
+  type ParcoursKey,
+} from "../_shared/parcoursAma/messages.ts";
+import {
+  choisir,
+  priorite,
+  REGLAGES_PAR_DEFAUT,
+  type Candidat,
+  type ParcoursReglages,
+} from "../_shared/parcoursAma/choisir.ts";
+import { brevoPret, envoyerParBrevo } from "../_shared/envoiBrevo.ts";
+
+const APP_URL = "https://jobradar.go4jobapp.com";
+const AVATAR_URL = `${APP_URL}/ama/ama-avatar.png`;
+const UNSUBSCRIBE_BASE_URL = "https://fygsoucyzmfainnbdpvw.supabase.co/functions/v1/email_unsubscribe";
+const FROM_NAME = "Ama de JobRadar";
+// Seules adresses autorisées en mode test.
+const TEST_RECIPIENTS = ["d.kacoutie@gmail.com"];
+const INTERNAL = new Set(["d.kacoutie@gmail.com", "infos.go4job@gmail.com"]);
+
+type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string };
+
+function clean(v: string | undefined | null) {
+  let s = (v ?? "").trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) s = s.slice(1, -1).trim();
+  return s.toLowerCase().startsWith("bearer ") ? s.slice(7).trim() : s;
+}
+
+function autorise(req: Request) {
+  const secret = clean(Deno.env.get("CRON_SECRET"));
+  if (!secret) return false;
+  const auth = req.headers.get("authorization") ?? "";
+  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+  return bearer === secret || (req.headers.get("x-cron-secret") ?? "").trim() === secret;
+}
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+function masque(email: string) {
+  const [l, d] = email.split("@");
+  return l && d ? `${l.slice(0, 2)}***@${d}` : "***";
+}
+
+function dateFr(iso: string | null | undefined) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return `le ${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}`;
+}
+
+function exemple(key: ParcoursKey, unsubscribeUrl: string): ParcoursContext {
+  return {
+    prenom: "Aïcha",
+    poste: "Assistante de direction",
+    appUrl: APP_URL,
+    avatarUrl: AVATAR_URL,
+    unsubscribeUrl,
+    jobTitle: "Assistante de direction",
+    company: "Groupe Atlantique",
+    jobUrl: "/offres",
+    dateFin: "le jeudi 18 décembre",
+    jourGratuite: "lundi",
+    montant: "3 900 FCFA",
+    nbOffres: 1800,
+  };
+}
+
+// ------------------------------------------------ offres de la semaine
+
+const MOTS_VIDES = new Set([
+  "pour", "avec", "dans", "chez", "poste", "emploi", "offre", "senior", "junior", "stage", "stagiaire",
+  "charge", "chargee", "agent", "abidjan", "cote", "ivoire",
+]);
+
+function normaliser(t: string | null | undefined) {
+  return (t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Mots utiles du poste ou des alertes, sans accents, au singulier approximatif. */
+export function motsCles(textes: (string | null | undefined)[]) {
+  const mots = new Set<string>();
+  for (const t of textes) {
+    for (const w of normaliser(t).split(/[^a-z0-9]+/)) {
+      if (w.length < 4 || MOTS_VIDES.has(w)) continue;
+      mots.add(w.length > 6 ? w.replace(/(es|e|s)$/, "") : w);
+    }
+  }
+  return [...mots].slice(0, 8);
+}
+
+type LigneOffre = { id: string; title: string | null; company_name: string | null; location: string | null; sort_at: string | null };
+
+/**
+ * Offres publiées ces 7 derniers jours dans ses pays, triées par nombre de mots du
+ * poste ou des alertes présents dans le titre, puis par date. Moins de 3 offres qui
+ * correspondent : on prend les plus récentes du pays (offresCiblees = false).
+ */
+async function offresDeLaSemaine(
+  sb: SupabaseClient,
+  p: { textes: (string | null | undefined)[]; pays: string[] },
+  nombre: number,
+): Promise<{ offres: OffreCarte[]; ciblees: boolean }> {
+  const pays = p.pays.length ? p.pays : ["CI"];
+  const depuis = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  const { data, error } = await sb
+    .from("v_jobs_active")
+    .select("id, title, company_name, location, sort_at")
+    .overlaps("country_codes", pays)
+    .gte("sort_at", depuis)
+    .order("sort_at", { ascending: false, nullsFirst: false })
+    .limit(400);
+  if (error) throw new Error(`offres:${error.message}`);
+  const vues = new Set<string>();
+  const lignes = ((data ?? []) as LigneOffre[]).filter((o) => {
+    const cle = `${normaliser(o.title)}|${normaliser(o.company_name)}`;
+    if (!o.title || vues.has(cle)) return false;
+    vues.add(cle);
+    return true;
+  });
+  const mots = motsCles(p.textes);
+  const notees = lignes
+    .map((o, rang) => ({ o, rang, score: mots.filter((m) => normaliser(o.title).includes(m)).length }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.rang - b.rang);
+  const ciblees = notees.length >= 3;
+  const choisies = (ciblees ? notees.map((x) => x.o) : lignes).slice(0, nombre);
+  return {
+    ciblees,
+    offres: choisies.map((o) => ({ id: o.id, titre: (o.title ?? "").trim(), entreprise: o.company_name, lieu: o.location })),
+  };
+}
+
+async function contexteHebdo(sb: SupabaseClient, c: Candidat): Promise<Partial<ParcoursContext>> {
+  const { data: alertes } = await sb
+    .from("alerts")
+    .select("name, keywords, search_query, countries, country")
+    .eq("user_id", c.user_id)
+    .eq("is_active", true);
+  const textes: string[] = [c.poste ?? ""];
+  const pays = new Set<string>();
+  for (const a of (alertes ?? []) as { name: string | null; keywords: string[] | null; search_query: string | null; countries: string[] | null; country: string | null }[]) {
+    textes.push(a.search_query ?? "", ...(a.keywords ?? []));
+    for (const x of a.countries ?? []) pays.add(x.toUpperCase());
+    if (a.country) pays.add(a.country.toUpperCase());
+  }
+  if (c.country_code) pays.add(c.country_code.toUpperCase());
+  const premier = [...pays][0] ?? "CI";
+  const { offres, ciblees } = await offresDeLaSemaine(sb, { textes, pays: [...pays] }, c.digest_7j ? 3 : 5);
+  return {
+    offres,
+    offresCiblees: ciblees,
+    recoitDigest: c.digest_7j,
+    aCv: c.has_cv,
+    paysNom: paysNomDepuis(premier),
+    codePartage: c.user_id.replace(/[^a-f0-9]/gi, "").toLowerCase().slice(0, 12),
+  };
+}
+
+async function reglages(sb: SupabaseClient): Promise<ParcoursReglages> {
+  const { data } = await sb.from("app_settings").select("value").eq("key", "jobradar_parcours").maybeSingle();
+  const v = (data?.value ?? {}) as Partial<ParcoursReglages>;
+  return { ...REGLAGES_PAR_DEFAUT, ...v, enabled: v.enabled === true };
+}
+
+async function lienDesinscription(sb: SupabaseClient, c: { user_id: string | null; email: string }, emailKey: string, segment: string) {
+  const { data, error } = await sb
+    .from("email_unsubscribe_tokens")
+    .insert({ user_id: c.user_id, email: c.email, email_normalized: c.email.trim().toLowerCase(), email_key: emailKey, segment })
+    .select("token")
+    .single();
+  if (error || !data?.token) throw new Error(`unsubscribe_token:${error?.message ?? "missing"}`);
+  return `${UNSUBSCRIBE_BASE_URL}?token=${encodeURIComponent(data.token)}`;
+}
+
+async function envoyerEmail(
+  to: string,
+  r: ReturnType<typeof renderEmail>,
+  unsubscribeUrl: string,
+  key: string,
+  fournisseur: "resend" | "brevo" = "resend",
+) {
+  const desinscription = { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+  // Brevo seulement s'il est demandé dans les réglages ET configuré ; sinon Resend comme avant.
+  if (fournisseur === "brevo" && brevoPret()) {
+    return await envoyerParBrevo({
+      fromName: FROM_NAME,
+      to,
+      subject: r.subject,
+      html: r.html,
+      text: r.text,
+      replyTo: clean(Deno.env.get("RESEND_REPLY_TO")) || null,
+      headers: desinscription,
+      tags: ["jobradar_parcours", key.replace(/[^a-zA-Z0-9_-]/g, "_")],
+    });
+  }
+  const apiKey = clean(Deno.env.get("RESEND_API_KEY"));
+  const from = clean(Deno.env.get("RESEND_FROM"));
+  const replyTo = clean(Deno.env.get("RESEND_REPLY_TO"));
+  if (!apiKey || !from) throw new Error("resend_not_configured");
+  const adresse = from.includes("<") ? from.slice(from.indexOf("<") + 1, from.indexOf(">")) : from;
+  const payload: Record<string, unknown> = {
+    from: `${FROM_NAME} <${adresse}>`,
+    to,
+    subject: r.subject,
+    html: r.html,
+    text: r.text,
+    headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    tags: [{ name: "source", value: "jobradar_parcours" }, { name: "key", value: key.replace(/[^a-zA-Z0-9_-]/g, "_") }],
+  };
+  if (replyTo) payload.reply_to = replyTo;
+  const resp = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await resp.json().catch(() => ({}));
+  return { ok: resp.ok, id: typeof data?.id === "string" ? data.id : null, status: resp.status, fournisseur: "resend" as const };
+}
+
+async function envoyerTelegram(chatId: string, text: string) {
+  const token = clean(Deno.env.get("TELEGRAM_BOT_TOKEN"));
+  if (!token) return { ok: false, status: 0 };
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+  });
+  return { ok: resp.ok, status: resp.status };
+}
+
+// ------------------------------------------------ prix des Pass (lus dans la grille, jamais écrits en dur)
+
+type PrixPass = { d7: string; d30: string; d90: string };
+const UEMOA = new Set(["CI", "SN", "ML", "BF", "BJ", "TG", "NE", "GW"]);
+let prixCache: PrixPass | null | undefined;
+
+function fcfa(n: number) {
+  return `${n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} FCFA`;
+}
+
+async function prixPassFcfa(sb: SupabaseClient): Promise<PrixPass | null> {
+  if (prixCache !== undefined) return prixCache;
+  const { data } = await sb
+    .from("billing_plan_prices")
+    .select("amount_minor, currency, is_active, billing_plans!inner(code, is_active)")
+    .eq("currency", "XOF")
+    .eq("is_active", true);
+  const par: Record<string, number> = {};
+  for (const r of (data ?? []) as { amount_minor: number; billing_plans: { code: string; is_active: boolean } }[]) {
+    if (r.billing_plans?.is_active) par[r.billing_plans.code] = r.amount_minor;
+  }
+  prixCache = par.pass_7d && par.pass_30d && par.pass_90d
+    ? { d7: fcfa(par.pass_7d), d30: fcfa(par.pass_30d), d90: fcfa(par.pass_90d) }
+    : null;
+  return prixCache;
+}
+
+/** Les prix en FCFA ne sont cités qu'aux inscrits de la zone UEMOA (ou sans pays connu). Ailleurs, aucun prix. */
+function prixPour(c: { country_code: string | null }, prix: PrixPass | null) {
+  const pays = (c.country_code ?? "").toUpperCase();
+  return !pays || UEMOA.has(pays) ? prix : null;
+}
+
+function contexte(c: Candidat, unsubscribeUrl: string): ParcoursContext {
+  return {
+    prenom: prenomDepuis(c.full_name, c.email) || null,
+    poste: c.poste,
+    appUrl: APP_URL,
+    avatarUrl: AVATAR_URL,
+    unsubscribeUrl,
+    jobTitle: c.last_ready_title,
+    company: c.last_ready_company,
+    jobUrl: null,
+    dateFin: dateFr(c.pass_ends_at ?? c.last_pass_ended_at),
+    jourGratuite: "lundi",
+    montant: c.pending_payment_amount ? `${c.pending_payment_amount.toLocaleString("fr-FR")} ${c.pending_payment_currency ?? "FCFA"}` : null,
+    aPaye: c.ever_paid || !!c.last_pass_ended_at,
+    passActif: c.pass_active,
+  };
+}
+
+serve(async (req) => {
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  if (!autorise(req)) return json(401, { error: "unauthorized" });
+  const body = (await req.json().catch(() => ({}))) as Body;
+  const mode = body.mode ?? "plan";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const keys = (body.keys?.length ? body.keys : PARCOURS_KEYS).filter((k): k is ParcoursKey => PARCOURS_KEYS.includes(k as ParcoursKey));
+
+  if (mode === "preview") {
+    const prixApercu = await prixPassFcfa(sb);
+    return json(200, {
+      messages: keys.map((k) => {
+        const r = renderEmail(k, { ...exemple(k, `${UNSUBSCRIBE_BASE_URL}?token=exemple`), prixPass: prixApercu });
+        return { key: k, subject: r.subject, preheader: r.preheader, text: r.text, telegram: renderTelegram(k, exemple(k, "")) };
+      }),
+    });
+  }
+
+  if (mode === "test") {
+    const prixTest = await prixPassFcfa(sb);
+    // Le nouveau site est en ligne depuis le 11/12/2026 : les tests pointent vers lui.
+    const apercu = APP_URL;
+    const ex = exemple("ama_hebdo", "");
+    const hebdoTest = keys.includes("ama_hebdo")
+      ? await offresDeLaSemaine(sb, { textes: [ex.poste], pays: ["CI"] }, body.court ? 3 : 5)
+      : { offres: [], ciblees: false };
+    const ctxTest = (k: ParcoursKey, unsub: string): ParcoursContext => ({
+      ...exemple(k, unsub),
+      appUrl: apercu,
+      avatarUrl: `${apercu}/ama/ama-avatar.png`,
+      offres: hebdoTest.offres,
+      offresCiblees: hebdoTest.ciblees,
+      recoitDigest: body.court === true,
+      aCv: true,
+      paysNom: "Côte d'Ivoire",
+      aPaye: body.paye === true,
+      passActif: false,
+      prixPass: prixTest,
+    });
+    const resultats: Record<string, unknown>[] = [];
+    for (const to of TEST_RECIPIENTS) {
+      for (const k of keys) {
+        const unsub = `${UNSUBSCRIBE_BASE_URL}?token=test`;
+        const r = renderEmail(k, ctxTest(k, unsub));
+        const etiquette = body.paye ? "[TEST, a déjà payé]" : "[TEST]";
+        const res = await envoyerEmail(to, { ...r, subject: `${etiquette} ${r.subject}` }, unsub, `test_${k}`, body.fournisseur === "brevo" ? "brevo" : "resend");
+        resultats.push({ key: k, email: res.ok, status: res.status });
+        await new Promise((ok) => setTimeout(ok, 700)); // limite Resend : 2 envois par seconde
+      }
+    }
+    // Telegram : uniquement le compte relié à l'adresse de test.
+    const { data: liste } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const ids = (liste?.users ?? [])
+      .filter((u: { email?: string }) => TEST_RECIPIENTS.includes((u.email ?? "").trim().toLowerCase()))
+      .map((u: { id: string }) => u.id);
+    const { data: profils } = ids.length
+      ? await sb.from("profiles").select("telegram_chat_id").in("user_id", ids).not("telegram_chat_id", "is", null)
+      : { data: [] };
+    let telegramEnvoyes = 0;
+    for (const p of (profils ?? []) as { telegram_chat_id: string }[]) {
+      for (const k of keys) {
+        const t = renderTelegram(k, ctxTest(k, ""));
+        if (!t) continue;
+        const res = await envoyerTelegram(String(p.telegram_chat_id), `[TEST]\n${t}`);
+        if (res.ok) telegramEnvoyes++;
+        resultats.push({ key: k, telegram: res.ok, status: res.status });
+      }
+    }
+    return json(200, {
+      mode,
+      envoyes_a: TEST_RECIPIENTS,
+      emails_ok: resultats.filter((x) => x.email === true).length,
+      telegram_ok: telegramEnvoyes,
+      resultats,
+    });
+  }
+
+  const r = await reglages(sb);
+  const { data, error } = await sb.rpc("jobradar_parcours_candidats");
+  if (error) return json(500, { error: "candidats", detail: error.message });
+  const now = Date.now();
+  const decisions = (data as Candidat[])
+    .filter((c) => !INTERNAL.has(c.email_normalized))
+    .map((c) => ({ c, d: choisir(c, now, r) }))
+    .filter((x) => x.d)
+    .sort((a, b) => priorite(a.d!.key) - priorite(b.d!.key));
+  const prix = await prixPassFcfa(sb);
+
+  if (mode === "plan") {
+    const parMessage: Record<string, number> = {};
+    for (const x of decisions) parMessage[x.d!.key] = (parMessage[x.d!.key] ?? 0) + 1;
+    return json(200, {
+      mode,
+      reglages: r,
+      total: decisions.length,
+      par_message: parMessage,
+      exemples: decisions.slice(0, 10).map((x) => ({ email: masque(x.c.email), message: x.d!.key, raison: x.d!.raison })),
+    });
+  }
+
+  if (mode !== "run") return json(400, { error: "mode_inconnu" });
+  if (!r.enabled) return json(200, { mode, envoye: 0, raison: "parcours désactivé (app_settings jobradar_parcours.enabled)" });
+  if (body.confirm !== "ENVOYER") return json(400, { error: "confirmation_manquante" });
+  const heure = new Date(now).getUTCHours();
+  if (heure < 8 || heure >= 19) return json(200, { mode, envoye: 0, raison: "hors des heures d'envoi (8 h à 19 h)" });
+
+  const debutJour = new Date(now);
+  debutJour.setUTCHours(0, 0, 0, 0);
+  const { count } = await sb
+    .from("email_logs")
+    .select("id", { count: "exact", head: true })
+    .like("email_key", "ama\\_%")
+    .eq("dry_run", false)
+    .gte("created_at", debutJour.toISOString());
+  const pause = () => new Promise((ok) => setTimeout(ok, 700));
+  let reste = Math.min(r.plafond_jour - (count ?? 0), r.plafond_passage, body.limit ?? Infinity);
+  const journal = [];
+
+  for (const { c, d } of decisions) {
+    if (reste <= 0) break;
+    let extra: Partial<ParcoursContext> = {};
+    if (d!.key === "ama_hebdo") {
+      extra = await contexteHebdo(sb, c);
+      if ((extra.offres?.length ?? 0) < 3) {
+        journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: "moins de 3 offres cette semaine" });
+        continue;
+      }
+    }
+    const ctx = (u: string) => ({ ...contexte(c, u), prixPass: prixPour(c, prix), ...extra });
+    const unsub = await lienDesinscription(sb, c, d!.emailKey, renderEmail(d!.key, ctx("")).segment);
+    const rendu = renderEmail(d!.key, ctx(unsub));
+    // Réserver la ligne d'abord : la contrainte unique empêche un double envoi.
+    const { data: ligne, error: e1 } = await sb
+      .from("email_logs")
+      .insert({
+        user_id: c.user_id,
+        email: c.email,
+        email_normalized: c.email_normalized,
+        segment: rendu.segment,
+        email_key: d!.emailKey,
+        template_version: d!.key === "ama_hebdo" ? "ama_hebdo_v1" : "ama_v1",
+        subject: rendu.subject,
+        dry_run: false,
+        status: "queued",
+        metadata: { source: "jobradar_parcours", raison: d!.raison },
+      })
+      .select("id")
+      .single();
+    if (e1 || !ligne) {
+      journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: e1?.message ?? "deja_reserve" });
+      continue;
+    }
+    const res = await envoyerEmail(c.email, rendu, unsub, d!.emailKey, r.fournisseur ?? "resend");
+    await sb
+      .from("email_logs")
+      .update({ status: res.ok ? "sent" : "failed", resend_message_id: res.id, sent_at: res.ok ? new Date().toISOString() : null })
+      .eq("id", ligne.id);
+    let tg = null;
+    if (res.ok && r.telegram && c.telegram_chat_id && c.telegram_on) {
+      const t = renderTelegram(d!.key, ctx(unsub));
+      if (t) tg = await envoyerTelegram(c.telegram_chat_id, t);
+    }
+    journal.push({ email: masque(c.email), message: d!.key, envoye: res.ok, telegram: tg?.ok ?? null });
+    if (res.ok) reste--;
+    await pause();
+  }
+
+  return json(200, { mode, envoye: journal.filter((j) => j.envoye).length, journal });
+});

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
@@ -30,6 +31,41 @@ function statusBucket(s: ApplicationStatus): "queued" | "submitted" | "retired" 
   return "queued";
 }
 
+// Une offre close (retirée par le site d'origine ou expirée) ne reste pas
+// dans À postuler : elle passe dans le bloc « Offres closes », puis la tâche
+// de nuit jobradar_archiver_candidatures_closes l'archive au bout de 14 jours.
+// Une candidature envoyée reste dans Envoyées (historique), marquée close.
+function rowBucket(r: AppRow): "queued" | "submitted" | "retired" | "closed" {
+  const b = statusBucket(r.status);
+  if (b === "submitted") return "submitted";
+  if (!r.offre_disponible) return "closed";
+  return b;
+}
+
+// Recherche d'offres proches à partir du titre : la partie avant un tiret ou
+// une parenthèse, trois mots au plus (un titre entier ne trouve presque rien).
+function similarQueryFromTitle(title?: string | null) {
+  const head = (title ?? "").split(/\s[–—-]\s|\(|\/|,/)[0] ?? "";
+  const words = head
+    .replace(/[^\p{L}\p{N}\s'’]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 1)
+    .slice(0, 3);
+  return words.join(" ").trim();
+}
+
+function similarLink(title?: string | null) {
+  const q = similarQueryFromTitle(title);
+  return q ? `/jobradar/feed?q=${encodeURIComponent(q)}` : "/jobradar/feed";
+}
+
+function formatDateFr(value?: string | null) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+}
+
 type JobMini = {
   id: string;
   title?: string | null;
@@ -55,6 +91,29 @@ type AppRow = {
   submitted_at?: string | null;
   error_message?: string | null;
   jobs?: JobMini | null; // join
+  offre_disponible: boolean;
+  offre_close_le?: string | null;
+};
+
+// Ligne renvoyée par la fonction jobradar_mes_candidatures (voir la
+// migration 20261216213000) : la table jobs ne laisse lire que les offres
+// ouvertes, la fonction renvoie aussi le titre des offres closes.
+type RpcRow = {
+  id: number;
+  job_id: string;
+  status: ApplicationStatus;
+  created_at: string | null;
+  submitted_at: string | null;
+  error_message: string | null;
+  title: string | null;
+  company_name: string | null;
+  location: string | null;
+  country: string | null;
+  remote_type: string | null;
+  apply_url: string | null;
+  source_url: string | null;
+  offre_disponible: boolean;
+  offre_close_le: string | null;
 };
 
 function norm(s: string) {
@@ -123,60 +182,33 @@ export default function ApplicationsPage() {
     setErrorMsg(null);
 
     try {
-      const { data, error } = await supabase
-        .from("applications")
-        .select(
-          `
-          id,
-          user_id,
-          job_id,
-          status,
-          created_at,
-          submitted_at,
-          error_message,
-          jobs:jobs (
-            id,
-            title,
-            company_name,
-            location,
-            country,
-            remote_type,
-            apply_url,
-            source_url,
-            created_at,
-            updated_at
-          )
-        `
-        )
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
+      const { data, error } = await supabase.rpc("jobradar_mes_candidatures");
 
       if (error) throw error;
-      const normalized = (data ?? []).map((row) => {
-        const baseRow = row as {
-          id: number;
-          user_id: string;
-          job_id: string;
-          status: ApplicationStatus;
-          created_at: string | null;
-          submitted_at?: string | null;
-          error_message?: string | null;
-          jobs?: JobMini | JobMini[] | null;
-        };
-
-        const jobsField = Array.isArray(baseRow.jobs) ? baseRow.jobs[0] ?? null : baseRow.jobs ?? null;
-
-        return {
-          id: baseRow.id,
-          user_id: baseRow.user_id,
-          job_id: baseRow.job_id,
-          status: baseRow.status,
-          created_at: baseRow.created_at,
-          submitted_at: baseRow.submitted_at ?? null,
-          error_message: baseRow.error_message ?? null,
-          jobs: jobsField ?? null,
-        } satisfies AppRow;
-      });
+      const normalized = ((data ?? []) as RpcRow[]).map(
+        (r) =>
+          ({
+            id: r.id,
+            user_id: userId,
+            job_id: r.job_id,
+            status: r.status,
+            created_at: r.created_at,
+            submitted_at: r.submitted_at ?? null,
+            error_message: r.error_message ?? null,
+            offre_disponible: Boolean(r.offre_disponible),
+            offre_close_le: r.offre_close_le ?? null,
+            jobs: {
+              id: r.job_id,
+              title: r.title,
+              company_name: r.company_name,
+              location: r.location,
+              country: r.country,
+              remote_type: r.remote_type,
+              apply_url: r.apply_url,
+              source_url: r.source_url,
+            },
+          }) satisfies AppRow
+      );
       setRows(normalized);
     } catch {
       setErrorMsg(GENERIC_SERVER_ERROR);
@@ -190,18 +222,23 @@ export default function ApplicationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, session, userId]);
 
+  // Les offres closes non envoyées sortent des onglets : elles ont leur bloc à part.
+  const openRows = useMemo(() => rows.filter((r) => rowBucket(r) !== "closed"), [rows]);
+  const closedRows = useMemo(() => rows.filter((r) => rowBucket(r) === "closed"), [rows]);
+  const [showClosed, setShowClosed] = useState(false);
+
   const counts = useMemo(() => {
-    const c = { all: rows.length, queued: 0, submitted: 0, retired: 0 };
-    for (const r of rows) {
+    const c = { all: openRows.length, queued: 0, submitted: 0, retired: 0 };
+    for (const r of openRows) {
       const bucket = statusBucket(r.status);
       c[bucket] += 1;
     }
     return c;
-  }, [rows]);
+  }, [openRows]);
 
   const filtered = useMemo(() => {
     const qn = norm(q);
-    const byTab = tab === "all" ? rows : rows.filter((r) => statusBucket(r.status) === tab);
+    const byTab = tab === "all" ? openRows : openRows.filter((r) => statusBucket(r.status) === tab);
 
     if (!qn) return byTab;
 
@@ -214,7 +251,26 @@ export default function ApplicationsPage() {
       );
       return hay.includes(qn);
     });
-  }, [rows, tab, q]);
+  }, [openRows, tab, q]);
+
+  // « Retirer de ma liste » pour une offre close : la ligne est archivée
+  // (archived_at), rien n'est effacé.
+  async function archiveClosed(appId: number) {
+    if (!userId) return;
+    setUpdatingId(appId);
+    const { error } = await supabase
+      .from("applications")
+      .update({ archived_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .eq("id", appId);
+    setUpdatingId(null);
+    if (error) {
+      pushToast({ kind: "error", title: "Mise à jour impossible", message: GENERIC_SERVER_ERROR });
+      return;
+    }
+    setRows((prev) => prev.filter((r) => r.id !== appId));
+    pushToast({ kind: "success", title: "Offre retirée de ta liste", message: "Elle n’apparaîtra plus ici." });
+  }
 
   async function setStatus(appId: number, jobId: string, next: ApplicationStatus) {
     if (!userId) return;
@@ -292,12 +348,12 @@ export default function ApplicationsPage() {
   }
 
   return (
-    <div className="app-shell">
-      <main className="app-main">
+    <div className="apps-page">
+      <div className="apps-page__inner">
         <section className="app-hero">
           <div className="app-heroTop">
             <div>
-              <h1>Candidatures</h1>
+              <h1>Mes candidatures</h1>
               <p>
                 Tes offres sauvegardées et les candidatures que tu suis dans JobRadar.
                 <span className="app-pill">{counts.all} au total</span>
@@ -341,7 +397,7 @@ export default function ApplicationsPage() {
                 className="input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Rechercher par titre, entreprise, pays ou télétravail..."
+                placeholder="Rechercher : poste, entreprise, pays…"
               />
             </div>
           </div>
@@ -349,17 +405,25 @@ export default function ApplicationsPage() {
 
         <ReadyApplicationsList />
 
-        {errorMsg && <div className="app-error">Erreur : {errorMsg}</div>}
+        {errorMsg && <div className="app-error" role="alert">{errorMsg}</div>}
 
         {busy ? (
-          <div className="app-empty">Chargement des candidatures…</div>
+          <div className="app-empty">Un instant, on récupère tes candidatures…</div>
         ) : filtered.length === 0 ? (
-          <EmptyState
-            title="Tu n’as pas encore d’offres sauvegardées"
-            description="Explore les offres et ajoute celles qui t’intéressent à ta liste À postuler."
-            primaryAction={{ label: "Explorer les offres", to: "/jobradar/feed" }}
-            tone="info"
-          />
+          openRows.length === 0 ? (
+            <EmptyState
+              title={closedRows.length > 0 ? "Aucune offre ouverte dans ta liste" : "Tu n’as encore gardé aucune offre"}
+              description={
+                closedRows.length > 0
+                  ? "Les offres que tu avais gardées ont été retirées par les recruteurs. Explore les nouvelles offres pour en ajouter."
+                  : "Sur une offre qui t’intéresse, touche « Garder pour plus tard » : elle arrive ici, dans À postuler."
+              }
+              primaryAction={{ label: "Explorer les offres", to: "/jobradar/feed" }}
+              tone="info"
+            />
+          ) : (
+            <div className="app-empty">Aucune offre dans cet onglet.</div>
+          )
         ) : (
           <div className="app-grid">
             {filtered.map((r) => {
@@ -370,14 +434,14 @@ export default function ApplicationsPage() {
               return (
                 <div className="app-card" key={r.id}>
                   <div className="app-cardTop">
-                    <div className="app-title">{job?.title ?? "Offre"}</div>
+                    <div className="app-title">{cleanJobTitle(job?.title, job?.company_name).title}</div>
                     <span className={`chip chipStatus ${statusClass(r.status)}`}>{statusLabel(r.status)}</span>
                   </div>
 
                   <div className="app-meta">
-                    {(job?.company_name ?? "Entreprise non précisée") +
+                    {(cleanJobTitle(job?.title, job?.company_name).company ?? "Entreprise non indiquée") +
                       " · " +
-                      (job?.location ?? job?.country ?? "Lieu non précisé") +
+                      (job?.location ?? job?.country ?? "Lieu non indiqué") +
                       (job?.remote_type ? ` · ${job.remote_type}` : "")}
                   </div>
 
@@ -385,10 +449,22 @@ export default function ApplicationsPage() {
                     <div className="app-failNote">🗑️ Retirée de ta liste (tu peux la remettre quand tu veux).</div>
                   )}
 
+                  {!r.offre_disponible && (
+                    <div className="app-failNote">
+                      Offre close{r.offre_close_le ? ` le ${formatDateFr(r.offre_close_le)}` : ""}. Ta candidature reste dans ton historique.
+                    </div>
+                  )}
+
                   <div className="app-actions">
-                    <button className="btn btnPrimary" onClick={() => navigate(`/jobradar/jobs/${r.job_id}`)}>
-                      Voir l’offre →
-                    </button>
+                    {r.offre_disponible ? (
+                      <button className="btn btnPrimary" onClick={() => navigate(`/jobradar/jobs/${r.job_id}`)}>
+                        Voir l’offre →
+                      </button>
+                    ) : (
+                      <button className="btn btnGhost" onClick={() => navigate(similarLink(job?.title))}>
+                        Voir des offres similaires
+                      </button>
+                    )}
 
                     <div className="app-actionsRight">
                       {statusBucket(r.status) === "retired" ? (
@@ -437,7 +513,53 @@ export default function ApplicationsPage() {
             })}
           </div>
         )}
-      </main>
+
+        {!busy && closedRows.length > 0 && (
+          <section className="app-closed">
+            <button
+              className="app-closedToggle"
+              onClick={() => setShowClosed((v) => !v)}
+              aria-expanded={showClosed}
+            >
+              Offres closes ({closedRows.length}) {showClosed ? "▲" : "▼"}
+            </button>
+            <p className="app-closedHint">
+              Ces offres ont été retirées par le recruteur ou ont expiré. Elles quittent ta liste
+              automatiquement au bout de 14 jours.
+            </p>
+            {showClosed && (
+              <div className="app-grid">
+                {closedRows.map((r) => {
+                  const job = r.jobs;
+                  const isUpdating = updatingId === r.id;
+                  return (
+                    <div className="app-card isClosed" key={r.id}>
+                      <div className="app-cardTop">
+                        <div className="app-title">{job?.title ?? "Offre"}</div>
+                        <span className="chip chipStatus chipRetired">Offre close</span>
+                      </div>
+                      <div className="app-meta">
+                        {[job?.company_name, job?.location ?? job?.country].filter(Boolean).join(" · ")}
+                        {r.offre_close_le ? ` · close le ${formatDateFr(r.offre_close_le)}` : ""}
+                      </div>
+                      <div className="app-actions">
+                        <button className="btn btnPrimary" onClick={() => navigate(similarLink(job?.title))}>
+                          Voir des offres similaires
+                        </button>
+                        <div className="app-actionsRight">
+                          <button className="btn btnGhost" disabled={isUpdating} onClick={() => archiveClosed(r.id)}>
+                            Retirer de ma liste
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

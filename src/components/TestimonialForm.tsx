@@ -74,7 +74,7 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
       pushToast({
         kind: "success",
         title: "Avis envoye",
-        message: "Merci ! Ton avis sera visible apres validation par l'equipe.",
+        message: "Merci ! Ton avis sera visible après validation par l'équipe.",
       });
     } catch (err) {
       pushToast({
@@ -94,7 +94,7 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
       <div className="profile-section__head">
         <h2 className="profile-section__title">Laisser un avis</h2>
         <p className="profile-section__text">
-          Ton avis peut etre affiche sur la page d'accueil de JobRadar apres validation.
+          Ton avis peut être affiché sur la page d'accueil de JobRadar après validation.
         </p>
       </div>
 

@@ -1,0 +1,561 @@
+// JobRadar : alertes et rappels d'Ama sur WhatsApp, mode gratuit.
+//
+// Règles (validées par Dieudonné le 13 déc. 2026) :
+// - le candidat écrit le premier (lien du profil avec un code JR-XXXXXX) ;
+// - Ama n'écrit que dans la fenêtre gratuite de 24 h ouverte par le candidat, jamais de modèle payant ;
+// - une offre doit vraiment correspondre au profil, sinon rien ne part (sauf rappel de profil ou
+//   question mensuelle sur les entretiens) ;
+// - un message par jour au plus, entre 7 h et 20 h à l'heure du candidat ;
+// - rappel de profil une fois par semaine, deux fois au total ;
+// - STOP arrête tout ;
+// - jamais la même offre par e-mail et par WhatsApp (même journal que le digest e-mail) ;
+// - quota mensuel JobRadar (app_settings.jobradar_whatsapp.monthly_cap) : le reste des 1 000
+//   messages gratuits du numéro reste à Nexora.
+//
+// Routes :
+//   POST /register : Nexora enregistre la clé de la passerelle (période ouverte, une seule fois)
+//   POST /inbound  : message d'un candidat transmis par Nexora (signé)
+//   POST /run      : passage horaire (x-cron-secret)
+//   POST /test     : envoi immédiat à un compte, pour l'essai (x-cron-secret)
+//   POST /essai    : offres choisies pour un compte, sans envoi (x-cron-secret)
+// L'envoi passe par Nexora (/api/whatsapp/relay), seul détenteur du jeton Meta.
+//
+// Le choix des offres est celui de l'alerte e-mail (send_job_alert_digest_v2), appelé en essai à blanc.
+
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+// Depuis le 19/12/2026, les offres viennent du tri de l'alerte e-mail
+// (send_job_alert_digest_v2, essai à blanc) : une seule règle pour l'e-mail et WhatsApp.
+
+type ProfileRow = {
+  user_id: string;
+  full_name?: string | null;
+  headline?: string | null;
+  location?: string | null;
+  experience_years?: number | null;
+  jobradar_onboarding?: Record<string, unknown> | null;
+  skills?: string[] | null;
+};
+type SelectedJob = {
+  id: string;
+  title: string | null;
+  company_name: string | null;
+  country: string | null;
+  location: string | null;
+  score: number;
+};
+
+function cleanString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+const RELAY_URL = (Deno.env.get("NEXORA_RELAY_URL") ?? "https://nexorabid.app/api/whatsapp/relay").trim();
+const APP_URL = (Deno.env.get("APP_BASE_URL") ?? "https://jobradar.go4jobapp.com").trim().replace(/\/$/, "");
+const WINDOW_MS = 23 * 3600 * 1000;
+const MAX_SKEW_S = 300;
+const MIN_SCORE = 40;
+const MAX_OFFERS = 3;
+const MAX_NUDGES = 2;
+const DAY_MS = 24 * 3600 * 1000;
+const CODE_RE = /\bJR-[A-Z0-9]{6}\b/i;
+const STOP_WORDS = new Set(["stop", "arret", "arrêt", "arreter", "arrêter", "desabonner", "désabonner", "unsubscribe"]);
+const DEMAIN = { id: "jr_demain", title: "Recevoir demain" };
+const JUNIOR_RE = /\b(stage|stagiaire|internship|intern|alternance|alternant|apprenti|apprentie|apprentissage)\b/i;
+
+type Link = {
+  user_id: string;
+  wa_phone: string | null;
+  link_code: string | null;
+  link_code_expires_at: string | null;
+  linked_at: string | null;
+  last_inbound_at: string | null;
+  next_send_at: string | null;
+  last_sent_at: string | null;
+  stopped_at: string | null;
+  profile_nudges: number;
+  last_profile_nudge_at: string | null;
+  last_interview_ask_at: string | null;
+};
+type Profile = ProfileRow & { target_roles?: string[] | null; cv_file_path?: string | null; country_code?: string | null };
+type Button = { id: string; title: string };
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function digits(value: unknown) {
+  return String(value ?? "").replace(/[^0-9]/g, "");
+}
+
+// Côte d'Ivoire : WhatsApp transmet parfois l'ancien numéro à 8 chiffres (225 51 67 67 67)
+// pour un numéro à 10 chiffres (225 01 51 67 67 67). Les deux donnent la même clé.
+function phoneKey(value: unknown) {
+  const d = digits(value);
+  return d.startsWith("225") && d.length === 13 ? "225" + d.slice(5) : d;
+}
+
+function hex(buffer: ArrayBuffer) {
+  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmacHex(key: string, message: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(message)));
+}
+
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function signatureOk(key: string, raw: string, req: Request) {
+  const ts = (req.headers.get("x-bridge-timestamp") ?? "").trim();
+  const sig = (req.headers.get("x-bridge-signature") ?? "").trim();
+  if (!key || !/^\d+$/.test(ts) || !sig) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > MAX_SKEW_S) return false;
+  return safeEqual(await hmacHex(key, `${ts}.${raw}`), sig);
+}
+
+function cronOk(req: Request) {
+  const secret = (Deno.env.get("CRON_SECRET") ?? "").trim();
+  const given = (req.headers.get("x-cron-secret") ?? "").trim();
+  return Boolean(secret) && safeEqual(given, secret);
+}
+
+function timeZoneFor(profile: Profile | null) {
+  return cleanString(profile?.country_code).toUpperCase() === "FR" ? "Europe/Paris" : "Africa/Abidjan";
+}
+
+// Heure et date locales d'un instant, sans bibliothèque.
+function local(at: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(at);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  const date = `${get("year")}-${get("month")}-${get("day")}`;
+  const hour = Number(get("hour"));
+  const offsetMs = Date.parse(`${date}T${get("hour")}:${get("minute")}:00Z`) - Math.floor(at.getTime() / 60000) * 60000;
+  return { date, hour, offsetMs };
+}
+
+function atLocal(date: string, hour: number, minute: number, timeZone: string) {
+  const guess = new Date(`${date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00Z`);
+  return new Date(guess.getTime() - local(guess, timeZone).offsetMs);
+}
+
+function addDays(date: string, days: number) {
+  return new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+// « Recevoir demain » : le lendemain, dans la fenêtre gratuite et entre 7 h et 20 h locales.
+export function nextSendAt(inbound: Date, timeZone: string): Date | null {
+  const close = inbound.getTime() + WINDOW_MS - 10 * 60 * 1000;
+  const today = local(inbound, timeZone).date;
+  const tomorrow = addDays(today, 1);
+  const candidates = [
+    new Date(inbound.getTime() + 22 * 3600 * 1000),
+    atLocal(tomorrow, 7, 0, timeZone),
+    atLocal(today, 19, 0, timeZone),
+  ];
+  for (const at of candidates) {
+    const { hour } = local(at, timeZone);
+    if (at.getTime() > inbound.getTime() && at.getTime() < close && hour >= 7 && hour < 20) return at;
+  }
+  return null;
+}
+
+function firstName(profile: Profile | null) {
+  // « KACOUTIE A. Dieudonné » -> « Dieudonné » : le premier mot qui n'est ni en capitales ni une initiale.
+  const parts = cleanString(profile?.full_name).split(/\s+/).filter(Boolean);
+  const pick = parts.find((p) => p.length > 2 && p !== p.toUpperCase() && !p.endsWith("."));
+  return pick ? pick.charAt(0).toUpperCase() + pick.slice(1) : "";
+}
+
+function hello(profile: Profile | null) {
+  const name = firstName(profile);
+  return name ? `Bonjour ${name}` : "Bonjour";
+}
+
+const FOOTER = "Pour recevoir tes offres d'emploi de demain, touche « Recevoir demain » juste en dessous. Réponds STOP pour arrêter.";
+
+export function welcomeText(profile: Profile | null) {
+  return [
+    `${hello(profile)}, c'est Ama de JobRadar. C'est noté : je t'enverrai ici les offres d'emploi qui correspondent vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h.`,
+    "",
+    FOOTER,
+  ].join("\n");
+}
+
+function trim(text: string, max: number) {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length <= max ? t : t.slice(0, max - 1) + "…";
+}
+
+export function alertText(profile: Profile | null, jobs: SelectedJob[]) {
+  const n = jobs.length;
+  const head = n === 1
+    ? `${hello(profile)}, une offre d'emploi correspond à ton profil aujourd'hui :`
+    : `${hello(profile)}, ${n} offres d'emploi correspondent à ton profil aujourd'hui :`;
+  const lines = [head, ""];
+  jobs.forEach((job, i) => {
+    const where = [cleanString(job.company_name), cleanString(job.location) || cleanString(job.country)].filter(Boolean).join(" · ");
+    lines.push(`${i + 1}. ${trim(cleanString(job.title) || "Offre JobRadar", 80)}`);
+    if (where) lines.push(`   ${trim(where, 70)}`);
+    lines.push(`   ${APP_URL}/jobradar/jobs/${encodeURIComponent(job.id)}?source=whatsapp`);
+  });
+  lines.push("", FOOTER);
+  return lines.join("\n");
+}
+
+export function nudgeText(profile: Profile | null) {
+  return [
+    `${hello(profile)}, je n'ai pas trouvé aujourd'hui d'offre d'emploi assez proche de ton profil.`,
+    "Ajoute le poste que tu vises et ton CV, et je chercherai mieux pour toi :",
+    `${APP_URL}/profile`,
+    "",
+    FOOTER,
+  ].join("\n");
+}
+
+export function interviewText(profile: Profile | null) {
+  return `${hello(profile)}, une question rapide : as-tu eu un entretien grâce à une offre d'emploi reçue avec JobRadar ce mois-ci ? Ta réponse m'aide à mieux choisir tes offres d'emploi.`;
+}
+
+const STOP_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Tes offres d'emploi continuent par e-mail. Pour reprendre, ouvre ton profil JobRadar : " + `${APP_URL}/profile`;
+const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile`;
+const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile`;
+const SOON_TEXT = "Bonjour, c'est Ama de JobRadar. Les offres d'emploi JobRadar sur WhatsApp arrivent très bientôt. En attendant, tu les reçois par e-mail.";
+const ACK_TEXT = "Bien reçu. Je t'écris demain si une offre d'emploi correspond à ton profil. Réponds STOP pour arrêter.";
+
+async function settings(db: SupabaseClient) {
+  const { data } = await db.from("app_settings").select("value").eq("key", "jobradar_whatsapp").maybeSingle();
+  const v = (data?.value ?? {}) as Record<string, unknown>;
+  return {
+    monthlyCap: Number(v.monthly_cap ?? 600),
+    open: v.open_to_candidates === true,
+  };
+}
+
+async function bridgeKey(db: SupabaseClient) {
+  const { data } = await db.from("jobradar_bridge_key").select("key, registration_open_until").eq("id", 1).maybeSingle();
+  return data as { key: string | null; registration_open_until: string | null } | null;
+}
+
+async function logEvent(db: SupabaseClient, row: Record<string, unknown>) {
+  const { error } = await db.from("jobradar_whatsapp_events").insert(row);
+  if (error) console.warn("journal WhatsApp:", error.message);
+}
+
+async function sentThisMonth(db: SupabaseClient) {
+  const start = new Date();
+  start.setUTCDate(1);
+  start.setUTCHours(0, 0, 0, 0);
+  const { count } = await db.from("jobradar_whatsapp_events").select("id", { count: "exact", head: true })
+    .eq("direction", "out").eq("status", "sent").gte("created_at", start.toISOString());
+  return count ?? 0;
+}
+
+async function relay(db: SupabaseClient, to: string, text: string, buttons: Button[] = []) {
+  const key = (await bridgeKey(db))?.key ?? "";
+  if (!key) return { ok: false, error: "passerelle non enregistrée" };
+  const body = JSON.stringify({ to, text, buttons });
+  const ts = String(Math.floor(Date.now() / 1000));
+  try {
+    const resp = await fetch(RELAY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Bridge-Timestamp": ts, "X-Bridge-Signature": await hmacHex(key, `${ts}.${body}`) },
+      body,
+      signal: AbortSignal.timeout(20000),
+    });
+    const out = await resp.json().catch(() => ({}));
+    return resp.ok && out?.ok ? { ok: true, id: String(out.id ?? "") } : { ok: false, error: String(out?.error ?? resp.status).slice(0, 300) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.name : "erreur" };
+  }
+}
+
+// Envoi journalisé. Nombre de messages du mois vérifié avant chaque envoi.
+async function send(db: SupabaseClient, link: { user_id: string | null; wa_phone: string }, kind: string, text: string,
+  buttons: Button[] = [], jobIds: string[] = []) {
+  const cap = (await settings(db)).monthlyCap;
+  if ((await sentThisMonth(db)) >= cap) {
+    await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind, status: "quota" });
+    return { ok: false, error: "quota" };
+  }
+  const result = await relay(db, link.wa_phone, text, buttons);
+  await logEvent(db, {
+    user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind,
+    status: result.ok ? "sent" : "failed", wamid: result.ok ? result.id : null,
+    job_ids: jobIds.length ? jobIds : null, error: result.ok ? null : result.error,
+  });
+  return result;
+}
+
+async function fetchProfile(db: SupabaseClient, userId: string): Promise<Profile | null> {
+  const { data } = await db.from("profiles")
+    .select("user_id, full_name, headline, location, experience_years, jobradar_onboarding, skills, target_roles, cv_file_path, country_code")
+    .eq("user_id", userId).maybeSingle();
+  return (data ?? null) as Profile | null;
+}
+
+async function findByPhone(db: SupabaseClient, phone: string): Promise<Link | null> {
+  const key = phoneKey(phone);
+  const variants = [...new Set([digits(phone), key, key.startsWith("225") && key.length === 11 ? "22501" + key.slice(3) : ""].filter(Boolean))];
+  const { data } = await db.from("jobradar_whatsapp_links").select("*").in("wa_phone", variants).limit(1);
+  return ((data ?? [])[0] ?? null) as Link | null;
+}
+
+// Offres qui correspondent vraiment, jamais déjà envoyées (e-mail ou WhatsApp) depuis 14 jours.
+// Même tri que l'alerte e-mail : métier dans l'intitulé, pays et contrat respectés, doublons écartés.
+async function matchingJobs(db: SupabaseClient, userId: string, profile: Profile | null): Promise<SelectedJob[]> {
+  const since = new Date(Date.now() - 14 * DAY_MS).toISOString().slice(0, 10);
+  const { data: runs } = await db.from("jobradar_digest_runs").select("id").eq("user_id", userId).gte("digest_date", since);
+  const runIds = (runs ?? []).map((r: { id: string }) => r.id);
+  const items = runIds.length ? await db.from("jobradar_digest_items").select("job_id").in("run_id", runIds) : { data: [] };
+  const already = new Set<string>(((items.data ?? []) as { job_id: string }[]).map((r) => String(r.job_id)));
+  const secret = (Deno.env.get("CRON_SECRET") ?? "").trim();
+  const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+  let list: SelectedJob[] = [];
+  try {
+    const resp = await fetch(`${base}/functions/v1/send_job_alert_digest_v2`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
+        "x-cron-secret": secret,
+      },
+      body: JSON.stringify({ user_id: userId, dry_run: true, limit: 10 }),
+      signal: AbortSignal.timeout(40000),
+    });
+    const out = await resp.json().catch(() => ({}));
+    list = Array.isArray(out?.selected_jobs) ? out.selected_jobs as SelectedJob[] : [];
+    if (!resp.ok) console.warn("tri des offres WhatsApp:", resp.status, String(out?.error ?? "").slice(0, 200));
+  } catch (e) {
+    console.warn("tri des offres WhatsApp:", e instanceof Error ? e.name : e);
+    return [];
+  }
+  // Un profil expérimenté ne reçoit ni stage ni alternance : l'offre doit vraiment lui correspondre.
+  const experienced = Number(profile?.experience_years ?? 0) >= 2;
+  return list
+    .filter((j) => j && j.id && !already.has(String(j.id)))
+    .filter((j) => Number(j.score ?? 0) >= MIN_SCORE)
+    .filter((j) => !experienced || !JUNIOR_RE.test(cleanString(j.title)))
+    .slice(0, MAX_OFFERS);
+}
+
+async function recordRun(db: SupabaseClient, userId: string, date: string, jobs: SelectedJob[]) {
+  const { error } = await db.rpc("record_job_alert_digest", {
+    p_user_id: userId, p_digest_date: date, p_channel: "whatsapp_ama",
+    p_subject: `${jobs.length} offre(s) sur WhatsApp`, p_preheader: "Ama sur WhatsApp",
+    p_items: jobs.map((job, i) => ({
+      job_id: job.id, rank: i + 1, title: cleanString(job.title) || "Offre JobRadar",
+      company_name: cleanString(job.company_name) || null, location: cleanString(job.location) || null,
+      country: cleanString(job.country) || null, score: job.score,
+    })),
+  });
+  if (error) console.warn("journal du digest WhatsApp:", error.message);
+}
+
+function profileIncomplete(profile: Profile | null) {
+  const roles = (profile?.target_roles ?? []).filter(Boolean);
+  return roles.length === 0 || !cleanString(profile?.cv_file_path);
+}
+
+// Choisit et envoie le message du jour d'un candidat. Retourne ce qui s'est passé.
+async function sendDaily(db: SupabaseClient, link: Link, now: Date, force = false): Promise<string> {
+  if (!link.wa_phone || link.stopped_at) return "non relié";
+  const inbound = link.last_inbound_at ? new Date(link.last_inbound_at) : null;
+  if (!inbound || now.getTime() - inbound.getTime() >= WINDOW_MS) {
+    await db.from("jobradar_whatsapp_links").update({ next_send_at: null, updated_at: now.toISOString() }).eq("user_id", link.user_id);
+    return "fenêtre fermée";
+  }
+  const profile = await fetchProfile(db, link.user_id);
+  const tz = timeZoneFor(profile);
+  const here = local(now, tz);
+  if (!force) {
+    if (here.hour < 7 || here.hour >= 20) return "hors horaires";
+    if (link.last_sent_at && local(new Date(link.last_sent_at), tz).date === here.date) {
+      await db.from("jobradar_whatsapp_links").update({ next_send_at: null }).eq("user_id", link.user_id);
+      return "déjà un message aujourd'hui";
+    }
+  }
+  const wa = { user_id: link.user_id, wa_phone: link.wa_phone };
+  const done = async (patch: Record<string, unknown>) => {
+    await db.from("jobradar_whatsapp_links").update({ next_send_at: null, updated_at: now.toISOString(), ...patch }).eq("user_id", link.user_id);
+  };
+  const jobs = await matchingJobs(db, link.user_id, profile);
+  if (jobs.length) {
+    const r = await send(db, wa, "alerte", alertText(profile, jobs), [DEMAIN], jobs.map((j) => j.id));
+    if (!r.ok) { await done({}); return `alerte non envoyée (${r.error})`; }
+    await recordRun(db, link.user_id, here.date, jobs);
+    await done({ last_sent_at: now.toISOString() });
+    return `alerte envoyée (${jobs.length} offre(s))`;
+  }
+  const linkedFor = link.linked_at ? now.getTime() - Date.parse(link.linked_at) : 0;
+  const lastAsk = link.last_interview_ask_at ? now.getTime() - Date.parse(link.last_interview_ask_at) : Infinity;
+  if (linkedFor >= 14 * DAY_MS && lastAsk >= 30 * DAY_MS) {
+    const r = await send(db, wa, "question_entretien", interviewText(profile),
+      [{ id: "jr_entretien_oui", title: "Oui" }, { id: "jr_entretien_non", title: "Pas encore" }]);
+    if (!r.ok) { await done({}); return `question non envoyée (${r.error})`; }
+    await done({ last_sent_at: now.toISOString(), last_interview_ask_at: now.toISOString() });
+    return "question sur les entretiens envoyée";
+  }
+  const lastNudge = link.last_profile_nudge_at ? now.getTime() - Date.parse(link.last_profile_nudge_at) : Infinity;
+  if (profileIncomplete(profile) && link.profile_nudges < MAX_NUDGES && lastNudge >= 7 * DAY_MS) {
+    const r = await send(db, wa, "rappel_profil", nudgeText(profile), [DEMAIN]);
+    if (!r.ok) { await done({}); return `rappel non envoyé (${r.error})`; }
+    await done({ last_sent_at: now.toISOString(), last_profile_nudge_at: now.toISOString(), profile_nudges: link.profile_nudges + 1 });
+    return "rappel de profil envoyé";
+  }
+  await done({});
+  await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind: "rien", status: "skipped" });
+  return "aucune offre assez proche : rien envoyé";
+}
+
+async function touch(db: SupabaseClient, link: Link, now: Date) {
+  const profile = await fetchProfile(db, link.user_id);
+  const next = nextSendAt(now, timeZoneFor(profile));
+  await db.from("jobradar_whatsapp_links").update({
+    last_inbound_at: now.toISOString(), next_send_at: next?.toISOString() ?? null, updated_at: now.toISOString(),
+  }).eq("user_id", link.user_id);
+  return profile;
+}
+
+async function handleInbound(db: SupabaseClient, msg: { from: string; text: string; id: string }) {
+  const now = new Date();
+  const phone = digits(msg.from);
+  if (!phone) return { handled: false };
+  const text = String(msg.text ?? "");
+  const button = String(msg.id ?? "");
+  const word = text.trim().toLowerCase().replace(/[^a-zàâçéèêëîïôûùüÿ]/g, "");
+  const link = await findByPhone(db, phone);
+
+  if (STOP_WORDS.has(word)) {
+    if (!link || link.stopped_at) return { handled: Boolean(link) };
+    await db.from("jobradar_whatsapp_links").update({ stopped_at: now.toISOString(), next_send_at: null, updated_at: now.toISOString() }).eq("user_id", link.user_id);
+    await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "stop", status: "received" });
+    await send(db, { user_id: link.user_id, wa_phone: phone }, "stop", STOP_TEXT);
+    return { handled: true };
+  }
+
+  const code = text.match(CODE_RE)?.[0]?.toUpperCase();
+  if (code) {
+    const { data } = await db.from("jobradar_whatsapp_links").select("*").eq("link_code", code).maybeSingle();
+    const target = data as Link | null;
+    if (!target || !target.link_code_expires_at || Date.parse(target.link_code_expires_at) < now.getTime()) {
+      await logEvent(db, { user_id: target?.user_id ?? null, wa_phone: phone, direction: "in", kind: "code_invalide", status: "received" });
+      await send(db, { user_id: target?.user_id ?? null, wa_phone: phone }, "code_invalide", BAD_CODE_TEXT);
+      return { handled: true };
+    }
+    // Un numéro ne suit qu'un compte : il quitte l'ancien s'il en change.
+    await db.from("jobradar_whatsapp_links").update({ wa_phone: null, next_send_at: null, updated_at: now.toISOString() })
+      .eq("wa_phone", phone).neq("user_id", target.user_id);
+    await db.from("jobradar_whatsapp_links").update({
+      wa_phone: phone, linked_at: target.linked_at ?? now.toISOString(), stopped_at: null,
+      link_code: null, link_code_expires_at: null, updated_at: now.toISOString(),
+    }).eq("user_id", target.user_id);
+    const relinked = { ...target, wa_phone: phone, stopped_at: null } as Link;
+    const profile = await touch(db, relinked, now);
+    await logEvent(db, { user_id: target.user_id, wa_phone: phone, direction: "in", kind: "liaison", status: "received" });
+    await send(db, { user_id: target.user_id, wa_phone: phone }, "bienvenue", welcomeText(profile), [DEMAIN]);
+    await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", target.user_id);
+    return { handled: true };
+  }
+
+  if (link && !link.stopped_at) {
+    await touch(db, link, now);
+    if (button === "jr_demain") {
+      await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "demain", status: "received" });
+    } else if (button === "jr_entretien_oui" || button === "jr_entretien_non") {
+      await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "entretien", status: "received",
+        answer: button === "jr_entretien_oui" ? "oui" : "non" });
+    } else {
+      await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "texte", status: "received" });
+      const recent = link.last_sent_at && now.getTime() - Date.parse(link.last_sent_at) < 20 * 3600 * 1000;
+      if (!recent) {
+        await send(db, { user_id: link.user_id, wa_phone: phone }, "accuse", ACK_TEXT);
+        await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", link.user_id);
+      }
+    }
+    return { handled: true };
+  }
+  if (link) return { handled: true }; // a dit STOP : on ne répond plus, il reprend depuis son profil
+
+  const mentionsJobRadar = button.startsWith("jr_") || text.toLowerCase().replace(/\s+/g, "").includes("jobradar");
+  if (mentionsJobRadar) {
+    const open = (await settings(db)).open;
+    await send(db, { user_id: null, wa_phone: phone }, "mode_emploi", open ? HOW_TO_TEXT : SOON_TEXT);
+    return { handled: true };
+  }
+  return { handled: false };
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json(405, { ok: false });
+  const url = new URL(req.url);
+  const route = url.pathname.split("/").filter(Boolean).pop() ?? "";
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const raw = await req.text();
+
+  if (route === "register") {
+    let key = "";
+    try { key = String(JSON.parse(raw || "{}").key ?? ""); } catch { /* corps illisible */ }
+    if (!/^[0-9a-f]{64}$/.test(key) || !(await signatureOk(key, raw, req))) return json(401, { ok: false });
+    const row = await bridgeKey(db);
+    if (row?.key) return safeEqual(row.key, key) ? json(200, { ok: true }) : json(409, { ok: false });
+    if (!row?.registration_open_until || Date.parse(row.registration_open_until) < Date.now()) return json(403, { ok: false });
+    const { error } = await db.from("jobradar_bridge_key").update({ key, registered_at: new Date().toISOString(), registration_open_until: null }).eq("id", 1).is("key", null);
+    return error ? json(500, { ok: false }) : json(200, { ok: true });
+  }
+
+  if (route === "inbound") {
+    const key = (await bridgeKey(db))?.key ?? "";
+    if (!(await signatureOk(key, raw, req))) return json(401, { ok: false });
+    try {
+      const msg = JSON.parse(raw || "{}");
+      return json(200, await handleInbound(db, { from: String(msg.from ?? ""), text: String(msg.text ?? ""), id: String(msg.id ?? "") }));
+    } catch (e) {
+      console.error("inbound WhatsApp:", e instanceof Error ? e.message : e);
+      return json(200, { handled: false });
+    }
+  }
+
+  // Essai à blanc : les offres qu'Ama choisirait pour un compte, sans rien envoyer.
+  if (route === "essai") {
+    if (!cronOk(req)) return json(401, { ok: false });
+    let userId = "";
+    try { userId = String(JSON.parse(raw || "{}").user_id ?? ""); } catch { /* corps illisible */ }
+    if (!userId) return json(400, { ok: false, error: "user_id manquant" });
+    const profile = await fetchProfile(db, userId);
+    const jobs = await matchingJobs(db, userId, profile);
+    return json(200, { ok: true, offres: jobs.map((j) => ({ titre: j.title, employeur: j.company_name, pays: j.country, score: j.score })) });
+  }
+
+  if (route === "run" || route === "test") {
+    if (!cronOk(req)) return json(401, { ok: false });
+    const now = new Date();
+    if (route === "test") {
+      const body = JSON.parse(raw || "{}");
+      const { data } = await db.from("jobradar_whatsapp_links").select("*").eq("user_id", String(body.user_id ?? "")).maybeSingle();
+      if (!data) return json(404, { ok: false, error: "compte non relié" });
+      const link = data as Link;
+      if (body.kind === "bienvenue") {
+        const profile = await fetchProfile(db, link.user_id);
+        const r = await send(db, { user_id: link.user_id, wa_phone: link.wa_phone! }, "bienvenue", welcomeText(profile), [DEMAIN]);
+        return json(200, { ok: r.ok, result: r });
+      }
+      return json(200, { ok: true, result: await sendDaily(db, link, now, true) });
+    }
+    const { data } = await db.from("jobradar_whatsapp_links").select("*")
+      .not("wa_phone", "is", null).is("stopped_at", null).lte("next_send_at", now.toISOString()).limit(200);
+    const results: Record<string, number> = {};
+    for (const link of (data ?? []) as Link[]) {
+      const out = await sendDaily(db, link, now);
+      const label = out.replace(/\s*\(.*\)$/, "");
+      results[label] = (results[label] ?? 0) + 1;
+    }
+    return json(200, { ok: true, checked: (data ?? []).length, results });
+  }
+  return json(404, { ok: false });
+});

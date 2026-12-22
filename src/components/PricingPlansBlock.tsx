@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PaymentMarketPanel from "./PaymentMarketPanel";
 import { clearPartnerReferral, readPartnerReferral } from "../lib/partnerReferral";
@@ -12,11 +12,7 @@ import { useJobRadarOnboarding } from "../lib/useJobRadarOnboarding";
 import { usePass } from "../lib/usePass";
 import {
   FEATURED_PLAN_CODE,
-  PRICING_ACCESS_MESSAGE,
-  PRICING_BILLING_MESSAGE,
-  PRICING_CONVERSION_MESSAGE,
   PRICING_CURRENCY_MESSAGE,
-  PRICING_INDICATIVE_MESSAGE,
   PRICING_PRICE_NOTE,
   PRICING_REASSURANCE_MESSAGE,
   PRICING_SECTION_SUBTITLE,
@@ -79,7 +75,6 @@ export default function PricingPlansBlock({
   const { refreshPass, hasActivePass } = usePass();
   const onboarding = useJobRadarOnboarding();
   const cardsLogoSrc = `${import.meta.env.BASE_URL}logo-visa-mastercard.png`;
-  const mobileMoneyLogoSrc = `${import.meta.env.BASE_URL}mobile-money-operateurs.png`;
 
   const paystackPublicKey = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? "").trim();
   const paystackEnabled = Boolean(paystackPublicKey);
@@ -96,6 +91,11 @@ export default function PricingPlansBlock({
   const [showPostCheckout, setShowPostCheckout] = useState(false);
   const [hasRecentTestPayment, setHasRecentTestPayment] = useState(false);
   const lastVerifiedRef = useRef<string | null>(null);
+  const intentRef = useRef<HTMLDivElement | null>(null);
+  const intendedPlanCode = useMemo(() => {
+    const code = new URLSearchParams(location.search).get("plan");
+    return code && /^[a-z0-9_]{2,40}$/.test(code) ? code : null;
+  }, [location.search]);
   const isSubmittingRef = useRef(false);
 
   const loadData = async () => {
@@ -232,7 +232,9 @@ export default function PricingPlansBlock({
   const onBuy = async (plan: BillingPlan, price: BillingPlanPrice | null) => {
     trackPassSelected({ planId: plan.code, planName: plan.name });
     if (!session?.user) {
-      navigate("/auth", { state: { from: location.pathname } });
+      // Achat commencé sans compte (19/12/2026) : on ouvre l'inscription, et on revient
+      // sur ce même pass après, au lieu de perdre le choix sur l'écran de connexion.
+      navigate("/auth?inscription=1&pass=1", { state: { from: `/pass?plan=${encodeURIComponent(plan.code)}` } });
       return;
     }
     if (isSubmittingRef.current || isBusy || busyCode) return;
@@ -317,6 +319,23 @@ export default function PricingPlansBlock({
     }
   };
 
+  const intendedPlan = (() => {
+    if (!intendedPlanCode) return null;
+    const plan = plans.find((p) => p.code === intendedPlanCode);
+    if (!plan) return null;
+    const price = (plan.billing_plan_prices ?? []).find((entry) => entry.currency === "XOF") ?? null;
+    const marketing = getPlanMarketing(plan.code, plan.name, plan.duration_days);
+    const displayPrice = price ? getPremiumDisplayPrice(plan.code, price.amount_minor, displayMarket) : null;
+    const canBuy =
+      paymentsEnabled && plan.is_active && Boolean(price?.is_active) && !hasActivePass && !hasRecentTestPayment && paystackEnabled;
+    return { plan, price, marketing, displayPrice, canBuy };
+  })();
+
+  const showIntent = Boolean(intendedPlan && session?.user && !hasActivePass && !showPostCheckout);
+  useEffect(() => {
+    if (showIntent) intentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [showIntent]);
+
   return (
     <section className="pricing-embed" aria-label="Plans JobRadar">
       {(title || subtitle) && (
@@ -336,20 +355,29 @@ export default function PricingPlansBlock({
       {!paystackEnabled && (
         <div className="pricing-error">Le paiement est temporairement indisponible. Réessaie dans quelques instants.</div>
       )}
-      {errorMsg && <div className="pricing-error">Erreur : {errorMsg}</div>}
+      {errorMsg && <div className="pricing-error" role="alert">{errorMsg}</div>}
       {infoMsg && <div className="pricing-info">{infoMsg}</div>}
 
-      <PaymentMarketPanel
-        resolution={paymentMarket.resolution}
-        loading={paymentMarket.loading}
-        savingPreference={paymentMarket.savingPreference}
-        error={paymentMarket.error}
-        canPersistPreference={paymentMarket.canPersistPreference}
-        onSelect={handleSelectPaymentMarket}
-      />
+      {showIntent && intendedPlan && (
+        <div className="pricing-intent" ref={intentRef} role="status">
+          <p>
+            <strong>Dernière étape :</strong> active ton{" "}
+            {intendedPlan.marketing.title} ({intendedPlan.marketing.durationLabel})
+            {intendedPlan.displayPrice ? ` : ${intendedPlan.displayPrice.primaryLabel}` : ""}.
+          </p>
+          <button
+            type="button"
+            className="pricing-card__cta"
+            disabled={!intendedPlan.canBuy || busyCode === intendedPlan.plan.code || isBusy}
+            onClick={() => onBuy(intendedPlan.plan, intendedPlan.price)}
+          >
+            {busyCode === intendedPlan.plan.code || isBusy ? "Traitement en cours..." : "Payer et activer mon pass"}
+          </button>
+        </div>
+      )}
 
       {showPostCheckout && showActions && (
-        <div className="pricing-success-actions" aria-label="Suite apres achat">
+        <div className="pricing-success-actions" aria-label="Suite après achat">
           <button
             type="button"
             className="pricing-success-actions__primary"
@@ -367,14 +395,8 @@ export default function PricingPlansBlock({
         </div>
       )}
 
-      <section className="pricing-transparency" aria-label="Transparence tarifaire">
-        <p className="pricing-transparency__title">{PRICING_BILLING_MESSAGE}</p>
-        <p className="pricing-transparency__body">{PRICING_INDICATIVE_MESSAGE}</p>
-        <p className="pricing-transparency__fine">{PRICING_CONVERSION_MESSAGE}</p>
-      </section>
-
       {loading ? (
-        <div className="pricing-loading">Chargement...</div>
+        <div className="pricing-loading">Un instant…</div>
       ) : (
         <>
           <section className="pricing-grid">
@@ -423,7 +445,7 @@ export default function PricingPlansBlock({
                   <div className="pricing-card__meta">{marketing.durationLabel}</div>
                   <div className="pricing-card__title">{marketing.title}</div>
                   <div className="pricing-card__benefit">{marketing.description}</div>
-                  <div className="pricing-card__access">{PRICING_ACCESS_MESSAGE}</div>
+                  <div className="pricing-card__access">{marketing.headline}</div>
 
                   <div className="pricing-card__priceWrap">
                     <div className="pricing-card__price">{displayPrice?.primaryLabel ?? "--"}</div>
@@ -453,17 +475,18 @@ export default function PricingPlansBlock({
                   </button>
 
                   <div className="pricing-card__footnote">{PRICING_REASSURANCE_MESSAGE}</div>
-                  <div className="pricing-card__footnote">{PRICING_CURRENCY_MESSAGE}</div>
                 </div>
               );
             })}
           </section>
 
+          <p className="pricing-card__footnote">{PRICING_CURRENCY_MESSAGE}</p>
+
           <section className="pricing-payments" aria-label={"Moyens de paiement accept\u00e9s"}>
             <div className="pricing-payments__head">
               <div className="pricing-payments__title">{"Moyens de paiement accept\u00e9s"}</div>
               <div className="pricing-payments__sub">
-                Paiement s\u00e9curis\u00e9 par carte bancaire et Mobile Money via notre passerelle.
+                {"Paiement s\u00e9curis\u00e9 par carte bancaire (Visa, Mastercard) ou Mobile Money (Orange Money, MTN MoMo, Wave)."}
               </div>
             </div>
             <div className="pricing-payments__logos">
@@ -475,16 +498,24 @@ export default function PricingPlansBlock({
                     loading="lazy"
                   />
               </div>
-              <div className="pricing-payments__logoCard">
-                <img
-                  className="pricing-payments__logo pricing-payments__logo--mobile"
-                  src={mobileMoneyLogoSrc}
-                  alt="Orange Money, MTN Mobile Money, Moov Money et Wave"
-                  loading="lazy"
-                />
+              <div className="pricing-payments__logoCard pricing-payments__logoCard--mobile">
+              <div className="pricing-payments__chips" aria-label="Mobile Money : Orange Money, MTN Mobile Money et Wave">
+                <span className="pricing-payments__chip pricing-payments__chip--orange">Orange Money</span>
+                <span className="pricing-payments__chip pricing-payments__chip--mtn">MTN MoMo</span>
+                <span className="pricing-payments__chip pricing-payments__chip--wave">Wave</span>
               </div>
             </div>
+            </div>
           </section>
+
+          <PaymentMarketPanel
+            resolution={paymentMarket.resolution}
+            loading={paymentMarket.loading}
+            savingPreference={paymentMarket.savingPreference}
+            error={paymentMarket.error}
+            canPersistPreference={paymentMarket.canPersistPreference}
+            onSelect={handleSelectPaymentMarket}
+          />
         </>
       )}
     </section>

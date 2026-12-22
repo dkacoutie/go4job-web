@@ -179,36 +179,10 @@
   color: var(--brand-800);
 }
 
-.appnav__bell {
-  width: 15px;
-  height: 17px;
-  border: 2px solid currentColor;
-  border-bottom: 0;
-  border-radius: 10px 10px 4px 4px;
-  position: relative;
-}
-
-.appnav__bell::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: -4px;
-  height: 2px;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.appnav__bell::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: -8px;
-  height: 4px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.82;
+.appnav__bellIcon {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .appnav__floatingBadge,
@@ -617,4 +591,73 @@
 
 .appnav__menu {
   z-index: 80;
+}
+
+/* =========================================================
+   Refonte 19/12/2026 : liens directs à plat (comme LinkedIn ou Indeed),
+   marque JobRadar lisible, menu téléphone avec les réseaux.
+========================================================= */
+.appnav { min-height: 56px; }
+.appnav__brand { border-radius: 10px; }
+.appnav__brand:focus-visible { box-shadow: var(--ring); }
+
+.appnav__links { gap: 2px; justify-content: center; flex: 1 1 auto; }
+
+.appnav__links .appnav__btn,
+.appnav__right .appnav__btn {
+  height: 40px;
+  padding: 0 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.appnav__links .appnav__btn:hover,
+.appnav__right .appnav__btn:hover {
+  transform: none;
+  background: var(--brand-50);
+  border-color: transparent;
+  color: var(--brand-700);
+}
+.appnav__links .appnav__btn.is-active {
+  background: var(--brand-50);
+  color: var(--brand-700);
+  box-shadow: inset 0 -2px 0 var(--brand-600);
+}
+.appnav__right .appnav__menuBtn {
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+}
+.appnav__right .appnav__menuBtn.is-active { background: var(--brand-50); }
+
+.appnav__iconBtn {
+  width: 40px;
+  height: 40px;
+  border-color: transparent;
+  background: transparent;
+}
+.appnav__iconBtn:hover { transform: none; background: var(--brand-50); border-color: transparent; }
+
+.appnav__mobileSocialRow { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0; }
+.appnav__mobileSocialRow .public-header__social {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.appnav__mobileSocialRow .public-header__social svg { width: 18px; height: 18px; fill: currentColor; }
+.appnav__mobileSocialRow .public-header__social--facebook { background: #1877f2; }
+.appnav__mobileSocialRow .public-header__social--whatsapp { background: #1f9d55; }
+
+@media (max-width: 1100px) and (min-width: 901px) {
+  .appnav .jr-brand__text { display: none; }
+  .appnav__links .appnav__btn { padding: 0 9px; font-size: 13.5px; }
 }

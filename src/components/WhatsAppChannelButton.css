@@ -1,0 +1,80 @@
+.waChannelBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--leaf-600, #23704c);
+  color: #fff !important;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none !important;
+  line-height: 1.2;
+}
+
+.waChannelBtn:hover,
+.waChannelBtn:focus-visible {
+  background: var(--leaf-700, #1b5a3d);
+}
+
+.waChannelBtn__icon {
+  flex: none;
+}
+
+/* Encadré dans le fil d'une page : largeur contenue, jamais d'un bord à l'autre. */
+.waChannel {
+  display: flex;
+  max-width: 620px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(35, 112, 76, 0.08);
+  border: 1px solid rgba(35, 112, 76, 0.2);
+}
+
+.waChannel__text {
+  margin: 0;
+  flex: 1 1 220px;
+  font-size: 0.95rem;
+  color: rgba(15, 23, 42, 0.85);
+}
+
+.home-waChannel {
+  margin-top: 14px;
+}
+
+.jobDetail__waChannel,
+.jd-waChannel,
+.dash-waChannel {
+  margin: 16px 0;
+}
+
+/* Petite carte latérale (tableau de bord). */
+.waCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(35, 112, 76, 0.22);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+}
+
+.waCard__title {
+  margin: 0;
+  font-weight: 750;
+  font-size: 15px;
+  color: var(--text, #0f172a);
+}
+
+.waCard__text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #475569);
+  flex: 1;
+}

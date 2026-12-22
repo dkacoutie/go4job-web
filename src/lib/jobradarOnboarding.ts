@@ -106,9 +106,9 @@ export const JOBRADAR_FLOW_STEPS: JobRadarFlowStep[] = [
   },
   {
     key: "unlock",
-    label: "Débloquer",
+    label: "Le pass",
     eyebrow: "Étape 4",
-    description: "Active le pass pour ouvrir l’accès complet aux offres et aux recommandations.",
+    description: "Facultatif : plus de candidatures prêtes, en un seul paiement. Les offres restent gratuites.",
     phase: "before_purchase",
   },
   {

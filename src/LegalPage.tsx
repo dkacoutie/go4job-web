@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
 
 export default function LegalPage() {
-  useEffect(() => {
-    document.title = "Mentions légales - Go4Job";
-  }, []);
+  usePageMeta({
+    title: "Mentions légales",
+    description: "Mentions légales de JobRadar : éditeur du site, hébergement et contact.",
+    path: "/legal",
+  });
 
   return (
     <div className="app-narrow">
@@ -49,6 +51,13 @@ export default function LegalPage() {
         Les marques, textes, interfaces, éléments graphiques, contenus, fonctionnalités et éléments
         techniques du site sont protégés. Toute reproduction, extraction ou utilisation non
         autorisée est interdite.
+      </p>
+
+      <h2>Référentiel des métiers</h2>
+      <p>
+        Les suggestions de métiers utilisent le Répertoire opérationnel des métiers et des emplois
+        (ROME) de France Travail, publié sous Licence Ouverte, et la classification européenne ESCO
+        de la Commission européenne.
       </p>
 
       <h2>Support</h2>

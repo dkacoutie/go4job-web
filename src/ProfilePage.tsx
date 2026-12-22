@@ -132,6 +132,9 @@ export default function ProfilePage() {
   const [telegramLinking, setTelegramLinking] = useState(false);
   const [telegramUnlinking, setTelegramUnlinking] = useState(false);
   const [telegramError, setTelegramError] = useState<string | null>(null);
+  const [waState, setWaState] = useState<"none" | "linked" | "stopped">("none");
+  const [waBusy, setWaBusy] = useState(false);
+  const [waError, setWaError] = useState<string | null>(null);
   // Complétude du profil telle que chargée depuis la base, pour ne déclencher
   // profile_completed que sur une vraie transition incomplet -> complet, pas
   // à chaque enregistrement d'un profil déjà complet.
@@ -200,6 +203,14 @@ export default function ProfilePage() {
       setCvUpdatedAt(p?.cv_updated_at ?? null);
 
       setTelegramLinked(Boolean(p?.notif_telegram && p?.telegram_chat_id));
+
+      const { data: wa } = await supabase
+        .from("jobradar_whatsapp_links")
+        .select("wa_phone, stopped_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!mounted) return;
+      setWaState(wa?.wa_phone && !wa?.stopped_at ? "linked" : wa?.stopped_at ? "stopped" : "none");
 
       const loadedExpMissing = !(
         typeof p?.experience_years === "number" && Number.isFinite(p.experience_years)
@@ -300,13 +311,13 @@ export default function ProfilePage() {
       pushToast({
         kind: "success",
         title: "CV téléversé",
-        message: "Ton CV est bien enregistré et synchronisé.",
+        message: "Ton CV est bien enregistré.",
       });
     } catch (e: any) {
       setCvError("Impossible d’envoyer ce CV. Réessaie avec un fichier plus léger.");
       pushToast({
         kind: "error",
-        title: "Téléversement échoué",
+        title: "Le CV n’a pas pu être envoyé",
         message: e?.message ?? "Réessaie dans quelques instants.",
       });
     } finally {
@@ -446,7 +457,7 @@ export default function ProfilePage() {
         title: onboardingFlow ? "Encore un petit effort sur le profil" : "Profil enregistré (incomplet)",
         message: onboardingFlow
           ? "Complète les points restants pour continuer ton démarrage JobRadar."
-          : "Ajoute tes compétences, ta localisation et ton expérience pour améliorer la pertinence des offres.",
+          : "Ajoute tes compétences, ta ville et ton expérience : les offres proposées seront plus proches de toi.",
         primary: { label: "Continuer la configuration", onClick: () => focusFirstMissing() },
         secondary: onboardingFlow
           ? { label: "Revenir au parcours", to: "/jobradar/onboarding?step=complete-profile" }
@@ -461,7 +472,7 @@ export default function ProfilePage() {
         title: onboardingFlow ? "Étape suivante : ton CV" : "Prochaine étape recommandée",
         message: onboardingFlow
           ? "Ton profil est prêt. Passe au CV pour obtenir des offres mieux ciblées avant d’activer tes alertes."
-          : "Ajoute ton CV pour améliorer encore la précision des offres recommandées.",
+          : "Ajoute ton CV : les offres proposées seront encore plus justes.",
         primary: onboardingFlow
           ? { label: "Continuer vers le CV", to: "/me/cv?flow=onboarding" }
           : { label: "Ajouter mon CV", onClick: () => cvInputRef.current?.click() },
@@ -497,6 +508,44 @@ export default function ProfilePage() {
         tone: "success",
       });
     }
+  }
+
+  async function handleLinkWhatsApp() {
+    if (waBusy) return;
+    setWaBusy(true);
+    setWaError(null);
+    // Fenêtre ouverte tout de suite : un navigateur mobile bloque celle qui s'ouvre après une attente.
+    const win = window.open("", "_blank");
+    const { data, error } = await supabase.rpc("jobradar_whatsapp_link_start");
+    setWaBusy(false);
+    const link = data as { number?: string; text?: string } | null;
+    if (error || !link?.number || !link?.text) {
+      win?.close();
+      setWaError("Impossible d’ouvrir WhatsApp pour le moment. Réessaie dans quelques instants.");
+      return;
+    }
+    const url = `https://wa.me/${link.number}?text=${encodeURIComponent(link.text)}`;
+    if (win) win.location.href = url;
+    else window.location.href = url;
+    pushToast({
+      kind: "info",
+      title: "WhatsApp ouvert",
+      message: "Envoie le message déjà écrit à Ama. Elle te répond tout de suite.",
+    });
+  }
+
+  async function handleUnlinkWhatsApp() {
+    if (waBusy) return;
+    setWaBusy(true);
+    setWaError(null);
+    const { error } = await supabase.rpc("jobradar_whatsapp_unlink");
+    setWaBusy(false);
+    if (error) {
+      setWaError("Impossible d’arrêter WhatsApp pour le moment. Réessaie dans quelques instants.");
+      return;
+    }
+    setWaState("stopped");
+    pushToast({ kind: "success", title: "WhatsApp arrêté", message: "Ama ne t’écrira plus sur WhatsApp. Tes offres d’emploi continuent par e-mail." });
   }
 
   async function handleLinkTelegram() {
@@ -575,12 +624,12 @@ export default function ProfilePage() {
           </div>
 
           {pageLoading ? (
-            <div className="profile-loading">Chargement…</div>
+            <div className="profile-loading">Un instant, on ouvre ton profil…</div>
           ) : (
             <div className="formGrid">
               <div className="profile-info">
                 <div>
-                  <div className="profile-info__title">Complète ton profil pour améliorer la pertinence des offres</div>
+                  <div className="profile-info__title">Complète ton profil pour recevoir des offres plus justes</div>
                   <div className="profile-info__text">
                     Quelques informations (compétences, localisation, expérience, CV) permettent à JobRadar de mieux filtrer
                     et classer les offres.
@@ -620,7 +669,7 @@ export default function ProfilePage() {
                   className="input"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ex: KACOUTIE AFFALY Dieudonné"
+                  placeholder="Ex. : Awa Koné"
                 />
               </label>
 
@@ -645,7 +694,7 @@ export default function ProfilePage() {
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Ex: Abidjan"
                 />
-                  <div className="fieldHelp">Indique ta ville/pays pour améliorer les offres locales.</div>
+                  <div className="fieldHelp">Indique ta ville et ton pays pour voir les offres près de chez toi.</div>
                 </label>
               </div>
 
@@ -670,7 +719,7 @@ export default function ProfilePage() {
                 Compétences
                 <div className="skills-input">
                   <div className="pills">
-                    {skills.length === 0 && <span className="muted">Ajoute 2-4 compétences clés.</span>}
+                    {skills.length === 0 && <span className="muted">Ajoute 2 à 4 compétences clés.</span>}
                     {skills.map((skill, index) => (
                       <Badge
                         key={`${skill}-${index}`}
@@ -693,7 +742,7 @@ export default function ProfilePage() {
                         addSkillsFromInput(skillInput);
                       }
                     }}
-                    placeholder="Ex: Gestion de projet, Data, Marketing"
+                    placeholder="Ex. : comptabilité, vente, Excel"
                   />
                   <div className="skills-actions">
                     <button className="btn btnGhost" type="button" onClick={() => addSkillsFromInput(skillInput)}>
@@ -731,7 +780,7 @@ export default function ProfilePage() {
                     onClick={() => cvInputRef.current?.click()}
                     disabled={cvUploading}
                   >
-                    {cvFilePath ? "Remplacer" : "Téléverser mon CV"}
+                    {cvFilePath ? "Remplacer" : "Ajouter mon CV"}
                   </button>
                 </div>
 
@@ -781,9 +830,53 @@ export default function ProfilePage() {
               <div className="profile-section">
                 <div className="profile-section__head">
                   <div>
+                    <div className="profile-section__title">Mes offres d’emploi sur WhatsApp</div>
+                    <div className="profile-section__text">
+                      Ama t’envoie sur WhatsApp les offres d’emploi qui correspondent vraiment à ton profil, une fois par jour au
+                      plus, entre 7 h et 20 h. C’est gratuit.
+                    </div>
+                  </div>
+                  {waState === "linked" ? (
+                    <button className="btn btnGhost" type="button" onClick={handleUnlinkWhatsApp} disabled={waBusy}>
+                      {waBusy ? "Un instant…" : "Arrêter"}
+                    </button>
+                  ) : (
+                    <button className="btn btnPrimary" type="button" onClick={handleLinkWhatsApp} disabled={waBusy}>
+                      {waBusy ? "Ouverture…" : "Recevoir mes offres d’emploi sur WhatsApp"}
+                    </button>
+                  )}
+                </div>
+
+                {waState === "linked" ? (
+                  <div className="profile-cvFilled">
+                    <div>
+                      <div className="profile-cvName">WhatsApp activé</div>
+                      <div className="profile-cvMeta">
+                        Pour recevoir tes offres d’emploi de demain, touche « Recevoir demain » sous chaque message d’Ama.
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="profile-cvEmpty">
+                    <div className="profile-cvEmpty__title">
+                      {waState === "stopped" ? "WhatsApp arrêté" : "WhatsApp pas encore activé"}
+                    </div>
+                    <div className="profile-cvEmpty__text">
+                      Touche le bouton : WhatsApp s’ouvre avec un message déjà écrit pour Ama. Envoie-le, et elle te
+                      répond tout de suite. Tes offres d’emploi continuent aussi par e-mail.
+                    </div>
+                  </div>
+                )}
+
+                {waError && <div className="profile-msg profile-msgErr">{waError}</div>}
+              </div>
+
+              <div className="profile-section">
+                <div className="profile-section__head">
+                  <div>
                     <div className="profile-section__title">Notifications Telegram</div>
                     <div className="profile-section__text">
-                      En plus de l’email, reçois un rappel Telegram quand de nouvelles offres correspondent à tes
+                      En plus de l’e-mail, reçois un rappel Telegram quand de nouvelles offres correspondent à tes
                       alertes JobRadar.
                     </div>
                   </div>
@@ -802,7 +895,7 @@ export default function ProfilePage() {
                   <div className="profile-cvFilled">
                     <div>
                       <div className="profile-cvName">Compte Telegram lié</div>
-                      <div className="profile-cvMeta">Les rappels sont actifs, en plus de l’email.</div>
+                      <div className="profile-cvMeta">Les rappels sont actifs, en plus de l’e-mail.</div>
                     </div>
                   </div>
                 ) : (
@@ -824,7 +917,7 @@ export default function ProfilePage() {
 
               <div className="actions">
                 <button className="btn btnPrimary" onClick={save} disabled={saving}>
-                  {saving ? "Enregistrementá" : "Enregistrer"}
+                  {saving ? "Enregistrement…" : "Enregistrer"}
                 </button>
               </div>
 

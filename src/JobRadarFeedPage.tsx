@@ -1,4 +1,8 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getMyCvState } from "./lib/readyApplication";
+import { RegionLockChip } from "./components/job/RegionLockNotice";
+import { getRegionLock } from "./lib/regionLock";
+import { cleanJobTitle } from "./lib/publicJobFormat";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canonicalizeText } from "./lib/taxonomy";
 import {
@@ -45,6 +49,9 @@ import { getJobRadarAdvisorCopy } from "./components/jobRadarAdvisorContent";
 import { useToast } from "./components/useToast";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import "./JobRadarFeedPage.css";
+import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
+import FeaturedOffers from "./components/FeaturedOffers";
+import { getSavedCountry } from "./lib/publicCountries";
 
 type AlertRow = {
   id: string;
@@ -325,7 +332,7 @@ const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
   { value: "CA", label: "Canada" },
   { value: "US", label: "États-Unis" },
   { value: "GB", label: "Royaume-Uni" },
-  { value: "REMOTE", label: "Remote / international" },
+  { value: "REMOTE", label: "Télétravail, tous pays" },
 ];
 
 const CONTRACT_FILTER_OPTIONS: FilterOption[] = [
@@ -341,7 +348,7 @@ const WORK_MODE_FILTER_OPTIONS: FilterOption[] = [
   { value: "", label: "Tous les modes" },
   { value: "onsite", label: "Sur site" },
   { value: "hybrid", label: "Hybride" },
-  { value: "remote", label: "Remote" },
+  { value: "remote", label: "Télétravail" },
 ];
 
 function supportedOptionValue(options: FilterOption[], value: string) {
@@ -775,7 +782,11 @@ function jobMatchesWorkModeFilter(job: JobRow, workModeFilter: string) {
 }
 
 function buildSearchAlertKeywords(query: string) {
-  return buildJobSearchTokens(query).slice(0, 8);
+  // Les mots tapés par la personne d'abord, puis leurs formes de recherche
+  // (« comptable » donne aussi « accountant ») : l'alerte affiche ses propres mots.
+  const typed = collapseSpaces(query).toLowerCase();
+  const tokens = buildJobSearchTokens(query);
+  return Array.from(new Set([typed, ...tokens].filter(Boolean))).slice(0, 8);
 }
 
 function arraysEqualIgnoreOrder(left: string[], right: string[]) {
@@ -882,6 +893,9 @@ export default function JobRadarFeedPage() {
   const [profileExp, setProfileExp] = useState<number | null>(null);
   const [profileDesiredRole, setProfileDesiredRole] = useState("");
   const [shadowFeed, setShadowFeed] = useState<ShadowFeedUiState | null>(null);
+  // « Pour toi » : même tri que l'alerte e-mail (fonction jobradar_pour_toi).
+  // null = pas encore reçu ou indisponible : l'ancien calcul local sert de secours.
+  const [serverPourToi, setServerPourToi] = useState<{ jobs: JobRow[]; scores: Map<string, number> } | null>(null);
   const [hasUserSelectedMode, setHasUserSelectedMode] = useState(false);
   const [busy, setBusy] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -911,7 +925,25 @@ export default function JobRadarFeedPage() {
   const [addingJobId, setAddingJobId] = useState<string | null>(null);
   const savingJobIdsRef = useRef<Set<string>>(new Set());
   const [savedHint, setSavedHint] = useState(false);
-  const [showTip, setShowTip] = useState(true);
+  // L'astuce « Garder pour plus tard » ne revient plus une fois comprise ou
+  // une fois qu'une offre a été gardée.
+  const [showTip, setShowTipState] = useState(() => {
+    try {
+      return localStorage.getItem("jr_feed_tip_seen_v1") !== "1";
+    } catch {
+      return true;
+    }
+  });
+  const setShowTip = (value: boolean) => {
+    setShowTipState(value);
+    if (!value) {
+      try {
+        localStorage.setItem("jr_feed_tip_seen_v1", "1");
+      } catch {
+        /* rien */
+      }
+    }
+  };
 
   const [dismissedJobIds, setDismissedJobIds] = useState<Set<string>>(new Set());
   const [dismissingJobId, setDismissingJobId] = useState<string | null>(null);
@@ -1028,6 +1060,41 @@ export default function JobRadarFeedPage() {
   useEffect(() => {
     setHasUserSelectedMode(false);
     setShadowFeed(null);
+    setServerPourToi(null);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke<{
+          ok?: boolean;
+          metier_defini?: boolean;
+          offres?: Array<{ id: string; score: number }>;
+        }>("jobradar_pour_toi", { body: {} });
+        if (cancelled || error || !data?.ok || data.metier_defini === false) return;
+        const offres = (data.offres ?? []).filter((o) => o && o.id);
+        const scores = new Map<string, number>(offres.map((o) => [o.id, Number(o.score) || 0] as [string, number]));
+        if (!offres.length) {
+          setServerPourToi({ jobs: [], scores });
+          return;
+        }
+        const { data: rows, error: rowsError } = await supabase
+          .from("jobs")
+          .select(JOB_SELECT_FIELDS)
+          .in("id", offres.map((o) => o.id));
+        if (cancelled || rowsError) return;
+        const byId = new Map<string, JobRow>(((rows ?? []) as JobRow[]).map((row) => [row.id, row] as [string, JobRow]));
+        const ordered = offres.map((o) => byId.get(o.id)).filter((row): row is JobRow => Boolean(row));
+        setServerPourToi({ jobs: ordered, scores });
+      } catch {
+        // Le calcul local reste affiché.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -1681,6 +1748,7 @@ export default function JobRadarFeedPage() {
           message: "Retrouve-la dans ta liste “À postuler”.",
         });
         setSavedHint(true);
+        setShowTip(false);
       } catch {
         const msg = GENERIC_SERVER_ERROR;
         setErrorMsg(msg);
@@ -1705,7 +1773,7 @@ export default function JobRadarFeedPage() {
 
     const { error } = await supabase
       .from("job_feedback")
-      .upsert({ user_id: userId, job_id: jobId, action: "dismissed" }, { onConflict: "user_id,job_id" });
+      .upsert({ user_id: userId, job_id: jobId, action: "dismissed", via: "app" }, { onConflict: "user_id,job_id" });
 
     setDismissingJobId(null);
 
@@ -1737,13 +1805,15 @@ export default function JobRadarFeedPage() {
   }
 
   function buildSearchAlertName() {
+    // Seuls les critères choisis entrent dans le nom : « Comptable · France », pas « Tous les contrats ».
     const parts = [
       collapseSpaces(q),
-      selectedOptionLabel(COUNTRY_FILTER_OPTIONS, countryFilter),
-      selectedOptionLabel(CONTRACT_FILTER_OPTIONS, contractFilter),
-      selectedOptionLabel(WORK_MODE_FILTER_OPTIONS, workModeFilter),
+      countryFilter ? selectedOptionLabel(COUNTRY_FILTER_OPTIONS, countryFilter) : "",
+      contractFilter ? selectedOptionLabel(CONTRACT_FILTER_OPTIONS, contractFilter) : "",
+      workModeFilter ? selectedOptionLabel(WORK_MODE_FILTER_OPTIONS, workModeFilter) : "",
     ].filter(Boolean);
-    return `Alerte ${parts.join(" · ")}`.slice(0, 110);
+    const label = parts.join(" · ");
+    return (label ? label.charAt(0).toUpperCase() + label.slice(1) : "Mon alerte").slice(0, 110);
   }
 
   function isSameSearchAlert(alert: AlertRow, criteria: ReturnType<typeof buildCurrentAlertCriteria>) {
@@ -1823,6 +1893,7 @@ export default function JobRadarFeedPage() {
           user_id: userId,
           name: buildSearchAlertName(),
           keywords: criteria.keywords,
+          search_query: criteria.searchQuery || null,
           country: legacyCountry,
           countries: countriesToSave,
           employment_types: criteria.employmentTypes,
@@ -1840,7 +1911,7 @@ export default function JobRadarFeedPage() {
         setAlerts((prev) => [created, ...prev.filter((alert) => alert.id !== created.id)]);
       }
 
-      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par email.";
+      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par e-mail.";
       setAlertNotice({ kind: "success", title: "Alerte créée", message });
       pushToast({ kind: "success", title: "Alerte créée", message });
     } catch {
@@ -1893,7 +1964,41 @@ export default function JobRadarFeedPage() {
       })
       .filter((x): x is MatchRow => Boolean(x));
 
-    const forYouRows = baseRows
+    const toRow = (job: JobRow): MatchRow => {
+      const scored = computeJobMatchScore({
+        job,
+        alertKeywords: kwAlerts,
+        cvKeywords: kwCv,
+        cvExp: effectiveExp,
+        geoPrefs,
+        desiredRole: profileDesiredRole,
+        hay: buildJobHay(job),
+        maxShown: 5,
+        topMatchThreshold: STRICT_MIN_PERCENT,
+      });
+      return {
+        job,
+        s: scored.s,
+        p: scored.score,
+        kwCount,
+        signalCount: scored.signalCount,
+        expOk: scored.expOk,
+        geoRemote: scored.geoRemote,
+        skillsQuality: scored.skillsQuality,
+        dataQuality: scored.dataQuality,
+        why: scored.why,
+      };
+    };
+
+    // Liste « Pour toi » choisie par la même règle que l'alerte e-mail, dans son ordre.
+    const serverRows = serverPourToi
+      ? serverPourToi.jobs
+          .filter((job) => jobMatchesSearchQuery(job, q) && jobMatchesVisibleFilters(job))
+          .filter((job) => !appStatusByJobId.has(job.id) && !dismissedJobIds.has(job.id))
+          .map(toRow)
+      : null;
+
+    const forYouRows = serverRows ?? baseRows
       .filter((x) =>
         x.signalCount
           ? x.s >= 1 || x.expOk || x.geoRemote.points_awarded > 0 || x.skillsQuality.points_awarded > 0
@@ -1936,9 +2041,11 @@ export default function JobRadarFeedPage() {
         return getJobTimeMs(b.job) - getJobTimeMs(a.job);
       });
 
-    const topMatches = forYouRows.filter(
-      (x) => x.p >= TOP_MATCH_MIN && (x.dataQuality?.score ?? 0) >= TOP_MATCH_DQ_MIN
-    );
+    const topMatches = serverRows && serverPourToi
+      ? serverRows.filter((x) => (serverPourToi.scores.get(x.job.id) ?? 0) >= 75)
+      : forYouRows.filter(
+          (x) => x.p >= TOP_MATCH_MIN && (x.dataQuality?.score ?? 0) >= TOP_MATCH_DQ_MIN
+        );
 
     const result = { topMatches, exploreMatches: explorerRows, forYouRows, kwCount };
     if (feedPerfDebug && jobs.length > 0) {
@@ -1957,6 +2064,7 @@ export default function JobRadarFeedPage() {
     return result;
   }, [
     jobs,
+    serverPourToi,
     cappedAlertKeywords,
     cvKeywords,
     cvExp,
@@ -2058,10 +2166,32 @@ export default function JobRadarFeedPage() {
     if (alerts.length < 2 || alertKeywords.length < 4) return "needs_alerts" as const;
     return "needs_profile" as const;
   }, [busy, matchMode, alerts.length, forYouCount, topCount, hasCvContext, alertKeywords.length]);
-  const feedAdvisor = useMemo(
-    () => (feedAdvisorMode ? getJobRadarAdvisorCopy({ key: "feed", mode: feedAdvisorMode }) : null),
-    [feedAdvisorMode]
-  );
+  // Fichier de CV déposé mais texte pas encore lu : on demande de coller le
+  // texte, au lieu de redemander le CV.
+  const [cvFileOnly, setCvFileOnly] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    getMyCvState(userId)
+      .then((st) => alive && setCvFileOnly(st.hasFile))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  const feedAdvisor = useMemo(() => {
+    if (!feedAdvisorMode) return null;
+    const copy = getJobRadarAdvisorCopy({ key: "feed", mode: feedAdvisorMode });
+    if (feedAdvisorMode === "needs_cv" && cvFileOnly) {
+      return {
+        ...copy,
+        title: "Ton CV est déposé, mais je n'arrive pas encore à le lire.",
+        description: "Colle le texte de ton CV dans Mon CV : je pourrai alors repérer les offres vraiment proches de ton profil.",
+        ctaLabel: "Ouvrir Mon CV",
+      };
+    }
+    return copy;
+  }, [feedAdvisorMode, cvFileOnly]);
 
   useEffect(() => {
     if (!feedPerfDebug || firstCardsLoggedRef.current || busy || displayedLimited.length === 0) return;
@@ -2112,7 +2242,7 @@ export default function JobRadarFeedPage() {
 
   const launchPassActivation = useCallback(() => {
     closeOfferUnlockModal();
-    navigate("/pricing");
+    navigate("/pass");
   }, [closeOfferUnlockModal, navigate]);
 
   const openOfferUnlockGate = useCallback(
@@ -2186,6 +2316,17 @@ export default function JobRadarFeedPage() {
   );
   const hasServerSearchQuery = normalizeSearchText(q).length > 0;
 
+  // Un seul encadré d'aide à la fois au-dessus des offres, le plus utile d'abord.
+  const topNotice: "alert" | "saved" | "advisor" | "tip" | null = alertNotice
+    ? "alert"
+    : savedHint
+      ? "saved"
+      : !shadowUi.guidanceCard && feedAdvisor
+        ? "advisor"
+        : showTip
+          ? "tip"
+          : null;
+
   return (
     <div className="jr-shell">
       <main className="jr-main">
@@ -2194,7 +2335,6 @@ export default function JobRadarFeedPage() {
         <section className="jr-hero">
           <div className="jr-heroTop">
             <div>
-              <div className="jr-kicker">JobRadar</div>
               <h1>{shadowUi.heroTitle}</h1>
               <p>{shadowUi.heroDescription}</p>
             </div>
@@ -2226,7 +2366,7 @@ export default function JobRadarFeedPage() {
                 className="input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Filtrer (ex. data analyst, react, project manager…)"
+                placeholder="Filtrer : comptable, chauffeur, Abidjan…"
                 aria-label="Filtrer les offres"
               />
               {q ? (
@@ -2327,7 +2467,7 @@ export default function JobRadarFeedPage() {
                 onClick={saveCurrentSearchAsAlert}
                 disabled={alertSaveBusy || busy}
               >
-                {alertSaveBusy ? "Création…" : "Recevoir ces offres par email"}
+                {alertSaveBusy ? "Création…" : "Recevoir ces offres par e-mail"}
               </button>
               <button
                 className="jrBtn jrBtnGhost"
@@ -2370,6 +2510,7 @@ export default function JobRadarFeedPage() {
           )}
 
         </section>
+        <FeaturedOffers countryCode={getSavedCountry().code} compact />
 
         {shadowUi.guidanceCard && (
           <div style={{ marginTop: 12 }}>
@@ -2397,7 +2538,7 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {!shadowUi.guidanceCard && feedAdvisor && (
+        {topNotice === "advisor" && feedAdvisor && (
           <JobRadarAdvisor
             {...feedAdvisor}
             variant="compact"
@@ -2416,14 +2557,14 @@ export default function JobRadarFeedPage() {
 
         {errorMsg && (
           <div className="jr-error">
-            <div className="jr-errorText">Erreur : {errorMsg}</div>
+            <div className="jr-errorText">{errorMsg}</div>
             <button className="jrBtn jrBtnGhost" onClick={load} type="button">
               Recharger les offres
             </button>
           </div>
         )}
 
-        {alertNotice && (
+        {topNotice === "alert" && alertNotice && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title={alertNotice.title}
@@ -2443,11 +2584,11 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {showTip && (
+        {topNotice === "tip" && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title="Astuce JobRadar"
-              message="Sauvegarde les offres intéressantes pour les retrouver plus tard."
+              message="Touche « Garder pour plus tard » sur une offre : tu la retrouves ensuite dans Mes candidatures."
               primaryAction={{ label: "Compris", onClick: () => setShowTip(false) }}
               tone="info"
             />
@@ -2512,7 +2653,7 @@ export default function JobRadarFeedPage() {
           </div>
         )}
 
-        {savedHint && (
+        {topNotice === "saved" && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
               title="Offre sauvegardée dans À postuler"
@@ -2533,10 +2674,10 @@ export default function JobRadarFeedPage() {
           </div>
         ) : alerts.length === 0 && !shadowUi.suppressNoAlertsEmptyState ? (
           <EmptyState
-            title="Tu n’as pas encore d’alerte"
-            description="Crée une alerte pour recevoir des offres mieux ciblées."
-            primaryAction={{ label: "Créer une alerte", to: "/jobradar/alerts" }}
-            secondaryAction={{ label: "Améliorer mon profil", to: "/jobradar/profile" }}
+            title="Commence par ton alerte"
+            description="Choisis ton métier et tes pays. JobRadar te montre ici les offres qui te correspondent et t’envoie les nouvelles par e-mail."
+            primaryAction={{ label: "Créer mon alerte", to: "/jobradar/alerts" }}
+            secondaryAction={{ label: "Voir mon parcours", to: "/" }}
             tone="info"
           />
         ) : displayed.length === 0 ? (
@@ -2609,14 +2750,15 @@ export default function JobRadarFeedPage() {
                                 avatarClassName="jr-avatar"
                                 imgClassName="jr-avatarImg"
                               />
-                              <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
+                              <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                             </div>
                             <span className="jr-score jr-scoreWidened">Résultat élargi</span>
                           </div>
                           <div className="jr-meta">
-                            <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
+                            <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
                             <span className="jr-metaSep">•</span>
                             <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
+                      <VerifiedRecruiterBadge jobId={job.id} />
                           </div>
                         </div>
                       );
@@ -2643,8 +2785,8 @@ export default function JobRadarFeedPage() {
           ) : shadowUi.profileMode === "alerts_only" ? (
             <EmptyState
               title="Tes alertes ne suffisent pas encore pour personnaliser les offres"
-              description="Définis un rôle cible pour aider JobRadar à mieux recommander les offres selon ton projet."
-              primaryAction={{ label: "Définir mon rôle cible", to: "/jobradar/profile" }}
+              description="Indique le poste que tu cherches : JobRadar triera les offres selon ton projet."
+              primaryAction={{ label: "Indiquer le poste que je cherche", to: "/profile" }}
               secondaryAction={{
                 label: "Rafraîchir",
                 onClick: () => load(),
@@ -2727,6 +2869,7 @@ export default function JobRadarFeedPage() {
                 });
                 const locationLabel = [job.location ?? job.country, job.remote_type].filter(Boolean).join(" · ");
                 const jobUrls = getJobApplyUrls(job);
+                const regionLock = getRegionLock(jobUrls.applyUrl, jobUrls.sourceUrl);
 
                   return (
                     <div
@@ -2752,14 +2895,16 @@ export default function JobRadarFeedPage() {
                           avatarClassName="jr-avatar"
                           imgClassName="jr-avatarImg"
                         />
-                        <div className="jr-title">{job.title ?? "Offre sans titre"}</div>
+                        <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                       </div>
                       <span className={scoreClass}>{relevanceLabel}</span>
                     </div>
                     <div className="jr-meta">
-                      <span className="jr-company">{job.company_name ?? "Entreprise non précisée"}</span>
+                      <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
                       <span className="jr-metaSep">•</span>
                       <span className="jr-location">{locationLabel || "Lieu non précisé"}</span>
+                      <VerifiedRecruiterBadge jobId={job.id} />
+                      {regionLock && <RegionLockChip lock={regionLock} />}
                     </div>
 
                     <div className="jr-whyBox">
@@ -2771,31 +2916,31 @@ export default function JobRadarFeedPage() {
                       </ul>
                     </div>
 
-                    <div className="jr-cardActions">
+                    <div className="jr-cardActions jr-cardActions--v2">
                       <button
                         className="jr-ctaSm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          trackJobRadarEvent("job_save_click", eventPayload);
-                          addToApplications(job.id);
+                          openJob(job.id, job.title, { ...eventPayload, action: "detail" });
                         }}
-                        disabled={isAdding}
-                        title="Sauvegarder dans Mes candidatures (À postuler)"
                         type="button"
                       >
-                        {isAdding ? "Sauvegarde…" : "Sauvegarder"}
+                        Voir l’offre
                       </button>
 
                       <div className="jr-footerActions">
                         <button
-                          className="jr-link"
+                          className="jr-saveBtn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openJob(job.id, job.title, { ...eventPayload, action: "detail" });
+                            trackJobRadarEvent("job_save_click", eventPayload);
+                            addToApplications(job.id);
                           }}
+                          disabled={isAdding}
+                          title="Garder cette offre dans Mes candidatures (À postuler)"
                           type="button"
                         >
-                          Voir l’offre →
+                          {isAdding ? "Enregistrement…" : "Garder pour plus tard"}
                         </button>
 
                         <button
@@ -2809,7 +2954,7 @@ export default function JobRadarFeedPage() {
                           title="Masquer cette offre"
                           type="button"
                         >
-                          {isDismissing ? "…" : "Pas intéressé"}
+                          {isDismissing ? "…" : "Pas pour moi"}
                         </button>
                       </div>
                     </div>

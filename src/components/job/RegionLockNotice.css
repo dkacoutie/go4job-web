@@ -1,0 +1,31 @@
+.rlock {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(181, 71, 8, 0.28);
+  background: #fff8ef;
+  color: var(--text, #0b1220);
+}
+.rlock-title { margin: 0; font-weight: 700; font-size: 14.5px; color: #8a3a06; }
+.rlock-text { margin: 0; font-size: 14px; line-height: 1.55; }
+.rlock-btn { margin-top: 4px; }
+.rlock--compact { margin: 10px 0 0; }
+.rlock--compact .rlock-text { font-size: 13.5px; }
+.rlock-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: #fff1e0;
+  color: #8a3a06;
+  border: 1px solid rgba(181, 71, 8, 0.22);
+  white-space: nowrap;
+}
+
+/* Dans la ligne d'infos d'une carte d'offre, la pastille passe à la ligne au lieu d'être coupée. */
+.jr-meta:has(.rlock-chip) { flex-wrap: wrap; white-space: normal; row-gap: 4px; }

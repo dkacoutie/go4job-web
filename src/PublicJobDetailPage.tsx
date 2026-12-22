@@ -1,36 +1,93 @@
 import { useEffect, useMemo, useState } from "react";
+import { RegionLockNotice } from "./components/job/RegionLockNotice";
+import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
-import { formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
-import { formatPlainDescriptionToHtml, formatSourceHtml, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
+import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { usePageMeta } from "./lib/usePageMeta";
+import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
+import { PUBLIC_LOCATIONS, type PublicLocationConfig } from "./lib/publicLocationsConfig";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
-import { GUIDE_NAME, whatsappLink, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
+import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
 import CapCarrierePromoCard from "./capcarriere/CapCarrierePromoCard";
+import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 import "./PublicJobDetailPage.css";
+import { countRecruiterOfferView } from "./lib/recruiterOffers";
+import ReportJobButton from "./components/report/ReportJobButton";
+import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
+import QuickAlertCard from "./components/public/QuickAlertCard";
+import { keywordFromJobTitle, startQuickAlert, trackFunnel } from "./lib/quickAlert";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
 // date. Les personnes connectees gardent leur fiche habituelle dans l'app.
 
-const SITE_URL = "https://jobradar.go4jobapp.com";
 const DEFAULT_TITLE = "Offre d'emploi";
 const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, avec sa source et le lien pour postuler.";
 
-function looksLikeHtml(text: string): boolean {
-  return /<(p|br|ul|ol|li|div|strong|b|h[1-6])\b/i.test(text);
+// Titre et description de la fiche (17/12/2026) : le poste, la ville et
+// l'employeur d'abord, car ce sont les mots que les candidats tapent dans
+// Google ("comptable Abidjan", "stage Bouaké"). La description n'est plus
+// le debut brut du texte de l'offre, souvent une formule d'en-tete.
+function firstCity(location: string | null): string | null {
+  const city = location?.split(/[,(-]/)[0]?.trim();
+  return city ? city : null;
 }
 
-function toSchemaInput(job: PublicJobFull, plainText: string): PublicJobDetail {
+function buildJobMetaTitle(job: PublicJobFull): string {
+  const title = job.title?.trim() || DEFAULT_TITLE;
+  const city = firstCity(job.location);
+  const company = job.company_name?.trim();
+  const base = city && !title.toLowerCase().includes(city.toLowerCase()) ? `${title} à ${city}` : title;
+  return company ? `${base} - ${company}` : base;
+}
+
+function buildJobMetaDescription(job: PublicJobFull, plainText: string): string {
+  const title = job.title?.trim() || "une offre d'emploi";
+  const company = job.company_name?.trim();
+  const city = firstCity(job.location);
+  const contract = formatContract(job.contract_type);
+  let lead = company ? `${company} recrute : ${title}` : `Offre d'emploi : ${title}`;
+  if (city) lead += ` à ${city}`;
+  if (contract) lead += ` (${contract})`;
+  lead += ".";
+  const rest = plainText ? ` ${plainText.replace(/\s+/g, " ").trim()}` : " Lis l'offre en entier et postule gratuitement sur JobRadar.";
+  const full = lead + rest;
+  if (full.length <= 158) return full;
+  const cut = full.slice(0, 155);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 100 ? cut.lastIndexOf(" ") : 155)}...`;
+}
+
+// Page ville ou pays qui correspond a l'offre, pour le fil d'Ariane et un
+// lien interne vers les autres offres du meme endroit.
+function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
+  const loc = (job.location ?? "").toLowerCase();
+  const city = PUBLIC_LOCATIONS.find(
+    (l) => l.locationPattern && loc.includes(l.locationPattern.replaceAll("%", "")),
+  );
+  if (city) return city;
+  const country = (job.country ?? "").toLowerCase();
+  return (
+    PUBLIC_LOCATIONS.find(
+      (l) => !l.locationPattern && l.countries.some((c) => c.toLowerCase() === country),
+    ) ?? null
+  );
+}
+
+function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
   return {
     ...job,
     description_excerpt: plainText ? plainText.slice(0, 5000) : null,
+    description_html: html || null,
+    expires_at: job.expires_at,
   };
 }
 
@@ -49,12 +106,17 @@ export default function PublicJobDetailPage() {
   }, [session, id, navigate]);
 
   useEffect(() => {
+    if (!session) trackFunnel("visite_offre");
+  }, [session]);
+
+  useEffect(() => {
     if (!id || session) return;
     let cancelled = false;
     setJob(undefined);
     fetchPublicJobFull(id)
       .then((data) => {
         if (!cancelled) setJob(data);
+        if (data) countRecruiterOfferView(id);
       })
       .catch(() => {
         if (!cancelled) setJob(null);
@@ -64,23 +126,47 @@ export default function PublicJobDetailPage() {
     };
   }, [id, session]);
 
-  const descriptionHtml = useMemo(() => {
+  // 20/12/2026 : description complète quand la source la donne (la base renvoie
+  // le HTML d'origine plutôt que le court résumé du flux), rangée en sections,
+  // sans le bandeau de la source ni le titre répété.
+  const formatted = useMemo(() => {
     const raw = job?.description_text?.trim();
-    if (!raw) return "";
-    return looksLikeHtml(raw) ? formatSourceHtml(raw) : formatPlainDescriptionToHtml(raw);
-  }, [job?.description_text]);
+    if (!raw || !job) return { html: "", truncated: false };
+    const res = formatJobDescription(raw, {
+      title: job.title,
+      // Plusieurs sources mettent l'entreprise dans le titre et laissent le champ vide.
+      company: job.company_name || cleanJobTitle(job.title, job.company_name).company,
+      location: job.location,
+      contract: formatContract(job.contract_type),
+      sourceName: job.source_name,
+    });
+    return { html: lierMotPostuler(res.html, job.apply_url ?? job.source_url), truncated: res.truncated };
+  }, [job]);
+  const descriptionHtml = formatted.html;
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
-  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText) : null), [job, plainText]);
+  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
 
   usePageMeta({
-    title: job ? `${job.title ?? DEFAULT_TITLE} - ${job.company_name ?? "JobRadar"}` : DEFAULT_TITLE,
-    description: plainText ? plainText.slice(0, 160) : DEFAULT_DESCRIPTION,
+    title: job ? buildJobMetaTitle(job) : DEFAULT_TITLE,
+    description: job ? buildJobMetaDescription(job, plainText) : DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
     noindex: job === null,
   });
 
   useJobPostingSchema(schemaInput);
+
+  const locationPage = job ? locationPageFor(job) : null;
+  useJsonLd(
+    "breadcrumb",
+    job
+      ? breadcrumbSchema([
+          { name: "Offres d'emploi", path: "/offres" },
+          ...(locationPage ? [{ name: locationPage.breadcrumbLabel, path: `/offres/${locationPage.slug}` }] : []),
+          { name: job.title ?? DEFAULT_TITLE, path: `/offres/${job.id}` },
+        ])
+      : null,
+  );
 
   if (session) return null;
 
@@ -110,17 +196,26 @@ export default function PublicJobDetailPage() {
   const salary = formatSalary(job);
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
-  const pageUrl = `${SITE_URL}/offres/${job.id}`;
   const applyHref = job.apply_url ?? job.source_url;
-  const title = job.title ?? "Offre d'emploi";
-
-  const reportHref = whatsappLink(`Bonjour JobRadar, je veux signaler cette offre : ${title} (${pageUrl})`);
+  const regionLock = getRegionLock(job.apply_url, job.source_url);
+  const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
+  const readMoreHref = [job.source_url, job.apply_url].find((u) => /^https?:\/\//i.test(u ?? "")) ?? null;
+  const { title, company } = cleanJobTitle(job.title, job.company_name);
+  const alertKeyword = keywordFromJobTitle(job.title);
+  const alertCountry = /^[a-z]{2}$/i.test(job.country ?? "") ? (job.country as string).toUpperCase() : null;
 
   return (
     <article className="jobDetail">
-      <Link to="/offres" className="jobDetail__backLink">
-        Toutes les offres
-      </Link>
+      <nav className="jobDetail__crumbs" aria-label="Fil d'Ariane">
+        <Link to="/offres" className="jobDetail__backLink">
+          Toutes les offres
+        </Link>
+        {locationPage && (
+          <Link to={`/offres/${locationPage.slug}`} className="jobDetail__cityLink">
+            Offres {locationPage.locationPattern ? "à" : "en"} {locationPage.breadcrumbLabel}
+          </Link>
+        )}
+      </nav>
 
       {viaShare && (
         <div className="jobDetail__shared">
@@ -140,9 +235,10 @@ export default function PublicJobDetailPage() {
         </div>
       )}
 
+      <div className="jobDetail__layout">
       <header className="jobDetail__head">
         <h1>{title}</h1>
-        <p className="jobDetail__company">{job.company_name ?? "Entreprise non précisée"}</p>
+        {company && <p className="jobDetail__company">{company}</p>}
         <div className="jobDetail__tags">
           {job.location && <span>{job.location}</span>}
           {contract && <span className="is-contract">{contract}</span>}
@@ -152,6 +248,7 @@ export default function PublicJobDetailPage() {
           {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
           {job.source_name ? ` · Source : ${job.source_name}` : ""}
         </p>
+        <VerifiedRecruiterBadge jobId={job.id} explain />
         {isVerifiedOffer({
           publishedAt: job.posted_at,
           sourceName: job.source_name,
@@ -163,8 +260,10 @@ export default function PublicJobDetailPage() {
         )}
       </header>
 
+      <aside className="jobDetail__side" aria-label="Postuler à cette offre">
       {applyHref && (
-        <div className="jobDetail__apply">
+        <div className="jobDetail__apply" id="postuler">
+          <p className="jobDetail__applyTitle">Intéressé par ce poste ?</p>
           <a
             className="btn btnPrimary"
             href={applyHref}
@@ -172,9 +271,10 @@ export default function PublicJobDetailPage() {
             rel="noopener noreferrer nofollow"
             onClick={() => trackSelectContent({ itemId: job.id })}
           >
-            {job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
           </a>
-          <span>Le lien ouvre le site où l'offre a été publiée.</span>
+          <span>{isMail ? "Ta messagerie s'ouvre avec l'adresse du recruteur." : "Tu postules directement sur le site qui a publié l'offre. C'est gratuit."}</span>
+          {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
         </div>
       )}
 
@@ -190,14 +290,42 @@ export default function PublicJobDetailPage() {
       </div>
 
       <CapCarrierePromoCard job={job} />
+      <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
+      </aside>
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
         {descriptionHtml ? (
-          <div className="jobDetail__desc" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
-        ) : (
+          <div
+            className="jobDetail__desc"
+            onClick={(e) => {
+              const lien = (e.target as HTMLElement).closest("a[data-postuler]");
+              if (!lien) return;
+              if (lien.getAttribute("href") === "#postuler") {
+                e.preventDefault();
+                document.getElementById("postuler")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+              }
+              trackSelectContent({ itemId: job.id });
+            }}
+            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+          />
+        ) : null}
+        {descriptionHtml && formatted.truncated && (
+          <p className="jobDetail__readMore">
+            {regionLock
+              ? `${regionLock.source} ne transmet que le début de l'annonce. Le texte complet est sur le site de l'employeur.`
+              : "Le site d'origine ne nous a transmis que le début de l'annonce."}{" "}
+            {!regionLock && readMoreHref && (
+              <a href={readMoreHref} target="_blank" rel="noopener noreferrer nofollow" onClick={() => trackSelectContent({ itemId: job.id })}>
+                Lire l'offre complète
+              </a>
+            )}
+          </p>
+        )}
+        {!descriptionHtml && (
           <p className="jobDetail__noDesc">
             Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
-            {applyHref ? "Ouvre l'annonce d'origine pour lire les détails avant de postuler." : ""}
+            {applyHref ? "L'annonce d'origine donne plus de détails. Ouvre-la avant de postuler." : ""}
           </p>
         )}
       </section>
@@ -215,19 +343,42 @@ export default function PublicJobDetailPage() {
             <button type="button" className="jobDetail__textBtn" onClick={() => openGuide("cv")}>
               Des conseils pour mon CV
             </button>
-            <a className="jobDetail__textBtn" href={reportHref} target="_blank" rel="noopener noreferrer">
-              Signaler cette offre
-            </a>
           </div>
+          <ReportJobButton jobId={job.id} />
         </div>
       </aside>
 
+      <WhatsAppChannelButton
+        place="offre_publique"
+        className="jobDetail__waChannel"
+        text="D'autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
+      />
+
       <div className="jobDetail__more">
         <ShareJobButton job={job} />
-        <Link className="btn" to="/auth" state={{ from: "/jobradar/alerts" }}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => startQuickAlert((path) => navigate(path), alertKeyword, alertCountry, "offre_bas")}
+        >
           Être prévenu des offres similaires
-        </Link>
+        </button>
       </div>
+      </div>
+
+      {applyHref && (
+        <div className="jobDetail__stickyApply">
+          <a
+            className="btn btnPrimary btnLg"
+            href={applyHref}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            onClick={() => trackSelectContent({ itemId: job.id })}
+          >
+            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+          </a>
+        </div>
+      )}
     </article>
   );
 }

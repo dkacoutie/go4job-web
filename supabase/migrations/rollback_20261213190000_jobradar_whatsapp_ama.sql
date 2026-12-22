@@ -1,0 +1,11 @@
+begin;
+select cron.unschedule('jobradar_whatsapp_horaire');
+drop function if exists private.cron_jobradar_whatsapp();
+drop view if exists public.jobradar_whatsapp_stats;
+drop function if exists public.jobradar_whatsapp_link_start();
+drop function if exists public.jobradar_whatsapp_unlink();
+delete from public.app_settings where key = 'jobradar_whatsapp';
+drop table if exists public.jobradar_bridge_key;
+drop table if exists public.jobradar_whatsapp_events;
+drop table if exists public.jobradar_whatsapp_links;
+commit;

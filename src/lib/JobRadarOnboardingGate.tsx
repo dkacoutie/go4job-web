@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import PageLoader from "../components/ui/PageLoader";
 import { buildJobRadarOnboardingHref } from "./jobradarOnboarding";
 import { useJobRadarOnboarding } from "./useJobRadarOnboarding";
 
 function Loader() {
-  return (
-    <div style={{ minHeight: "40vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <div style={{ opacity: 0.75, fontWeight: 700 }}>Chargement…</div>
-    </div>
-  );
+  return <PageLoader label="On prépare ton espace…" />;
 }
 
 export default function JobRadarOnboardingGate({

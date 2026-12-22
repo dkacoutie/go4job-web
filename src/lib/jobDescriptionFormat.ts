@@ -74,10 +74,18 @@ export function sanitizeHtmlBasic(html: string): string {
   }
 }
 
+// Fin de bloc HTML (paragraphe, ligne de liste, titre, saut de ligne...) :
+// textContent colle les blocs entre eux ("Contrat : CDIDescription du poste").
+// On ajoute une espace apres chaque fin de bloc avant d'extraire le texte, pour
+// que les extraits (meta description, apercu de partage, schema JobPosting)
+// restent lisibles.
+const BLOCK_END_TAG = /<(br|hr|\/(p|div|li|ul|ol|h[1-6]|tr|td|th|section|article|blockquote))\b[^>]*>/gi;
+
 export function stripHtmlToText(html: string): string {
   try {
     const parser = new DOMParser();
-    const doc = parser.parseFromString(html ?? "", "text/html");
+    const spaced = (html ?? "").replace(BLOCK_END_TAG, "$& ");
+    const doc = parser.parseFromString(spaced, "text/html");
     return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
   } catch {
     return (html ?? "")
@@ -206,12 +214,17 @@ function isKnownSectionLabel(line: string): boolean {
 type Block =
   | { type: "heading"; text: string }
   | { type: "list"; items: string[]; ordered: boolean }
+  | { type: "facts"; items: string[] }
   | { type: "paragraph"; text: string };
 
 
 // Marqueur interne (caractere invisible) qui signale une ligne d'intitule
 // reconstruite a partir de Markdown aplati. Jamais affiche : retire au rendu.
-const MD_HEADING = "\u2063";
+export const MD_HEADING = "\u2063";
+
+// Marqueur interne d'une ligne « fiche » courte (lieu, contrat, diplôme, date
+// limite) reconnue devant un emoji par prepareSourceText. Jamais affiché.
+export const FACT_LINE = "\u2064";
 
 /**
  * Certaines sources envoient du Markdown dont les retours a la ligne ont ete
@@ -253,6 +266,14 @@ function segmentLines(lines: string[]): Block[] {
   let paragraphBuf: string[] = [];
   let listBuf: string[] = [];
   let listOrdered = false;
+  let factBuf: string[] = [];
+
+  const flushFacts = () => {
+    if (factBuf.length) {
+      blocks.push({ type: "facts", items: factBuf });
+      factBuf = [];
+    }
+  };
 
   const flushParagraph = () => {
     if (paragraphBuf.length) {
@@ -275,6 +296,15 @@ function segmentLines(lines: string[]): Block[] {
       flushList();
       continue;
     }
+
+    if (line.startsWith(FACT_LINE)) {
+      flushParagraph();
+      flushList();
+      const text = line.slice(FACT_LINE.length).trim();
+      if (text) factBuf.push(text);
+      continue;
+    }
+    flushFacts();
 
     if (line.startsWith(MD_HEADING)) {
       flushParagraph();
@@ -305,6 +335,7 @@ function segmentLines(lines: string[]): Block[] {
 
   flushParagraph();
   flushList();
+  flushFacts();
 
   return blocks;
 }
@@ -358,11 +389,14 @@ const SECTION_LABEL_ALTERNATION = LABELS_BY_LENGTH_DESC.map(escapeRegExp).join("
 const GLUE_BEFORE_ALTERNATION = GLUE_BEFORE_LABELS.map(escapeRegExp).join("|");
 
 function reflowFlattenedSectionLabels(text: string): string {
-  const beforeRe = new RegExp(`([^\\n\\s])[ \\t]+(${GLUE_BEFORE_ALTERNATION})(\\s*:)`, "gi");
+  // Pas après une puce (« - Temps de travail : … » reste un élément de liste).
+  const beforeRe = new RegExp(`([^\\n\\s\\-*•])[ \\t]+(${GLUE_BEFORE_ALTERNATION})(\\s*:)`, "gi");
   let out = text.replace(beforeRe, (_m, before, label, colon) => `${before}\n${label}${colon}`);
 
-  const afterRe = new RegExp(`(${SECTION_LABEL_ALTERNATION})(\\s*:)[ \\t]+(\\S)`, "gi");
-  out = out.replace(afterRe, (_m, label, colon, after) => `${label}${colon}\n${after}`);
+  // Seulement en début de ligne : « - Rémunération : 12 € » dans une liste
+  // reste un élément de liste, sans être coupé en deux.
+  const afterRe = new RegExp(`(^|\\n)(${SECTION_LABEL_ALTERNATION})(\\s*:)[ \\t]+(\\S)`, "gi");
+  out = out.replace(afterRe, (_m, start, label, colon, after) => `${start}${label}${colon}\n${after}`);
 
   return out;
 }
@@ -388,6 +422,9 @@ function renderBlocksToHtml(blocks: Block[]): string {
     if (block.type === "heading") {
       const escaped = linkifyEscaped(escapeHtml(block.text));
       parts.push(`<p class="jd-desc-heading">${escaped}</p>`);
+    } else if (block.type === "facts") {
+      const items = block.items.map((item) => `<li>${linkifyEscaped(escapeHtml(item))}</li>`).join("");
+      if (items) parts.push(`<ul class="jd-facts">${items}</ul>`);
     } else if (block.type === "list") {
       const tag = block.ordered ? "ol" : "ul";
       const items = block.items
@@ -474,4 +511,62 @@ export function formatPlainDescriptionToHtml(rawText: string): string {
   // détectée), on ne force rien : c'est un texte simple, affiché tel quel.
   const html = renderBlocksToHtml(blocks);
   return sanitizeHtmlBasic(html);
+}
+
+// Beaucoup d'annonces reprises des sites d'origine finissent par « cliquer
+// sur le bouton Postuler ». Ce bouton n'existe pas dans notre page : on met
+// donc un lien sur le mot « Postuler » (ou « Postulez », « Candidater ») quand
+// le texte le désigne comme un bouton ou un lien, entre guillemets ou après
+// « bouton », « lien », « onglet », « rubrique ».
+const MOT_POSTULER =
+  /((?:bouton|lien|onglet|rubrique)\s*(?:[«"“]\s*)?|[«"“]\s*)(postuler|postulez|candidater)/gi;
+
+function lienCandidatureSur(href: string): boolean {
+  return /^https?:\/\//i.test(href) || /^mailto:[^@\s]+@[^@\s]+$/i.test(href);
+}
+
+/**
+ * Pose un lien sur le mot « Postuler » de la description. `href` est le vrai
+ * moyen de postuler de l'offre (site ou e-mail). Sans href sûr, le lien garde
+ * l'attribut data-postuler pour que la page appelle son propre bouton.
+ */
+export function lierMotPostuler(html: string, href: string | null | undefined): string {
+  if (!html || !/postul|candidater/i.test(html)) return html;
+  const cible = href && lienCandidatureSur(href) ? href : "";
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    const noeuds: Text[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if ((n.parentElement?.closest("a") ?? null) === null) noeuds.push(n as Text);
+    }
+    for (const noeud of noeuds) {
+      const texte = noeud.data;
+      MOT_POSTULER.lastIndex = 0;
+      if (!MOT_POSTULER.test(texte)) continue;
+      MOT_POSTULER.lastIndex = 0;
+      const frag = doc.createDocumentFragment();
+      let dernier = 0;
+      for (let m = MOT_POSTULER.exec(texte); m; m = MOT_POSTULER.exec(texte)) {
+        const debutMot = m.index + m[1].length;
+        frag.append(texte.slice(dernier, debutMot));
+        const a = doc.createElement("a");
+        a.textContent = m[2];
+        a.setAttribute("class", "jobDesc__postuler");
+        a.setAttribute("data-postuler", "1");
+        a.setAttribute("href", cible || "#postuler");
+        if (cible && !cible.toLowerCase().startsWith("mailto:")) {
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener noreferrer nofollow");
+        }
+        frag.append(a);
+        dernier = debutMot + m[2].length;
+      }
+      frag.append(texte.slice(dernier));
+      noeud.replaceWith(frag);
+    }
+    return doc.body.innerHTML;
+  } catch {
+    return html;
+  }
 }

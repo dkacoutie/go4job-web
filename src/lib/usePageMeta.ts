@@ -31,6 +31,10 @@ const DEFAULT_DESCRIPTION =
   BRAND === "capcarriere"
     ? "CapCarrière prépare vos candidatures à l'étranger, en ONG et aux concours : CV au format du pays, lettre et entraînement à l'entretien, selon les codes du recruteur."
     : "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
+// Image de partage par defaut (17/12/2026) : sans elle, une page partagee sur
+// WhatsApp ou Facebook sortait sans visuel quand la page ne passait pas `image`.
+const SITE_URL = siteUrl("jobradar");
+const DEFAULT_IMAGE = `${SITE_URL}/partage/1-lancement.png`;
 
 function setMetaTag(attr: "name" | "property", key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -84,7 +88,9 @@ export function usePageMeta({ title, description, path, image, noindex = false, 
     setMetaTag("property", "og:url", url);
     setMetaTag("property", "og:type", "website");
     setMetaTag("property", "og:site_name", SITE_NAME);
-    if (image) setMetaTag("property", "og:image", image);
+    const imageUrl = image ? (image.startsWith("http") ? image : `${SITE_URL}${image}`) : DEFAULT_IMAGE;
+    setMetaTag("property", "og:image", imageUrl);
+    setMetaTag("name", "twitter:image", imageUrl);
     setMetaTag("name", "twitter:card", "summary_large_image");
     setMetaTag("name", "twitter:title", fullTitle);
     setMetaTag("name", "twitter:description", description);
