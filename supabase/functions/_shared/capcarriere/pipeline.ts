@@ -15,11 +15,13 @@ import type { CcLlm } from "./gemini.ts";
 import {
   ANALYSE_SCHEMA,
   PREPARE_SCHEMA,
+  PROJET_SCHEMA,
   QUESTIONS_SCHEMA,
   RETOUR_SCHEMA,
   VERIFY_SCHEMA,
   analyseSystem,
   prepareSystem,
+  projetSystem,
   questionsSystem,
   retourSystem,
   verifySystem,
@@ -66,11 +68,16 @@ function needTarget(code: string): CcTarget {
 }
 
 function checkInput(input: CcDossierInput) {
+  const target = needTarget(input.cible);
   const offre = clip(input.offre, CC_LIMITS_INPUT.offre);
   const parcours = clip(input.parcours, CC_LIMITS_INPUT.parcours);
-  if (offre.length < 150) throw new CcInputError("offre trop courte : collez le texte complet de l'offre");
+  // Pour une formation, l'intitule, l'etablissement et la ville suffisent ;
+  // la presentation de la formation est conseillee mais pas obligatoire.
+  if (target.etudes) {
+    if (offre.length < 30) throw new CcInputError("formation trop peu décrite : donnez au moins son intitulé, l'établissement et la ville");
+  } else if (offre.length < 150) throw new CcInputError("offre trop courte : collez le texte complet de l'offre");
   if (parcours.length < 150) throw new CcInputError("parcours trop court : collez votre CV ou décrivez vos postes");
-  return { target: needTarget(input.cible), offre, parcours, identite: input.identite ?? {} };
+  return { target, offre, parcours, identite: input.identite ?? {} };
 }
 
 /** Nettoie toutes les chaines d'un objet : tirets cadratins, coordonnees, espaces. */
@@ -333,5 +340,63 @@ export async function retourEntretien(
     reponseRetravaillee: oral.text,
     corrections: oral.changes,
     dureeConseillee: str(r.dureeConseillee),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Projet d'etudes (Etudes en France) : un texte pour tous les voeux.
+
+export type CcProjet = {
+  titre: string;
+  paragraphes: string[];
+  pointsAVerifier: string[];
+  informationsManquantes: string[];
+  corrections: string[];
+};
+
+export async function projetEtudes(
+  llm: CcLlm,
+  input: { cible: string; voeux: string; parcours: string; projet?: string; identite?: CcIdentite },
+): Promise<CcProjet> {
+  const target = needTarget(input.cible);
+  if (!target.etudes) throw new CcInputError("le projet d'études ne concerne que les candidatures à une formation");
+  const voeux = clip(input.voeux, 6000);
+  const parcours = clip(input.parcours, CC_LIMITS_INPUT.parcours);
+  const projet = clip(input.projet, 2000);
+  if (voeux.length < 20) throw new CcInputError("indiquez au moins une formation visée");
+  if (parcours.length < 150) throw new CcInputError("parcours trop court : décrivez vos diplômes, vos stages et vos expériences");
+  const identite = input.identite ?? {};
+  const source = `${parcours}\n${voeux}\n${projet}`;
+  const raw = (await llm({
+    step: "projet",
+    system: projetSystem(target),
+    user: `FORMATIONS VISÉES (VŒUX) :\n${anonymize(voeux)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}${projet ? `\n\nCE QUE LE CANDIDAT DIT DE SON PROJET :\n${anonymize(projet, identite)}` : ""}`,
+    schema: PROJET_SCHEMA,
+    temperature: 0.4,
+  })) as Record<string, unknown>;
+  const r = cleanDeep(raw ?? {});
+  const corrections: string[] = [];
+  // Dernier filet, sans IA : rien de plus que ce que le candidat a donne.
+  const paragraphes = asArray<unknown>(r.paragraphes)
+    .map(str)
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((p) => {
+      const g = groundOral(p, source);
+      corrections.push(...g.changes);
+      return g.text;
+    });
+  if (paragraphes.length === 0) throw new CcInputError("le parcours ne permet pas encore d'écrire un projet d'études");
+  return {
+    titre: str(r.titre),
+    paragraphes,
+    pointsAVerifier: Array.from(
+      new Set([
+        ...asArray<unknown>(r.pointsAVerifier).map(str).filter(Boolean),
+        "Relisez chaque intitulé de formation, chaque établissement et chaque date.",
+      ]),
+    ).slice(0, 8),
+    informationsManquantes: asArray<unknown>(r.informationsManquantes).map(str).filter(Boolean).slice(0, 6),
+    corrections,
   };
 }

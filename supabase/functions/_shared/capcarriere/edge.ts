@@ -25,7 +25,11 @@ export type CcKind = "analyse" | "dossier" | "entretien" | "retour";
  * Rend l'IA a utiliser, ou une Response d'erreur. Avec adminSeulement
  * (collecte du calendrier), seul un administrateur passe, meme site ouvert.
  */
-export async function guard(req: Request, kind: CcKind, opts: { adminSeulement?: boolean } = {}): Promise<{ llm: CcLlm; userId: string } | Response> {
+export async function guard(
+  req: Request,
+  kind: CcKind,
+  opts: { adminSeulement?: boolean } = {},
+): Promise<{ llm: CcLlm; userId: string; essai: boolean } | Response> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json(503, { error: "AI_NOT_CONFIGURED" });
   const model = Deno.env.get("CAPCARRIERE_AI_MODEL") ?? "gemini-flash-latest";
@@ -44,6 +48,7 @@ export async function guard(req: Request, kind: CcKind, opts: { adminSeulement?:
   if (!userId) return json(401, { error: "AUTH_REQUIRED" });
 
   const ouvert = Deno.env.get("CAPCARRIERE_OUVERT") === "1";
+  let essai = false;
   if (!ouvert || opts.adminSeulement) {
     const { data: isAdmin } = await userClient.rpc("is_admin_user");
     if (isAdmin !== true) return json(403, { error: "NOT_OPEN_YET" });
@@ -54,8 +59,11 @@ export async function guard(req: Request, kind: CcKind, opts: { adminSeulement?:
     if (error) return json(500, { error: "QUOTA_CHECK_FAILED" });
     if (data === "no_plan") return json(402, { error: "NO_PLAN" });
     if (data === "limit") return json(429, { error: "LIMIT_REACHED" });
+    if (data === "essai_fini") return json(402, { error: "TRIAL_USED" });
+    // Essai gratuit (sans formule) : une seance d'entretien de 5 questions.
+    essai = data === "essai";
   }
-  return { llm: geminiLlm(apiKey, model), userId };
+  return { llm: geminiLlm(apiKey, model), userId, essai };
 }
 
 /** Code d'erreur et statut HTTP pour une erreur levee pendant le travail de l'IA. */

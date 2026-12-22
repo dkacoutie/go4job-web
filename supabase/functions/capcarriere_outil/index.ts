@@ -5,17 +5,25 @@
 // POST { etape: "preparer", ..., analyse, reponses? }             -> { dossier }
 // POST { etape: "questions", cible, offre, parcours }              -> { deroulement, questions }
 // POST { etape: "retour", ..., question, reponse }                 -> { note, ... }
+// POST { etape: "projet", cible: "etudes_france", voeux, parcours, projet? } -> { projet }
+//   (projet d'etudes commun a tous les voeux, procedure Etudes en France)
 // POST { etape: "calendrier", sourceId }                           -> { entrees, rapport }
 //   (administrateur seulement : collecte d'une source du calendrier des concours et des bourses)
 //
 // Le candidat relit et envoie lui-meme : rien ne part chez un recruteur.
 // Voir docs/capcarriere/cahier-ia.md.
 import { cors, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
-import { analyser, preparer, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
+import { analyser, preparer, projetEtudes, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
 import { collecterSource } from "../_shared/capcarriere/calendrier.ts";
 import { CC_CAL_SOURCES } from "../_shared/capcarriere/calendrierSources.ts";
 
-const KIND: Record<string, CcKind> = { analyser: "analyse", preparer: "dossier", questions: "entretien", retour: "retour" };
+const KIND: Record<string, CcKind> = {
+  analyser: "analyse",
+  preparer: "dossier",
+  projet: "dossier",
+  questions: "entretien",
+  retour: "retour",
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -64,11 +72,24 @@ Deno.serve(async (req) => {
   // La reponse part tout de suite et reste ouverte : voir keepAlive.
   return keepAlive(async () => {
     if (etape === "analyser") return { analyse: await analyser(g.llm, base) };
+    if (etape === "projet") {
+      const projet = await projetEtudes(g.llm, {
+        cible: base.cible,
+        voeux: String(body.voeux ?? ""),
+        parcours: base.parcours,
+        projet: String(body.projet ?? ""),
+        identite: base.identite,
+      });
+      return { projet };
+    }
     if (etape === "preparer") {
       const dossier = await preparer(g.llm, { ...base, analyse: body.analyse, reponses: Array.isArray(body.reponses) ? body.reponses : [] });
       return { dossier };
     }
-    if (etape === "questions") return await questionsEntretien(g.llm, base);
+    if (etape === "questions") {
+      const r = await questionsEntretien(g.llm, base);
+      return g.essai ? { ...r, questions: r.questions.slice(0, 5), essai: true } : r;
+    }
     return await retourEntretien(g.llm, { ...base, question: String(body.question ?? ""), reponse: String(body.reponse ?? "") });
   });
 });

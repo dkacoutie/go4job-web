@@ -17,7 +17,8 @@ export type CcTargetCode =
   | "onu"
   | "ong"
   | "afrique_ouest"
-  | "anglophone";
+  | "anglophone"
+  | "etudes_france";
 
 export type CcTarget = {
   code: CcTargetCode;
@@ -40,6 +41,12 @@ export type CcTarget = {
   interviewStyle: string;
   /** Date de verification sur la source officielle (AAAA-MM-JJ), vide sinon. */
   verifiedOn: string;
+  /**
+   * Candidature a une formation (procedure Etudes en France) et non a un emploi :
+   * l'« offre » est la formation visee, le lecteur est le responsable
+   * pedagogique, puis le conseiller qui mene l'entretien.
+   */
+  etudes?: boolean;
 };
 
 const CHRONO = "Expériences de la plus récente à la plus ancienne.";
@@ -258,6 +265,40 @@ export const CC_TARGETS: Record<CcTargetCode, CcTarget> = {
     attachments: [],
     interviewStyle: "Behavioural or motivation interview, often a panel for scholarships.",
     verifiedOn: "",
+  },
+  etudes_france: {
+    code: "etudes_france",
+    label: "Études en France (candidature à une formation)",
+    language: "fr",
+    maxPages: 1,
+    personalData: "retirer",
+    sections: ["Titre", "Profil", "Formation", "Expérience et stages", "Compétences", "Langues"],
+    cvRules: [
+      "Une page.",
+      "En haut, la formation visée en France, par exemple « Candidat au Master 1 Économie du développement ».",
+      "La formation passe avant l'expérience : diplômes du plus récent au plus ancien, avec la mention, la moyenne ou le rang seulement si le candidat les donne.",
+      "Stages, emplois, bénévolat et projets d'école : intitulé, structure, ville, dates, puis une ou deux réalisations concrètes.",
+      "Niveau de français : résultat du TCF, du DELF ou du DALF seulement si le candidat le donne, sinon « langue d'enseignement » quand c'est vrai.",
+      "Pas de photo, d'âge ni de situation familiale.",
+      "Diplôme obtenu hors de France : garder l'intitulé d'origine, sans inventer d'équivalence.",
+    ],
+    letterRules: [
+      "Texte de motivation propre à cette formation et à cet établissement : jamais le même texte pour deux vœux.",
+      "Environ 1 500 caractères, ou moins si le candidat donne une limite plus courte. Pas d'en-tête, pas de date, pas de formule d'appel.",
+      "Dire pourquoi cette formation (son contenu, ses cours, ses débouchés, ce que dit sa présentation), en quoi le parcours y prépare, et ce que le candidat veut faire après.",
+      "Relier la formation au projet professionnel et, si le candidat le donne, à un retour ou à un métier dans son pays.",
+      "Employer l'intitulé exact de la formation et le nom exact de l'établissement.",
+      "Formule de politesse courte à la fin seulement si le candidat dit que la plateforme demande une lettre classique.",
+    ],
+    attachments: [
+      "Relevés de notes et diplômes demandés par la procédure",
+      "Attestation de niveau de français (TCF, DELF ou DALF) si elle est demandée",
+      "Justificatifs prévus par la procédure de votre pays",
+    ],
+    interviewStyle:
+      "Entretien pédagogique d'environ 20 minutes avec un conseiller : parcours, choix et cohérence des formations, projet d'études et projet professionnel, connaissance des établissements et de la ville, organisation du séjour et financement, solution prévue en cas de refus.",
+    verifiedOn: "",
+    etudes: true,
   },
 };
 

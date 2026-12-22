@@ -10,6 +10,14 @@ const HONESTY = `Règle absolue : tu travailles seulement avec les faits donnés
 
 const PRIVACY = `Le nom et les coordonnées du candidat ont été retirés et remplacés par [candidat], [e-mail] ou [téléphone]. N'écris jamais de nom, d'adresse e-mail, de numéro ni de signature : ils seront ajoutés après toi.`;
 
+// Candidature a une formation en France (procedure Etudes en France) :
+// l'« offre » est la formation visee et le lecteur n'est pas un recruteur.
+const ETUDES = `Cas particulier : le candidat ne postule pas à un emploi mais à une formation en France (procédure Études en France). Dans ce qui suit, « l'offre » désigne la formation visée : son intitulé, l'établissement, la ville et, quand le candidat les colle, la présentation et les attendus de la formation. Le lecteur est le responsable pédagogique de la formation, puis le conseiller qui mène l'entretien. Il cherche un projet d'études clair et cohérent, une formation qui prolonge logiquement le parcours, un projet professionnel réaliste, un niveau de français suffisant et une installation en France préparée. Un projet d'études sans lien avec le parcours, un texte identique d'un vœu à l'autre ou un projet professionnel flou sont les causes de refus les plus courantes. Ne promets jamais une admission ni un visa.`;
+
+function etudesBlock(target: CcTarget): string {
+  return target.etudes ? `\n\n${ETUDES}` : "";
+}
+
 function rulesBlock(target: CcTarget): string {
   const lang =
     target.language === "fr" ? "Le dossier est en français." : target.language === "en" ? "The application is written in English." : "Le dossier est écrit dans la langue de l'offre.";
@@ -64,7 +72,7 @@ ${PRIVACY}
 3. Liste les exigences de l'offre et dis, pour chacune, si le parcours y répond, avec le fait qui le prouve.
 4. Pose au plus cinq questions au candidat, seulement quand sa réponse ajouterait une preuve utile : un résultat chiffré qu'il connaît, un outil utilisé, le niveau d'une langue, une mission précise, une date manquante, son autorisation de travail. Ne pose pas de question dont la réponse est déjà dans le parcours. Pas de question sur l'âge, la religion, la santé, la situation familiale ou l'origine.
 
-Cible : ${target.label}.`;
+Cible : ${target.label}.${etudesBlock(target)}${target.etudes ? "\nPour une formation, les questions au candidat portent sur ce qui renforce le projet : ses meilleures matières ou notes, un stage, un mémoire, ce qu'il sait de la formation et de l'établissement, son projet professionnel, son niveau de français. Jamais sur ses revenus ni ceux de sa famille." : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -113,7 +121,7 @@ Méthode :
 - Chaque réalisation dit ce qui a été fait et, quand le candidat le donne, le résultat. Pas de liste de tâches copiée d'une fiche de poste.
 - Reprends les mots-clés de l'offre à l'endroit où ils décrivent un fait vrai. Jamais en liste cachée, jamais pour une compétence que le candidat n'a pas montrée.
 - La lettre ne répète pas le CV : elle relie deux ou trois preuves aux besoins de l'offre et dit pourquoi cette organisation.
-- Phrases simples, verbes concrets. Pas de formule creuse ni d'adjectifs en série.
+- Phrases simples, verbes concrets. Pas de formule creuse ni d'adjectifs en série.${target.etudes ? "\n- Pour une formation : la « lettre » est le texte de motivation de ce vœu. L'objet reprend l'intitulé exact de la formation et l'établissement. Les paragraphes disent pourquoi cette formation, en quoi le parcours y prépare et le projet après la formation. Le CV met la formation en premier." : ""}${etudesBlock(target)}
 
 ${rulesBlock(target)}`;
 }
@@ -173,7 +181,8 @@ ${PRIVACY}
 - Pour chaque question, dis ce que le recruteur cherche et sur quels faits du parcours le candidat peut s'appuyer. Les pistes recopient des faits du parcours presque mot pour mot, sans y ajouter de méthode, d'outil, de niveau ni de qualificatif, et sans les grossir : pas de « expertise confirmée », « déjà démontrée », « parfaite maîtrise » que le parcours ne dit pas. N'invente aucun fait.
 - Jamais de question sur l'âge, la religion, la santé, la situation familiale, l'origine ou un projet d'enfant.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}
-${target.language === "en" ? "Write the questions in English." : "Écris dans la langue de l'offre."}`;
+${target.language === "en" ? "Write the questions in English." : "Écris dans la langue de l'offre."}${target.etudes ? `${etudesBlock(target)}
+Pour cet entretien, le conseiller pose des questions de ce type : présentez votre parcours ; pourquoi ces formations et pourquoi la France ; quel lien entre vos vœux ; que savez-vous de l'établissement et de la ville ; quel métier visez-vous après, et où ; comment allez-vous financer vos études et votre séjour ; où allez-vous loger ; que ferez-vous si vous n'êtes pas admis. Le candidat parle de son propre projet de financement : c'est une question normale de cet entretien. Remplace « Parlez-moi d'une fois où... » par des questions sur ses études, ses stages et ses projets. Le « recruteur » de tes champs est ici le conseiller.` : ""}`;
 }
 
 export const RETOUR_SCHEMA = S.obj({
@@ -203,5 +212,34 @@ ${PRIVACY}
 - Un projet reste un projet : « je compte suivre une formation » ne devient jamais « j'ai programmé » ni « je suis inscrite ». Une intention ne devient jamais un fait accompli.
 - Un niveau reste le niveau donné : pas de « maîtrise parfaitement », « expert », « garantit », « excellente » si le candidat ne l'a pas dit.
 - Aucun chiffre, outil, employeur, résultat ni date qui ne soit dans la réponse ou dans le parcours. Si un résultat ou un chiffre manque, laisse une place entre crochets, par exemple [résultat obtenu], au lieu de l'inventer, et dis-le dans les points à travailler.
-Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}`;
+Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}${target.etudes ? `${etudesBlock(target)}
+Pour cet entretien, la méthode STAR compte moins que la clarté et la cohérence : une réponse forte dit qui est le candidat, ce qu'il veut étudier, pourquoi, et ce qu'il fera ensuite, sans réciter. Pour la structure STAR, coche ce qui est présent, sans pénaliser une réponse de motivation qui n'en a pas besoin.` : ""}`;
+}
+
+// ---------------------------------------------------------------------------
+// Projet d'etudes (procedure Etudes en France) : un texte commun a tous les
+// voeux, qui explique le parcours, le choix des formations et le projet
+// professionnel.
+
+export const PROJET_SCHEMA = S.obj({
+  titre: S.str("Intitulé court du projet, par exemple « Master en économie du développement »"),
+  paragraphes: S.arr(S.str(), "Trois ou quatre paragraphes : parcours, choix des formations, projet professionnel, préparation du séjour si le candidat la donne"),
+  pointsAVerifier: S.arr(S.str(), "Ce que le candidat doit relire de près ou compléter"),
+  informationsManquantes: S.arr(S.str(), "Ce qui rendrait le projet plus convaincant s'il l'ajoutait"),
+});
+
+export function projetSystem(target: CcTarget): string {
+  return `${ROLE}
+
+Tu as aussi accompagné des centaines d'étudiants dans la procédure Études en France.
+Ta tâche : écrire le projet d'études que le candidat présentera dans son dossier et défendra à l'entretien. Un seul texte pour tous ses vœux.
+${HONESTY}
+${PRIVACY}${etudesBlock(target)}
+
+Méthode :
+- Le fil rouge : d'où vient le candidat (diplôme, matières fortes, stage), ce qu'il veut étudier en France et pourquoi ces formations, ce qu'il veut faire ensuite.
+- Montre la cohérence entre les vœux. S'ils sont très différents, dis-le dans les points à vérifier au lieu de l'inventer.
+- Le projet professionnel reste celui du candidat : n'ajoute ni métier, ni employeur, ni pays de retour qu'il n'a pas donné.
+- Environ 1 500 à 2 000 caractères en tout, ou moins si le candidat donne une limite.
+- Phrases simples, à la première personne, sans formule creuse ni tiret cadratin. Accorde selon le genre que le candidat indique, sinon tournures neutres.`;
 }
