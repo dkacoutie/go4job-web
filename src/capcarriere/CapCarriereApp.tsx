@@ -18,6 +18,11 @@ const CapCarriereDossierPage = lazy(() => import("./CapCarriereDossierPage"));
 const CapCarriereEntretienPage = lazy(() => import("./CapCarriereEntretienPage"));
 const CapCarriereAtelierPage = lazy(() => import("./CapCarriereAtelierPage"));
 const CapCarriereCalendrierPage = lazy(() => import("./CapCarriereCalendrierPage"));
+const CapCarriereEtudesFrancePage = lazy(() => import("./CapCarriereEtudesFrancePage"));
+const CapCarriereEspaceEtudesPage = lazy(() => import("./CapCarriereEspaceEtudesPage"));
+// Connexion sur le site CapCarriere lui-meme : la session est propre a chaque
+// adresse, un compte connecte sur JobRadar ne l'est pas ici.
+const AuthPage = lazy(() => import("../AuthPage"));
 
 // Atelier d'essai de l'outil IA : jamais sur le vrai site, seulement sur un
 // apercu Netlify ou en local.
@@ -78,6 +83,8 @@ export default function CapCarriereApp() {
             <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
             <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
             <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
+            <Route path="/etudes-en-france" element={<Lazy><CapCarriereEtudesFrancePage /></Lazy>} />
+            <Route path="/etudes-en-france/espace" element={<Lazy><CapCarriereEspaceEtudesPage /></Lazy>} />
             {ATELIER_VISIBLE && <Route path="/atelier" element={<Lazy><CapCarriereAtelierPage /></Lazy>} />}
             {/* Calendrier : sur l'apercu seulement tant qu'il n'est pas valide et mis en ligne. */}
             {ATELIER_VISIBLE && <Route path="/calendrier" element={<Lazy><CapCarriereCalendrierPage /></Lazy>} />}
@@ -94,6 +101,7 @@ export default function CapCarriereApp() {
           <Route path="/cv-ats/merci" element={<Lazy><CvAtsThankYouPage /></Lazy>} />
           <Route path="/guide-cv/merci" element={<Navigate to="/cv-ats/merci" replace />} />
 
+          <Route path="/auth" element={<Lazy><AuthPage /></Lazy>} />
           <Route path="*" element={<ToJobRadar />} />
         </Routes>
       </BrowserRouter>

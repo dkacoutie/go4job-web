@@ -238,3 +238,26 @@ export const CC_TRUST_LINE =
 
 export const CC_PAYMENT_LINE =
   "Vous payez par Mobile Money ou par carte bancaire, avant le début du travail. Depuis l'étranger, votre banque convertit le montant en francs CFA.";
+
+// ---------------------------------------------------------------------------
+// Pack Etudes en France (oui de Dieudonne le 22/12/2026 : 9 900 FCFA).
+// Limites identiques a la migration 20261223090000_capcarriere_pack_etudes_france.sql :
+// 12 dossiers (projet d'etudes et textes des voeux) et 40 seances d'entretien
+// sur 30 jours. Essai gratuit : une seance de 5 questions, une fois par compte.
+export const CC_EEF = {
+  planCode: "cc_eef",
+  path: "/etudes-en-france",
+  espacePath: "/etudes-en-france/espace",
+  name: "Pack Études en France",
+  xof: 9900,
+  eur: 15,
+  days: 30,
+  voeux: 7,
+  dossiers: 12,
+  entretiens: 40,
+  essaiQuestions: 5,
+} as const;
+
+export function ccEefPriceXof(): string {
+  return formatXof(CC_EEF.xof);
+}

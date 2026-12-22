@@ -1,0 +1,38 @@
+import { supabase } from "../lib/supabaseClient";
+
+// Appels a la fonction capcarriere_outil depuis l'espace du candidat.
+// Les etapes d'IA repondent avec le statut 200 et mettent l'erreur dans le
+// corps (la reponse reste ouverte pendant que l'IA travaille).
+
+export const CC_MESSAGES: Record<string, string> = {
+  AI_BUSY: "Le service d'IA est très demandé en ce moment. Réessayez dans une minute.",
+  AI_RATE_LIMITED: "Trop de demandes en peu de temps. Réessayez dans une minute.",
+  LIMIT_REACHED: "Vous avez utilisé toutes les préparations prévues pour cette période du pack.",
+  NO_PLAN: "Cette étape fait partie du pack Études en France.",
+  TRIAL_USED: "Votre essai gratuit est terminé. Le pack Études en France donne accès à toutes les étapes pendant 30 jours.",
+  AUTH_REQUIRED: "Connectez-vous pour continuer.",
+  NOT_OPEN_YET: "CapCarrière ouvre très bientôt. Revenez dans quelques heures.",
+};
+
+export async function ccCall<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>(fn, { body });
+  if (error) {
+    let msg = error.message;
+    const ctx = (error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      try {
+        const j = (await ctx.json()) as { error?: string; message?: string };
+        msg = (j.error && CC_MESSAGES[j.error]) || [j.error, j.message].filter(Boolean).join(" : ") || msg;
+      } catch {
+        // garde le message d'origine
+      }
+    }
+    throw new Error(msg);
+  }
+  const err = (data as { error?: unknown; message?: unknown } | null)?.error;
+  if (typeof err === "string") {
+    const m = (data as { message?: unknown }).message;
+    throw new Error(CC_MESSAGES[err] ?? [err, typeof m === "string" ? m : ""].filter(Boolean).join(" : "));
+  }
+  return data as T;
+}

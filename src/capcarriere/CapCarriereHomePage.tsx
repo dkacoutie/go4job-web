@@ -8,6 +8,8 @@ import {
   CC_SHOWN_DURATIONS,
   ccDurationXof,
   ccOfferWhatsappLink,
+  CC_EEF,
+  ccEefPriceXof,
 } from "./capcarriereContent";
 import CcPrice from "./CcPrice";
 
@@ -51,6 +53,15 @@ export default function CapCarriereHomePage() {
             de près, et chaque pays ou organisation a ses codes. CapCarrière prépare le vôtre selon ces codes, comme
             le ferait un recruteur qui connaît le pays. Vous relisez, puis vous l'envoyez.
           </p>
+          <div className="cc-priceBox" style={{ margin: "16px 0" }}>
+            <p style={{ margin: 0 }}>
+              <strong>Nouveau : le pack Études en France.</strong> Projet d'études, texte de chaque vœu, CV et
+              entraînement à l'entretien, pour {ccEefPriceXof()}. Essai gratuit de l'entretien.
+            </p>
+            <Link className="cc-btn cc-btn--small" to={CC_EEF.path} style={{ marginTop: 10 }}>
+              Découvrir le pack
+            </Link>
+          </div>
           <div className="cc-actions">
             <Link className="cc-btn" to={CC_OFFERS.formule.path}>
               Voir la formule
