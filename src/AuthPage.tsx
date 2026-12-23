@@ -8,6 +8,7 @@ import { trackMetaEvent } from "./lib/metaPixel";
 import { QUICK_ALERT_FINISH_PATH, readPendingAlert, trackFunnel } from "./lib/quickAlert";
 import { JobRadarBrand } from "./components/PublicHeader";
 import { GUIDE_AVATAR_URL, TRUST_LINE } from "./lib/jobradarVoice";
+import capCarriereLogo from "./assets/capcarriere-logo.png";
 import "./AuthPage.css";
 
 type AuthLocationState = {
@@ -198,7 +199,7 @@ export default function AuthPage() {
         trackFunnel("compte_cree");
 
         if (!data.session) {
-          setInfoMsg("Ton compte est créé. Ouvre l’e-mail qu’on vient de t’envoyer pour confirmer ton adresse, puis connecte-toi.");
+          setInfoMsg(isCapCarriere() ? "Votre compte est créé. Ouvrez l’e-mail que nous venons de vous envoyer pour confirmer votre adresse, puis connectez-vous." : "Ton compte est créé. Ouvre l’e-mail qu’on vient de t’envoyer pour confirmer ton adresse, puis connecte-toi.");
           return;
         }
 
@@ -247,7 +248,7 @@ export default function AuthPage() {
   async function handleForgotPassword() {
     const e = email.trim();
     if (!e) {
-      setErrorMsg("Écris d’abord ton adresse e-mail, on t’envoie le lien dessus.");
+      setErrorMsg(isCapCarriere() ? "Écrivez d’abord votre adresse e-mail : nous y envoyons le lien." : "Écris d’abord ton adresse e-mail, on t’envoie le lien dessus.");
       setInfoMsg(null);
       return;
     }
@@ -264,7 +265,7 @@ export default function AuthPage() {
         return;
       }
 
-      setInfoMsg("C’est envoyé. Ouvre l’e-mail pour choisir un nouveau mot de passe (regarde aussi dans les spams).");
+      setInfoMsg(isCapCarriere() ? "C’est envoyé. Ouvrez l’e-mail pour choisir un nouveau mot de passe (regardez aussi dans les spams)." : "C’est envoyé. Ouvre l’e-mail pour choisir un nouveau mot de passe (regarde aussi dans les spams).");
     } finally {
       setBusy(false);
     }
@@ -288,6 +289,9 @@ export default function AuthPage() {
     scrollAuthCardIntoView();
   };
 
+  // Sur l'adresse CapCarrière, la page garde l'habillage et le vouvoiement de CapCarrière.
+  const cc = isCapCarriere();
+
   return (
     <div className={`auth-shell auth-shell--v2${quickSignup && mode === "signup" ? " auth-shell--quick" : ""}`}>
       <div className="auth-top">
@@ -295,13 +299,19 @@ export default function AuthPage() {
           type="button"
           className="auth-brand"
           onClick={() => navigate("/")}
-          aria-label="JobRadar, retour à l'accueil"
+          aria-label={cc ? "CapCarrière, retour à l'accueil" : "JobRadar, retour à l'accueil"}
         >
-          <JobRadarBrand />
+          {cc ? <img src={capCarriereLogo} alt="CapCarrière" width={70} height={53} /> : <JobRadarBrand />}
         </button>
-        <button type="button" className="auth-topLink" onClick={() => navigate("/offres")}>
-          Voir les offres sans compte
-        </button>
+        {cc ? (
+          <button type="button" className="auth-topLink" onClick={() => navigate("/etudes-en-france")}>
+            Voir le pack Études en France
+          </button>
+        ) : (
+          <button type="button" className="auth-topLink" onClick={() => navigate("/offres")}>
+            Voir les offres sans compte
+          </button>
+        )}
       </div>
 
       <div className="auth-main">
@@ -328,7 +338,11 @@ export default function AuthPage() {
           </div>
 
           <h1 className="auth-title">
-            {mode === "signup"
+            {cc
+              ? mode === "signup"
+                ? "Créez votre compte gratuit"
+                : "Bon retour sur CapCarrière"
+              : mode === "signup"
               ? passPurchase
                 ? "Crée ton compte pour activer ton pass"
                 : quickSignup
@@ -338,7 +352,11 @@ export default function AuthPage() {
           </h1>
 
           <p className="sub">
-            {mode === "signup"
+            {cc
+              ? mode === "signup"
+                ? "Une minute suffit. Votre compte donne accès à l'essai gratuit : une séance de 5 questions d'entretien, avec un retour sur chaque réponse."
+                : "Retrouvez votre espace Études en France : votre parcours, vos vœux et vos séances d'entretien."
+              : mode === "signup"
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : quickSignup
@@ -372,7 +390,7 @@ export default function AuthPage() {
           </button>
 
           <div className="auth-divider">
-            <span>ou avec ton adresse e-mail</span>
+            <span>{cc ? "ou avec votre adresse e-mail" : "ou avec ton adresse e-mail"}</span>
           </div>
 
           <form
@@ -410,7 +428,7 @@ export default function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   type={showPassword ? "text" : "password"}
-                  placeholder={mode === "signup" ? "6 caractères minimum" : "Ton mot de passe"}
+                  placeholder={mode === "signup" ? "6 caractères minimum" : cc ? "Votre mot de passe" : "Ton mot de passe"}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 />
                 <button
@@ -446,14 +464,41 @@ export default function AuthPage() {
             </button>
 
             <p className="auth-switch">
-              {mode === "signin" ? "Pas encore de compte ? " : "Tu as déjà un compte ? "}
+              {mode === "signin" ? "Pas encore de compte ? " : cc ? "Vous avez déjà un compte ? " : "Tu as déjà un compte ? "}
               <button type="button" className="auth-linkBtn" onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}>
-                {mode === "signin" ? "Crée-le en une minute" : "Connecte-toi"}
+                {mode === "signin" ? (cc ? "Créez-le en une minute" : "Crée-le en une minute") : cc ? "Connectez-vous" : "Connecte-toi"}
               </button>
             </p>
           </form>
         </aside>
 
+        {cc ? (
+          <section className="hero" aria-label="Ce que votre compte vous apporte">
+            <div className="hero-content">
+              <div className="auth-ama">
+                <img src={capCarriereLogo} alt="" width={64} height={48} decoding="async" />
+                <p>
+                  <strong>Préparez votre procédure Études en France</strong> avec un outil qui part de votre vrai parcours.
+                </p>
+              </div>
+              <ul className="auth-benefits">
+                <li>
+                  <strong>L'entraînement à l'entretien</strong>
+                  <span>Des questions comme celles du conseiller, une note et une réponse mieux dite pour chacune.</span>
+                </li>
+                <li>
+                  <strong>Votre projet d'études</strong>
+                  <span>Un texte qui relie votre parcours, vos formations et votre projet professionnel.</span>
+                </li>
+                <li>
+                  <strong>Un texte pour chaque vœu</strong>
+                  <span>Écrit pour la formation et l'établissement visés.</span>
+                </li>
+              </ul>
+              <p className="auth-trust">Vous relisez et envoyez vous-même vos textes. Rien ne part sans vous.</p>
+            </div>
+          </section>
+        ) : (
         <section className="hero" aria-label="Ce que ton compte t'apporte">
           <div className="hero-content">
             <div className="auth-ama">
@@ -479,6 +524,7 @@ export default function AuthPage() {
             <p className="auth-trust">{TRUST_LINE}</p>
           </div>
         </section>
+        )}
       </div>
     </div>
   );

@@ -329,6 +329,8 @@ export default function CapCarriereEspaceEtudesPage() {
 
   const actif = acces?.actif === true;
   const essaiDispo = !actif && acces?.essai_utilise === false;
+  // Questions de l'essai affichées et pas encore toutes travaillées : l'essai n'est pas fini.
+  const essaiEnCours = !actif && !essaiDispo && questions.length > 0 && Object.keys(retours).length < questions.length;
   const finAcces = acces?.ends_at ? new Date(acces.ends_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
 
   const blocPack = (
@@ -356,7 +358,9 @@ export default function CapCarriereEspaceEtudesPage() {
             ? `Votre pack est actif jusqu'au ${finAcces}.`
             : essaiDispo
               ? `Votre essai gratuit vous attend : une séance de ${CC_EEF.essaiQuestions} questions dans l'onglet Entretien.`
-              : "Votre essai gratuit est utilisé. Le pack donne accès à toutes les étapes."}
+              : essaiEnCours
+                ? "Votre essai est en cours : répondez à chaque question puis cliquez sur « Avoir un retour »."
+                : "Votre essai gratuit est utilisé. Le pack donne accès à toutes les étapes."}
         </p>
       )}
       {acces && !actif && new URLSearchParams(location.search).get("achat") === "1" && blocPack}
@@ -534,7 +538,8 @@ export default function CapCarriereEspaceEtudesPage() {
       {onglet === "entretien" && (
         <>
           {!actif && acces && !essaiDispo ? (
-            blocPack
+            // Pendant l'essai, l'offre n'apparaît qu'une fois, sous les questions.
+            questions.length > 0 ? null : blocPack
           ) : (
             <button className="cc-btn" disabled={!!busy || !acces} onClick={tirerQuestions}>
               {questions.length ? "Nouvelle séance" : actif ? "Commencer une séance d'entretien" : "Commencer mon essai gratuit"}
