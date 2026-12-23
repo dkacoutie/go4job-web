@@ -91,5 +91,5 @@ Deno.serve(async (req) => {
       return g.essai ? { ...r, questions: r.questions.slice(0, 5), essai: true } : r;
     }
     return await retourEntretien(g.llm, { ...base, question: String(body.question ?? ""), reponse: String(body.reponse ?? "") });
-  });
+  }, g.rendre);
 });

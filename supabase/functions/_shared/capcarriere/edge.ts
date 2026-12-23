@@ -29,10 +29,14 @@ export async function guard(
   req: Request,
   kind: CcKind,
   opts: { adminSeulement?: boolean } = {},
-): Promise<{ llm: CcLlm; userId: string; essai: boolean } | Response> {
+): Promise<{ llm: CcLlm; userId: string; essai: boolean; rendre: () => Promise<void> } | Response> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json(503, { error: "AI_NOT_CONFIGURED" });
   const model = Deno.env.get("CAPCARRIERE_AI_MODEL") ?? "gemini-flash-latest";
+  const secours = Deno.env.get("CAPCARRIERE_AI_MODEL_SECOURS") ?? "gemini-flash-lite-latest";
+  // Supabase arrete une fonction au bout de 150 secondes (offre gratuite) : l'IA doit
+  // avoir repondu ou echoue avant, pour que le candidat recoive un message clair.
+  const deadline = Date.now() + Number(Deno.env.get("CAPCARRIERE_AI_BUDGET_MS") ?? "125000");
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -49,6 +53,7 @@ export async function guard(
 
   const ouvert = Deno.env.get("CAPCARRIERE_OUVERT") === "1";
   let essai = false;
+  let pris: string | null = null;
   if (!ouvert || opts.adminSeulement) {
     const { data: isAdmin } = await userClient.rpc("is_admin_user");
     if (isAdmin !== true) return json(403, { error: "NOT_OPEN_YET" });
@@ -62,8 +67,20 @@ export async function guard(
     if (data === "essai_fini") return json(402, { error: "TRIAL_USED" });
     // Essai gratuit (sans formule) : une seance d'entretien de 5 questions.
     essai = data === "essai";
+    pris = essai ? `essai_${kind}` : kind;
   }
-  return { llm: geminiLlm(apiKey, model), userId, essai };
+  // Rend la preparation comptee quand l'IA n'a rien produit : un echec ne coute
+  // ni l'essai gratuit ni une seance du pack. Seule la fonction peut le faire.
+  const rendre = async () => {
+    if (!pris) return;
+    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!service) return;
+    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error } = await admin.rpc("capcarriere_give_back_quota", { p_user: userId, p_kind: pris });
+    if (error) console.error("capcarriere_give_back_quota", error.message);
+    pris = null;
+  };
+  return { llm: geminiLlm(apiKey, model, fetch, [3000, 8000], undefined, { deadline, secours }), userId, essai, rendre };
 }
 
 /** Code d'erreur et statut HTTP pour une erreur levee pendant le travail de l'IA. */
@@ -90,7 +107,7 @@ export function handleError(e: unknown): Response {
  * Le JSON final arrive a la fin. Les espaces en tete ne genent pas JSON.parse.
  * Une erreur arrive dans le corps, { error, status }, avec le statut HTTP 200.
  */
-export function keepAlive(work: () => Promise<unknown>): Response {
+export function keepAlive(work: () => Promise<unknown>, onError?: () => Promise<void>): Response {
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -107,6 +124,11 @@ export function keepAlive(work: () => Promise<unknown>): Response {
       } catch (e) {
         const { status, body } = errorBody(e);
         out = { ...body, status };
+        try {
+          await onError?.();
+        } catch (err) {
+          console.error("capcarriere_on_error", err);
+        }
       } finally {
         clearInterval(tick);
       }

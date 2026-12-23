@@ -37,3 +37,33 @@ test("ne reessaie pas une erreur de requete", async () => {
   await assert.rejects(llm(CALL), (e: unknown) => e instanceof CcAiError && e.code === "AI_ERROR");
   assert.equal(count(), 1);
 });
+
+test("passe au modele de secours au dernier essai si la surcharge dure", async () => {
+  const modeles: string[] = [];
+  const f = (async (url: string) => {
+    modeles.push(String(url).includes("secours") ? "secours" : "principal");
+    return modeles.length < 3 ? busy() : ok();
+  }) as unknown as typeof fetch;
+  const llm = geminiLlm("k", "principal", f, [1, 2], async () => {}, { secours: "secours" });
+  assert.deepEqual(await llm(CALL), { a: 1 });
+  assert.deepEqual(modeles, ["principal", "principal", "secours"]);
+});
+
+test("rend AI_BUSY sans appeler quand l'heure limite est passee", async () => {
+  const { f, count } = fakeFetch([ok]);
+  const llm = geminiLlm("k", "m", f, [1, 2], async () => {}, { deadline: 1_000, now: () => 999 });
+  await assert.rejects(llm(CALL), (e: unknown) => e instanceof CcAiError && e.code === "AI_BUSY");
+  assert.equal(count(), 0);
+});
+
+test("coupe un appel qui depasse l'heure limite", async () => {
+  const f = ((_u: string, init: RequestInit) =>
+    new Promise((_r, rej) => init.signal?.addEventListener("abort", () => rej(new Error("abort"))))) as unknown as typeof fetch;
+  const llm = geminiLlm("k", "m", f, [1, 2], async () => {}, { deadline: Date.now() + 6_500 });
+  const t0 = Date.now();
+  // AbortSignal.timeout ne garde pas Node eveille : ce minuteur le fait pendant le test.
+  const veille = setTimeout(() => {}, 10_000);
+  await assert.rejects(llm(CALL), (e: unknown) => e instanceof CcAiError && e.code === "AI_BUSY");
+  clearTimeout(veille);
+  assert.ok(Date.now() - t0 < 6_000);
+});

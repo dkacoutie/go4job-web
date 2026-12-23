@@ -12,7 +12,16 @@ export const CC_MESSAGES: Record<string, string> = {
   TRIAL_USED: "Votre essai gratuit est terminé. Le pack Études en France donne accès à toutes les étapes pendant 30 jours.",
   AUTH_REQUIRED: "Connectez-vous pour continuer.",
   NOT_OPEN_YET: "CapCarrière ouvre très bientôt. Revenez dans quelques heures.",
+  AI_UNREACHABLE: "Le service d'IA ne répond pas en ce moment. Réessayez dans une minute.",
+  AI_ERROR: "La préparation n'a pas abouti. Réessayez dans une minute.",
+  AI_EMPTY: "La préparation n'a pas abouti. Réessayez dans une minute.",
+  AI_BAD_JSON: "La préparation n'a pas abouti. Réessayez dans une minute.",
+  AI_REFUSED: "L'IA n'a pas pu traiter ce texte. Reformulez votre parcours ou vos vœux, puis réessayez.",
+  INTERNAL: "Un problème est survenu de notre côté. Réessayez dans une minute.",
 };
+
+// Reponse coupee en route (connexion ou serveur) : message clair plutot que l'erreur technique.
+const COUPEE = "La préparation n'a pas abouti. Réessayez dans une minute.";
 
 export async function ccCall<T>(fn: string, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>(fn, { body });
@@ -27,6 +36,7 @@ export async function ccCall<T>(fn: string, body: Record<string, unknown>): Prom
         // garde le message d'origine
       }
     }
+    if (/JSON|Failed to fetch|NetworkError|Load failed/i.test(msg)) msg = COUPEE;
     throw new Error(msg);
   }
   const err = (data as { error?: unknown; message?: unknown } | null)?.error;

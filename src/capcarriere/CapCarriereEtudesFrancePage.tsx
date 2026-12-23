@@ -51,7 +51,7 @@ export default function CapCarriereEtudesFrancePage() {
       <div className="cc-priceBox">
         <p className="cc-price">
           <span className="cc-price__main">{ccEefPriceXof()}</span>
-          <span className="cc-price__alt">ou {CC_EEF.eur} € depuis l'étranger, payés une seule fois</span>
+          <span className="cc-price__alt">environ {CC_EEF.eur} €, payables par carte depuis l'étranger, en une seule fois</span>
         </p>
         <p>
           Accès pendant {CC_EEF.days} jours. Paiement par Wave, Orange Money, MTN ou carte. JobRadar est compris

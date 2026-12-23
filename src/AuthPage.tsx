@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
+import { isCapCarriere } from "./lib/brand";
 import { useSession } from "./lib/useSession";
 import { trackLogin, trackSignUp } from "./lib/analytics";
 import { trackMetaEvent } from "./lib/metaPixel";
@@ -94,10 +95,13 @@ export default function AuthPage() {
     const st = (location.state ?? {}) as AuthLocationState;
     if (isSafeInternalPath(st.from)) return st.from;
 
+    // Sur l'adresse CapCarrière, les pages JobRadar renvoient vers jobradar.go4jobapp.com :
+    // on ramène donc le candidat dans son espace Études en France.
+    const surCapCarriere = isCapCarriere();
     const stored = readStoredRedirect();
-    if (stored) return stored;
+    if (stored && !(surCapCarriere && stored.startsWith("/jobradar"))) return stored;
 
-    return "/jobradar/feed";
+    return surCapCarriere ? "/etudes-en-france/espace" : "/jobradar/feed";
   }, [location.state, pendingAlert]);
 
   useEffect(() => {
