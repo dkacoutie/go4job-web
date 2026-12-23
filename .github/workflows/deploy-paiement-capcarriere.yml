@@ -1,0 +1,27 @@
+name: Deploy Edge Function (paiement CapCarrière)
+
+# Fonction de paiement Paystack avec le pack Études en France (plans cc_*).
+# Ne part jamais toute seule : elle se lance à la main (Run workflow), une fois
+# le lancement public validé, car elle touche aussi aux paiements JobRadar.
+# Même code que la branche dev, plus le retour vers CapCarrière après paiement
+# (secret CAPCARRIERE_CALLBACK_URL) et l'achat du pack avec un pass JobRadar actif.
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy paystack_initialize
+        run: supabase functions deploy paystack_initialize --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
