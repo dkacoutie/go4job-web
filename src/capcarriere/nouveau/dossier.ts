@@ -195,10 +195,12 @@ export function parcoursTexte(p: Profil): string {
     .join("\n\n");
 }
 export const identite = (p: Profil) => ({ nom: p.nom, ville: p.ville, telephone: p.tel, email: p.mail });
+/** « Maîtrise en gestion de projet (code 3249) » : le code ne va pas dans un texte. */
+const sansCode = (nom: string) => nom.replace(/\s*\((?:codes?\s[^)]*|[\d.,\sA-Z]*\d{3}[^)a-z]*)\)/g, "").trim();
 export function offreTexte(c: Candidature): string {
   const f = ficheDe(c);
   return [
-    `${c.type === "bourse" ? "Bourse" : "Formation"} : ${c.nom}`,
+    `${c.type === "bourse" ? "Bourse" : "Formation"} : ${sansCode(c.nom)}`,
     `Établissement : ${c.etablissement}`,
     c.ville ? `Ville : ${c.ville}` : "",
     `Pays : ${c.pays}`,

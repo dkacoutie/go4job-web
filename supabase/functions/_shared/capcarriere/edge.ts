@@ -93,6 +93,7 @@ export async function guard(
     ? openaiLlm(cleOpenai, Deno.env.get("CAPCARRIERE_OPENAI_MODEL") ?? "gpt-6-luna", {
         deadline,
         effort: Deno.env.get("CAPCARRIERE_OPENAI_EFFORT") ?? "low",
+        effortPar: Deno.env.get("CAPCARRIERE_OPENAI_EFFORT") ? undefined : { preparer: "medium", relire: "medium", projet: "medium" },
         mesurer: (m) => {
           mesures.push(m);
           // Quantites et cout seulement : ni texte, ni compte.

@@ -94,6 +94,11 @@ export function cleanDeep<T>(value: T): T {
   return value;
 }
 
+/** Ponctuation française : espace insécable avant : ; ? ! quand l'IA l'oublie. */
+export function typoFr(t: string): string {
+  return t.replace(/([\p{L}\p{N})»])\s?([:;?!])(?=\s|$)/gu, "$1\u00a0$2");
+}
+
 function asArray<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : [];
 }
@@ -161,7 +166,7 @@ export async function analyser(llm: CcLlm, input: CcDossierInput): Promise<CcAna
 type Probleme = { passage: string; type: string; explication: string; remplacement: string };
 
 /** Applique les corrections de la relecture : remplace ou retire les passages signales. */
-export function applyReview(cv: CcCv, lettre: CcLettre, problemes: Probleme[]) {
+export function applyReview(cv: CcCv, lettre: CcLettre, problemes: Probleme[], tu = false) {
   const retraits: string[] = [];
   const nonAppliques: string[] = [];
   for (const p of problemes) {
@@ -202,7 +207,7 @@ export function applyReview(cv: CcCv, lettre: CcLettre, problemes: Probleme[]) {
       }
     }
     if (done && (p.type === "invente" || p.type === "exagere")) retraits.push(repl ? `« ${passage} » remplacé par « ${repl} »` : passage);
-    if (!done && (p.type === "invente" || p.type === "exagere")) nonAppliques.push(`Vérifiez ce passage : « ${passage.slice(0, 120)} » (${str(p.explication)})`);
+    if (!done && (p.type === "invente" || p.type === "exagere")) nonAppliques.push(`${tu ? "Vérifie" : "Vérifiez"} ce passage : « ${passage.slice(0, 120)} » (${str(p.explication)})`);
   }
   lettre.paragraphes = lettre.paragraphes.filter((p) => p.length > 0);
   return { retraits, nonAppliques };
@@ -249,12 +254,12 @@ export async function preparer(
   const reviewRaw = (await llm({
     step: "relire",
     system: verifySystem(target),
-    user: `INFORMATIONS DU CANDIDAT (seule source de vérité) :\n${source}\n\nDOSSIER À RELIRE :\n${JSON.stringify({ cv, lettre })}`,
+    user: `DESCRIPTION DE L'OFFRE OU DE LA FORMATION VISÉE :\n${masquerContacts(offre)}\n\nINFORMATIONS DU CANDIDAT (seule source de vérité sur lui) :\n${source}\n\nDOSSIER À RELIRE :\n${JSON.stringify({ cv, lettre })}`,
     schema: VERIFY_SCHEMA,
     temperature: 0,
   })) as Record<string, unknown>;
   const review = cleanDeep(reviewRaw ?? {});
-  const { retraits, nonAppliques } = applyReview(cv, lettre, asArray<Probleme>(review.problemes));
+  const { retraits, nonAppliques } = applyReview(cv, lettre, asArray<Probleme>(review.problemes), !!target.etudes);
 
   // Dernier filet, sans IA : chiffres et employeurs qui ne viennent pas du candidat.
   const grounded = applyGrounding(cv, lettre, source);
@@ -266,7 +271,7 @@ export async function preparer(
       ...grounded.warnings,
       ...asArray<unknown>(draft.pointsAVerifier).map(str),
       ...asArray<unknown>(review.pointsAVerifier).map(str),
-      "Relisez chaque date, chaque intitulé de poste et chaque nom d'employeur.",
+      target.etudes ? "Relis chaque date, chaque intitulé et chaque nom d'établissement." : "Relisez chaque date, chaque intitulé de poste et chaque nom d'employeur.",
     ].filter(Boolean)),
   ).slice(0, 12);
 
@@ -274,7 +279,7 @@ export async function preparer(
     entete: headerLines(identite),
     analyse,
     cv: grounded.cv,
-    lettre: grounded.lettre,
+    lettre: analyse.langue === "en" ? grounded.lettre : { ...grounded.lettre, paragraphes: grounded.lettre.paragraphes.map(typoFr) },
     ats,
     pointsAVerifier,
     informationsManquantes: asArray<unknown>(draft.informationsManquantes).map(str).filter(Boolean).slice(0, 8),
@@ -385,7 +390,7 @@ export async function projetEtudes(
     .map((p) => {
       const g = groundOral(p, source);
       corrections.push(...g.changes);
-      return g.text;
+      return typoFr(g.text);
     });
   if (paragraphes.length === 0) throw new CcInputError("le parcours ne permet pas encore d'écrire un projet d'études");
   return {
@@ -394,7 +399,7 @@ export async function projetEtudes(
     pointsAVerifier: Array.from(
       new Set([
         ...asArray<unknown>(r.pointsAVerifier).map(str).filter(Boolean),
-        "Relisez chaque intitulé de formation, chaque établissement et chaque date.",
+        "Relis chaque intitulé de formation, chaque établissement et chaque date.",
       ]),
     ).slice(0, 8),
     informationsManquantes: asArray<unknown>(r.informationsManquantes).map(str).filter(Boolean).slice(0, 6),

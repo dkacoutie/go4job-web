@@ -78,6 +78,8 @@ export function openaiLlm(
     deadline?: number;
     now?: () => number;
     effort?: string;
+    /** Effort propre a une etape : les textes a envoyer meritent plus de reflexion. */
+    effortPar?: Record<string, string>;
     /** Recoit les quantites et le cout, jamais le texte. */
     mesurer?: (m: CcMesure) => void;
   } = {},
@@ -86,8 +88,8 @@ export function openaiLlm(
   const attente = opts.backoffMs ?? [3000, 8000];
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = opts.now ?? Date.now;
-  const effort = opts.effort ?? "low";
   return async (call) => {
+    const effort = opts.effortPar?.[call.step] ?? opts.effort ?? "low";
     const debut = now();
     const reste = () => (opts.deadline ? opts.deadline - now() : Infinity);
     const body = JSON.stringify({

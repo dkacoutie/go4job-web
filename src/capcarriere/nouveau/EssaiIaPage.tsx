@@ -17,6 +17,7 @@ import { MESSAGES } from "./messages.ts";
 
 type Bloc = { titre: string; secondes: number; texte: string; mesures: CcMesure[]; erreur?: boolean };
 type Avec<T> = T & { cout?: CcMesure[] };
+const CANDIDATE = { ...MAYA, apres: "Travailler au suivi et à l'évaluation de projets dans une banque agricole ou une ONG de mon pays." };
 const PAYS: PaysEtude[] = ["France", "Canada", "Belgique"];
 const BONNE =
   "Pendant mon stage de l'été 2026, dans une coopérative agricole, j'ai collecté 320 questionnaires auprès de producteurs et créé un tableau de suivi des prix que l'équipe utilise encore. J'ai vu que je savais décrire un projet, pas mesurer son effet. C'est ce que je viens chercher dans ce master.";
@@ -49,27 +50,27 @@ export default function EssaiIaPage() {
   async function lancer(pays: PaysEtude[]) {
     setBlocs([]);
     for (const p of pays) {
-      const f = FICHES.find((x) => x.pays === p && x.type !== "bourse" && !interditIa(x) && /conomie|estion/.test(x.nom));
+      const f = FICHES.find((x) => x.pays === p && x.type !== "bourse" && !interditIa(x) && /master|maîtrise/i.test(x.nom) && /conomie|estion/.test(x.nom) && !/^masters/i.test(x.nom));
       if (!f) continue;
       const c = depuisFiche(f);
-      const base = { cible: cibleIa(p), fiche: c.id, offre: offreTexte(c), parcours: parcoursTexte(MAYA), identite: identite(MAYA) };
+      const base = { cible: cibleIa(p), fiche: c.id, offre: offreTexte(c), parcours: parcoursTexte(CANDIDATE), identite: identite(MAYA) };
       const a = await etape<{ analyse: CcAnalyse }>(`${p} · lecture de la formation`, { etape: "analyser", ...base }, (r) => JSON.stringify(r.analyse, null, 1));
       if (!a) return setEtat("Arrêté sur une erreur");
       await etape<{ dossier: CcDossierResult }>(`${p} · CV et lettre`, { etape: "preparer", ...base, analyse: a.analyse, reponses: [] }, (r) =>
-        [r.dossier.lettre.paragraphes.join("\n\n"), "--- À vérifier", ...r.dossier.pointsAVerifier, "--- CV", JSON.stringify(r.dossier.cv, null, 1)].join("\n"),
+        [r.dossier.lettre.paragraphes.join("\n\n"), "--- À vérifier", ...r.dossier.pointsAVerifier, "--- Manque", ...r.dossier.informationsManquantes, "--- Retiré", ...r.dossier.retraits, "--- CV", JSON.stringify(r.dossier.cv, null, 1)].join("\n"),
       );
       if (p === "France")
         await etape<{ projet: CcProjet }>(
           "France · projet d'études",
           { etape: "projet", cible: "etudes_france", fiches: [c.id], voeux: voeuxTexte([c]), parcours: base.parcours, projet: "", identite: base.identite },
-          (r) => [r.projet.titre, ...r.projet.paragraphes, "--- À vérifier", ...r.projet.pointsAVerifier].join("\n\n"),
+          (r) => [r.projet.titre, ...r.projet.paragraphes, "--- À vérifier", ...r.projet.pointsAVerifier, "--- Manque", ...r.projet.informationsManquantes].join("\n\n"),
         );
       const q = await etape<{ questions: CcQuestion[] }>(`${p} · questions d'entretien`, { etape: "questions", ...base }, (r) => r.questions.map((x, i) => `${i + 1}. ${x.question}`).join("\n"));
-      const question = q?.questions?.[0]?.question;
+      const question = (q?.questions.find((x) => /pourquoi/i.test(x.question)) ?? q?.questions[0])?.question;
       if (!question) continue;
       for (const [nom, reponse] of [["réponse faible", MAYA_REPONSE], ["réponse solide", BONNE]])
         await etape<Retour>(`${p} · retour, ${nom}`, { etape: "retour", ...base, question, reponse }, (r) =>
-          [`Note : ${r.note}/10`, "Ce qui passe : " + r.pointsForts.join(" "), "À reprendre : " + r.aAmeliorer.join(" "), "Mieux dit : " + r.reponseRetravaillee].join("\n"),
+          [`Question : ${question}`, `Note : ${r.note}/10`, "Ce qui passe : " + r.pointsForts.join(" "), "À reprendre : " + r.aAmeliorer.join(" "), "Mieux dit : " + r.reponseRetravaillee].join("\n"),
         );
     }
     setEtat("Essai terminé");

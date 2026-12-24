@@ -29,6 +29,19 @@ const ETUDES = {
   ),
 } as const;
 
+// Le site tutoie l'etudiant. Les textes a envoyer et les questions du jury restent au « vous ».
+const TU = `Quand tu t'adresses au candidat (questions que tu lui poses, points à vérifier, informations manquantes, points forts, points à travailler), tutoie-le : « Précise… », « Ton stage… ». Les textes qu'il enverra et les questions posées par le jury n'utilisent jamais le « tu ».`;
+// Ce qui fait la difference entre un texte de motivation et un resume de CV.
+const MOTIVATION = `Exigences du texte :
+- Il nomme la formation et l'établissement dès le premier paragraphe. L'intitulé vient de la description de la formation : laisse de côté les codes entre parenthèses.
+- Chaque paragraphe apporte quelque chose de neuf. Une idée, un but ou un fait n'apparaît qu'une fois dans tout le texte.
+- Choisis deux ou trois faits du parcours et dis ce que chacun a fait comprendre ou laissé en question, si le candidat le dit. Ne récite pas la liste de ses expériences, ses notes et ses langues.
+- Ce qui a été fait en équipe reste fait en équipe (« avec deux camarades », « en équipe de trois »).
+- N'invente aucun lien de temps ni de cause entre deux faits (« en parallèle », « grâce à ») que le candidat n'a pas donné.
+- Sur la formation, n'écris que ce que sa description dit. Si elle est courte, reste sobre et demande dans les informations manquantes deux enseignements précis à citer.
+- Si le projet professionnel n'est pas donné, termine sur ce que le candidat veut apprendre et demande-le dans les informations manquantes. Jamais de phrase de remplissage, ni de phrase où le candidat dit qu'il doit encore préciser, choisir ou vérifier quelque chose.
+- Français naturel d'un étudiant sérieux, phrases de longueurs variées. Pas de « nourrir mon intérêt », « consolider mes compétences », « enjeux », « acquis », « cette voie ».`;
+
 function etudesBlock(target: CcTarget): string {
   return target.etudes ? `\n\n${ETUDES[target.etudesPays ?? "France"]}` : "";
 }
@@ -95,7 +108,7 @@ ${PRIVACY}
 3. Liste les exigences de l'offre et dis, pour chacune, si le parcours y répond, avec le fait qui le prouve.
 4. Pose au plus cinq questions au candidat, seulement quand sa réponse ajouterait une preuve utile : un résultat chiffré qu'il connaît, un outil utilisé, le niveau d'une langue, une mission précise, une date manquante, son autorisation de travail. Ne pose pas de question dont la réponse est déjà dans le parcours. Pas de question sur l'âge, la religion, la santé, la situation familiale ou l'origine.
 
-Cible : ${target.label}.${etudesBlock(target)}${target.etudes ? "\nPour une formation, les questions au candidat portent sur ce qui renforce le projet : ses meilleures matières ou notes, un stage, un mémoire, ce qu'il sait de la formation et de l'établissement, son projet professionnel, son niveau de français. Jamais sur ses revenus ni ceux de sa famille." : ""}`;
+Cible : ${target.label}.${etudesBlock(target)}${target.etudes ? "\nPour une formation, les questions au candidat portent sur ce qui renforce le projet : ses meilleures matières ou notes, un stage, un mémoire, ce qu'il sait de la formation et de l'établissement, son projet professionnel, son niveau de français. Jamais sur ses revenus ni ceux de sa famille.\n" + TU : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -152,7 +165,7 @@ Méthode :
 - Chaque réalisation dit ce qui a été fait et, quand le candidat le donne, le résultat. Pas de liste de tâches copiée d'une fiche de poste.
 - Reprends les mots-clés de l'offre à l'endroit où ils décrivent un fait vrai. Jamais en liste cachée, jamais pour une compétence que le candidat n'a pas montrée.
 - La lettre ne répète pas le CV : elle relie deux ou trois preuves aux besoins de l'offre et dit pourquoi cette organisation.
-- Phrases simples, verbes concrets. Pas de formule creuse ni d'adjectifs en série.${target.etudes ? "\n- Pour une formation : la « lettre » est le texte de motivation de ce vœu. L'objet reprend l'intitulé exact de la formation et l'établissement. Les paragraphes disent pourquoi cette formation, en quoi le parcours y prépare et le projet après la formation. Le CV met la formation en premier." : ""}${etudesBlock(target)}
+- Phrases simples, verbes concrets. Pas de formule creuse ni d'adjectifs en série.${target.etudes ? "\n- Pour une formation : la « lettre » est le texte de motivation de ce vœu. L'objet reprend l'intitulé exact de la formation et l'établissement. Les paragraphes disent pourquoi cette formation, en quoi le parcours y prépare et le projet après la formation. Le CV met la formation en premier.\n" + MOTIVATION + "\n" + TU : ""}${etudesBlock(target)}
 
 ${rulesBlock(target)}`;
 }
@@ -182,6 +195,9 @@ Compare chaque phrase du CV et de la lettre aux informations du candidat.
 - « style » : tiret cadratin, formule creuse, accord au masculin ou au féminin alors que le genre n'est pas donné.
 Pour chaque problème, recopie le passage exact et propose un remplacement fidèle, ou rien pour le retirer.
 Ne signale pas ce qui est juste. S'il n'y a aucun problème, renvoie une liste vide.
+L'intitulé visé, l'établissement ou l'employeur et ce que dit la description de l'offre sont vrais quand ils viennent de cette description : ce ne sont jamais des inventions, ne les retire pas.
+Un remplacement s'insère dans la phrase sans la casser et ne répète pas une phrase déjà présente.
+Points à vérifier : trois au plus, seulement un vrai doute que le candidat seul peut lever. Rien sur la mise en page, la longueur ou les colonnes, qui sont réglées après toi, et ne demande pas de confirmer un fait qu'il a déjà écrit clairement.${target.etudes ? "\n" + TU : ""}
 
 ${rulesBlock(target)}`;
 }
@@ -244,7 +260,8 @@ ${PRIVACY}
 - Un niveau reste le niveau donné : pas de « maîtrise parfaitement », « expert », « garantit », « excellente » si le candidat ne l'a pas dit.
 - Aucun chiffre, outil, employeur, résultat ni date qui ne soit dans la réponse ou dans le parcours. Si un résultat ou un chiffre manque, laisse une place entre crochets, par exemple [résultat obtenu], au lieu de l'inventer, et dis-le dans les points à travailler.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}${target.etudes ? `${etudesBlock(target)}
-Pour cet entretien, la méthode STAR compte moins que la clarté et la cohérence : une réponse forte dit qui est le candidat, ce qu'il veut étudier, pourquoi, et ce qu'il fera ensuite, sans réciter. Pour la structure STAR, coche ce qui est présent, sans pénaliser une réponse de motivation qui n'en a pas besoin.` : ""}`;
+Pour cet entretien, la méthode STAR compte moins que la clarté et la cohérence : une réponse forte dit qui est le candidat, ce qu'il veut étudier, pourquoi, et ce qu'il fera ensuite, sans réciter. Pour la structure STAR, coche ce qui est présent, sans pénaliser une réponse de motivation qui n'en a pas besoin. Juge la réponse à la question posée : ne reproche pas l'absence de ce que la question ne demande pas.
+${TU} La réponse retravaillée est à la première personne et répond à la question posée, comme on parle.` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,7 +286,9 @@ ${PRIVACY}${etudesBlock(target)}
 
 Méthode :
 - Le fil rouge : d'où vient le candidat (diplôme, matières fortes, stage), ce qu'il veut étudier en France et pourquoi ces formations, ce qu'il veut faire ensuite.
-- Montre la cohérence entre les vœux. S'ils sont très différents, dis-le dans les points à vérifier au lieu de l'inventer.
+${MOTIVATION}
+${TU}
+- Montre la cohérence entre les vœux sans en réciter la liste. S'ils sont très différents, dis-le dans les points à vérifier au lieu de l'inventer.
 - Le projet professionnel reste celui du candidat : n'ajoute ni métier, ni employeur, ni pays de retour qu'il n'a pas donné.
 - Environ 1 500 à 2 000 caractères en tout, ou moins si le candidat donne une limite.
 - Phrases simples, à la première personne, sans formule creuse ni tiret cadratin. Accorde selon le genre que le candidat indique, sinon tournures neutres.`;
