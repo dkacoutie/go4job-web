@@ -56,7 +56,7 @@ export default function PrivacyPage() {
       {IA_OUVERTE ? null : (
         <p>
           Les textes et l'entraînement à l'entretien avec l'IA ne sont pas ouverts pour le moment : aucune de vos réponses
-          n'est transmise à Google Gemini depuis cette partie du site. Les deux derniers points s'appliqueront à leur ouverture.
+          n'est transmise à une IA depuis cette partie du site. Les deux derniers points s'appliqueront à leur ouverture.
         </p>
       )}
       <ul>
@@ -69,9 +69,11 @@ export default function PrivacyPage() {
           les réponses des écoles y sont aussi gardés. Vous pouvez tout effacer depuis votre dossier.
         </li>
         <li>
-          Quand vous demandez un texte ou un retour sur l'entretien, votre parcours est lu par Google
-          Gemini, après retrait des informations citées plus haut. Un détail inhabituel peut rester :
-          relisez avant d'envoyer. Ce service demande d'avoir 18 ans.
+          Quand vous demandez un texte ou un retour sur l'entretien, votre parcours est lu par
+          l'IA d'OpenAI, aux États-Unis, après retrait des informations citées plus haut. OpenAI indique ne
+          pas s'en servir pour entraîner ses modèles et garder ses journaux de sécurité 30 jours au plus,
+          sauf obligation légale. Un détail inhabituel peut rester : relisez avant d'envoyer. Il faut avoir
+          18 ans.
         </li>
         <li>
           La réponse à voix haute est transformée en texte par votre navigateur ou votre téléphone,

@@ -6,6 +6,7 @@
 // site et n'est garde nulle part.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { geminiLlm, CcAiError, type CcLlm } from "./gemini.ts";
+import { openaiLlm, type CcMesure } from "./openai.ts";
 import { CcInputError } from "./pipeline.ts";
 
 export const cors = {
@@ -29,9 +30,14 @@ export async function guard(
   req: Request,
   kind: CcKind,
   opts: { adminSeulement?: boolean } = {},
-): Promise<{ llm: CcLlm; userId: string; essai: boolean; rendre: () => Promise<void> } | Response> {
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) return json(503, { error: "AI_NOT_CONFIGURED" });
+): Promise<{ llm: CcLlm; userId: string; essai: boolean; rendre: () => Promise<void>; mesures: CcMesure[]; admin: boolean } | Response> {
+  const ouvert = Deno.env.get("CAPCARRIERE_OUVERT") === "1";
+  // Les dossiers passent par OpenAI. La collecte du calendrier (pages publiques,
+  // administrateur) reste sur Gemini gratuit pour ne pas user le credit paye.
+  const cleOpenai = opts.adminSeulement ? "" : (Deno.env.get("CAPCARRIERE_OPENAI_API_KEY") ?? "").trim();
+  const apiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
+  // Jamais de dossier de client sur la cle Google gratuite : sans OpenAI, le site ouvert s'arrete proprement.
+  if (!cleOpenai && (!apiKey || (ouvert && !opts.adminSeulement))) return json(503, { error: "AI_NOT_CONFIGURED" });
   const model = Deno.env.get("CAPCARRIERE_AI_MODEL") ?? "gemini-flash-latest";
   const secours = Deno.env.get("CAPCARRIERE_AI_MODEL_SECOURS") ?? "gemini-flash-lite-latest";
   // Supabase arrete une fonction au bout de 150 secondes (offre gratuite) : l'IA doit
@@ -51,7 +57,6 @@ export async function guard(
   const userId = userData?.user?.id;
   if (!userId) return json(401, { error: "AUTH_REQUIRED" });
 
-  const ouvert = Deno.env.get("CAPCARRIERE_OUVERT") === "1";
   let essai = false;
   let pris: string | null = null;
   if (!ouvert || opts.adminSeulement) {
@@ -81,7 +86,19 @@ export async function guard(
     if (error) console.error("capcarriere_give_back_quota", error.message);
     pris = null;
   };
-  return { llm: geminiLlm(apiKey, model, fetch, [3000, 8000], undefined, { deadline, secours }), userId, essai, rendre };
+  const mesures: CcMesure[] = [];
+  const llm = cleOpenai
+    ? openaiLlm(cleOpenai, Deno.env.get("CAPCARRIERE_OPENAI_MODEL") ?? "gpt-6-luna", {
+        deadline,
+        effort: Deno.env.get("CAPCARRIERE_OPENAI_EFFORT") ?? "low",
+        mesurer: (m) => {
+          mesures.push(m);
+          // Quantites et cout seulement : ni texte, ni compte.
+          console.log("capcarriere_cout", JSON.stringify(m));
+        },
+      })
+    : geminiLlm(apiKey, model, fetch, [3000, 8000], undefined, { deadline, secours });
+  return { llm, userId, essai, rendre, mesures, admin: !ouvert };
 }
 
 /**
@@ -123,12 +140,37 @@ export async function demanderRemboursement(req: Request): Promise<Response> {
   return json(200, { etat: "demande" });
 }
 
+let dernierAvis = 0;
+/** Credit d'IA fini : un e-mail a l'equipe, un par heure au plus et par instance. */
+async function prevenirCredit(): Promise<void> {
+  const cle = Deno.env.get("RESEND_API_KEY")?.trim();
+  const from = Deno.env.get("RESEND_FROM")?.trim();
+  if (!cle || !from || Date.now() - dernierAvis < 3_600_000) return;
+  dernierAvis = Date.now();
+  try {
+    const rep = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: Deno.env.get("CONTACT_EMAIL")?.trim() || "contact@go4jobapp.com",
+        subject: "CapCarrière · Le crédit OpenAI est fini",
+        text: "Les textes et l'entretien de CapCarrière sont en pause : le crédit OpenAI est épuisé ou son plafond est atteint.\nLes préparations refusées ne sont pas décomptées aux clients.\nPour reprendre : ajouter du crédit sur le compte OpenAI, page Billing.",
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!rep.ok) console.error("credit_email", rep.status);
+  } catch (e) {
+    console.error("credit_email", e instanceof Error ? e.name : "erreur");
+  }
+}
+
 /** Code d'erreur et statut HTTP pour une erreur levee pendant le travail de l'IA. */
 export function errorBody(e: unknown): { status: number; body: { error: string; message?: string } } {
   if (e instanceof CcInputError) return { status: 400, body: { error: "BAD_INPUT", message: e.message } };
   if (e instanceof CcAiError) {
     console.error("capcarriere_ai", e.message);
-    return { status: e.code === "AI_RATE_LIMITED" ? 429 : e.code === "AI_BUSY" ? 503 : 502, body: { error: e.code } };
+    return { status: e.code === "AI_RATE_LIMITED" ? 429 : e.code === "AI_BUSY" || e.code === "AI_CREDIT" ? 503 : 502, body: { error: e.code } };
   }
   console.error("capcarriere_unexpected", e);
   return { status: 500, body: { error: "INTERNAL" } };
@@ -164,6 +206,7 @@ export function keepAlive(work: () => Promise<unknown>, onError?: () => Promise<
       } catch (e) {
         const { status, body } = errorBody(e);
         out = { ...body, status };
+        if (body.error === "AI_CREDIT") await prevenirCredit();
         try {
           await onError?.();
         } catch (err) {
