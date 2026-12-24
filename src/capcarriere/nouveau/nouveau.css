@@ -140,6 +140,16 @@
 .ccn .btn.line.on-blue {
   color: #fff;
 }
+/* buttons.css fonce les liens deja visites : sans ces regles, le bouton bleu
+   perdrait son texte blanc des la deuxieme visite. */
+.ccn a.btn:visited,
+.ccn a.btn.line.on-blue:visited {
+  color: #fff;
+}
+.ccn a.btn.white:visited,
+.ccn a.btn.line:not(.on-blue):visited {
+  color: var(--navy);
+}
 .ccn .btn.s {
   min-height: 46px;
   padding: 8px 18px;

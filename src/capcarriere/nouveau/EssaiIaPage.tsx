@@ -79,6 +79,7 @@ export default function EssaiIaPage() {
   if (admin === null) return <main className="band"><div className="w"><p>Vérification du compte…</p></div></main>;
   if (!admin)
     return (
+      <div className="ccn">
       <div className="band">
         <div className="w">
           <h1>Page réservée à l'équipe</h1>
@@ -86,6 +87,7 @@ export default function EssaiIaPage() {
             <a href="/auth">Se connecter</a>
           </p>
         </div>
+      </div>
       </div>
     );
   const moy = (re: RegExp) => {
@@ -97,7 +99,8 @@ export default function EssaiIaPage() {
   const seance = moy(/questions/) + 5 * moy(/retour/);
   const pack = PACK.textes * texte + PACK.seances * seance;
   return (
-    <div className="band">
+    <div className="ccn">
+      <div className="band">
       <div className="w">
         <h1>Essai interne de l'IA</h1>
         <p className="lead haut">Candidate fictive, trois pays. Chaque essai use un peu du crédit payé.</p>
@@ -129,6 +132,7 @@ export default function EssaiIaPage() {
             <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{b.texte}</p>
           </div>
         ))}
+      </div>
       </div>
     </div>
   );

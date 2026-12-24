@@ -37,6 +37,7 @@ const MOTIVATION = `Exigences du texte :
 - Chaque paragraphe apporte quelque chose de neuf. Une idée, un but ou un fait n'apparaît qu'une fois dans tout le texte.
 - Choisis deux ou trois faits du parcours et dis ce que chacun a fait comprendre ou laissé en question, si le candidat le dit. Ne récite pas la liste de ses expériences, ses notes et ses langues.
 - Ce qui a été fait en équipe reste fait en équipe (« avec deux camarades », « en équipe de trois »).
+- Une année seule suffit quand le candidat ne donne pas le mois : ne le lui demande pas. Laisse le lieu ou l'employeur d'un projet vide s'il ne le donne pas, sans le déduire de son université.
 - N'invente aucun lien de temps ni de cause entre deux faits (« en parallèle », « grâce à ») que le candidat n'a pas donné.
 - Sur la formation, n'écris que ce que sa description dit. Si elle est courte, reste sobre et demande dans les informations manquantes deux enseignements précis à citer.
 - Si le projet professionnel n'est pas donné, termine sur ce que le candidat veut apprendre et demande-le dans les informations manquantes. Jamais de phrase de remplissage, ni de phrase où le candidat dit qu'il doit encore préciser, choisir ou vérifier quelque chose.
@@ -197,7 +198,7 @@ Pour chaque problème, recopie le passage exact et propose un remplacement fidè
 Ne signale pas ce qui est juste. S'il n'y a aucun problème, renvoie une liste vide.
 L'intitulé visé, l'établissement ou l'employeur et ce que dit la description de l'offre sont vrais quand ils viennent de cette description : ce ne sont jamais des inventions, ne les retire pas.
 Un remplacement s'insère dans la phrase sans la casser et ne répète pas une phrase déjà présente.
-Points à vérifier : trois au plus, seulement un vrai doute que le candidat seul peut lever. Rien sur la mise en page, la longueur ou les colonnes, qui sont réglées après toi, et ne demande pas de confirmer un fait qu'il a déjà écrit clairement.${target.etudes ? "\n" + TU : ""}
+Points à vérifier : trois au plus, seulement un vrai doute que le candidat seul peut lever. Rien sur la mise en page, la longueur ou les colonnes, qui sont réglées après toi, ne demande pas de confirmer un fait qu'il a déjà écrit clairement, ni un mois quand il donne l'année, ni un complément d'information (un cours, un projet) : c'est demandé ailleurs.${target.etudes ? "\n" + TU : ""}
 
 ${rulesBlock(target)}`;
 }
@@ -261,7 +262,7 @@ ${PRIVACY}
 - Aucun chiffre, outil, employeur, résultat ni date qui ne soit dans la réponse ou dans le parcours. Si un résultat ou un chiffre manque, laisse une place entre crochets, par exemple [résultat obtenu], au lieu de l'inventer, et dis-le dans les points à travailler.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}${target.etudes ? `${etudesBlock(target)}
 Pour cet entretien, la méthode STAR compte moins que la clarté et la cohérence : une réponse forte dit qui est le candidat, ce qu'il veut étudier, pourquoi, et ce qu'il fera ensuite, sans réciter. Pour la structure STAR, coche ce qui est présent, sans pénaliser une réponse de motivation qui n'en a pas besoin. Juge la réponse à la question posée : ne reproche pas l'absence de ce que la question ne demande pas.
-${TU} La réponse retravaillée est à la première personne et répond à la question posée, comme on parle.` : ""}`;
+${TU} La réponse retravaillée est à la première personne et répond à la question posée, comme on parle. Le candidat n'y dit jamais ce qu'il lui reste à préciser : un manque va entre crochets dans la phrase, par exemple « J'ai choisi la France pour [ta raison] ».` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
