@@ -1,11 +1,16 @@
 name: Deploy Edge Function (paiement CapCarrière)
 
 # Fonction de paiement Paystack avec le pack Études en France (plans cc_*).
-# Ne part jamais toute seule : elle se lance à la main (Run workflow), une fois
-# le lancement public validé, car elle touche aussi aux paiements JobRadar.
+# Lancement validé par Dieudonné le 23 déc. 2026. Elle touche aussi aux paiements
+# JobRadar : elle part seulement quand ce fichier ou la fonction change sur la branche.
 # Même code que la branche dev, plus le retour vers CapCarrière après paiement
 # (secret CAPCARRIERE_CALLBACK_URL) et l'achat du pack avec un pass JobRadar actif.
 on:
+  push:
+    branches: [feat/capcarriere-etudes-france]
+    paths:
+      - '.github/workflows/deploy-paiement-capcarriere.yml'
+      - 'supabase/functions/paystack_initialize/**'
   workflow_dispatch:
 
 jobs:
