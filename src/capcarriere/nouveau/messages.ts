@@ -8,6 +8,8 @@ export const MESSAGES: Record<string, string> = {
   AUTH_REQUIRED: "Connecte-toi pour continuer.",
   NOT_OPEN_YET: "CapCarrière ouvre très bientôt. Reviens dans quelques heures.",
   AI_UNREACHABLE: "Ama ne répond pas en ce moment. Réessaie dans une minute.",
+  AI_CREDIT: "Les préparations sont en pause de notre côté. Celle-ci n'est pas décomptée. L'équipe est prévenue, reviens un peu plus tard.",
+  AI_NOT_CONFIGURED: "Les préparations ne sont pas ouvertes pour le moment.",
   AI_ERROR: "La préparation n'a pas abouti. Réessaie dans une minute.",
   AI_EMPTY: "La préparation n'a pas abouti. Réessaie dans une minute.",
   AI_BAD_JSON: "La préparation n'a pas abouti. Réessaie dans une minute.",

@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   }
 
   // La reponse part tout de suite et reste ouverte : voir keepAlive.
-  return keepAlive(async () => {
+  const travail = async (): Promise<object> => {
     if (etape === "analyser") return { analyse: await analyser(g.llm, base) };
     if (etape === "projet") {
       const projet = await projetEtudes(g.llm, {
@@ -101,5 +101,10 @@ Deno.serve(async (req) => {
       return g.essai ? { ...r, questions: r.questions.slice(0, 5), essai: true } : r;
     }
     return await retourEntretien(g.llm, { ...base, question: String(body.question ?? ""), reponse: String(body.reponse ?? "") });
+  };
+  // Pendant les essais (administrateur), la reponse porte aussi son cout reel.
+  return keepAlive(async () => {
+    const r = await travail();
+    return g.admin && g.mesures.length ? { ...r, cout: g.mesures } : r;
   }, g.rendre);
 });

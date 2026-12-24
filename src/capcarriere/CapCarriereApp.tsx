@@ -43,6 +43,8 @@ const NouveauLayout = lazy(() => import("./nouveau/Layout"));
 const NouvelAccueil = lazy(() => import("./nouveau/AccueilPage"));
 const EtrangerPage = lazy(() => import("./nouveau/EtrangerPage"));
 const EspacePage = lazy(() => import("./nouveau/EspacePage"));
+// Essai de l'IA : reserve aux comptes admin, verifie ici et par le serveur.
+const EssaiIaPage = lazy(() => import("./nouveau/EssaiIaPage"));
 const CvAtsLandingPage = lazy(() => import("../CvAtsLandingPage"));
 const CvAtsThankYouPage = lazy(() => import("../CvAtsThankYouPage"));
 const ContactPage = lazy(() => import("../ContactPage"));
@@ -106,6 +108,7 @@ export default function CapCarriereApp() {
             {/* Ancien pack France : ses adresses restent bonnes, avec la reference d'un paiement en cours. */}
             <Route path="/etudes-en-france" element={NOUVEAU_SITE ? <VersNouveau vers="/etudes" /> : <Lazy><CapCarriereEtudesFrancePage /></Lazy>} />
             <Route path="/etudes-en-france/espace" element={NOUVEAU_SITE ? <VersNouveau vers="/etudes/espace" /> : <Lazy><CapCarriereEspaceEtudesPage /></Lazy>} />
+            {NOUVEAU_SITE && <Route path="/essai-ia" element={<Lazy><EssaiIaPage /></Lazy>} />}
             {NOUVEAU_SITE && <Route path="/refund-policy" element={<Lazy><RefundPolicyPage /></Lazy>} />}
             {ATELIER_VISIBLE && <Route path="/atelier" element={<Lazy><CapCarriereAtelierPage /></Lazy>} />}
             {NOUVEAU_SITE && <Route path="/etudes/parcours" element={<Lazy><CapCarriereParcoursPage /></Lazy>} />}

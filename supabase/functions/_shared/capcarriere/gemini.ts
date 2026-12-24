@@ -15,7 +15,7 @@ export type CcLlmCall = {
 /** Fonction d'IA injectable : la vraie appelle Gemini, les tests en passent une fausse. */
 export type CcLlm = (call: CcLlmCall) => Promise<unknown>;
 
-export type CcAiCode = "AI_UNREACHABLE" | "AI_RATE_LIMITED" | "AI_BUSY" | "AI_ERROR" | "AI_REFUSED" | "AI_EMPTY" | "AI_BAD_JSON";
+export type CcAiCode = "AI_UNREACHABLE" | "AI_RATE_LIMITED" | "AI_BUSY" | "AI_ERROR" | "AI_REFUSED" | "AI_EMPTY" | "AI_BAD_JSON" | "AI_CREDIT";
 
 export class CcAiError extends Error {
   code: CcAiCode;
