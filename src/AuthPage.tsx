@@ -199,7 +199,7 @@ export default function AuthPage() {
         trackFunnel("compte_cree");
 
         if (!data.session) {
-          setInfoMsg(isCapCarriere() ? "Votre compte est créé. Ouvrez l’e-mail que nous venons de vous envoyer pour confirmer votre adresse, puis connectez-vous." : "Ton compte est créé. Ouvre l’e-mail qu’on vient de t’envoyer pour confirmer ton adresse, puis connecte-toi.");
+          setInfoMsg("Ton compte est créé. Ouvre l’e-mail qu’on vient de t’envoyer pour confirmer ton adresse, puis connecte-toi.");
           return;
         }
 
@@ -248,7 +248,7 @@ export default function AuthPage() {
   async function handleForgotPassword() {
     const e = email.trim();
     if (!e) {
-      setErrorMsg(isCapCarriere() ? "Écrivez d’abord votre adresse e-mail : nous y envoyons le lien." : "Écris d’abord ton adresse e-mail, on t’envoie le lien dessus.");
+      setErrorMsg("Écris d’abord ton adresse e-mail, on t’envoie le lien dessus.");
       setInfoMsg(null);
       return;
     }
@@ -354,8 +354,8 @@ export default function AuthPage() {
           <p className="sub">
             {cc
               ? mode === "signup"
-                ? "Une minute suffit. Ton compte donne accès à l'essai gratuit : une séance de 5 questions d'entretien, avec un retour sur chaque réponse."
-                : "Retrouve ton espace Études en France : ton parcours, tes vœux et tes séances d'entretien."
+                ? "Une minute suffit. Ton compte garde ta liste d'écoles, tes pièces et tes dates, pour les retrouver sur un autre appareil."
+                : "Retrouve ton dossier : tes formations, tes pièces et tes dates."
               : mode === "signup"
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
@@ -390,7 +390,7 @@ export default function AuthPage() {
           </button>
 
           <div className="auth-divider">
-            <span>{cc ? "ou avec votre adresse e-mail" : "ou avec ton adresse e-mail"}</span>
+            <span>ou avec ton adresse e-mail</span>
           </div>
 
           <form
@@ -428,7 +428,7 @@ export default function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   type={showPassword ? "text" : "password"}
-                  placeholder={mode === "signup" ? "6 caractères minimum" : cc ? "Votre mot de passe" : "Ton mot de passe"}
+                  placeholder={mode === "signup" ? "6 caractères minimum" : "Ton mot de passe"}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 />
                 <button

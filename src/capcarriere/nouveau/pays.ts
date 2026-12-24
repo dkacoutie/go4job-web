@@ -35,8 +35,8 @@ export const ADMIS: Record<PaysEtude, [string, string][]> = {
 };
 /** Questions pour ecrire soi-meme, quand l'ecole interdit l'IA. */
 export const IDEES = [
-  "Quel moment de tes études ou de ton stage t'a donné envie de ce programme ?",
-  "Quel cours de ce programme te manque aujourd'hui, et pourquoi ?",
-  "Quel résultat concret as-tu déjà obtenu, avec un chiffre ou une date ?",
-  "Que feras-tu de ce diplôme dans les deux ans qui suivent ?",
+  "Quel moment de tes études ou de ton stage t'a donné envie de ce programme\u00a0?",
+  "Quel cours de ce programme te manque aujourd'hui, et pourquoi\u00a0?",
+  "Quel résultat concret as-tu déjà obtenu, avec un chiffre ou une date\u00a0?",
+  "Que feras-tu de ce diplôme dans les deux ans qui suivent\u00a0?",
 ];

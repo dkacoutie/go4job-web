@@ -18,7 +18,7 @@ function action(d: Dossier, c: Candidature): string {
   if (c.statut === "admis") return "suivre les étapes officielles, dans Envoi";
   if (!c.texte.trim()) return c.guidage ? "écrire ton texte toi-même" : "préparer ton texte";
   const reste = piecesDe(c, d.candidatures).filter((p) => d.pieces[p.cle] !== "prete");
-  return reste.length ? `réunir : ${minuscule(reste[0].nom)}` : "déposer ta candidature";
+  return reste.length ? `${minuscule(reste[0].nom)}, à réunir` : "déposer ta candidature";
 }
 
 export default function VueFormations({ d, setD, reponses, suite, retour }: { d: Dossier; setD: (f: (x: Dossier) => Dossier) => void; reponses: Reponses; suite: () => void; retour: () => void }) {
