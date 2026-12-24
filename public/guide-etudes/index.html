@@ -69,7 +69,7 @@ form{background:var(--mist);border-radius:18px;padding:20px;display:grid;gap:14p
 <header class="top"><a href="https://capcarriere.go4jobapp.com/"><img src="images/logo.png" alt="CapCarrière"></a><a href="/g/telecharger/?s=web&e=2026-12" data-g="telecharger">Télécharger le PDF</a></header>
 <div class="hero"><div><img src="images/campus.jpg" alt="Des étudiants sur un campus (illustration)"><div class="t">
 <h1>Étudier en France, au Canada ou en Belgique</h1>
-<p>28 bourses et exonérations, les étapes à cocher et les sites officiels où candidater.</p>
+<p><span id="nb">28</span> bourses et exonérations, les étapes à cocher et les sites officiels où candidater.</p>
 <p class="maj">Mis à jour le 24 décembre 2026, pour septembre 2027</p>
 <a class="btn" data-g="telecharger" href="/g/telecharger/?s=web&e=2026-12">Télécharger le guide gratuit (PDF)</a>
 </div></div></div>
@@ -83,7 +83,7 @@ form{background:var(--mist);border-radius:18px;padding:20px;display:grid;gap:14p
   <h2>Les dates qui arrivent</h2>
   <p class="lead">Rentrée de septembre 2027. Pour la France, tout dépend du pays où tu habites.</p>
   <dl class="dates">
-  <dt>8 janv.</dt><dd><b>Première des 10 bourses qui ferment bientôt.</b> <a href="#bourses-bientot">Voir la liste</a></dd>
+  <dt>8 janv.</dt><dd><b>Première des 10 bourses qui ferment d’ici au 1<sup>er</sup> févr.</b> <a href="#bourses-bientot">Voir la liste</a></dd>
   <dt data-ferme="2027-01-08">8 janv.</dt><dd data-ferme="2027-01-08"><b>France, tous niveaux, depuis</b> <a href="https://www.tunisie.campusfrance.org/">la Tunisie</a>.</dd>
   <dt data-ferme="2027-01-15">15 janv.</dt><dd data-ferme="2027-01-15"><b>France, tous niveaux, depuis</b> <a href="https://www.togo.campusfrance.org/prolongation-de-depot-des-candidatures-rentree-academique-2027-2028">le Togo</a>, <a href="https://www.algerie.campusfrance.org/le-calendrier-de-la-procedure">l’Algérie</a> et <a href="https://www.maroc.campusfrance.org/la-procedure-de-candidature-sur-etudes-en-france-de-campus-france">le Maroc</a>.</dd>
   <dt data-ferme="2027-01-15">15 janv.</dt><dd data-ferme="2027-01-15"><b>France, 1<sup>re</sup> année, depuis</b> <a href="https://www.mali.campusfrance.org/">le Mali</a>.</dd>
@@ -433,9 +433,10 @@ form{background:var(--mist);border-radius:18px;padding:20px;display:grid;gap:14p
 {
 const J=new Date(),jour=[J.getFullYear(),String(J.getMonth()+1).padStart(2,'0'),String(J.getDate()).padStart(2,'0')].join('-');
 // Une date passée disparaît seule, même si la page n'a pas été refaite.
-document.querySelectorAll('[data-ferme]').forEach(e=>{if(e.dataset.ferme<jour)e.remove()});
+const parti=new Set();document.querySelectorAll('[data-ferme]').forEach(e=>{if(e.dataset.ferme<jour){if(e.matches('.b'))parti.add(e.querySelector('h3').firstChild.textContent.trim());e.remove()}});
+const nb=document.getElementById('nb');nb.textContent=nb.textContent-parti.size;
 const u=document.getElementById('bourses-bientot');if(u&&!u.querySelector('.b')){u.remove();document.querySelectorAll('a[href="#bourses-bientot"]').forEach(a=>{const d=a.closest('dd');if(d){d.previousElementSibling.remove();d.remove()}else a.remove()})}
-else if(u){const l=u.querySelectorAll('.b'),d=document.querySelector('.dates a[href="#bourses-bientot"]')?.closest('dd');if(d){d.previousElementSibling.innerHTML=l[0].querySelector('.j').innerHTML;d.querySelector('b').textContent=l.length>1?`Première des ${l.length} bourses qui ferment bientôt.`:'Une bourse ferme bientôt.'}}
+else if(u){const l=u.querySelectorAll('.b'),d=document.querySelector('.dates a[href="#bourses-bientot"]')?.closest('dd');if(d){d.previousElementSibling.innerHTML=l[0].querySelector('.j').innerHTML;d.querySelector('b').textContent=l.length>1?`Première des ${l.length} bourses qui ferment d’ici au ${l[l.length-1].querySelector('.j').textContent}`:'Une bourse ferme bientôt.'}}
 document.querySelectorAll('.form').forEach(l=>{if(!l.children.length){l.previousElementSibling.remove();l.remove()}});
 const fo=document.getElementById('formations');if(fo&&!fo.querySelector('li')){fo.remove();document.querySelectorAll('nav a[href="#formations"]').forEach(a=>a.remove())}
 // Cases gardées sur ce téléphone.
