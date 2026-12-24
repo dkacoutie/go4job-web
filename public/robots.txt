@@ -23,3 +23,4 @@ Disallow: /thanks
 Disallow: /cv-ats/merci
 
 Sitemap: https://jobradar.go4jobapp.com/sitemap.xml
+Sitemap: https://jobradar.go4jobapp.com/sitemap-metiers.xml

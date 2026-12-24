@@ -7,7 +7,7 @@ import {
   type CountrySearchResult,
 } from "./lib/publicJobsPreview";
 import { findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry } from "./lib/publicCountries";
-import { PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
+import { PUBLIC_JOB_HUBS, PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useMetierReferentiel } from "./lib/metiersReferentiel";
 import { GUIDE_NAME, POPULAR_SEARCHES } from "./lib/jobradarVoice";
@@ -302,6 +302,15 @@ export default function PublicOffersPreviewPage() {
       )}
 
       {showAlertOffer && <QuickAlertSticky keyword={q} country={alertCountry} place="offres_barre" />}
+
+      <nav className="offers-places" aria-label="Parcourir par métier">
+        <span>Par métier :</span>
+        {PUBLIC_JOB_HUBS.map((hub) => (
+          <Link key={hub.slug} to={`/offres/${hub.slug}`}>
+            {hub.breadcrumbLabel}
+          </Link>
+        ))}
+      </nav>
 
       <nav className="offers-places" aria-label="Parcourir par ville ou pays">
         <span>Par lieu :</span>
