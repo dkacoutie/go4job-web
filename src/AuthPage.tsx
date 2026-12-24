@@ -293,7 +293,7 @@ export default function AuthPage() {
   const cc = isCapCarriere();
 
   return (
-    <div className={`auth-shell auth-shell--v2${quickSignup && mode === "signup" ? " auth-shell--quick" : ""}`}>
+    <div className={`auth-shell auth-shell--v2${cc ? " auth-shell--cc" : ""}${quickSignup && mode === "signup" ? " auth-shell--quick" : ""}`}>
       <div className="auth-top">
         <button
           type="button"
@@ -340,7 +340,7 @@ export default function AuthPage() {
           <h1 className="auth-title">
             {cc
               ? mode === "signup"
-                ? "Créez votre compte gratuit"
+                ? "Crée ton compte gratuit"
                 : "Bon retour sur CapCarrière"
               : mode === "signup"
               ? passPurchase
@@ -354,8 +354,8 @@ export default function AuthPage() {
           <p className="sub">
             {cc
               ? mode === "signup"
-                ? "Une minute suffit. Votre compte donne accès à l'essai gratuit : une séance de 5 questions d'entretien, avec un retour sur chaque réponse."
-                : "Retrouvez votre espace Études en France : votre parcours, vos vœux et vos séances d'entretien."
+                ? "Une minute suffit. Ton compte donne accès à l'essai gratuit : une séance de 5 questions d'entretien, avec un retour sur chaque réponse."
+                : "Retrouve ton espace Études en France : ton parcours, tes vœux et tes séances d'entretien."
               : mode === "signup"
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
@@ -464,21 +464,21 @@ export default function AuthPage() {
             </button>
 
             <p className="auth-switch">
-              {mode === "signin" ? "Pas encore de compte ? " : cc ? "Vous avez déjà un compte ? " : "Tu as déjà un compte ? "}
+              {mode === "signin" ? "Pas encore de compte ? " : "Tu as déjà un compte ? "}
               <button type="button" className="auth-linkBtn" onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}>
-                {mode === "signin" ? (cc ? "Créez-le en une minute" : "Crée-le en une minute") : cc ? "Connectez-vous" : "Connecte-toi"}
+                {mode === "signin" ? "Crée-le en une minute" : "Connecte-toi"}
               </button>
             </p>
           </form>
         </aside>
 
         {cc ? (
-          <section className="hero" aria-label="Ce que votre compte vous apporte">
+          <section className="hero" aria-label="Ce que ton compte t'apporte">
             <div className="hero-content">
               <div className="auth-ama">
-                <img src={capCarriereLogo} alt="" width={64} height={48} decoding="async" />
+                <img src={GUIDE_AVATAR_URL} alt="Ama, assistante IA" width={64} height={64} decoding="async" />
                 <p>
-                  <strong>Préparez votre procédure Études en France</strong> avec un outil qui part de votre vrai parcours.
+                  <strong>Prépare ta procédure Études en France</strong> avec un outil qui part de ton vrai parcours.
                 </p>
               </div>
               <ul className="auth-benefits">
@@ -487,15 +487,15 @@ export default function AuthPage() {
                   <span>Des questions comme celles du conseiller, une note et une réponse mieux dite pour chacune.</span>
                 </li>
                 <li>
-                  <strong>Votre projet d'études</strong>
-                  <span>Un texte qui relie votre parcours, vos formations et votre projet professionnel.</span>
+                  <strong>Ton projet d'études</strong>
+                  <span>Un texte qui relie ton parcours, tes formations et ton projet professionnel.</span>
                 </li>
                 <li>
                   <strong>Un texte pour chaque vœu</strong>
                   <span>Écrit pour la formation et l'établissement visés.</span>
                 </li>
               </ul>
-              <p className="auth-trust">Vous relisez et envoyez vous-même vos textes. Rien ne part sans vous.</p>
+              <p className="auth-trust">Tu relis et tu envoies tes textes toi-même. Rien ne part sans toi.</p>
             </div>
           </section>
         ) : (

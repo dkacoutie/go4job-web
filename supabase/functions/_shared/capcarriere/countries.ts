@@ -18,7 +18,9 @@ export type CcTargetCode =
   | "ong"
   | "afrique_ouest"
   | "anglophone"
-  | "etudes_france";
+  | "etudes_france"
+  | "etudes_canada"
+  | "etudes_belgique";
 
 export type CcTarget = {
   code: CcTargetCode;
@@ -41,6 +43,8 @@ export type CcTarget = {
   interviewStyle: string;
   /** Date de verification sur la source officielle (AAAA-MM-JJ), vide sinon. */
   verifiedOn: string;
+  /** Pays des etudes, pour adapter les consignes. */
+  etudesPays?: "France" | "Canada" | "Belgique";
   /**
    * Candidature a une formation (procedure Etudes en France) et non a un emploi :
    * l'« offre » est la formation visee, le lecteur est le responsable
@@ -299,6 +303,68 @@ export const CC_TARGETS: Record<CcTargetCode, CcTarget> = {
       "Entretien pédagogique d'environ 20 minutes avec un conseiller : parcours, choix et cohérence des formations, projet d'études et projet professionnel, connaissance des établissements et de la ville, organisation du séjour et financement, solution prévue en cas de refus.",
     verifiedOn: "",
     etudes: true,
+    etudesPays: "France",
+  },
+  etudes_canada: {
+    code: "etudes_canada",
+    label: "Études au Canada (demande d'admission)",
+    language: "fr",
+    maxPages: 1,
+    personalData: "retirer",
+    sections: ["Titre", "Profil", "Formation", "Expérience et stages", "Compétences", "Langues"],
+    cvRules: [
+      "Une page.",
+      "En haut, le programme visé, avec son nom exact.",
+      "La formation passe avant l'expérience : diplômes du plus récent au plus ancien, avec la moyenne ou la mention seulement si le candidat les donne.",
+      "Stages, emplois, bénévolat et projets d'école : intitulé, structure, ville, dates, puis une ou deux réalisations concrètes.",
+      "Langues : résultat d'un test seulement si le candidat le donne.",
+      "Jamais de photo, d'âge, de date de naissance, d'état civil ni de nationalité.",
+      "Diplôme obtenu hors du Canada : garder l'intitulé d'origine, sans inventer d'équivalence.",
+    ],
+    letterRules: [
+      "Lettre d'intention propre à ce programme et à cet établissement : jamais le même texte pour deux demandes.",
+      "Une page au plus, ou moins si le candidat donne une limite plus courte. Pas d'en-tête ni de date.",
+      "Dire pourquoi ce programme (son contenu, ses cours, ce que dit sa présentation), en quoi le parcours y prépare, et ce que le candidat veut faire après.",
+      "Pour une maîtrise avec recherche : le sujet qui intéresse le candidat, seulement s'il le donne.",
+      "Employer le nom exact du programme et de l'établissement.",
+      "Ne rien écrire sur le permis d'études, le certificat du Québec ou l'immigration.",
+    ],
+    attachments: ["Relevés de notes et diplômes demandés par l'établissement", "Preuve de langue si le programme la demande"],
+    interviewStyle:
+      "La plupart des programmes décident sur dossier. Quand un échange a lieu, un professeur ou un responsable du programme interroge sur le parcours, le choix du programme, les intérêts et le projet après le diplôme.",
+    verifiedOn: "",
+    etudes: true,
+    etudesPays: "Canada",
+  },
+  etudes_belgique: {
+    code: "etudes_belgique",
+    label: "Études en Belgique francophone (demande d'admission)",
+    language: "fr",
+    maxPages: 1,
+    personalData: "retirer",
+    sections: ["Titre", "Profil", "Formation", "Expérience et stages", "Compétences", "Langues"],
+    cvRules: [
+      "Une page.",
+      "En haut, la formation visée, avec son nom exact.",
+      "La formation passe avant l'expérience : diplômes du plus récent au plus ancien, avec la moyenne ou la mention seulement si le candidat les donne.",
+      "Stages, emplois, bénévolat et projets d'école : intitulé, structure, ville, dates, puis une ou deux réalisations concrètes.",
+      "Langues avec le niveau du cadre européen (A1 à C2) seulement si le candidat le donne.",
+      "Pas de photo, d'âge ni de situation familiale.",
+      "Diplôme obtenu hors de Belgique : garder l'intitulé d'origine. Ne jamais écrire qu'une équivalence est obtenue si le candidat ne le dit pas.",
+    ],
+    letterRules: [
+      "Lettre de motivation propre à cette formation et à cet établissement : jamais le même texte pour deux demandes.",
+      "Une page au plus, ou moins si le candidat donne une limite plus courte. Pas d'en-tête ni de date.",
+      "Dire pourquoi cette formation (son contenu, ses cours, ce que dit sa présentation), en quoi le parcours y prépare, et ce que le candidat veut faire après.",
+      "Employer l'intitulé exact de la formation et le nom exact de l'établissement.",
+      "Formule de politesse courte à la fin.",
+    ],
+    attachments: ["Relevés de notes et diplômes de toutes les années", "Équivalence du bac pour entrer en première année, si l'établissement la demande"],
+    interviewStyle:
+      "La plupart des établissements décident sur dossier. Quand un échange a lieu, on interroge sur le parcours, le choix de la formation, l'organisation des études et le projet professionnel.",
+    verifiedOn: "",
+    etudes: true,
+    etudesPays: "Belgique",
   },
 };
 

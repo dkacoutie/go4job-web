@@ -20,6 +20,7 @@ const CapCarriereAtelierPage = lazy(() => import("./CapCarriereAtelierPage"));
 const CapCarriereCalendrierPage = lazy(() => import("./CapCarriereCalendrierPage"));
 const CapCarriereEtudesFrancePage = lazy(() => import("./CapCarriereEtudesFrancePage"));
 const CapCarriereEspaceEtudesPage = lazy(() => import("./CapCarriereEspaceEtudesPage"));
+const CapCarriereParcoursPage = lazy(() => import("./CapCarriereParcoursPage"));
 // Connexion sur le site CapCarriere lui-meme : la session est propre a chaque
 // adresse, un compte connecte sur JobRadar ne l'est pas ici.
 const AuthPage = lazy(() => import("../AuthPage"));
@@ -31,12 +32,21 @@ const ATELIER_VISIBLE =
   (window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
     window.location.hostname.startsWith("deploy-preview-"));
+// Nouvelle identite et pack « Etudier a l'etranger », ouverts le 24/12/2026. Les
+// anciennes adresses du pack France menent au nouveau. Pour revenir en arriere,
+// mettre false : l'ancien site reapparait.
+const NOUVEAU_SITE = true;
+const NouveauLayout = lazy(() => import("./nouveau/Layout"));
+const NouvelAccueil = lazy(() => import("./nouveau/AccueilPage"));
+const EtrangerPage = lazy(() => import("./nouveau/EtrangerPage"));
+const EspacePage = lazy(() => import("./nouveau/EspacePage"));
 const CvAtsLandingPage = lazy(() => import("../CvAtsLandingPage"));
 const CvAtsThankYouPage = lazy(() => import("../CvAtsThankYouPage"));
 const ContactPage = lazy(() => import("../ContactPage"));
 const LegalPage = lazy(() => import("../LegalPage"));
 const PrivacyPage = lazy(() => import("../PrivacyPage"));
 const TermsPage = lazy(() => import("../TermsPage"));
+const RefundPolicyPage = lazy(() => import("../RefundPolicyPage"));
 const AboutPage = lazy(() => import("../AboutPage"));
 
 function Loader() {
@@ -59,6 +69,11 @@ function ToJobRadar() {
   return <Loader />;
 }
 
+function VersNouveau({ vers }: { vers: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${vers}${search}${hash}`} replace />;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -76,16 +91,21 @@ export default function CapCarriereApp() {
         <ConsentBanner />
         <ScrollToTop />
         <Routes>
-          <Route element={<CapCarriereLayout />}>
-            <Route path="/" element={<Lazy><CapCarriereHomePage /></Lazy>} />
+          <Route element={NOUVEAU_SITE ? <Lazy><NouveauLayout /></Lazy> : <CapCarriereLayout />}>
+            <Route path="/" element={<Lazy>{NOUVEAU_SITE ? <NouvelAccueil /> : <CapCarriereHomePage />}</Lazy>} />
+            {NOUVEAU_SITE && <Route path="/etudes" element={<Lazy><EtrangerPage /></Lazy>} />}
+            {NOUVEAU_SITE && <Route path="/etudes/espace" element={<Lazy><EspacePage /></Lazy>} />}
             <Route path="/formule-30-jours" element={<Lazy><CapCarriereFormulePage /></Lazy>} />
             {/* Ancienne page : plus aucune relecture par une personne. */}
             <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
             <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
             <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
-            <Route path="/etudes-en-france" element={<Lazy><CapCarriereEtudesFrancePage /></Lazy>} />
-            <Route path="/etudes-en-france/espace" element={<Lazy><CapCarriereEspaceEtudesPage /></Lazy>} />
+            {/* Ancien pack France : ses adresses restent bonnes, avec la reference d'un paiement en cours. */}
+            <Route path="/etudes-en-france" element={NOUVEAU_SITE ? <VersNouveau vers="/etudes" /> : <Lazy><CapCarriereEtudesFrancePage /></Lazy>} />
+            <Route path="/etudes-en-france/espace" element={NOUVEAU_SITE ? <VersNouveau vers="/etudes/espace" /> : <Lazy><CapCarriereEspaceEtudesPage /></Lazy>} />
+            {NOUVEAU_SITE && <Route path="/refund-policy" element={<Lazy><RefundPolicyPage /></Lazy>} />}
             {ATELIER_VISIBLE && <Route path="/atelier" element={<Lazy><CapCarriereAtelierPage /></Lazy>} />}
+            {NOUVEAU_SITE && <Route path="/etudes/parcours" element={<Lazy><CapCarriereParcoursPage /></Lazy>} />}
             {/* Calendrier : sur l'apercu seulement tant qu'il n'est pas valide et mis en ligne. */}
             {ATELIER_VISIBLE && <Route path="/calendrier" element={<Lazy><CapCarriereCalendrierPage /></Lazy>} />}
             <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />

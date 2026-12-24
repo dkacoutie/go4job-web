@@ -1,0 +1,19 @@
+{
+  "lu_le": "2026-12-24",
+  "sources": {
+    "belgique_droits": "ARES, circulaire 2026-002 du 22/09/2026, annexes 1 à 3 ; liste des pays les moins avancés pour les hautes écoles",
+    "etudes_en_france": "Campus France, liste des pays de la procédure Études en France, page mise à jour le 28/09/2026",
+    "annee_entree_france": "Campus France Tunisie, page Licence 2, Licence 3 : la décision appartient à chaque établissement et à sa commission",
+    "annee_entree_canada": "Université Laval, équivalences universitaires : jusqu'à la moitié des crédits du programme",
+    "annee_entree_belgique": "UCLouvain, conditions générales d'accès aux masters : 60 crédits supplémentaires au plus, décidés par le jury"
+  },
+  "belgique": {
+    "minerval": 1194,
+    "plein": 5369,
+    "annee": "2026-2027",
+    "exemptes_partout": ["AF","AO","BD","BJ","BF","BI","KH","KM","DJ","ER","ET","GM","GN","GW","HT","KI","LA","LS","LR","MG","MW","ML","MR","MM","MZ","NP","NE","UG","CF","CD","RW","SB","SN","SL","SO","SD","SS","TZ","TD","TL","TG","TV","YE","ZM"],
+    "exemptes_universite": ["CM","CV","CI","SV","GH","GT","GQ","HN","KE","FM","NA","NG","PK","PS","PG","CG","ST","SY","VU","ZW","LB"]
+  },
+  "etudes_en_france": ["ZA","DZ","AO","SA","AR","AM","AZ","BH","BD","BJ","MM","BO","BR","BF","BI","KH","CM","CA","CF","CL","CN","CO","KM","CG","KR","CI","DJ","EG","AE","EC","ET","US","GA","GE","GH","GN","HT","HK","IN","ID","IQ","IR","IL","JP","JO","KE","KW","LB","MG","MY","ML","MA","MU","MR","MX","NP","NG","PE","QA","CD","DO","GB","RU","RW","SN","SG","TW","TD","TH","TG","TN","TR","UA","VN"],
+  "europe": ["DE","AT","BE","BG","CY","HR","DK","ES","EE","FI","FR","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","SE","CZ","IS","LI","NO","CH"]
+}

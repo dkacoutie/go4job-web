@@ -1,0 +1,181 @@
+{
+ "releve_le": "2026-12-24",
+ "pays": [
+  {
+   "pays": "Côte d'Ivoire",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non publiée",
+   "source": "https://www.ivoire.campusfrance.org/campagne-campus-france-2025-2026"
+  },
+  {
+   "pays": "Sénégal",
+   "premiere_annee": "2026-12-15",
+   "autres_niveaux": "2026-12-15",
+   "confirmee": false,
+   "statut": "report non confirmé",
+   "source": "https://www.senegal.campusfrance.org/calendrier-de-la-procedure-rentree-2027-2028"
+  },
+  {
+   "pays": "Bénin",
+   "premiere_annee": "2026-12-15",
+   "autres_niveaux": "2026-12-15",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.benin.campusfrance.org/calendrier-de-la-procedure-de-candidatures-classiques-2026-2027"
+  },
+  {
+   "pays": "Burkina Faso",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non publiée",
+   "source": "https://www.burkina.campusfrance.org/calendrier-de-la-procedure-de-candidatures-2025-2026"
+  },
+  {
+   "pays": "Togo",
+   "premiere_annee": "2027-01-15",
+   "autres_niveaux": "2027-01-15",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.togo.campusfrance.org/prolongation-de-depot-des-candidatures-rentree-academique-2027-2028"
+  },
+  {
+   "pays": "Mali",
+   "premiere_annee": "2027-01-15",
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 partielle",
+   "source": "https://www.mali.campusfrance.org/"
+  },
+  {
+   "pays": "Cameroun",
+   "premiere_annee": "2026-12-15",
+   "autres_niveaux": "2027-02-01",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.cameroun.campusfrance.org/fr/calendriers-de-la-campagne-de-candidature-2027-2028"
+  },
+  {
+   "pays": "Gabon",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non lisible",
+   "source": "https://www.gabon.campusfrance.org/calendrier-de-la-campagne-2026-2027"
+  },
+  {
+   "pays": "Congo",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non lisible",
+   "source": "https://www.congobrazzaville.campusfrance.org/"
+  },
+  {
+   "pays": "Tchad",
+   "premiere_annee": "2026-12-10",
+   "autres_niveaux": "2027-01-31",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.tchad.campusfrance.org/le-calendrier-des-candidatures"
+  },
+  {
+   "pays": "Centrafrique",
+   "premiere_annee": "2026-12-15",
+   "autres_niveaux": "2027-01-30",
+   "confirmee": false,
+   "statut": "à recouper",
+   "source": "https://www.centrafrique.campusfrance.org/procedure-de-candidature"
+  },
+  {
+   "pays": "Guinée",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non publiée",
+   "source": "https://www.guinee.campusfrance.org/calendrier-de-la-procedure"
+  },
+  {
+   "pays": "Algérie",
+   "premiere_annee": "2027-01-15",
+   "autres_niveaux": "2027-01-15",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.algerie.campusfrance.org/le-calendrier-de-la-procedure"
+  },
+  {
+   "pays": "Maroc",
+   "premiere_annee": "2027-01-15",
+   "autres_niveaux": "2027-01-15",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.maroc.campusfrance.org/la-procedure-de-candidature-sur-etudes-en-france-de-campus-france"
+  },
+  {
+   "pays": "Tunisie",
+   "premiere_annee": "2027-01-08",
+   "autres_niveaux": "2027-01-08",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.tunisie.campusfrance.org/"
+  },
+  {
+   "pays": "Madagascar",
+   "premiere_annee": "2026-12-15",
+   "autres_niveaux": "2027-01-15",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.madagascar.campusfrance.org/la-procedure-etudes-en-france-en-9-etapes"
+  },
+  {
+   "pays": "RDC",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "non trouvée",
+   "source": "https://www.rdc.campusfrance.org/calendriers-2025-2026"
+  },
+  {
+   "pays": "Mauritanie",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non publiée",
+   "source": "https://www.mauritanie.campusfrance.org/calendrier-2025-2026-pour-la-rentree-universitaire-2026"
+  },
+  {
+   "pays": "Djibouti",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "2027 non publiée",
+   "source": "https://www.djibouti.campusfrance.org/le-calendrier"
+  },
+  {
+   "pays": "Liban",
+   "premiere_annee": "2026-12-15",
+   "autres_niveaux": "2027-01-31",
+   "confirmee": true,
+   "statut": "2027 confirmée",
+   "source": "https://www.liban.campusfrance.org/les-procedures-pour-s-inscrire-en-france"
+  },
+  {
+   "pays": "Haïti",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "non trouvée",
+   "source": "https://www.haiti.campusfrance.org/"
+  },
+  {
+   "pays": "Comores",
+   "premiere_annee": null,
+   "autres_niveaux": null,
+   "confirmee": false,
+   "statut": "non trouvée",
+   "source": "https://www.comores.campusfrance.org/les-differentes-etapes"
+  }
+ ]
+}

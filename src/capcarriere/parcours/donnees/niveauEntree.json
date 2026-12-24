@@ -1,0 +1,379 @@
+{
+ "releve_le": "2026-12-24",
+ "principe": "On ne dit jamais « tu entreras en L3 ». On dit « entrée la plus probable à demander », puis « l'établissement décide ».",
+ "niveaux_candidat": [
+  "terminale",
+  "bac",
+  "bac1_en_cours",
+  "bac1_valide",
+  "bac2_en_cours",
+  "bac2_valide",
+  "bac2_diplome_technique",
+  "licence3_en_cours",
+  "licence_validee",
+  "bac4_valide",
+  "bac5_valide"
+ ],
+ "questions": [
+  {
+   "id": "etudes_actuelles",
+   "texte": "Qu'est-ce que tu étudies en ce moment, ou qu'as-tu étudié en dernier ?",
+   "type": "texte libre + suggestions",
+   "exemple": "Licence 2 de management et développement de projets durables",
+   "obligatoire": false
+  },
+  {
+   "id": "annee",
+   "texte": "Quelle année ?",
+   "choix": [
+    "Terminale",
+    "1re année après le bac",
+    "2e année",
+    "3e année",
+    "4e année",
+    "5e année ou plus",
+    "J'ai arrêté"
+   ]
+  },
+  {
+   "id": "annee_validee",
+   "texte": "Cette année est-elle validée ?",
+   "choix": [
+    "Oui, j'ai mes résultats",
+    "Pas encore, elle est en cours",
+    "Non, ou en partie"
+   ],
+   "effet": "Une année en cours donne « sous réserve de la valider avant la date demandée »"
+  },
+  {
+   "id": "credits",
+   "texte": "Combien de crédits as-tu validés ? (si ton relevé l'indique)",
+   "type": "nombre ou « je ne sais pas »",
+   "condition": "annee entre 1 et 3"
+  }
+ ],
+ "pays": {
+  "France": {
+   "qui_decide": "L'établissement. En validation d'études : le président de l'université, sur proposition d'une commission pédagogique (code de l'éducation, D613-38 à D613-50).",
+   "equivalence_automatique": false,
+   "regles": [
+    {
+     "si": [
+      "terminale",
+      "bac"
+     ],
+     "entree": [
+      "L1"
+     ],
+     "procedure": "DAP, ou Parcoursup si le bac est français ou européen",
+     "certitude": "règle publiée"
+    },
+    {
+     "si": [
+      "bac1_en_cours",
+      "bac1_valide"
+     ],
+     "entree": [
+      "L2",
+      "L1"
+     ],
+     "message": "Tu peux demander une 2e année. L'université peut te proposer la 1re.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "bac2_en_cours",
+      "bac2_valide",
+      "bac2_diplome_technique"
+     ],
+     "entree": [
+      "L3",
+      "L2"
+     ],
+     "message": "Tu peux demander une 3e année si tes matières sont proches. L'université peut te proposer la 2e année.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "licence3_en_cours",
+      "licence_validee"
+     ],
+     "entree": [
+      "M1",
+      "L3"
+     ],
+     "message": "Tu peux demander un master 1. Reprendre une L3 en France est aussi une voie, surtout en cas de changement de domaine.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "bac4_valide"
+     ],
+     "entree": [
+      "M2",
+      "M1"
+     ],
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "bac5_valide"
+     ],
+     "entree": [
+      "mastère ou 2e master",
+      "doctorat"
+     ],
+     "certitude": "a_confirmer"
+    }
+   ],
+   "mise_a_niveau": "La commission peut imposer des cours en plus (D613-46). Aucune année préparatoire générale trouvée pour les étudiants étrangers.",
+   "sources": [
+    "https://www.enseignementsup-recherche.gouv.fr/fr/la-reconnaissance-des-diplomes-dans-l-union-europeenne-46483",
+    "https://www.univ-larochelle.fr/wp-content/uploads/2018/02/vapp_decret_19_aout_2013.pdf",
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F2864"
+   ]
+  },
+  "Canada_Quebec": {
+   "qui_decide": "L'université (le registraire pour l'admission, la direction du programme pour les cours reconnus).",
+   "equivalence_automatique": false,
+   "regles": [
+    {
+     "si": [
+      "terminale",
+      "bac"
+     ],
+     "entree": [
+      "baccalauréat",
+      "année préparatoire"
+     ],
+     "message": "Le baccalauréat québécois demande 13 années d'école. Si ton bac en compte 12, une année préparatoire d'environ 30 crédits, ou une première année d'université réussie, peut être demandée.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "bac1_valide",
+      "bac2_valide",
+      "bac2_diplome_technique"
+     ],
+     "entree": [
+      "baccalauréat, 1re année, avec des cours reconnus"
+     ],
+     "message": "Tu entres en général dans le programme depuis le début, avec des cours reconnus après l'admission.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "licence_validee"
+     ],
+     "entree": [
+      "maîtrise",
+      "maîtrise avec cours d'appoint"
+     ],
+     "message": "La maîtrise demande en général 16 années d'études. Une licence en 15 ans peut suffire si elle ouvre au master dans ton pays; des cours en plus sont possibles.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "bac4_valide",
+      "bac5_valide"
+     ],
+     "entree": [
+      "maîtrise",
+      "doctorat"
+     ],
+     "certitude": "a_confirmer"
+    }
+   ],
+   "annees_ecole_selon_Laval": {
+    "13 ans, entrée possible au 1er cycle": [
+     "Bénin",
+     "Cameroun",
+     "Centrafrique",
+     "Comores",
+     "Congo",
+     "Côte d'Ivoire",
+     "Guinée",
+     "Haïti",
+     "Niger",
+     "Sénégal",
+     "Tunisie"
+    ],
+    "12 ans, une année de plus demandée": [
+     "Burundi",
+     "Djibouti",
+     "Gabon",
+     "RDC"
+    ]
+   },
+   "exceptions": [
+    "L'UQAR demande une année d'université en plus à un titulaire du bac marocain.",
+    "L'UQAM accepte certains diplômes de 12 ans dans des baccalauréats de 4 ans (gestion, économie, tourisme, urbanisme et autres).",
+    "L'UQAM reconnaît au plus les deux tiers des crédits d'un baccalauréat, et compte en général 2 crédits européens pour 1 crédit."
+   ],
+   "sources": [
+    "https://etudier.uqam.ca/bases-admissibilite",
+    "https://etudier.uqam.ca/reconnaissance-acquis",
+    "https://etudier.uqam.ca/etudiants-etrangers",
+    "https://www.ulaval.ca/admission/preparez-votre-dossier/exigences-dadmission-par-type-de-candidat",
+    "https://www.ulaval.ca/experience-ulaval/candidats-de-linternational/equivalence-des-diplomes",
+    "https://uqar.ca/app/uploads/2025/02/equivalence_quebec_maroc.pdf"
+   ]
+  },
+  "Canada_hors_Quebec": {
+   "qui_decide": "L'université ou le collège.",
+   "equivalence_automatique": false,
+   "regles": [
+    {
+     "si": [
+      "terminale",
+      "bac"
+     ],
+     "entree": [
+      "baccalauréat, 1re année",
+      "diplôme collégial"
+     ],
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "bac1_valide",
+      "bac2_valide",
+      "bac2_diplome_technique"
+     ],
+     "entree": [
+      "baccalauréat, avec des cours reconnus"
+     ],
+     "message": "À Ottawa, les cours reconnus sont étudiés après l'acceptation de l'offre, et au moins la moitié des cours doit être faite sur place.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "licence_validee",
+      "bac4_valide",
+      "bac5_valide"
+     ],
+     "entree": [
+      "maîtrise"
+     ],
+     "message": "Ottawa publie la moyenne et le diplôme demandés pays par pays.",
+     "certitude": "a_confirmer"
+    }
+   ],
+   "sources": [
+    "https://www.uottawa.ca/etudes/etudes-premier-cycle/equivalences",
+    "https://www.uottawa.ca/etudes/etudes-superieures/equivalences-internationales",
+    "https://www.umoncton.ca/admission/equivalences"
+   ]
+  },
+  "Belgique": {
+   "qui_decide": "Le service des équivalences pour le bac. Le jury du programme pour les années déjà faites et pour le master.",
+   "equivalence_automatique": false,
+   "regles": [
+    {
+     "si": [
+      "terminale",
+      "bac"
+     ],
+     "entree": [
+      "bachelier, 1re année"
+     ],
+     "message": "Équivalence du bac obligatoire. UCLouvain, HELHa et UMONS demandent la décision déjà obtenue; l'ULB accepte la preuve de demande.",
+     "certitude": "règle publiée"
+    },
+    {
+     "si": [
+      "bac1_valide",
+      "bac2_valide",
+      "bac2_diplome_technique",
+      "licence3_en_cours"
+     ],
+     "entree": [
+      "bachelier, avec des crédits reconnus"
+     ],
+     "message": "Le jury décide de ton niveau d'entrée selon les crédits qu'il reconnaît. L'équivalence du bac reste demandée. Prévois de reprendre une partie du programme.",
+     "certitude": "a_confirmer"
+    },
+    {
+     "si": [
+      "licence_validee"
+     ],
+     "entree": [
+      "master",
+      "master avec cours en plus"
+     ],
+     "message": "Le jury peut t'admettre si tes études valent au moins 180 crédits. Il peut ajouter jusqu'à 60 crédits de cours, soit un an.",
+     "certitude": "règle publiée"
+    },
+    {
+     "si": [
+      "bac4_valide",
+      "bac5_valide"
+     ],
+     "entree": [
+      "master",
+      "master de spécialisation"
+     ],
+     "certitude": "a_confirmer"
+    }
+   ],
+   "exceptions": [
+    "À l'ULB, en bachelier avec un bac de deux ans au plus : 13/20 au bac, et chaque année d'études faite depuis doit être réussie avec 13/20 au moins, sans matière validée par compensation. Avec un bac plus ancien, la commission décide.",
+    "UCLouvain : bac obtenu dans les trois années avant la demande, et pas déjà un diplôme de licence, pour entrer en bachelier.",
+    "À l'ULB et à UCLouvain, un diplôme valorisé pour 180 crédits suffit pour demander un master : pas d'équivalence à faire pour l'ULB."
+   ],
+   "sources": [
+    "https://www.enseignement.uliege.be/cms/c_9269497/en/equivalence-of-studies-carried-out-abroad",
+    "https://www.ulb.be/fr/preparer-un-dossier/criteres-admission-ba1hue",
+    "https://uclouvain.be/prog-2026-ejl2m-cond_gen_adm_masters",
+    "https://uclouvain.be/fr/etudier/inscriptions/conditions-bacheliers.html",
+    "https://www.ulb.be/fr/preparer-un-dossier/informations-utiles-pour-les-etudiants-internationaux",
+    "https://www.uclouvain.be/fr/facultes/drt/dispenses-valorisations-de-credits-vae"
+   ]
+  }
+ },
+ "correspondance_avec_selection": {
+  "valeur_candidat": {
+   "terminale": 0,
+   "bac": 0,
+   "bac1_en_cours": 1,
+   "bac1_valide": 1,
+   "bac2_en_cours": 2,
+   "bac2_valide": 2,
+   "bac2_diplome_technique": 2,
+   "licence3_en_cours": 3,
+   "licence_validee": 3,
+   "bac4_valide": 4,
+   "bac5_valide": 5
+  },
+  "valeur_fiche": {
+   "baccalauréat": 0,
+   "bac+2": 2,
+   "licence": 3,
+   "bac+4": 4,
+   "bac+5": 5
+  },
+  "regles": [
+   "fiche plus haute que le candidat : « Pas pour 2027 », avec l'année où ce sera possible",
+   "fiche égale au candidat : montrer",
+   "candidat à bac+1 ou bac+2 et fiche au niveau bac : montrer avec « tu peux demander que tes cours déjà réussis soient reconnus »",
+   "candidat à licence ou plus et fiche plus basse de 1 : montrer dans « Pistes proches », utile en cas de changement de domaine",
+   "candidat à licence ou plus et fiche au niveau bac : cacher, sauf s'il coche « je veux changer de domaine »",
+   "année en cours : même résultat, avec « sous réserve de valider ton année »",
+   "candidat à bac+4 ou bac+5 : les masters (fiche « licence ») restent dans la liste principale, pas dans « Pistes proches »",
+   "regles.niveau_entree_aussi : si le diplôme du candidat y figure, la fiche est à son niveau"
+  ]
+ },
+ "cas_a_confirmer_par_l_ecole": [
+  "Année en cours ou validée en partie",
+  "Changement de domaine entre les études faites et les études visées",
+  "École privée ou diplôme non reconnu par l'État du pays",
+  "BTS, DUT ou diplôme professionnel vers une licence générale",
+  "Licence en 3 ans vers une maîtrise au Québec",
+  "Bac obtenu après 12 années d'école vers le Québec",
+  "Diplôme de plus de 3 à 5 ans pour la Belgique",
+  "Interruption d'études",
+  "Pays ou diplôme absent de nos fiches"
+ ],
+ "phrase_a_afficher": "L'entrée la plus probable à demander est {entree}. L'école peut proposer un autre niveau après lecture de ton relevé. Une année reprise ajoute environ un an de budget.",
+ "question_a_copier": "Bonjour, j'ai validé {annee} en {filiere} à {etablissement} ({pays}). À quel niveau puis-je candidater pour {formation} ? Des cours déjà réussis peuvent-ils être reconnus ?"
+}

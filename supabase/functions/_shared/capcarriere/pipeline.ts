@@ -10,7 +10,7 @@ import { ccTarget, type CcTarget } from "./countries.ts";
 import type { CcCv, CcDossier, CcLettre } from "./cvModel.ts";
 import { applyGrounding, groundOral, groundPistes } from "./grounding.ts";
 import { scoreAts } from "./ats.ts";
-import { anonymize, headerLines, stripLeaks, type CcIdentite } from "./privacy.ts";
+import { anonymize, masquerContacts, headerLines, stripLeaks, type CcIdentite } from "./privacy.ts";
 import type { CcLlm } from "./gemini.ts";
 import {
   ANALYSE_SCHEMA,
@@ -120,6 +120,7 @@ function normalizeCv(raw: unknown): CcCv {
       etablissement: str(f.etablissement),
       lieu: str(f.lieu),
       annee: str(f.annee),
+      details: asArray<unknown>(f.details).map(str).filter(Boolean).slice(0, 3),
     })),
     competences: asArray<unknown>(r.competences).map(str).filter(Boolean),
     langues: asArray<Record<string, unknown>>(r.langues).map((l) => ({ langue: str(l.langue), niveau: str(l.niveau) })),
@@ -140,7 +141,7 @@ export async function analyser(llm: CcLlm, input: CcDossierInput): Promise<CcAna
   const raw = (await llm({
     step: "analyse",
     system: analyseSystem(target),
-    user: `OFFRE :\n${anonymize(offre)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}`,
+    user: `OFFRE :\n${masquerContacts(offre)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}`,
     schema: ANALYSE_SCHEMA,
     temperature: 0.2,
   })) as Partial<CcAnalyse>;
@@ -236,7 +237,7 @@ export async function preparer(
   const draftRaw = (await llm({
     step: "preparer",
     system: prepareSystem(target),
-    user: `${briefing}\n\nOFFRE :\n${anonymize(offre)}\n\nPARCOURS DU CANDIDAT :\n${parcoursAnon}${reponsesAnon ? `\n\nRÉPONSES DU CANDIDAT AUX QUESTIONS :\n${reponsesAnon}` : ""}`,
+    user: `${briefing}\n\nOFFRE :\n${masquerContacts(offre)}\n\nPARCOURS DU CANDIDAT :\n${parcoursAnon}${reponsesAnon ? `\n\nRÉPONSES DU CANDIDAT AUX QUESTIONS :\n${reponsesAnon}` : ""}`,
     schema: PREPARE_SCHEMA,
     temperature: 0.4,
   })) as Record<string, unknown>;
@@ -298,7 +299,7 @@ export async function questionsEntretien(llm: CcLlm, input: CcDossierInput) {
   const raw = (await llm({
     step: "questions",
     system: questionsSystem(target),
-    user: `OFFRE :\n${anonymize(offre)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}`,
+    user: `OFFRE :\n${masquerContacts(offre)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}`,
     schema: QUESTIONS_SCHEMA,
     temperature: 0.5,
   })) as Record<string, unknown>;
@@ -324,7 +325,7 @@ export async function retourEntretien(
   const raw = (await llm({
     step: "retour",
     system: retourSystem(target),
-    user: `OFFRE (extrait) :\n${anonymize(clip(input.offre, 4000))}\n\nPARCOURS DU CANDIDAT :\n${anonymize(clip(input.parcours, 8000), input.identite)}\n\nQUESTION POSÉE :\n${question}\n\nRÉPONSE DU CANDIDAT :\n${anonymize(reponse, input.identite)}`,
+    user: `OFFRE (extrait) :\n${masquerContacts(clip(input.offre, 4000))}\n\nPARCOURS DU CANDIDAT :\n${anonymize(clip(input.parcours, 8000), input.identite)}\n\nQUESTION POSÉE :\n${question}\n\nRÉPONSE DU CANDIDAT :\n${anonymize(reponse, input.identite)}`,
     schema: RETOUR_SCHEMA,
     temperature: 0.2,
   })) as Record<string, unknown>;
@@ -359,7 +360,7 @@ export async function projetEtudes(
   input: { cible: string; voeux: string; parcours: string; projet?: string; identite?: CcIdentite },
 ): Promise<CcProjet> {
   const target = needTarget(input.cible);
-  if (!target.etudes) throw new CcInputError("le projet d'études ne concerne que les candidatures à une formation");
+  if (target.code !== "etudes_france") throw new CcInputError("le projet d'études ne concerne que la procédure Études en France");
   const voeux = clip(input.voeux, 6000);
   const parcours = clip(input.parcours, CC_LIMITS_INPUT.parcours);
   const projet = clip(input.projet, 2000);
@@ -370,7 +371,7 @@ export async function projetEtudes(
   const raw = (await llm({
     step: "projet",
     system: projetSystem(target),
-    user: `FORMATIONS VISÉES (VŒUX) :\n${anonymize(voeux)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}${projet ? `\n\nCE QUE LE CANDIDAT DIT DE SON PROJET :\n${anonymize(projet, identite)}` : ""}`,
+    user: `FORMATIONS VISÉES (VŒUX) :\n${masquerContacts(voeux)}\n\nPARCOURS DU CANDIDAT :\n${anonymize(parcours, identite)}${projet ? `\n\nCE QUE LE CANDIDAT DIT DE SON PROJET :\n${anonymize(projet, identite)}` : ""}`,
     schema: PROJET_SCHEMA,
     temperature: 0.4,
   })) as Record<string, unknown>;

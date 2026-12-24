@@ -2,35 +2,20 @@
 // Mise en page lisible par les logiciels de tri (ATS) : une seule colonne,
 // du vrai texte, des titres de rubrique simples, ni tableau ni image.
 import type { CcCv, CcLettre } from "../../supabase/functions/_shared/capcarriere/cvModel.ts";
+import { LABELS, ordreRubriques, titreExperience, type CcLang } from "./cvRubriques.ts";
+import { dessinerCv, dessinerLettre, nouveauPdf, versCvDoc, type CvDoc } from "./cvPdf.ts";
 
-export type CcLang = "fr" | "en";
+export type { CcLang } from "./cvRubriques.ts";
 
 export type CcBlock =
   | { kind: "name"; text: string }
   | { kind: "contact"; text: string }
   | { kind: "title"; text: string }
   | { kind: "heading"; text: string }
-  | { kind: "entry"; lead: string; rest: string; sep?: string }
+  | { kind: "entry"; lead: string; rest: string; sep?: string; dates?: string }
   | { kind: "para"; text: string }
   | { kind: "bullet"; text: string }
   | { kind: "space" };
-
-const LABELS = {
-  fr: { profil: "Profil", exp: "Expérience professionnelle", formation: "Formation", competences: "Compétences", langues: "Langues", certifications: "Certifications", objet: "Objet", a: "à" },
-  en: { profil: "Summary", exp: "Professional Experience", formation: "Education", competences: "Skills", langues: "Languages", certifications: "Certifications", objet: "Subject", a: "to" },
-};
-
-type Key = "profil" | "exp" | "formation" | "competences" | "langues";
-
-function keyOf(section: string): Key | null {
-  const s = section.toLowerCase();
-  if (s.includes("profil") || s.includes("summary")) return "profil";
-  if (s.includes("exp")) return "exp";
-  if (s.includes("formation") || s.includes("education") || s.includes("éducation")) return "formation";
-  if (s.includes("lingu") || s.includes("langue") || s.includes("language")) return "langues";
-  if (s.includes("compét") || s.includes("skill")) return "competences";
-  return null;
-}
 
 /** Langue du document : anglais si la cible l'impose, ou si l'offre est en anglais. */
 export function exportLang(targetLanguage: string, offre: string): CcLang {
@@ -57,32 +42,29 @@ export function cvBlocks(entete: string[], cv: CcCv, sections: string[], lang: C
   const out: CcBlock[] = [];
   const [nom, ...contact] = entete;
   if (nom) out.push({ kind: "name", text: nom });
-  for (const c of contact) out.push({ kind: "contact", text: c });
   if (cv.titre) out.push({ kind: "title", text: cv.titre });
+  for (const c of contact) out.push({ kind: "contact", text: c });
 
-  const order: Key[] = [];
-  for (const s of sections) {
-    const k = keyOf(s);
-    if (k && !order.includes(k)) order.push(k);
-  }
-  for (const k of ["profil", "exp", "formation", "competences", "langues"] as Key[]) if (!order.includes(k)) order.push(k);
-
-  for (const k of order) {
+  for (const k of ordreRubriques(sections)) {
     if (k === "profil" && cv.profil) {
       out.push({ kind: "heading", text: L.profil }, { kind: "para", text: cv.profil });
     }
     if (k === "exp" && cv.experiences.length) {
-      out.push({ kind: "heading", text: L.exp });
+      out.push({ kind: "heading", text: titreExperience(sections, lang) });
       cv.experiences.forEach((e, i) => {
         if (i > 0) out.push({ kind: "space" });
         const dates = [e.debut, e.fin].filter(Boolean).join(` ${L.a} `);
-        out.push({ kind: "entry", lead: e.poste, rest: [e.employeur, e.lieu, dates].filter(Boolean).join(", ") });
+        out.push({ kind: "entry", lead: e.poste, rest: [e.employeur, e.lieu].filter(Boolean).join(", "), dates });
         for (const r of e.realisations) out.push({ kind: "bullet", text: r });
       });
     }
     if (k === "formation" && cv.formation.length) {
       out.push({ kind: "heading", text: L.formation });
-      for (const f of cv.formation) out.push({ kind: "entry", lead: f.diplome, rest: [f.etablissement, f.lieu, f.annee].filter(Boolean).join(", ") });
+      cv.formation.forEach((f, i) => {
+        if (i > 0) out.push({ kind: "space" });
+        out.push({ kind: "entry", lead: f.diplome, rest: [f.etablissement, f.lieu].filter(Boolean).join(", "), dates: f.annee });
+        for (const d of f.details ?? []) out.push({ kind: "bullet", text: d });
+      });
     }
     if (k === "competences" && cv.competences.length) {
       out.push({ kind: "heading", text: L.competences }, { kind: "para", text: cv.competences.join(", ") });
@@ -103,13 +85,33 @@ export function cvBlocks(entete: string[], cv: CcCv, sections: string[], lang: C
   return out;
 }
 
+/** Le CV de l'apercu, tel que le candidat l'a ecrit, sans passer par l'IA. */
+export function cvDocBlocks(cv: CvDoc): CcBlock[] {
+  const out: CcBlock[] = [{ kind: "name", text: cv.nom }];
+  if (cv.vise) out.push({ kind: "title", text: cv.vise });
+  if (cv.contact.length) out.push({ kind: "contact", text: cv.contact.join(" · ") });
+  if (cv.profil) out.push({ kind: "heading", text: LABELS.fr.profil }, { kind: "para", text: cv.profil });
+  for (const s of cv.sections) {
+    out.push({ kind: "heading", text: s.titre });
+    if (s.type === "entrees")
+      s.entrees.forEach((e, i) => {
+        if (i) out.push({ kind: "space" });
+        out.push({ kind: "entry", lead: e.titre, rest: e.lieu, dates: e.dates }, ...e.details.map((text) => ({ kind: "bullet" as const, text })));
+      });
+    if (s.type === "lignes") s.lignes.forEach(([a, t]) => out.push({ kind: "bullet", text: a ? `${a} : ${t}` : t }));
+    if (s.type === "puces") s.puces.forEach((text) => out.push({ kind: "bullet", text }));
+    if (s.type === "texte") out.push({ kind: "para", text: s.texte });
+  }
+  return out;
+}
+
 export function lettreBlocks(entete: string[], lettre: CcLettre, lang: CcLang): CcBlock[] {
   const L = LABELS[lang];
   const out: CcBlock[] = [];
   const [nom, ...contact] = entete;
   if (nom) out.push({ kind: "name", text: nom });
   for (const c of contact) out.push({ kind: "contact", text: c });
-  out.push({ kind: "space" });
+  out.push({ kind: "space" }, { kind: "space" }, { kind: "space" });
   if (lettre.objet) out.push({ kind: "entry", lead: `${L.objet} :`, rest: lettre.objet, sep: " " });
   out.push({ kind: "space" });
   for (const p of lettre.paragraphes) out.push({ kind: "para", text: p });
@@ -127,7 +129,7 @@ export function fileBase(nom: string, what: string): string {
   return [what, n].filter(Boolean).join("_") || what;
 }
 
-function download(blob: Blob, name: string) {
+export function telecharger(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -139,48 +141,74 @@ function download(blob: Blob, name: string) {
 }
 
 export async function buildDocx(blocks: CcBlock[], title: string): Promise<Blob> {
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle } = await import("docx");
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, BorderStyle, TabStopType, LevelFormat, AlignmentType } = await import("docx");
+  // Calibri est presente sur la plupart des ordinateurs : le fichier s'ouvre
+  // avec la meme mise en page chez le candidat et chez celui qui le lit.
   const FONT = "Calibri";
-  const children = blocks.map((b) => {
+  const NAVY = "0D1F45";
+  const BLUE = "144ED6";
+  const GREY = "54617A";
+  const INK = "1F2940";
+  const MARGE = 1050;
+  const DROITE = 11906 - MARGE * 2;
+  const run = (text: string, size: number, color: string, bold = false) => new TextRun({ text, size, color, bold, font: FONT });
+  const children = blocks.flatMap((b) => {
     switch (b.kind) {
       case "name":
-        return new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 40 }, children: [new TextRun({ text: b.text, bold: true, size: 32, font: FONT })] });
+        return [new Paragraph({ border: { top: { style: BorderStyle.SINGLE, size: 36, color: BLUE, space: 14 } }, spacing: { after: 20 }, children: [run(b.text, 52, NAVY, true)] })];
       case "contact":
-        return new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ text: b.text, size: 20, font: FONT })] });
+        return [new Paragraph({ spacing: { after: 0 }, children: [run(b.text, 19, GREY)] })];
       case "title":
-        return new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: b.text, bold: true, size: 26, font: FONT })] });
+        return [new Paragraph({ spacing: { before: 100, after: 100 }, children: [run(b.text, 26, BLUE, true)] })];
       case "heading":
-        return new Paragraph({
-          heading: HeadingLevel.HEADING_2,
-          spacing: { before: 220, after: 80 },
-          border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "999999", space: 2 } },
-          children: [new TextRun({ text: b.text.toUpperCase(), bold: true, size: 22, font: FONT, color: "000000" })],
+        return [
+          new Paragraph({
+            heading: HeadingLevel.HEADING_2,
+            keepNext: true,
+            spacing: { before: 240, after: 90 },
+            border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "CDD7E8", space: 3 } },
+            children: [run(b.text, 24, NAVY, true)],
+          }),
+        ];
+      case "entry": {
+        if (b.sep) return [new Paragraph({ spacing: { after: 60 }, children: [run(`${b.lead}${b.sep}${b.rest}`, 22, NAVY, true)] })];
+        const titre = new Paragraph({
+          keepNext: !!b.rest,
+          spacing: { before: 60, after: 0 },
+          tabStops: [{ type: TabStopType.RIGHT, position: DROITE }],
+          children: [run(b.lead, 22, NAVY, true), ...(b.dates ? [new TextRun({ text: `\t${b.dates}`, size: 20, color: GREY, bold: true, font: FONT })] : [])],
         });
-      case "entry":
-        return new Paragraph({
-          spacing: { after: 40 },
-          children: [new TextRun({ text: b.lead, bold: true, size: 21, font: FONT }), new TextRun({ text: b.rest ? `${b.sep ?? ", "}${b.rest}` : "", size: 21, font: FONT })],
-        });
+        return b.rest ? [titre, new Paragraph({ spacing: { after: 40 }, children: [run(b.rest, 21, GREY)] })] : [titre];
+      }
       case "bullet":
-        return new Paragraph({ bullet: { level: 0 }, spacing: { after: 20 }, children: [new TextRun({ text: b.text, size: 21, font: FONT })] });
+        return [new Paragraph({ numbering: { reference: "cc-puces", level: 0 }, spacing: { after: 30 }, children: [run(b.text, 21, INK)] })];
       case "space":
-        return new Paragraph({ spacing: { after: 60 }, children: [] });
+        return [new Paragraph({ spacing: { after: 0, line: 120, lineRule: "exact" }, children: [] })];
       default:
-        return new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: b.text, size: 21, font: FONT })] });
+        return [new Paragraph({ spacing: { after: 110, line: 269 }, children: [run(b.text, 21, INK)] })];
     }
   });
   const doc = new Document({
     title,
     creator: "CapCarrière",
-    sections: [{ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1100, right: 1100 } } }, children }],
+    numbering: {
+      config: [
+        {
+          reference: "cc-puces",
+          levels: [{ level: 0, format: LevelFormat.BULLET, text: "\u2022", alignment: AlignmentType.LEFT, style: { run: { color: BLUE, font: FONT }, paragraph: { indent: { left: 260, hanging: 200 } } } }],
+        },
+      ],
+    },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 900, bottom: 850, left: MARGE, right: MARGE } } }, children }],
   });
   return Packer.toBlob(doc);
 }
 
 export async function saveDocx(blocks: CcBlock[], name: string, title: string) {
-  download(await buildDocx(blocks, title), `${name}.docx`);
+  telecharger(await buildDocx(blocks, title), `${name}.docx`);
 }
 
+/** Secours en police standard, si les polices du site ne se chargent pas. */
 export async function buildPdf(blocks: CcBlock[], title: string): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -227,7 +255,7 @@ export async function buildPdf(blocks: CcBlock[], title: string): Promise<Blob> 
         y += 6;
         break;
       case "entry":
-        write(b.rest ? `${b.lead}${b.sep ?? ", "}${b.rest}` : b.lead, 10.5, "bold", 0, 1);
+        write([b.rest ? `${b.lead}${b.sep ?? ", "}${b.rest}` : b.lead, b.dates].filter(Boolean).join(", "), 10.5, "bold", 0, 1);
         break;
       case "bullet": {
         if (y + 10.5 * 1.3 > bottom) {
@@ -251,5 +279,19 @@ export async function buildPdf(blocks: CcBlock[], title: string): Promise<Blob> 
 }
 
 export async function savePdf(blocks: CcBlock[], name: string, title: string) {
-  download(await buildPdf(blocks, title), `${name}.pdf`);
+  telecharger(await buildPdf(blocks, title), `${name}.pdf`);
+}
+
+export async function saveCvPdf(entete: string[], cv: CcCv, sections: string[], lang: CcLang, name: string, title: string) {
+  const doc = await nouveauPdf(title, lang).catch(() => null);
+  if (!doc) return savePdf(cvBlocks(entete, cv, sections, lang), name, title);
+  dessinerCv(doc, versCvDoc(entete, cv, sections, lang));
+  telecharger(doc.output("blob"), `${name}.pdf`);
+}
+
+export async function saveLettrePdf(entete: string[], lettre: CcLettre, lang: CcLang, name: string, title: string) {
+  const doc = await nouveauPdf(title, lang).catch(() => null);
+  if (!doc) return savePdf(lettreBlocks(entete, lettre, lang), name, title);
+  dessinerLettre(doc, entete, lettre, lang);
+  telecharger(doc.output("blob"), `${name}.pdf`);
 }

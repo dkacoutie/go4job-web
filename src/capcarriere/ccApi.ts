@@ -23,7 +23,8 @@ export const CC_MESSAGES: Record<string, string> = {
 // Reponse coupee en route (connexion ou serveur) : message clair plutot que l'erreur technique.
 const COUPEE = "La préparation n'a pas abouti. Réessayez dans une minute.";
 
-export async function ccCall<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+/** messages : les textes de la page qui appelle, quand elle ne vouvoie pas. */
+export async function ccCall<T>(fn: string, body: Record<string, unknown>, messages: Record<string, string> = CC_MESSAGES): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>(fn, { body });
   if (error) {
     let msg = error.message;
@@ -31,18 +32,18 @@ export async function ccCall<T>(fn: string, body: Record<string, unknown>): Prom
     if (ctx instanceof Response) {
       try {
         const j = (await ctx.json()) as { error?: string; message?: string };
-        msg = (j.error && CC_MESSAGES[j.error]) || [j.error, j.message].filter(Boolean).join(" : ") || msg;
+        msg = (j.error && messages[j.error]) || [j.error, j.message].filter(Boolean).join(" : ") || msg;
       } catch {
         // garde le message d'origine
       }
     }
-    if (/JSON|Failed to fetch|NetworkError|Load failed/i.test(msg)) msg = COUPEE;
+    if (/JSON|Failed to fetch|NetworkError|Load failed/i.test(msg)) msg = messages.COUPEE ?? COUPEE;
     throw new Error(msg);
   }
   const err = (data as { error?: unknown; message?: unknown } | null)?.error;
   if (typeof err === "string") {
     const m = (data as { message?: unknown }).message;
-    throw new Error(CC_MESSAGES[err] ?? [err, typeof m === "string" ? m : ""].filter(Boolean).join(" : "));
+    throw new Error(messages[err] ?? [err, typeof m === "string" ? m : ""].filter(Boolean).join(" : "));
   }
   return data as T;
 }

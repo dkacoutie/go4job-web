@@ -15,6 +15,8 @@ export type CcFormation = {
   etablissement: string;
   lieu: string;
   annee: string;
+  /** Moyenne, mention, rang, matieres fortes, memoire. Absent des dossiers deja enregistres. */
+  details?: string[];
 };
 
 export type CcLangue = { langue: string; niveau: string };
@@ -63,7 +65,10 @@ export function cvToText(cv: CcCv): string {
     lines.push(`${e.poste} ${e.employeur} ${e.lieu} ${e.debut} ${e.fin}`);
     lines.push(...e.realisations);
   }
-  for (const f of cv.formation) lines.push(`${f.diplome} ${f.etablissement} ${f.lieu} ${f.annee}`);
+  for (const f of cv.formation) {
+    lines.push(`${f.diplome} ${f.etablissement} ${f.lieu} ${f.annee}`);
+    lines.push(...(f.details ?? []));
+  }
   lines.push(cv.competences.join(", "));
   lines.push(cv.langues.map((l) => `${l.langue} ${l.niveau}`).join(", "));
   lines.push(cv.certifications.join(", "));

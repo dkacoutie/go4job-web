@@ -47,7 +47,10 @@ export function checkGrounding(cv: CcCv, lettre: CcLettre, candidateSource: stri
     checkNumbers(`experience ${i + 1} dates`, `${e.debut} ${e.fin}`);
     e.realisations.forEach((r) => checkNumbers(`experience ${i + 1}`, r));
   });
-  cv.formation.forEach((f, i) => checkNumbers(`formation ${i + 1}`, `${f.diplome} ${f.annee}`));
+  cv.formation.forEach((f, i) => {
+    checkNumbers(`formation ${i + 1}`, `${f.diplome} ${f.annee}`);
+    (f.details ?? []).forEach((d) => checkNumbers(`formation ${i + 1} détail`, d));
+  });
   checkNumbers("profil", cv.profil);
   lettre.paragraphes.forEach((p, i) => checkNumbers(`lettre paragraphe ${i + 1}`, p));
   return issues;
@@ -63,6 +66,17 @@ export function applyGrounding(cv: CcCv, lettre: CcLettre, candidateSource: stri
   const removed: string[] = [];
   const warnings: string[] = [];
   for (const issue of issues) {
+    // Une moyenne ou un rang que le candidat n'a pas donne sort du CV.
+    const det = /^formation (\d+) détail$/.exec(issue.where);
+    if (det) {
+      const f = cv.formation[Number(det[1]) - 1];
+      const idx = f?.details?.indexOf(issue.text) ?? -1;
+      if (f?.details && idx >= 0) {
+        f.details.splice(idx, 1);
+        removed.push(issue.text);
+        continue;
+      }
+    }
     const exp = /^experience (\d+)$/.exec(issue.where);
     if (exp) {
       const e = cv.experiences[Number(exp[1]) - 1];

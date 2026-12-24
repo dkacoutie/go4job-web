@@ -12,10 +12,33 @@ const PRIVACY = `Le nom et les coordonnées du candidat ont été retirés et re
 
 // Candidature a une formation en France (procedure Etudes en France) :
 // l'« offre » est la formation visee et le lecteur n'est pas un recruteur.
-const ETUDES = `Cas particulier : le candidat ne postule pas à un emploi mais à une formation en France (procédure Études en France). Dans ce qui suit, « l'offre » désigne la formation visée : son intitulé, l'établissement, la ville et, quand le candidat les colle, la présentation et les attendus de la formation. Le lecteur est le responsable pédagogique de la formation, puis le conseiller qui mène l'entretien. Il cherche un projet d'études clair et cohérent, une formation qui prolonge logiquement le parcours, un projet professionnel réaliste, un niveau de français suffisant et une installation en France préparée. Un projet d'études sans lien avec le parcours, un texte identique d'un vœu à l'autre ou un projet professionnel flou sont les causes de refus les plus courantes. Ne promets jamais une admission ni un visa.`;
+const ETUDES_FRANCE = `Cas particulier : le candidat ne postule pas à un emploi mais à une formation en France (procédure Études en France). Dans ce qui suit, « l'offre » désigne la formation visée : son intitulé, l'établissement, la ville et, quand le candidat les colle, la présentation et les attendus de la formation. Le lecteur est le responsable pédagogique de la formation, puis le conseiller qui mène l'entretien. Il cherche un projet d'études clair et cohérent, une formation qui prolonge logiquement le parcours, un projet professionnel réaliste, un niveau de français suffisant et une installation en France préparée. Un projet d'études sans lien avec le parcours, un texte identique d'un vœu à l'autre ou un projet professionnel flou sont les causes de refus les plus courantes. Ne promets jamais une admission ni un visa.`;
+const etudesAilleurs = (pays: string, lecteur: string, interdit: string) =>
+  `Cas particulier : le candidat ne postule pas à un emploi mais à une formation ${pays}. Dans ce qui suit, « l'offre » désigne la formation visée : son intitulé, l'établissement, la ville et, quand le candidat les colle, la présentation et les attendus de la formation. Le lecteur est ${lecteur}. Il cherche un choix de formation clair, un parcours qui y prépare, un projet réaliste après le diplôme et un niveau de langue suffisant. Un texte identique d'une école à l'autre ou un projet flou affaiblissent le dossier. Ne promets jamais une admission, une bourse ni un visa. ${interdit}`;
+const ETUDES = {
+  France: ETUDES_FRANCE,
+  Canada: etudesAilleurs(
+    "au Canada (demande d'admission déposée par le candidat auprès de l'établissement)",
+    "la personne ou le comité qui étudie les admissions du programme",
+    "N'écris rien sur le permis d'études, le certificat du Québec, les chances de les obtenir ou l'immigration, et ne donne aucun conseil sur ces sujets, même si le candidat en parle : ces démarches relèvent des sites officiels et des personnes autorisées.",
+  ),
+  Belgique: etudesAilleurs(
+    "en Belgique francophone (demande d'admission déposée par le candidat auprès de l'établissement)",
+    "le service des admissions et le jury de la formation",
+    "Ne dis jamais qu'une équivalence de diplôme est obtenue si le candidat ne l'écrit pas.",
+  ),
+} as const;
 
 function etudesBlock(target: CcTarget): string {
-  return target.etudes ? `\n\n${ETUDES}` : "";
+  return target.etudes ? `\n\n${ETUDES[target.etudesPays ?? "France"]}` : "";
+}
+
+function questionsEtudes(target: CcTarget): string {
+  if ((target.etudesPays ?? "France") === "France") {
+    return `Pour cet entretien, le conseiller pose des questions de ce type : présentez votre parcours ; pourquoi ces formations et pourquoi la France ; quel lien entre vos vœux ; que savez-vous de l'établissement et de la ville ; quel métier visez-vous après, et où ; comment allez-vous financer vos études et votre séjour ; où allez-vous loger ; que ferez-vous si vous n'êtes pas admis. Le candidat parle de son propre projet de financement : c'est une question normale de cet entretien. Remplace « Parlez-moi d'une fois où... » par des questions sur ses études, ses stages et ses projets. Le « recruteur » de tes champs est ici le conseiller.`;
+  }
+  const pays = target.etudesPays === "Canada" ? "le Canada" : "la Belgique";
+  return `Pour cet échange, les questions sont de ce type : présentez votre parcours ; pourquoi ce programme et cet établissement ; pourquoi ${pays} ; quels cours vous intéressent le plus ; qu'avez-vous déjà fait qui y prépare ; comment allez-vous organiser vos études ; quel métier visez-vous après ; que ferez-vous si vous n'êtes pas admis. Remplace « Parlez-moi d'une fois où... » par des questions sur ses études, ses stages et ses projets.${target.etudesPays === "Canada" ? " Aucune question sur le permis d'études ni sur l'immigration." : ""} Le « recruteur » de tes champs est ici la personne qui étudie l'admission.`;
 }
 
 function rulesBlock(target: CcTarget): string {
@@ -91,7 +114,15 @@ const CV_SCHEMA = S.obj({
       realisations: S.arr(S.str(), "Deux à cinq réalisations qui commencent par un verbe d'action"),
     }),
   ),
-  formation: S.arr(S.obj({ diplome: S.str(), etablissement: S.str(), lieu: S.str(), annee: S.str() })),
+  formation: S.arr(
+    S.obj({
+      diplome: S.str(),
+      etablissement: S.str(),
+      lieu: S.str(),
+      annee: S.str(),
+      details: S.arr(S.str(), "Au plus deux lignes : moyenne, mention, rang, matières fortes ou mémoire, seulement si le candidat les donne ; vide sinon"),
+    }),
+  ),
   competences: S.arr(S.str()),
   langues: S.arr(S.obj({ langue: S.str(), niveau: S.str() })),
   certifications: S.arr(S.str()),
@@ -182,7 +213,7 @@ ${PRIVACY}
 - Jamais de question sur l'âge, la religion, la santé, la situation familiale, l'origine ou un projet d'enfant.
 Style d'entretien attendu pour la cible (${target.label}) : ${target.interviewStyle}
 ${target.language === "en" ? "Write the questions in English." : "Écris dans la langue de l'offre."}${target.etudes ? `${etudesBlock(target)}
-Pour cet entretien, le conseiller pose des questions de ce type : présentez votre parcours ; pourquoi ces formations et pourquoi la France ; quel lien entre vos vœux ; que savez-vous de l'établissement et de la ville ; quel métier visez-vous après, et où ; comment allez-vous financer vos études et votre séjour ; où allez-vous loger ; que ferez-vous si vous n'êtes pas admis. Le candidat parle de son propre projet de financement : c'est une question normale de cet entretien. Remplace « Parlez-moi d'une fois où... » par des questions sur ses études, ses stages et ses projets. Le « recruteur » de tes champs est ici le conseiller.` : ""}`;
+${questionsEtudes(target)}` : ""}`;
 }
 
 export const RETOUR_SCHEMA = S.obj({

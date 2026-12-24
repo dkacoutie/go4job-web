@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { usePageMeta } from "../lib/usePageMeta";
+import CopierBouton from "./CopierBouton";
+import { ajouterPhrase, useDictee } from "./dictee";
 import { CC_TARGET_LIST, type CcTargetCode } from "../../supabase/functions/_shared/capcarriere/countries.ts";
 import { cvToText, lettreToText } from "../../supabase/functions/_shared/capcarriere/cvModel.ts";
 import type { CcAnalyse, CcDossierResult, CcQuestion } from "../../supabase/functions/_shared/capcarriere/pipeline.ts";
-import { cvBlocks, exportLang, fileBase, lettreBlocks, saveDocx, savePdf } from "./dossierExport";
+import { cvBlocks, exportLang, fileBase, lettreBlocks, saveCvPdf, saveDocx, saveLettrePdf } from "./dossierExport";
 import {
   SEUIL_A_RETRAVAILLER,
   aRetravailler,
@@ -102,25 +104,6 @@ const MESSAGES: Record<string, string> = {
   NO_PLAN: "Il faut une formule CapCarrière pour continuer.",
 };
 
-function copy(text: string) {
-  void navigator.clipboard?.writeText(text);
-}
-
-type SpeechRec = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-};
-
-function speechCtor(): (new () => SpeechRec) | null {
-  const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
 const box: CSSProperties = { border: "1px solid #d8e0ee", borderRadius: 12, padding: 16, margin: "12px 0", background: "#fff" };
 const area: CSSProperties = { width: "100%", minHeight: 160, padding: 10, borderRadius: 8, border: "1px solid #c5cfe0", font: "inherit" };
 const input: CSSProperties = { padding: 8, borderRadius: 8, border: "1px solid #c5cfe0", font: "inherit", width: "100%" };
@@ -144,12 +127,14 @@ export default function CapCarriereAtelierPage() {
   const [questions, setQuestions] = useState<CcQuestion[]>([]);
   const [oral, setOral] = useState<Record<string, string>>({});
   const [retours, setRetours] = useState<Record<string, Retour>>({});
-  const [dictee, setDictee] = useState("");
   const [suivis, setSuivis] = useState<Suivis>(() => chargerSuivis());
-  const recRef = useRef<SpeechRec | null>(null);
 
   const target = useMemo(() => CC_TARGET_LIST.find((t) => t.code === cible)!, [cible]);
   const base = { cible, offre, parcours, identite };
+  // Le nom rempli permet de le retirer du texte avant l'envoi a l'IA.
+  const exigerNom = () => {
+    if (!identite.nom.trim()) throw new Error("Indiquez d'abord votre nom et votre prénom : ils servent à les retirer de votre texte avant l'envoi à l'IA.");
+  };
   const cle = offre.trim().length >= 150 ? cleOffre(cible, offre) : "";
   const suivi = cle ? suivis[cle] : undefined;
   const prog = progression(suivi);
@@ -185,6 +170,7 @@ export default function CapCarriereAtelierPage() {
 
   const analyserOffre = () =>
     run("Lecture de l'offre…", async () => {
+      exigerNom();
       setDossier(null);
       const r = await call<{ analyse: CcAnalyse }>("capcarriere_outil", { etape: "analyser", ...base });
       setAnalyse(r.analyse);
@@ -193,6 +179,7 @@ export default function CapCarriereAtelierPage() {
 
   const preparerDossier = () =>
     run("Préparation du dossier…", async () => {
+      exigerNom();
       if (!analyse) return;
       const rep = analyse.questions.map((q) => ({ question: q.question, reponse: reponses[q.id] ?? "" })).filter((r) => r.reponse.trim());
       const r = await call<{ dossier: CcDossierResult }>("capcarriere_outil", { etape: "preparer", ...base, analyse, reponses: rep });
@@ -201,6 +188,7 @@ export default function CapCarriereAtelierPage() {
 
   const tirerQuestions = () =>
     run("Préparation des questions…", async () => {
+      exigerNom();
       const r = await call<{ deroulement: string; questions: CcQuestion[] }>("capcarriere_outil", { etape: "questions", ...base });
       ouvrirSeance(planSeance(suivi, r.questions), r.deroulement);
     });
@@ -211,45 +199,23 @@ export default function CapCarriereAtelierPage() {
 
   const demanderRetour = (q: CcQuestion) =>
     run("Écoute de la réponse…", async () => {
+      exigerNom();
       const r = await call<Retour>("capcarriere_outil", { etape: "retour", ...base, question: q.question, reponse: oral[q.id] ?? "" });
       setRetours((prev) => ({ ...prev, [q.id]: r }));
       majSuivi((s) => noter(s, q, r.note, new Date().toISOString()));
     });
 
-  function dicter(id: string) {
-    const Ctor = speechCtor();
-    if (!Ctor) {
-      setErr("La dictée n'est pas disponible dans ce navigateur. Essayez Chrome sur Android, ou tapez la réponse.");
-      return;
-    }
-    if (dictee) {
-      recRef.current?.stop();
-      return;
-    }
-    const rec = new Ctor();
-    rec.lang = target.language === "en" ? "en-US" : "fr-FR";
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.onresult = (e) => {
-      let text = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) text += e.results[i][0].transcript + " ";
-      if (text) setOral((prev) => ({ ...prev, [id]: `${prev[id] ?? ""}${text}` }));
-    };
-    rec.onend = () => setDictee("");
-    recRef.current = rec;
-    setDictee(id);
-    rec.start();
-  }
+  const dictee = useDictee(target.language === "en" ? "en-US" : "fr-FR", (id, phrase) => setOral((prev) => ({ ...prev, [id]: ajouterPhrase(prev[id] ?? "", phrase) })));
 
   const exporter = (quoi: "cv" | "lettre", format: "docx" | "pdf") =>
     run(format === "docx" ? "Préparation du fichier Word…" : "Préparation du PDF…", async () => {
       if (!dossier) return;
       const lang = exportLang(target.language, offre);
-      const blocks = quoi === "cv" ? cvBlocks(dossier.entete, dossier.cv, target.sections, lang) : lettreBlocks(dossier.entete, dossier.lettre, lang);
       const nom = fileBase(identite.nom, quoi === "cv" ? "CV" : lang === "en" ? "Cover_letter" : "Lettre");
       const titre = quoi === "cv" ? `CV ${identite.nom}`.trim() : `${lang === "en" ? "Cover letter" : "Lettre de motivation"} ${identite.nom}`.trim();
-      if (format === "docx") await saveDocx(blocks, nom, titre);
-      else await savePdf(blocks, nom, titre);
+      if (format === "docx") await saveDocx(quoi === "cv" ? cvBlocks(dossier.entete, dossier.cv, target.sections, lang) : lettreBlocks(dossier.entete, dossier.lettre, lang), nom, titre);
+      else if (quoi === "cv") await saveCvPdf(dossier.entete, dossier.cv, target.sections, lang, nom, titre);
+      else await saveLettrePdf(dossier.entete, dossier.lettre, lang, nom, titre);
     });
 
   const exportButtons = (quoi: "cv" | "lettre") => (
@@ -260,9 +226,7 @@ export default function CapCarriereAtelierPage() {
       <button className="cc-btn cc-btn--small" disabled={!!busy} onClick={() => exporter(quoi, "pdf")}>
         Télécharger en PDF
       </button>
-      <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => copy(quoi === "cv" ? [...(dossier?.entete ?? []), "", cvToText(dossier!.cv)].join("\n") : lettreToText(dossier!.lettre))}>
-        Copier le texte
-      </button>
+      <CopierBouton texte={quoi === "cv" ? [...(dossier?.entete ?? []), "", cvToText(dossier!.cv)].join("\n") : lettreToText(dossier!.lettre)}>Copier le texte</CopierBouton>
     </div>
   );
 
@@ -321,7 +285,7 @@ export default function CapCarriereAtelierPage() {
             <input key={k} style={input} placeholder={k} value={identite[k]} onChange={(e) => setIdentite({ ...identite, [k]: e.target.value })} />
           ))}
         </div>
-        <p style={{ fontSize: 13 }}>Nom, téléphone et e-mail ne partent pas vers l'IA : ils sont retirés avant, puis remis en haut du CV.</p>
+        <p style={{ fontSize: 13 }}>Avant l'envoi à l'IA, le site retire de votre texte votre nom, vos coordonnées, votre adresse, votre naissance, vos numéros de pièces et les personnes citées, quand il les reconnaît. Un détail écrit d'une façon inhabituelle peut rester : relisez votre texte. Votre nom et vos coordonnées sont remis ensuite en haut de vos documents.</p>
       </div>
 
       {busy && <p><strong>{busy}</strong></p>}
@@ -496,13 +460,16 @@ export default function CapCarriereAtelierPage() {
               </small>
               <textarea style={{ ...area, minHeight: 90 }} value={oral[q.id] ?? ""} onChange={(e) => setOral({ ...oral, [q.id]: e.target.value })} />
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button className="cc-btn cc-btn--small cc-btn--ghost" onClick={() => dicter(q.id)} disabled={!!dictee && dictee !== q.id}>
-                  {dictee === q.id ? "Arrêter la dictée" : "Répondre à voix haute"}
+                <button type="button" className="cc-btn cc-btn--small cc-btn--ghost" aria-pressed={dictee.actif === q.id} onClick={() => dictee.basculer(q.id)} disabled={!!dictee.actif && dictee.actif !== q.id}>
+                  {dictee.actif === q.id ? "Arrêter la dictée" : "Répondre à voix haute"}
                 </button>
                 <button className="cc-btn cc-btn--small" disabled={!!busy} onClick={() => demanderRetour(q)}>
                   Avoir un retour
                 </button>
               </div>
+              {dictee.actif === q.id && <p role="status">Micro ouvert. {dictee.provisoire ? <em>{dictee.provisoire}</em> : "Le texte s'écrit à chaque pause, et il se corrige ensuite."}</p>}
+              {dictee.message?.id === q.id && <p role="alert">{dictee.message.texte}</p>}
+              <small>La voix devient du texte grâce au service de dictée du navigateur. CapCarrière ne garde aucun enregistrement.</small>
               {retours[q.id] && (
                 <div style={{ marginTop: 10 }}>
                   <p>

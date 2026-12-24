@@ -64,6 +64,7 @@ export async function guard(
     if (error) return json(500, { error: "QUOTA_CHECK_FAILED" });
     if (data === "no_plan") return json(402, { error: "NO_PLAN" });
     if (data === "limit") return json(429, { error: "LIMIT_REACHED" });
+    if (data === "refund") return json(409, { error: "REFUND_ASKED" });
     if (data === "essai_fini") return json(402, { error: "TRIAL_USED" });
     // Essai gratuit (sans formule) : une seance d'entretien de 5 questions.
     essai = data === "essai";
@@ -81,6 +82,45 @@ export async function guard(
     pris = null;
   };
   return { llm: geminiLlm(apiKey, model, fetch, [3000, 8000], undefined, { deadline, secours }), userId, essai, rendre };
+}
+
+/**
+ * Garantie de 7 jours. La base verifie la regle et enregistre la demande ;
+ * l'equipe est prevenue par e-mail et rend l'argent elle-meme depuis Paystack.
+ */
+export async function demanderRemboursement(req: Request): Promise<Response> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  if (!authHeader.toLowerCase().startsWith("bearer ")) return json(401, { error: "AUTH_REQUIRED" });
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: authHeader } },
+  });
+  const { data: u } = await client.auth.getUser();
+  if (!u?.user) return json(401, { error: "AUTH_REQUIRED" });
+  const { data, error } = await client.rpc("capcarriere_demander_remboursement");
+  if (error) {
+    console.error("capcarriere_demander_remboursement", error.message);
+    return json(500, { error: "INTERNAL" });
+  }
+  const r = (data ?? {}) as { etat?: string; reference?: string; montant?: number; devise?: string };
+  if (r.etat === "refuse") return json(409, { error: "REFUND_NOT_POSSIBLE" });
+  const cle = Deno.env.get("RESEND_API_KEY")?.trim();
+  const from = Deno.env.get("RESEND_FROM")?.trim();
+  if (r.etat === "demande" && cle && from) {
+    // La demande est deja en base : un e-mail perdu ne la perd pas.
+    const texte = `Demande de remboursement du pack Étudier à l'étranger.\nCompte : ${u.user.email ?? u.user.id}\nPaiement : ${r.reference ?? ""}\nMontant : ${r.montant ?? ""} ${r.devise ?? ""}\nLa règle des 7 jours est vérifiée par la base. Le remboursement se fait depuis Paystack.`;
+    try {
+      const rep = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: Deno.env.get("CONTACT_EMAIL")?.trim() || "contact@go4jobapp.com", subject: "CapCarrière · Remboursement demandé", text: texte }),
+      });
+      if (!rep.ok) console.error("remboursement_email", rep.status);
+    } catch (e) {
+      console.error("remboursement_email", e);
+    }
+  }
+  return json(200, { etat: "demande" });
 }
 
 /** Code d'erreur et statut HTTP pour une erreur levee pendant le travail de l'IA. */

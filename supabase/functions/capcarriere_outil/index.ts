@@ -8,11 +8,14 @@
 // POST { etape: "projet", cible: "etudes_france", voeux, parcours, projet? } -> { projet }
 //   (projet d'etudes commun a tous les voeux, procedure Etudes en France)
 // POST { etape: "calendrier", sourceId }                           -> { entrees, rapport }
-//   (administrateur seulement : collecte d'une source du calendrier des concours et des bourses)
+// POST { etape: "remboursement" }                                  -> { etat }
+//   (garantie de 7 jours : la base decide, puis un e-mail previent l'equipe ; l'argent est rendu a la main)
+//   (calendrier : administrateur seulement : collecte d'une source du calendrier des concours et des bourses)
 //
 // Le candidat relit et envoie lui-meme : rien ne part chez un recruteur.
 // Voir docs/capcarriere/cahier-ia.md.
-import { cors, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
+import { cors, demanderRemboursement, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
+import { sansIa } from "../_shared/capcarriere/guidageSeul.ts";
 import { analyser, preparer, projetEtudes, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
 import { collecterSource } from "../_shared/capcarriere/calendrier.ts";
 import { CC_CAL_SOURCES } from "../_shared/capcarriere/calendrierSources.ts";
@@ -52,6 +55,13 @@ Deno.serve(async (req) => {
       });
     return keepAlive(async () => await collecterSource(ga.llm, lire, sourceId, aujourdhui));
   }
+
+  if (etape === "remboursement") return await demanderRemboursement(req);
+
+  // Ecole ou bourse qui interdit l'IA : aucun texte, meme en appel direct, et
+  // avant de compter quoi que ce soit.
+  if ((etape === "analyser" || etape === "preparer") && sansIa([body?.fiche], String(body?.offre ?? ""))) return json(409, { error: "ECOLE_SANS_IA" });
+  if (etape === "projet" && sansIa(Array.isArray(body?.fiches) ? body.fiches : [], String(body?.voeux ?? ""))) return json(409, { error: "ECOLE_SANS_IA" });
 
   const kind = KIND[etape];
   if (!kind) return json(400, { error: "BAD_REQUEST" });
