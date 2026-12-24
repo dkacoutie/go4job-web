@@ -60,7 +60,40 @@ const COUNTRY_ISO: Record<string, string> = {
   belgium: "BE",
   suisse: "CH",
   switzerland: "CH",
+  "united states of america": "US",
+  "syrian arab republic": "SY",
+  "democratic republic of the congo": "CD",
+  "united republic of tanzania": "TZ",
+  "occupied palestinian territory": "PS",
 };
+
+// Noms de pays anglais et français connus du navigateur (24/12/2026) : les
+// offres viennent de plus de 100 pays, une liste écrite à la main n'y suffit pas.
+let regionNames: Map<string, string> | null = null;
+
+function regionNameMap(): Map<string, string> {
+  if (regionNames) return regionNames;
+  const map = new Map<string, string>();
+  try {
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (const lang of ["en", "fr"]) {
+      const names = new Intl.DisplayNames([lang], { type: "region", fallback: "none" });
+      for (const a of letters) {
+        for (const b of letters) {
+          const code = a + b;
+          if (["EU", "EZ", "UN", "XA", "XB", "ZZ"].includes(code)) continue;
+          const name = names.of(code);
+          const key = name?.toLowerCase();
+          if (key && !map.has(key)) map.set(key, code);
+        }
+      }
+    }
+  } catch {
+    // navigateur ancien : la petite liste ci-dessus reste utilisée
+  }
+  regionNames = map;
+  return map;
+}
 
 /** Code pays ISO 3166-1 alpha-2 a partir des libelles non normalises de jobs.country. */
 export function toCountryIso(...values: Array<string | null | undefined>): string | undefined {
@@ -69,6 +102,17 @@ export function toCountryIso(...values: Array<string | null | undefined>): strin
     if (!key) continue;
     if (COUNTRY_ISO[key]) return COUNTRY_ISO[key];
     if (/^[a-z]{2}$/.test(key)) return key.toUpperCase();
+    const known = regionNameMap().get(key);
+    if (known) return known;
   }
   return undefined;
+}
+
+/** Nom anglais d'un pays a partir de son code (« Canada »), ou le code a defaut. */
+export function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }

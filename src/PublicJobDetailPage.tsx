@@ -8,7 +8,7 @@ import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
-import { PUBLIC_LOCATIONS, type PublicLocationConfig } from "./lib/publicLocationsConfig";
+import { jobHubFor, PUBLIC_LOCATIONS, type PublicLocationConfig } from "./lib/publicLocationsConfig";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
@@ -81,6 +81,15 @@ function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
   );
 }
 
+// Qualité des fiches montrées à Google (24/12/2026).
+// - Une fiche sans texte (la source n'a rien transmis) n'est pas indexée : elle
+//   n'apprend rien de plus que son titre.
+// - Google refuse le balisage JobPosting sur une description incomplète
+//   (« We don't allow job postings with incomplete job descriptions ») : un
+//   extrait coupé reste lisible, sans balisage.
+const MIN_TEXT_TO_INDEX = 120;
+const MIN_TEXT_FOR_SCHEMA = 250;
+
 function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
   return {
     ...job,
@@ -150,12 +159,14 @@ export default function PublicJobDetailPage() {
     title: job ? buildJobMetaTitle(job) : DEFAULT_TITLE,
     description: job ? buildJobMetaDescription(job, plainText) : DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
-    noindex: job === null,
+    noindex: job === null || (job !== undefined && plainText.length < MIN_TEXT_TO_INDEX),
   });
 
-  useJobPostingSchema(schemaInput);
+  const fullText = !formatted.truncated && plainText.length >= MIN_TEXT_FOR_SCHEMA;
+  useJobPostingSchema(fullText ? schemaInput : null);
 
   const locationPage = job ? locationPageFor(job) : null;
+  const jobHub = job ? jobHubFor(job.title, job.country) : null;
   useJsonLd(
     "breadcrumb",
     job
@@ -212,6 +223,11 @@ export default function PublicJobDetailPage() {
         {locationPage && (
           <Link to={`/offres/${locationPage.slug}`} className="jobDetail__cityLink">
             Offres {locationPage.locationPattern ? "à" : "en"} {locationPage.breadcrumbLabel}
+          </Link>
+        )}
+        {jobHub && (
+          <Link to={`/offres/${jobHub.slug}`} className="jobDetail__cityLink">
+            Offres {jobHub.breadcrumbLabel.toLowerCase()}
           </Link>
         )}
       </nav>

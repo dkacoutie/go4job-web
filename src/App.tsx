@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from "react-router-dom";
 
 import ProtectedRoute from "./lib/ProtectedRoute";
+import { PUBLIC_LISTING_PAGES } from "./lib/publicLocationsConfig";
 import { QUICK_ALERT_FINISH_PATH, readPendingAlert } from "./lib/quickAlert";
 import AdminRoute from "./lib/AdminRoute";
 import JobRadarOnboardingGate from "./lib/JobRadarOnboardingGate";
@@ -353,102 +354,18 @@ export default function App() {
                     </LazyRoute>
                   }
                 />
-                <Route
-                  path="/offres/cote-divoire"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="cote-divoire" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/abidjan"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="abidjan" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/bouake"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="bouake" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/yamoussoukro"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="yamoussoukro" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/france"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="france" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/paris"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="paris" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/lyon"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="lyon" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/toulouse"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="toulouse" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/nantes"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="nantes" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/lille"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="lille" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/bordeaux"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="bordeaux" />
-                    </LazyRoute>
-                  }
-                />
-                <Route
-                  path="/offres/marseille"
-                  element={
-                    <LazyRoute>
-                      <PublicLocationPage slug="marseille" />
-                    </LazyRoute>
-                  }
-                />
+                {/* Pages lieu, métier et télétravail : une adresse par entrée de publicLocationsConfig. */}
+                {PUBLIC_LISTING_PAGES.map((page) => (
+                  <Route
+                    key={page.slug}
+                    path={`/offres/${page.slug}`}
+                    element={
+                      <LazyRoute>
+                        <PublicLocationPage key={page.slug} slug={page.slug} />
+                      </LazyRoute>
+                    }
+                  />
+                ))}
               </Route>
 
               <Route

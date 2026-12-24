@@ -13,20 +13,9 @@ import {
 } from "./publicJobsPreview";
 import { findCountry, getSavedCountry } from "./publicCountries";
 
-const CITY_SLUGS = new Set([
-  "cote-divoire",
-  "abidjan",
-  "bouake",
-  "yamoussoukro",
-  "france",
-  "paris",
-  "lyon",
-  "toulouse",
-  "nantes",
-  "lille",
-  "bordeaux",
-  "marseille",
-]);
+// Une fiche d'offre a un identifiant UUID ; toute autre adresse sous /offres/
+// est une page lieu, métier ou télétravail.
+const JOB_ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 
 function hasStoredSession(): boolean {
   try {
@@ -67,7 +56,7 @@ export function startEarlyLoad(): void {
 
     const offre = path.match(/^\/offres\/([^/]+)$/);
     if (offre) {
-      if (CITY_SLUGS.has(offre[1])) {
+      if (!JOB_ID.test(offre[1])) {
         ignore(import("../PublicLocationPage"));
         return;
       }
