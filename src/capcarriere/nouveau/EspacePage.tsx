@@ -8,7 +8,7 @@ import { FICHES } from "../parcours/donnees.ts";
 import { effacerSouvenir, lireSouvenir } from "../parcours/memoire.ts";
 import { dateDuJour, dateLongue } from "../parcours/moteur.ts";
 import { Case } from "./champs.tsx";
-import { CHEMINS, GARANTIE, PACK, prixPack } from "./contenu.ts";
+import { CHEMINS, GARANTIE, IA_OUVERTE, PACK, prixPack } from "./contenu.ts";
 import { ajouter, cvDoc, depuisFiche, DOSSIER_VIDE, effacerDossier, garderDossier, lireDossier, profilDepuisReponses, type Candidature, type Dossier, type Profil } from "./dossier.ts";
 import VueCandidature, { type Acces, type Seance } from "./EspaceCandidature.tsx";
 import VueEnvoi from "./EspaceEnvoi.tsx";
@@ -23,12 +23,14 @@ import { FeuilleCv, Ticks } from "./ui.tsx";
 // Dossier de l'etudiant en quatre etapes. Le profil, les choix, la fiche
 // famille et l'apercu du CV sont gratuits et sans compte. L'essai d'entretien
 // demande un compte. Les textes et le suivi demandent le pack, verifie en base.
+// Tant que IA_OUVERTE est faux : ni achat, ni entretien, ni texte par l'IA ; le
+// CV, le texte ecrit soi-meme, les pieces et le suivi sont gratuits et sans compte.
 
 type Vue = "profil" | "formations" | "candidature" | "envoi";
 const VUES: [Vue, string, string][] = [
   ["profil", "Profil", "Compléter tes réponses"],
   ["formations", "Formations", "Tes choix et le budget"],
-  ["candidature", "Candidature", "Entretien, CV, textes"],
+  ["candidature", "Candidature", IA_OUVERTE ? "Entretien, CV, textes" : "CV et texte"],
   ["envoi", "Envoi", "Pièces, dépôt, réponse"],
 ];
 
@@ -52,7 +54,7 @@ function ouvrirDossier(): { dossier: Dossier; refusees: Candidature[] } {
 }
 
 export default function EspacePage() {
-  usePageMeta({ title: "Mon dossier", description: "Ton dossier pour étudier à l'étranger : profil, formations, CV, texte de motivation, entretien et envoi.", path: CHEMINS.espace, site: "capcarriere", noindex: true });
+  usePageMeta({ title: "Mon dossier", description: "Ton dossier pour étudier à l'étranger : profil, formations, CV, texte de motivation, pièces et envoi.", path: CHEMINS.espace, site: "capcarriere", noindex: true });
   const { session, loading } = useSession();
   const user = session?.user.id ?? "";
   const [params, setParams] = useSearchParams();
@@ -206,7 +208,7 @@ export default function EspacePage() {
   const actives = d.candidatures.filter(enCours);
   const seules = actives.filter((x) => x.guidage).length;
   const venteOuverte = dateDuJour() < PACK.finVente;
-  const offre = !venteOuverte ? (
+  const offre = !IA_OUVERTE ? null : !venteOuverte ? (
     <p className="info haut2">La vente du pack est terminée pour cette saison. Tes choix, ta fiche famille et le guide restent gratuits.</p>
   ) : !actives.length ? (
     <div className="better haut2">
@@ -301,7 +303,7 @@ export default function EspacePage() {
             {vue === "candidature" && <VueCandidature {...{ d, c, seance, setSeance, setD, changer, acces, occupe, erreur, lancer, ia, offre, compte }} connecte={!!session} attente={attente} retour={() => aller("formations")} suite={() => aller("envoi")} profilIncomplet={() => aller("profil")} />}
             {vue === "envoi" && (
               <>
-                <VueEnvoi {...{ d, c, setD, changer }} ouvert={actif} barriere={attente ? <p className="attente">Ouverture…</p> : session ? offre : compte("suivre tes pièces et tes dépôts")} retour={() => aller("candidature")} choisir={() => aller("formations")} />
+                <VueEnvoi {...{ d, c, setD, changer }} ouvert={actif || !IA_OUVERTE} barriere={attente ? <p className="attente">Ouverture…</p> : session ? offre : compte("suivre tes pièces et tes dépôts")} retour={() => aller("candidature")} choisir={() => aller("formations")} />
                 {occupe ? (
                   <p className="attente" role="status">
                     {occupe}

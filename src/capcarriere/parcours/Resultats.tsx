@@ -4,6 +4,7 @@ import { listeDomaines } from "./domaines.ts";
 import { bilan, boursesDirectes, boursesLiees, dateLongue, domainesVises, enPays, estPreparatoire, nomPays, obstacle, pistes, type Bilan } from "./moteur.ts";
 import { resume } from "./ecrans.ts";
 import { Coche } from "./ui.tsx";
+import { IA_OUVERTE } from "../nouveau/ouverture.ts";
 import { PAYS_ETUDE, type Avis, type EtapeId, type Fiche as FicheEtude, type PaysEtude, type Reponses } from "./types.ts";
 
 type Props = {
@@ -313,7 +314,7 @@ export default function Resultats(p: Props) {
         <div className="ccp-ouvrir">
           <p>
             <b>{choix.length ? [nf && pluriel(nf, "formation", "formations"), nb && pluriel(nb, "bourse", "bourses")].filter(Boolean).join(" et ") : "Choisis au moins une formation"}</b>
-            {guidees ? `${guidees} sans texte écrit par l'IA\u00a0: l'école ou la bourse le demande.` : nf ? "Tes réponses remplissent déjà une partie du dossier." : choix.length ? "Ajoute une formation pour ouvrir ton dossier." : "Tu pourras en ajouter d'autres ensuite."}
+            {guidees && IA_OUVERTE ? `${guidees} sans texte écrit par l'IA\u00a0: l'école ou la bourse le demande.` : nf ? "Tes réponses remplissent déjà une partie du dossier." : choix.length ? "Ajoute une formation pour ouvrir ton dossier." : "Tu pourras en ajouter d'autres ensuite."}
           </p>
           <button type="button" className="cc-btn" disabled={!nf} onClick={ouvrir}>
             Ouvrir mon dossier

@@ -7,7 +7,7 @@ export const ENVOI: Record<PaysEtude, [string, string][]> = {
     ["Créer ton dossier sur la plateforme Études en France", "Si ton pays ne participe pas à la procédure, tu postules directement auprès de l'établissement."],
     ["Joindre les pièces", "Relevés de notes, diplômes, attestation de français si elle est demandée."],
     ["Coller tes textes et relire une dernière fois", "Un texte par vœu, avec le nom exact de la formation."],
-    ["Passer l'entretien", "Une séance d'entraînement la veille aide à parler sans réciter."],
+    ["Passer l'entretien", "Répéter à voix haute la veille aide à parler sans réciter."],
   ],
   Canada: [
     ["Créer un compte sur le site de l'établissement", "Chaque université a son formulaire et ses dates."],

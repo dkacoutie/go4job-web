@@ -5,7 +5,7 @@ import { PAYS_ETUDE, type Fiche, type PaysEtude } from "../parcours/types.ts";
 import { SELECTION } from "../parcours/donnees.ts";
 import { effacerSouvenir, garderSouvenir } from "../parcours/memoire.ts";
 import { dateLongue } from "../parcours/moteur.ts";
-import { CHEMINS, COMMENT, FAQ, GARANTIE, INDEPENDANT, NB_BOURSES, NB_FORMATIONS, PACK, prixPack, VITRINE } from "./contenu.ts";
+import { CHEMINS, COMMENT, FAQ, GARANTIE, IA_OUVERTE, INDEPENDANT, NB_BOURSES, NB_FORMATIONS, PACK, prixPack, VITRINE } from "./contenu.ts";
 import { ajouter, cvDoc, depuisFiche, garderDossier, lireDossier } from "./dossier.ts";
 import { MAYA, MAYA_VISE } from "./exemple.ts";
 import { Ama, EntretienExemple, Exemple, FeuilleCv, Photo, Ticks } from "./ui.tsx";
@@ -13,12 +13,12 @@ import { Ama, EntretienExemple, Exemple, FeuilleCv, Photo, Ticks } from "./ui.ts
 const ETAPES: [string, string][] = [
   ["Tes réponses", "Pays, niveau, filière, envies, notes, budget. Une question par écran, et tu peux en passer."],
   ["Tes formations", "Tu vois les formations et les bourses qui correspondent à ton profil, avec la raison."],
-  ["Ta candidature", "CV, texte de motivation et entretien, préparés pour la formation que tu as choisie."],
+  ["Ta candidature", IA_OUVERTE ? "CV, texte de motivation et entretien, préparés pour la formation que tu as choisie." : "Ton CV se met en page à partir de tes réponses. Tu écris ton texte, et la page le contrôle."],
   ["L'envoi guidé", "Ta liste de pièces à cocher, puis où déposer. Tu gardes la main sur le bouton Envoyer."],
 ];
 const ONGLETS = ["Le CV", "Le projet d'études", "Le texte de motivation", "L'entretien"] as const;
 const DIRE: [string, string][] = [
-  ["Un CV d'une page, formation en premier", "Il part de tes réponses et s'adapte à la formation visée. Tu le reçois en PDF et en Word."],
+  ["Un CV d'une page, formation en premier", IA_OUVERTE ? "Il part de tes réponses et s'adapte à la formation visée. Tu le reçois en PDF et en Word." : "Il reprend tes réponses, sans rien ajouter. Tu le télécharges en PDF ou en Word, sans payer."],
   ["Le fil qui relie tout", "D'où tu viens, ce que tu veux apprendre, ce que tu feras ensuite. Le conseiller s'appuie dessus pendant l'entretien."],
   ["Jamais deux fois la même lettre", "Chaque texte parle de cette formation-là : ses cours, son terrain, ce qu'elle change pour toi."],
   ["Répète avant le jour J", "Des questions sur ton dossier, tes réponses à voix haute ou au clavier, une note et une façon de mieux le dire."],
@@ -27,7 +27,7 @@ const DIRE: [string, string][] = [
 export default function EtrangerPage() {
   usePageMeta({
     title: "Étudier en France, au Canada ou en Belgique : formations, bourses et dossier",
-    description: `${NB_FORMATIONS} formations et ${NB_BOURSES} bourses lues sur les pages officielles. Réponds à quelques questions, vois ce qui te correspond, puis prépare ton CV, tes lettres et ton entretien. Résultat gratuit.`,
+    description: `${NB_FORMATIONS} formations et ${NB_BOURSES} bourses lues sur les pages officielles. Réponds à quelques questions, vois ce qui te correspond, puis prépare ${IA_OUVERTE ? "ton CV, tes lettres et ton entretien. Résultat gratuit" : "ton CV et tes pièces. Gratuit"}.`,
     path: CHEMINS.pack,
     site: "capcarriere",
   });
@@ -56,11 +56,17 @@ export default function EtrangerPage() {
               <Link className="btn" to={CHEMINS.parcours}>
                 Trouver mes formations
               </Link>
-              <Link className="btn line" to={`${CHEMINS.espace}?essai=1`}>
-                Essayer l'entretien
-              </Link>
+              {IA_OUVERTE ? (
+                <Link className="btn line" to={`${CHEMINS.espace}?essai=1`}>
+                  Essayer l'entretien
+                </Link>
+              ) : (
+                <a className="btn line" href={CHEMINS.guide}>
+                  Lire le guide gratuit
+                </a>
+              )}
             </div>
-            <p className="terms">Le résultat est gratuit et s'affiche sans compte. L'essai d'entretien est offert aussi, il demande un compte.</p>
+            <p className="terms">{IA_OUVERTE ? "Le résultat est gratuit et s'affiche sans compte. L'essai d'entretien est offert aussi, il demande un compte." : "Tout est gratuit et s'ouvre sans compte."}</p>
           </div>
           <div className="oral">
             <Photo nom="oral" alt="Un étudiant parle à voix haute devant son téléphone, le soir chez lui" vite />
@@ -125,18 +131,20 @@ export default function EtrangerPage() {
 
       <section className="band" style={{ background: "var(--mist)" }}>
         <div className="w">
-          <h2>Regarde ce que tu reçois</h2>
-          <p className="lead haut fin">Voici le dossier de Maya, qui vise un master en économie du développement.</p>
-          <p style={{ marginTop: 14 }}>
+          <h2>{IA_OUVERTE ? "Regarde ce que tu reçois" : "Ton CV se construit pendant que tu réponds"}</h2>
+          <p className="lead haut fin">Voici {IA_OUVERTE ? "le dossier" : "celui"} de Maya, qui vise un master en économie du développement.</p>
+          <p style={{ marginTop: 14, marginBottom: IA_OUVERTE ? undefined : 14 }}>
             <Exemple />
           </p>
-          <div className="tabs" role="group" aria-label="Partie du dossier">
-            {ONGLETS.map((t, k) => (
-              <button type="button" key={t} aria-pressed={k === onglet} aria-selected={k === onglet} onClick={() => setOnglet(k)}>
-                {t}
-              </button>
-            ))}
-          </div>
+          {IA_OUVERTE ? (
+            <div className="tabs" role="group" aria-label="Partie du dossier">
+              {ONGLETS.map((t, k) => (
+                <button type="button" key={t} aria-pressed={k === onglet} onClick={() => setOnglet(k)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="show">
             <div className="say">
               <h3>{DIRE[onglet][0]}</h3>
@@ -184,6 +192,7 @@ export default function EtrangerPage() {
         </div>
       </section>
 
+      {IA_OUVERTE ? (
       <section className="band buy" id="prix">
         <div className="w">
           <div>
@@ -221,6 +230,32 @@ export default function EtrangerPage() {
           </article>
         </div>
       </section>
+      ) : (
+        <section className="band buy" id="gratuit">
+          <div className="w">
+            <div>
+              <h2>Rien à payer aujourd'hui</h2>
+              <p className="lead haut">Tu peux aller de ta première réponse au dépôt de ta candidature sans donner de carte. Le compte est facultatif&nbsp;: il garde ta liste d'écoles et de pièces d'un appareil à l'autre.</p>
+              <p className="haut">L'écriture des textes et l'entraînement à l'entretien avec l'IA ne sont pas encore ouverts. Quand ils le seront, leur prix sera affiché avant tout paiement.</p>
+            </div>
+            <article className="offer a">
+              <h3>Ton dossier, gratuitement</h3>
+              <Ticks
+                lignes={[
+                  `${NB_FORMATIONS} formations et ${NB_BOURSES} bourses triées selon ton profil`,
+                  "Un budget de première année, à partager avec ta famille",
+                  "Un CV d'une page, en PDF et en Word",
+                  "Le contrôle de ton texte de motivation",
+                  "La liste de tes pièces à cocher, puis le dépôt expliqué",
+                ]}
+              />
+              <Link className="btn white" to={CHEMINS.parcours}>
+                Commencer mon dossier
+              </Link>
+            </article>
+          </div>
+        </section>
+      )}
 
       <section className="band faq">
         <div className="w">

@@ -97,7 +97,7 @@ export default function VueFormations({ d, setD, reponses, suite, retour }: { d:
         {actives.map(ligne)}
         {closes.map(ligne)}
       </ul>
-      {plein ? <p className="info">Tu as {PACK.candidatures} candidatures en cours, le maximum du pack. Retires-en une pour en ajouter une autre.</p> : null}
+      {plein ? <p className="info">Tu as {PACK.candidatures} candidatures en cours, le maximum pour un dossier. Retires-en une pour en ajouter une autre.</p> : null}
       <div className="acts haut">
         <Link className={actives.length ? "btn s line" : "btn"} to={CHEMINS.parcours}>
           {actives.length ? "Revoir ma liste de formations" : "Trouver mes formations"}

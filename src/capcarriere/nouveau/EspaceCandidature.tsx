@@ -7,7 +7,7 @@ import { ajouterPhrase, useDictee } from "../dictee.ts";
 import { buildDocx, cvBlocks, cvDocBlocks, fileBase, lettreBlocks, saveCvPdf, saveDocx, telecharger } from "../dossierExport";
 import { verifierLettre, verifierProjet, verifierReponse, type Remarque } from "../verifier.ts";
 import { Case, Choix, Pied } from "./champs.tsx";
-import { PACK } from "./contenu.ts";
+import { IA_OUVERTE, PACK } from "./contenu.ts";
 import { cibleIa, cvDoc, identite, manque, offreTexte, parcoursTexte, voeuxTexte, type Candidature, type Dossier } from "./dossier.ts";
 import { enCours } from "./pieces.ts";
 import { IDEES } from "./pays.ts";
@@ -57,7 +57,7 @@ export default function VueCandidature(p: PropsCandidature) {
     return (
       <>
         <h1>Ta candidature</h1>
-        <p>Choisis d'abord une formation&nbsp;: l'entretien et tes textes partent d'elle.</p>
+        <p>Choisis d'abord une formation&nbsp;: {IA_OUVERTE ? "l'entretien et tes textes partent d'elle." : "ton CV et ton texte partent d'elle."}</p>
         <Pied suite={p.retour} texte="Choisir une formation" />
       </>
     );
@@ -68,7 +68,7 @@ export default function VueCandidature(p: PropsCandidature) {
       <p>
         {c.nom}, {c.etablissement}
       </p>
-      <Choix nom="Partie de la candidature" liste={[["entretien", "Entretien"], ["textes", "Textes et CV"]]} valeur={onglet} onChange={setOnglet} />
+      {IA_OUVERTE ? <Choix nom="Partie de la candidature" liste={[["entretien", "Entretien"], ["textes", "Textes et CV"]]} valeur={onglet} onChange={setOnglet} /> : null}
       {m ? (
         <div className="better">
           <b>Avant de commencer</b>
@@ -77,7 +77,7 @@ export default function VueCandidature(p: PropsCandidature) {
             Compléter mon profil
           </button>
         </div>
-      ) : onglet === "entretien" ? (
+      ) : IA_OUVERTE && onglet === "entretien" ? (
         <Entretien {...p} c={c} />
       ) : (
         <Textes key={c.id} {...p} c={c} />
@@ -288,11 +288,13 @@ function Textes({ d, c, setD, changer, acces, occupe, lancer, ia, offre, compte,
   const [surProjet, setSurProjet] = useState<Remarque[] | null>(null);
   const [avant, setAvant] = useState<(() => void) | null>(null);
   const actif = acces?.actif === true;
+  // L'ecole l'exige, ou l'IA n'est pas ouverte : il ecrit, la page controle.
+  const seul = c.guidage || !IA_OUVERTE;
   const lettre = (
     <>
       <label htmlFor="lettre">
-        {c.guidage ? "Ton texte" : "Ton texte de motivation"}
-        <small>{c.guidage ? "Écris avec tes mots. Rien n'est réécrit par l'IA." : "Tu peux tout changer. Il est gardé sur ton appareil."}</small>
+        {seul ? "Ton texte" : "Ton texte de motivation"}
+        <small>{seul ? `Écris avec tes mots. Rien n'est réécrit${IA_OUVERTE ? " par l'IA" : ""}, et ton texte reste sur ton appareil.` : "Tu peux tout changer. Il est gardé sur ton appareil."}</small>
         <textarea
           id="lettre"
           style={{ minHeight: 280 }}
@@ -356,16 +358,23 @@ function Textes({ d, c, setD, changer, acces, occupe, lancer, ia, offre, compte,
       </button>
     </div>
   );
-  if (c.guidage)
+  if (seul)
     return (
       <div className="card haut">
+        {IA_OUVERTE ? null : (
+          <>
+            <h3>Ton CV</h3>
+            {boutonsCv}
+            <h3>Ton texte de motivation</h3>
+          </>
+        )}
         <div className="better">
-          <b>Ici, c'est toi qui écris</b>
-          <p>Cette école veut un dossier sans texte écrit par une IA. Réponds à ces questions sur un brouillon, puis écris ton texte.</p>
+          <b>{c.guidage ? "Cette école veut un texte écrit sans IA" : "Trouve d'abord tes idées"}</b>
+          <p>Réponds à ces questions sur un brouillon, puis écris ton texte. La page contrôle ensuite sa longueur, les noms et les dates.</p>
         </div>
         <Ticks lignes={IDEES} />
         {lettre}
-        {boutonsCv}
+        {IA_OUVERTE ? boutonsCv : null}
         <p className="small">Le CV reprend ce que tu as écrit dans ton profil, sans rien ajouter. Tu déposes ton dossier toi-même.</p>
       </div>
     );

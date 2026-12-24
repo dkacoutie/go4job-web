@@ -3,6 +3,7 @@ import { extractTextFromFile } from "../../lib/extractFileText";
 import { telecharger } from "../dossierExport";
 import { Champ, Pied, Volet } from "./champs.tsx";
 import { ETUDE_VIDE, EXP_VIDE, lireBrut, type Dossier, type Profil } from "./dossier.ts";
+import { IA_OUVERTE } from "./ouverture.ts";
 
 // Etape 1 : ce qu'il a deja fait et ce qu'il veut faire.
 export default function VueProfil({ d, profil, suite, effacer, remplacer, connecte }: { d: Dossier; profil: (p: Partial<Profil>) => void; suite: () => void; effacer: () => Promise<boolean>; remplacer: (d: Dossier) => void; connecte: boolean }) {
@@ -104,7 +105,7 @@ export default function VueProfil({ d, profil, suite, effacer, remplacer, connec
             <Champ id="p-lang" label="Langues" aide="Une par ligne. Exemple : Anglais : niveau B2" valeur={p.lang} onChange={(lang) => profil({ lang })} long />
           </div>
         </Volet>
-        <Volet titre="Tu as déjà un CV ?" aide="Il est lu sur ton appareil et sert de point de départ">
+        {IA_OUVERTE ? <Volet titre="Tu as déjà un CV ?" aide="Il est lu sur ton appareil et sert de point de départ">
           <div className="card">
             <span className="btn s line fichier">
               Choisir mon CV, en PDF ou en Word
@@ -113,7 +114,7 @@ export default function VueProfil({ d, profil, suite, effacer, remplacer, connec
             {lecture ? <p role="status">{lecture}</p> : null}
             <Champ id="p-ancien" label="Texte de ton ancien CV" aide="Enlève ton adresse, ta date de naissance et tes numéros de pièces d'identité : ce texte est transmis à l'IA quand tu demandes un document." valeur={p.ancien} onChange={(ancien) => profil({ ancien })} long />
           </div>
-        </Volet>
+        </Volet> : null}
       </div>
       <Pied suite={suite} texte={d.candidatures.length ? "Voir mes formations" : "Choisir mes formations"} />
       <div className="grp">
@@ -138,7 +139,7 @@ export default function VueProfil({ d, profil, suite, effacer, remplacer, connec
         {sur ? (
           <div className="better haut">
             <b>Tout effacer, textes compris&nbsp;?</b>
-            <p>Cela ne se récupère pas. Ton compte et ton pack restent ouverts.</p>
+            <p>Cela ne se récupère pas. {IA_OUVERTE ? "Ton compte et ton pack restent ouverts." : "Ton compte reste ouvert."}</p>
             <div className="acts haut">
               <button
                 type="button"

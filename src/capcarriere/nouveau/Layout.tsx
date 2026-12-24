@@ -4,14 +4,14 @@ import logo from "../../assets/capcarriere-logo.png";
 import { requestOpenConsentBanner } from "../../lib/consent";
 import { useSession } from "../../lib/useSession";
 import { CC_LINKS } from "../capcarriereContent";
-import { CHEMINS } from "./contenu.ts";
+import { CHEMINS, IA_OUVERTE } from "./contenu.ts";
 import "../capcarriere.css";
 import "./nouveau.css";
 import "./plus.css";
 
 const MENU: [string, string][] = [
   [CHEMINS.pack, "Étudier à l'étranger"],
-  ["/formule-30-jours", "Emploi et concours"],
+  ...(IA_OUVERTE ? [["/formule-30-jours", "Emploi et concours"] as [string, string]] : []),
 ];
 
 export default function NouveauLayout() {
@@ -63,7 +63,6 @@ export default function NouveauLayout() {
               Mon dossier
             </Link>
             <a href={CHEMINS.guide}>Guide gratuit</a>
-            <a href={CHEMINS.guide}>Guide gratuit</a>
             <a href={CC_LINKS.offers}>Offres d'emploi</a>
           </nav>
         ) : null}
@@ -84,9 +83,11 @@ export default function NouveauLayout() {
                 <li>
                   <Link to={CHEMINS.pack}>Étudier à l'étranger</Link>
                 </li>
-                <li>
-                  <Link to="/formule-30-jours">Formule emploi et concours</Link>
-                </li>
+                {IA_OUVERTE ? (
+                  <li>
+                    <Link to="/formule-30-jours">Formule emploi et concours</Link>
+                  </li>
+                ) : null}
                 <li>
                   <a href={CHEMINS.guide}>Guide gratuit des études</a>
                 </li>

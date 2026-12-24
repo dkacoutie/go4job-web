@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { dateDuJour, dateLongue } from "../parcours/moteur.ts";
 import { verifierCv, verifierLettre, type Remarque } from "../verifier.ts";
 import { Choix, Pied } from "./champs.tsx";
-import { CHEMINS, PACK } from "./contenu.ts";
+import { CHEMINS, IA_OUVERTE, PACK } from "./contenu.ts";
 import { cvAVerifier, ficheDe, type Candidature, type Dossier, type Statut } from "./dossier.ts";
 import { ADMIS, ENVOI } from "./pays.ts";
 import { etatsPiece, PERIME, piecesDe, pretes, type Piece } from "./pieces.ts";
@@ -255,7 +255,7 @@ function Reponse({ c, changer }: Pick<Props, "changer"> & { c: Candidature }) {
       {c.statut === "refus" || c.statut === "silence" ? (
         <div className="better haut">
           <b>Ton projet continue</b>
-          <p>Cette candidature libère une place. Avec tes réponses, on te montre seulement ce qui est encore ouvert. Ton pack reste valable jusqu'au {PACK.fin}, sans repayer.</p>
+          <p>Cette candidature libère une place. Avec tes réponses, on te montre seulement ce qui est encore ouvert.{IA_OUVERTE ? ` Ton pack reste valable jusqu'au ${PACK.fin}, sans repayer.` : ""}</p>
           <Link className="btn s haut" to={`${CHEMINS.parcours}?etape=resultats`}>
             Voir ce qui reste ouvert
           </Link>

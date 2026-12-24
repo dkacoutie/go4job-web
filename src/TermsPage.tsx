@@ -1,5 +1,6 @@
 import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
+import { IA_OUVERTE } from "./capcarriere/nouveau/ouverture.ts";
 
 export default function TermsPage() {
   usePageMeta({
@@ -92,6 +93,12 @@ export default function TermsPage() {
       </p>
 
       <h2 id="etudier-a-l-etranger">5 ter. Pack « Étudier à l'étranger » de CapCarrière</h2>
+      {IA_OUVERTE ? null : (
+        <p>
+          <strong>Ce pack n'est pas en vente pour le moment.</strong> Les règles ci-dessous s'appliqueront à son ouverture. Le
+          reste de CapCarrière est gratuit.
+        </p>
+      )}
       <p>
         Le pack coûte 9 900 FCFA, payés une seule fois. Il donne accès, jusqu'au 30 septembre 2027, à
         la préparation de 7 candidatures en cours au plus, en France, au Canada et en Belgique, avec

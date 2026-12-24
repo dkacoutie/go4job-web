@@ -1,5 +1,6 @@
 import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
+import { IA_OUVERTE } from "./capcarriere/nouveau/ouverture.ts";
 
 export default function RefundPolicyPage() {
   usePageMeta({
@@ -33,6 +34,12 @@ export default function RefundPolicyPage() {
       <p>Les demandes sont étudiées au cas par cas.</p>
 
       <h2>3. Pack Étudier à l'étranger de CapCarrière</h2>
+      {IA_OUVERTE ? null : (
+        <p>
+          <strong>Ce pack n'est pas en vente pour le moment.</strong> Les règles ci-dessous s'appliqueront à son ouverture. Le
+          reste de CapCarrière est gratuit.
+        </p>
+      )}
       <p>
         Ce pack a sa propre règle, qui passe avant le « cas par cas ». Il est remboursé en entier si vous changez d'avis dans
         les 7 jours (168 heures) qui suivent le paiement, à deux conditions : n'avoir demandé aucun texte à l'outil, et ne pas

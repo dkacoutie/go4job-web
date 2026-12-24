@@ -114,6 +114,8 @@ export default function PricingPlansBlock({
       .select(
         "id, code, name, duration_days, is_active, sort_order, billing_plan_prices(id, currency, amount_minor, country_group, payment_method_type, is_active)"
       )
+      // Les offres CapCarriere (codes cc_) ne sont pas des Pass JobRadar.
+      .not("code", "like", "cc\\_%")
       .order("sort_order", { ascending: true });
     if (pErr) setErrorMsg((prev) => prev ?? GENERIC_SERVER_ERROR);
     // Les formules CapCarriere (codes cc_*) se vendent sur le site CapCarriere, pas ici.

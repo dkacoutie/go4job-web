@@ -56,9 +56,9 @@ export default function AboutPage() {
         ton profil. Pas besoin de retourner vérifier chaque site manuellement.
       </p>
       <p>
-        <strong>CapCarrière</strong>, notre second produit, prend le relais une fois l'offre trouvée :
-        aide à la rédaction de CV et de lettres de motivation, préparation aux entretiens, pour
-        transformer une opportunité repérée en candidature solide.
+        <strong>CapCarrière</strong>, notre second produit, aide à préparer un dossier pour étudier à
+        l'étranger : trouver des formations et des bourses, prévoir le budget, construire son CV,
+        réunir les pièces et suivre l'envoi.
       </p>
 
       <h2>Qui est derrière</h2>

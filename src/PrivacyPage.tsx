@@ -1,5 +1,6 @@
 import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
+import { IA_OUVERTE } from "./capcarriere/nouveau/ouverture.ts";
 
 export default function PrivacyPage() {
   usePageMeta({
@@ -51,7 +52,13 @@ export default function PrivacyPage() {
         téléphone, vos liens et votre adresse sont retirés avant l'envoi. Le résultat vous est montré : vous
         le relisez, et c'est vous qui décidez de l'envoyer.
       </p>
-      <h3>Pack « Étudier à l'étranger » de CapCarrière</h3>
+      <h3>« Étudier à l'étranger » sur CapCarrière</h3>
+      {IA_OUVERTE ? null : (
+        <p>
+          Les textes et l'entraînement à l'entretien avec l'IA ne sont pas ouverts pour le moment : aucune de vos réponses
+          n'est transmise à Google Gemini depuis cette partie du site. Les deux derniers points s'appliqueront à leur ouverture.
+        </p>
+      )}
       <ul>
         <li>
           Vos réponses au parcours, votre CV, vos textes, vos notes et votre nationalité sont gardés

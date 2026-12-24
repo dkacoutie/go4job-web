@@ -102,7 +102,7 @@ export default function AuthPage() {
     const stored = readStoredRedirect();
     if (stored && !(surCapCarriere && stored.startsWith("/jobradar"))) return stored;
 
-    return surCapCarriere ? "/etudes-en-france/espace" : "/jobradar/feed";
+    return surCapCarriere ? "/etudes/espace" : "/jobradar/feed";
   }, [location.state, pendingAlert]);
 
   useEffect(() => {
@@ -304,8 +304,8 @@ export default function AuthPage() {
           {cc ? <img src={capCarriereLogo} alt="CapCarrière" width={70} height={53} /> : <JobRadarBrand />}
         </button>
         {cc ? (
-          <button type="button" className="auth-topLink" onClick={() => navigate("/etudes-en-france")}>
-            Voir le pack Études en France
+          <button type="button" className="auth-topLink" onClick={() => navigate("/etudes")}>
+            Voir les formations et les bourses
           </button>
         ) : (
           <button type="button" className="auth-topLink" onClick={() => navigate("/offres")}>
@@ -478,21 +478,21 @@ export default function AuthPage() {
               <div className="auth-ama">
                 <img src={GUIDE_AVATAR_URL} alt="Ama, assistante IA" width={64} height={64} decoding="async" />
                 <p>
-                  <strong>Prépare ta procédure Études en France</strong> avec un outil qui part de ton vrai parcours.
+                  <strong>Retrouve ton dossier sur tous tes appareils</strong> : ta liste d'écoles, tes pièces et tes dates.
                 </p>
               </div>
               <ul className="auth-benefits">
                 <li>
-                  <strong>L'entraînement à l'entretien</strong>
-                  <span>Des questions comme celles du conseiller, une note et une réponse mieux dite pour chacune.</span>
+                  <strong>Tes formations et tes bourses</strong>
+                  <span>Celles que tu as choisies en France, au Canada ou en Belgique, avec leur date limite.</span>
                 </li>
                 <li>
-                  <strong>Ton projet d'études</strong>
-                  <span>Un texte qui relie ton parcours, tes formations et ton projet professionnel.</span>
+                  <strong>Tes pièces à réunir</strong>
+                  <span>Ce qui est prêt, ce qu'il faut encore demander, et ce qui va expirer.</span>
                 </li>
                 <li>
-                  <strong>Un texte pour chaque vœu</strong>
-                  <span>Écrit pour la formation et l'établissement visés.</span>
+                  <strong>Tes dépôts et les réponses</strong>
+                  <span>La date de chaque envoi, puis ce que l'école a répondu.</span>
                 </li>
               </ul>
               <p className="auth-trust">Tu relis et tu envoies tes textes toi-même. Rien ne part sans toi.</p>

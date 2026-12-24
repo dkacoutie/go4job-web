@@ -4,6 +4,9 @@
 // Le code du plan reste cc_eef (fiche de construction, 24/12/2026).
 import { FICHES } from "../parcours/donnees.ts";
 import { PAYS_ETUDE, type PaysEtude } from "../parcours/types.ts";
+import { IA_OUVERTE } from "./ouverture.ts";
+
+export { IA_OUVERTE };
 
 export const PACK = {
   planCode: "cc_eef",
@@ -58,7 +61,7 @@ export const VITRINE = Object.fromEntries(
 export const NB_FORMATIONS = formations.length;
 export const NB_BOURSES = FICHES.length - formations.length;
 
-export const FAQ: [string, string][] = [
+const FAQ_PACK: [string, string][] = [
   ["CapCarrière dépose-t-il mon dossier ?", "Non. Tu le déposes toi-même, sur la plateforme officielle ou sur le site de l'établissement. CapCarrière est indépendant : il n'est lié ni à Campus France, ni à un ministère, ni à une université."],
   ["Mon texte ressemblera-t-il à celui des autres ?", "Il part de ton diplôme, de tes stages et de ton projet. Si tu n'as pas dit quelque chose, ce n'est pas écrit. L'entraînement te fait ensuite défendre ce qui est écrit."],
   ["Je n'ai pas encore choisi mes formations.", `Réponds aux questions, ou ajoute une formation trouvée ailleurs. Tu peux en changer jusqu'au ${PACK.fin}.`],
@@ -68,3 +71,13 @@ export const FAQ: [string, string][] = [
   ["Quand est-ce que je paie ?", `Après l'essai, si tu veux continuer. Un seul paiement de ${prixPack()}, par Wave, Orange Money, MTN ou carte. ${GARANTIE}`],
   ["Quel âge faut-il avoir ?", "Le résultat et le guide sont ouverts à tous. Les textes et l'entraînement avec l'IA demandent d'avoir 18 ans, car le service d'IA que nous utilisons l'exige."],
 ];
+/** Tant que l'IA est fermee : aucune question sur l'achat, les textes ou l'entrainement. */
+const FAQ_GRATUIT: [string, string][] = [
+  ["C'est vraiment gratuit ?", "Oui. Le parcours, les formations, les bourses, le budget, ton CV, la liste des pièces et le guide sont gratuits. Aucune carte ne t'est demandée."],
+  ["Est-ce que CapCarrière écrit ma lettre ?", "Pas pour l'instant. L'écriture des textes et l'entraînement à l'entretien avec l'IA ne sont pas encore ouverts. Tu écris ton texte, et la page contrôle sa longueur, les noms et les dates."],
+  FAQ_PACK[0],
+  ["Je n'ai pas encore choisi mes formations.", "Réponds aux questions, ou ajoute une formation trouvée ailleurs. Tu peux en changer quand tu veux."],
+  ["Que deviennent mes informations ?", "Tes textes, ton CV et tes notes restent sur ton appareil. Avec un compte, la liste de tes écoles, de tes pièces et de tes dates y est gardée aussi, pour la retrouver sur un autre téléphone. Tu peux tout effacer."],
+  ["Est-ce que je suis sûr d'être admis ?", "Non, et personne ne peut te le garantir. Tu arrives avec un dossier clair et complet. La décision revient à l'établissement, puis au service des visas."],
+];
+export const FAQ = IA_OUVERTE ? FAQ_PACK : FAQ_GRATUIT;

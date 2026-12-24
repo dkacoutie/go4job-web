@@ -6,6 +6,7 @@ import MetaPixelTracker from "../components/MetaPixelTracker";
 import ConsentBanner from "../components/ConsentBanner";
 import { JOBRADAR_URL } from "../lib/brand";
 import CapCarriereLayout from "./CapCarriereLayout";
+import { IA_OUVERTE } from "./nouveau/ouverture.ts";
 
 // Site CapCarriere : servi par le meme build que JobRadar, choisi selon
 // l'adresse (voir src/lib/brand.ts). Toute adresse que CapCarriere ne
@@ -36,6 +37,8 @@ const ATELIER_VISIBLE =
 // anciennes adresses du pack France menent au nouveau. Pour revenir en arriere,
 // mettre false : l'ancien site reapparait.
 const NOUVEAU_SITE = true;
+// Offres payantes fermees : leurs pages menent a ce qui est ouvert.
+const VENTE = !NOUVEAU_SITE || IA_OUVERTE;
 const NouveauLayout = lazy(() => import("./nouveau/Layout"));
 const NouvelAccueil = lazy(() => import("./nouveau/AccueilPage"));
 const EtrangerPage = lazy(() => import("./nouveau/EtrangerPage"));
@@ -95,11 +98,11 @@ export default function CapCarriereApp() {
             <Route path="/" element={<Lazy>{NOUVEAU_SITE ? <NouvelAccueil /> : <CapCarriereHomePage />}</Lazy>} />
             {NOUVEAU_SITE && <Route path="/etudes" element={<Lazy><EtrangerPage /></Lazy>} />}
             {NOUVEAU_SITE && <Route path="/etudes/espace" element={<Lazy><EspacePage /></Lazy>} />}
-            <Route path="/formule-30-jours" element={<Lazy><CapCarriereFormulePage /></Lazy>} />
+            <Route path="/formule-30-jours" element={VENTE ? <Lazy><CapCarriereFormulePage /></Lazy> : <Navigate to="/#offres" replace />} />
             {/* Ancienne page : plus aucune relecture par une personne. */}
             <Route path="/relecture-cv" element={<Navigate to="/dossier-complet" replace />} />
-            <Route path="/dossier-complet" element={<Lazy><CapCarriereDossierPage /></Lazy>} />
-            <Route path="/entretien" element={<Lazy><CapCarriereEntretienPage /></Lazy>} />
+            <Route path="/dossier-complet" element={VENTE ? <Lazy><CapCarriereDossierPage /></Lazy> : <Navigate to="/#offres" replace />} />
+            <Route path="/entretien" element={VENTE ? <Lazy><CapCarriereEntretienPage /></Lazy> : <Navigate to="/etudes" replace />} />
             {/* Ancien pack France : ses adresses restent bonnes, avec la reference d'un paiement en cours. */}
             <Route path="/etudes-en-france" element={NOUVEAU_SITE ? <VersNouveau vers="/etudes" /> : <Lazy><CapCarriereEtudesFrancePage /></Lazy>} />
             <Route path="/etudes-en-france/espace" element={NOUVEAU_SITE ? <VersNouveau vers="/etudes/espace" /> : <Lazy><CapCarriereEspaceEtudesPage /></Lazy>} />
