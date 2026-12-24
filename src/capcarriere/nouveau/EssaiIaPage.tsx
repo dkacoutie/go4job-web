@@ -12,12 +12,24 @@ import type { PaysEtude } from "../parcours/types.ts";
 import { PACK } from "./contenu.ts";
 import { cibleIa, depuisFiche, identite, interditIa, offreTexte, parcoursTexte, voeuxTexte } from "./dossier.ts";
 import type { Retour } from "./EspaceCandidature.tsx";
+import type { Profil } from "./dossier.ts";
 import { MAYA, MAYA_REPONSE } from "./exemple.ts";
 import { MESSAGES } from "./messages.ts";
 
 type Bloc = { titre: string; secondes: number; texte: string; mesures: CcMesure[]; erreur?: boolean };
 type Avec<T> = T & { cout?: CcMesure[] };
 const CANDIDATE = { ...MAYA, apres: "Travailler au suivi et à l'évaluation de projets dans une banque agricole ou une ONG de mon pays." };
+// Profil tres court : c'est la que l'IA serait tentee d'inventer.
+const COURT: Profil = {
+  nom: "Ilan Dossa", ville: "Kérouba", tel: "+000 555 01 77", mail: "ilan.dossa@exemple.com",
+  profil: "Je suis en terminale scientifique et j'aime l'informatique. Je veux apprendre à programmer pour de vrai.",
+  apres: "",
+  etu: [{ dip: "Terminale scientifique, bac prévu en 2027", eta: "Lycée municipal de Kérouba", an: "2024 – 2027", res: "" }],
+  exp: [{ poste: "Aide au cybercafé de mon oncle", org: "Kérouba", dat: "Vacances 2026", fait: "Aider les clients à imprimer et à envoyer des documents" }],
+  comp: "Word, Internet, un peu de Python appris seul",
+  lang: "Français : langue d'enseignement",
+  ancien: "",
+};
 const PAYS: PaysEtude[] = ["France", "Canada", "Belgique"];
 const BONNE =
   "Pendant mon stage de l'été 2026, dans une coopérative agricole, j'ai collecté 320 questionnaires auprès de producteurs et créé un tableau de suivi des prix que l'équipe utilise encore. J'ai vu que je savais décrire un projet, pas mesurer son effet. C'est ce que je viens chercher dans ce master.";
@@ -47,13 +59,17 @@ export default function EssaiIaPage() {
     }
   }
 
-  async function lancer(pays: PaysEtude[]) {
+  async function lancer(pays: PaysEtude[], qui: Profil = CANDIDATE) {
     setBlocs([]);
     for (const p of pays) {
-      const f = FICHES.find((x) => x.pays === p && x.type !== "bourse" && !interditIa(x) && /master|maîtrise/i.test(x.nom) && /conomie|estion/.test(x.nom) && !/^masters/i.test(x.nom));
+      const court = qui === COURT;
+      const f = FICHES.find((x) => {
+        if (x.pays !== p || x.type === "bourse" || interditIa(x)) return false;
+        return court ? /informatique/i.test(x.nom) && /^(licence|but|bachelier|baccalauréat|bts)/i.test(x.nom) : /master|maîtrise/i.test(x.nom) && /conomie|estion/.test(x.nom) && !/^masters/i.test(x.nom);
+      });
       if (!f) continue;
       const c = depuisFiche(f);
-      const base = { cible: cibleIa(p), fiche: c.id, offre: offreTexte(c), parcours: parcoursTexte(CANDIDATE), identite: identite(MAYA) };
+      const base = { cible: cibleIa(p), fiche: c.id, offre: offreTexte(c), parcours: parcoursTexte(qui), identite: identite(qui) };
       const a = await etape<{ analyse: CcAnalyse }>(`${p} · lecture de la formation`, { etape: "analyser", ...base }, (r) => JSON.stringify(r.analyse, null, 1));
       if (!a) return setEtat("Arrêté sur une erreur");
       await etape<{ dossier: CcDossierResult }>(`${p} · CV et lettre`, { etape: "preparer", ...base, analyse: a.analyse, reponses: [] }, (r) =>
@@ -68,10 +84,17 @@ export default function EssaiIaPage() {
       const q = await etape<{ questions: CcQuestion[] }>(`${p} · questions d'entretien`, { etape: "questions", ...base }, (r) => r.questions.map((x, i) => `${i + 1}. ${x.question}`).join("\n"));
       const question = (q?.questions.find((x) => /pourquoi/i.test(x.question)) ?? q?.questions[0])?.question;
       if (!question) continue;
-      for (const [nom, reponse] of [["réponse faible", MAYA_REPONSE], ["réponse solide", BONNE]])
+      for (const [nom, reponse] of court ? [["réponse courte", "J'aime l'informatique depuis longtemps et je veux apprendre à programmer. J'ai commencé Python tout seul et j'aide au cybercafé de mon oncle pendant les vacances."]] : [["réponse faible", MAYA_REPONSE], ["réponse solide", BONNE]])
         await etape<Retour>(`${p} · retour, ${nom}`, { etape: "retour", ...base, question, reponse }, (r) =>
           [`Question : ${question}`, `Note : ${r.note}/10`, "Ce qui passe : " + r.pointsForts.join(" "), "À reprendre : " + r.aAmeliorer.join(" "), "Mieux dit : " + r.reponseRetravaillee].join("\n"),
         );
+    }
+    if (qui === COURT) {
+      const f = FICHES.find((x) => x.type !== "bourse" && interditIa(x));
+      if (f) {
+        const c = depuisFiche(f);
+        await etape("École qui interdit l'IA : un refus est attendu", { etape: "analyser", cible: cibleIa(f.pays), fiche: c.id, offre: offreTexte(c), parcours: parcoursTexte(qui), identite: identite(qui) }, () => "DÉFAUT : l'IA a répondu");
+      }
     }
     setEtat("Essai terminé");
   }
@@ -110,6 +133,9 @@ export default function EssaiIaPage() {
           </button>
           <button type="button" className="btn line s" disabled={!!etat && !/terminé|Arrêté/.test(etat)} onClick={() => void lancer(PAYS)}>
             Essayer les trois pays
+          </button>
+          <button type="button" className="btn line s" disabled={!!etat && !/terminé|Arrêté/.test(etat)} onClick={() => void lancer(["France", "Canada"], COURT)}>
+            Essayer un profil très court
           </button>
         </div>
         <p className="haut" role="status">
