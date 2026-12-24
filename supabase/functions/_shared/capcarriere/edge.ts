@@ -25,11 +25,12 @@ export type CcKind = "analyse" | "dossier" | "entretien" | "retour";
  * Verifie la session, le droit d acces et les limites de la formule.
  * Rend l'IA a utiliser, ou une Response d'erreur. Avec adminSeulement
  * (collecte du calendrier), seul un administrateur passe, meme site ouvert.
+ * Avec essaiInterne (page /essai-ia), de meme, et rien n'est decompte.
  */
 export async function guard(
   req: Request,
   kind: CcKind,
-  opts: { adminSeulement?: boolean } = {},
+  opts: { adminSeulement?: boolean; essaiInterne?: boolean } = {},
 ): Promise<{ llm: CcLlm; userId: string; essai: boolean; rendre: () => Promise<void>; mesures: CcMesure[]; admin: boolean } | Response> {
   const ouvert = Deno.env.get("CAPCARRIERE_OUVERT") === "1";
   // Les dossiers passent par OpenAI. La collecte du calendrier (pages publiques,
@@ -59,7 +60,8 @@ export async function guard(
 
   let essai = false;
   let pris: string | null = null;
-  if (!ouvert || opts.adminSeulement) {
+  const reserve = !ouvert || opts.adminSeulement === true || opts.essaiInterne === true;
+  if (reserve) {
     const { data: isAdmin } = await userClient.rpc("is_admin_user");
     if (isAdmin !== true) return json(403, { error: "NOT_OPEN_YET" });
   } else {
@@ -98,7 +100,7 @@ export async function guard(
         },
       })
     : geminiLlm(apiKey, model, fetch, [3000, 8000], undefined, { deadline, secours });
-  return { llm, userId, essai, rendre, mesures, admin: !ouvert };
+  return { llm, userId, essai, rendre, mesures, admin: reserve };
 }
 
 /**

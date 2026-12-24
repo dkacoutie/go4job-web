@@ -37,7 +37,7 @@ export default function EssaiIaPage() {
     setEtat(titre);
     const t = Date.now();
     try {
-      const r = await ccCall<Avec<T>>("capcarriere_outil", body, MESSAGES);
+      const r = await ccCall<Avec<T>>("capcarriere_outil", { ...body, essaiInterne: true }, MESSAGES);
       setBlocs((b) => [...b, { titre, secondes: (Date.now() - t) / 1000, texte: montrer(r), mesures: r.cout ?? [] }]);
       return r;
     } catch (e) {

@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
   const kind = KIND[etape];
   if (!kind) return json(400, { error: "BAD_REQUEST" });
 
-  const g = await guard(req, kind);
+  const g = await guard(req, kind, { essaiInterne: body?.essaiInterne === true });
   if (g instanceof Response) return g;
 
   const base = {
