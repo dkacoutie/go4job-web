@@ -427,7 +427,11 @@ serve(async (req) => {
     .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true }))
     .map((c) => ({ c, d: choisir(c, now, r) }))
     .filter((x) => x.d)
-    .sort((a, b) => priorite(a.d!.key) - priorite(b.d!.key));
+    // À priorité égale, l'annonce WhatsApp sert les inscrits les plus récents d'abord : un nouveau n'attend pas la file des anciens.
+    .sort((a, b) =>
+      priorite(a.d!.key) - priorite(b.d!.key) ||
+      (a.d!.key === "ama_whatsapp" ? Date.parse(b.c.created_at) - Date.parse(a.c.created_at) : 0)
+    );
   const prix = await prixPassFcfa(sb);
 
   if (mode === "plan") {
