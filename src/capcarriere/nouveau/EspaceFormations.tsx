@@ -8,7 +8,7 @@ import { Champ, Pied } from "./champs.tsx";
 import { CHEMINS, COMMENT, PACK } from "./contenu.ts";
 import { ajouter, depuisSaisie, ficheDe, interditIa, placesPrises, type Candidature, type Dossier } from "./dossier.ts";
 import { fiche, ficheImage, fichePdf, ficheTexte } from "./famille.ts";
-import { enCours, piecesDe, pretes } from "./pieces.ts";
+import { enCours, minuscule, piecesDe, pretes } from "./pieces.ts";
 
 const STATUT: Record<Candidature["statut"], string> = { prepare: "", envoyee: "Déposée", admis: "Admis", refus: "Refusée", silence: "Sans réponse" };
 
@@ -18,7 +18,7 @@ function action(d: Dossier, c: Candidature): string {
   if (c.statut === "admis") return "suivre les étapes officielles, dans Envoi";
   if (!c.texte.trim()) return c.guidage ? "écrire ton texte toi-même" : "préparer ton texte";
   const reste = piecesDe(c, d.candidatures).filter((p) => d.pieces[p.cle] !== "prete");
-  return reste.length ? `réunir : ${reste[0].nom.toLowerCase()}` : "déposer ta candidature";
+  return reste.length ? `réunir : ${minuscule(reste[0].nom)}` : "déposer ta candidature";
 }
 
 export default function VueFormations({ d, setD, reponses, suite, retour }: { d: Dossier; setD: (f: (x: Dossier) => Dossier) => void; reponses: Reponses; suite: () => void; retour: () => void }) {

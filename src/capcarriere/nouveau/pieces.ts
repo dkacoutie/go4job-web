@@ -48,3 +48,6 @@ export const pretes = (d: Dossier, l: Piece[]) => l.filter((p) => d.pieces[p.cle
 /** Une candidature refusee ou sans reponse libere sa place. */
 export const enCours = (c: Candidature) => c.statut !== "refus" && c.statut !== "silence";
 export { ecoleSansIa };
+
+/** Nom d'une piece au milieu d'une phrase : les sigles comme « CV » gardent leurs capitales. */
+export const minuscule = (nom: string) => (/^[A-Z]{2}/.test(nom) ? nom : nom.charAt(0).toLowerCase() + nom.slice(1));

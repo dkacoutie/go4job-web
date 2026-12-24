@@ -6,7 +6,7 @@ import { Choix, Pied } from "./champs.tsx";
 import { CHEMINS, IA_OUVERTE, PACK } from "./contenu.ts";
 import { cvAVerifier, ficheDe, type Candidature, type Dossier, type Statut } from "./dossier.ts";
 import { ADMIS, ENVOI } from "./pays.ts";
-import { etatsPiece, PERIME, piecesDe, pretes, type Piece } from "./pieces.ts";
+import { etatsPiece, minuscule, PERIME, piecesDe, pretes, type Piece } from "./pieces.ts";
 import { Remarques } from "./ui.tsx";
 
 // Etape 4 : pieces, depot, reponse de l'ecole. On ne depose jamais a sa place.
@@ -202,7 +202,7 @@ function Depot({ d, c, changer, pieces }: Pick<Props, "d" | "changer"> & { c: Ca
         ) : (
           <>
             <h2>C'est envoyé&nbsp;?</h2>
-            <p>{reste.length ? `Il te reste ${reste.length} pièce${reste.length > 1 ? "s" : ""} à préparer : ${reste.map((p) => p.nom.toLowerCase()).join(", ")}.` : "Toutes tes pièces sont prêtes. Relis une dernière fois avant d'envoyer."}</p>
+            <p>{reste.length ? `Il te reste ${reste.length} pièce${reste.length > 1 ? "s" : ""} à préparer : ${reste.map((p) => minuscule(p.nom)).join(", ")}.` : "Toutes tes pièces sont prêtes. Relis une dernière fois avant d'envoyer."}</p>
             <button type="button" className="btn haut" onClick={() => changer(c.id, { deposeLe: dateDuJour(), statut: "envoyee" })}>
               Je l'ai déposée
             </button>

@@ -54,7 +54,7 @@ export default function VueProfil({ d, profil, suite, effacer, remplacer, connec
               <Champ id="p-tel" label="Téléphone" valeur={p.tel} onChange={(tel) => profil({ tel })} type="tel" auto="tel" />
               <Champ id="p-mail" label="E-mail" valeur={p.mail} onChange={(mail) => profil({ mail })} type="email" auto="email" />
             </div>
-            <p className="small">Ces quatre lignes sont retirées avant l'envoi à l'IA, puis remises en haut de tes documents.</p>
+            <p className="small">{IA_OUVERTE ? "Ces quatre lignes sont retirées avant l'envoi à l'IA, puis remises en haut de tes documents." : "Ces quatre lignes s'affichent en haut de ton CV."}</p>
           </div>
         </Volet>
         <Volet titre="Tes études" aide="Diplôme, établissement, résultats" ouvert={!!p.nom && !p.etu[0].eta}>

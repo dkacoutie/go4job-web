@@ -1618,7 +1618,10 @@
     grid-template-columns: 1fr;
   }
   .ccn .go .btn {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 18px;
+    white-space: normal;
   }
 }
 @media (prefers-reduced-motion:reduce) {

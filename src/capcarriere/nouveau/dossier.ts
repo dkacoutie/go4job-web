@@ -6,7 +6,7 @@ import type { CcCv } from "../../../supabase/functions/_shared/capcarriere/cvMod
 import { FICHES } from "../parcours/donnees.ts";
 import { PAYS_ETUDE, type Fiche, type PaysEtude, type Reponses } from "../parcours/types.ts";
 import { ecoleSansIa } from "../../../supabase/functions/_shared/capcarriere/guidageSeul.ts";
-import { PACK } from "./contenu.ts";
+import { IA_OUVERTE, PACK } from "./contenu.ts";
 
 export type Etude = { dip: string; eta: string; an: string; res: string };
 export type Experience = { poste: string; org: string; dat: string; fait: string };
@@ -212,7 +212,7 @@ export const voeuxTexte = (l: Candidature[]) => l.map((c, i) => `${i + 1}. ${c.n
 
 /** Ce qui manque avant de demander un texte a l'IA. */
 export function manque(p: Profil): string | null {
-  if (!p.nom.trim()) return "Écris d'abord ton nom, dans la partie « Toi ». Il sert à le retirer de ton texte avant l'envoi à l'IA.";
+  if (!p.nom.trim()) return IA_OUVERTE ? "Écris d'abord ton nom, dans la partie « Toi ». Il sert à le retirer de ton texte avant l'envoi à l'IA." : "Écris d'abord ton nom, dans la partie « Toi ». Il s'affiche en haut de ton CV.";
   if (parcoursTexte(p).length < 150) return "Ton profil est encore trop court. Ajoute tes études et au moins un stage, un projet ou une activité.";
   return null;
 }

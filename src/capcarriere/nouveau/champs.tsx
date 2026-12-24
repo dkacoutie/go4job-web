@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export function Champ({ id, label, aide, valeur, onChange, long, type, auto }: { id: string; label: string; aide?: string; valeur: string; onChange: (v: string) => void; long?: boolean; type?: string; auto?: string }) {
   return (
@@ -10,8 +10,10 @@ export function Champ({ id, label, aide, valeur, onChange, long, type, auto }: {
   );
 }
 export function Volet({ titre, aide, ouvert, children }: { titre: string; aide: string; ouvert?: boolean; children: ReactNode }) {
+  // Lu une seule fois : sinon la partie se refermait pendant la saisie.
+  const [depart] = useState(!!ouvert);
   return (
-    <details className="fold" open={ouvert}>
+    <details className="fold" open={depart}>
       <summary>
         <span>
           {titre}

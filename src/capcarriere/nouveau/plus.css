@@ -481,3 +481,7 @@
 .ccn .guide .lead {
   margin-top: 12px;
 }
+
+.ccn .pane > p + .better {
+  margin-top: 20px;
+}
