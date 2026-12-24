@@ -93,7 +93,7 @@ export const PUBLIC_LOCATIONS: PublicLocationConfig[] = [
       heading: "Trouver un emploi à Yamoussoukro",
       paragraphs: [
         "La capitale politique accueille des administrations, des établissements d'enseignement et des entreprises de services. Les offres en ligne y restent moins nombreuses qu'à Abidjan, d'où l'intérêt de suivre aussi la page Côte d'Ivoire.",
-        "Chaque offre se lit en entier sans compte. Avant de postuler, vérifie la date de publication et le contact indiqué par l'entreprise.",
+        "Tout se lit sans compte. Avant de postuler, vérifie la date de publication et le contact indiqué par l'entreprise.",
       ],
     },
   },
@@ -205,7 +205,7 @@ export const PUBLIC_LOCATIONS: PublicLocationConfig[] = [
       heading: "Trouver un emploi à Bordeaux",
       paragraphs: [
         "Bordeaux publie des offres dans le numérique, l'aéronautique, le commerce, la santé et la filière du vin.",
-        "Chaque offre se lit en entier, gratuitement et sans compte. Pour gagner du temps, crée une alerte sur ton métier.",
+        "Tout se lit gratuitement, sans compte. Pour gagner du temps, crée une alerte sur ton métier.",
       ],
     },
   },

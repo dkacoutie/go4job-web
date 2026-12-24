@@ -166,7 +166,7 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
                   config.locationPattern ? ` à ${config.breadcrumbLabel}` : ` en ${config.breadcrumbLabel}`
                 } actuellement.`
             : config.introFallback}{" "}
-          Chaque offre se lit en entier, gratuitement et sans compte.
+          Tout se lit gratuitement, sans compte.
         </p>
       </div>
 

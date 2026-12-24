@@ -57,7 +57,7 @@ function listingPage(page: PublicLocationConfig): StaticPage {
     description: page.introFallback,
     body: `<p>${link("/offres", "Toutes les offres")}</p><h1>${esc(page.h1)}</h1><p>${esc(
       page.introFallback,
-    )} Chaque offre se lit en entier, gratuitement et sans compte.</p>${about}${listingLinks(page.slug)}`,
+    )} Tout se lit gratuitement, sans compte.</p>${about}${listingLinks(page.slug)}`,
     jsonLd: [
       breadcrumb([
         { name: "Offres d'emploi", path: "/offres" },
