@@ -24,7 +24,8 @@ export type ParcoursKey =
   | "ama_paiement_2"
   | "ama_jobradar_a_change"
   | "ama_retour_j14"
-  | "ama_hebdo";
+  | "ama_hebdo"
+  | "ama_whatsapp";
 
 /** Segments acceptés par la table email_logs (contrainte existante). */
 export type ParcoursSegment =
@@ -96,6 +97,10 @@ type Message = {
   telegram?: (c: ParcoursContext) => string | null;
   /** Rappel de fidélisation validé le 19/12/2026 : un seul bouton, signé « Ama, JobRadar », ligne STOP, sans encart chaîne WhatsApp. */
   rappel?: boolean;
+  /** Signature à la place de « Ama ». */
+  signature?: string;
+  /** Pas d'encart « chaîne WhatsApp » (message qui a déjà son propre bouton WhatsApp). */
+  sansChaine?: boolean;
 };
 
 const PASS_PRIX = "3 900 FCFA";
@@ -456,6 +461,25 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     telegram: (c) =>
       c.recoitDigest ? null : `🗂 Tes ${c.offres?.length ?? 0} offres de la semaine sont prêtes. Je les ai triées pour toi.`,
   },
+
+  // ------------------------------------------------- annonce d'Ama sur WhatsApp
+  // Texte validé par Dieudonné le 13/12/2026, repris mot pour mot de l'ancienne fonction jobradar_annonce_ama.
+  // Un seul envoi par inscrit : au 4e jour pour un nouvel inscrit, par lots pour les anciens (voir choisir.ts).
+  ama_whatsapp: {
+    segment: "job_alert",
+    service: false,
+    signature: "L'équipe JobRadar",
+    sansChaine: true,
+    sujet: () => "Tes offres d'emploi arrivent aussi sur WhatsApp",
+    preheader: () => "Ama t'écrit seulement quand une offre correspond à ton profil. C'est gratuit.",
+    paragraphes: (c) => [
+      hello(c),
+      "Ama, l'assistante de JobRadar, peut maintenant t'envoyer tes offres d'emploi sur WhatsApp. Elle t'écrit seulement quand une offre correspond vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h. C'est gratuit.",
+      "Pour l'activer, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp ». WhatsApp s'ouvre avec un message déjà écrit pour Ama. Envoie-le et elle te répond tout de suite.",
+      "Tes alertes par e-mail continuent comme avant. Si tu changes d'avis, réponds STOP à Ama sur WhatsApp.",
+    ],
+    bouton: () => ({ label: "Activer Ama sur WhatsApp", path: "/profile" }),
+  },
 };
 
 export const PARCOURS_KEYS = Object.keys(MESSAGES) as ParcoursKey[];
@@ -556,8 +580,8 @@ export function renderEmail(key: ParcoursKey, c: ParcoursContext) {
   const secondUrl = second ? withUtm(abs(c, second.path), key) : "";
   const ps = m.ps ? m.ps(c) : null;
   // Lien vers la chaîne WhatsApp dans les e-mails d'Ama (pas dans les messages de service ni les rappels).
-  const chaine = !m.service && !m.rappel;
-  const signature = m.rappel ? "Ama, JobRadar" : "Ama";
+  const chaine = !m.service && !m.rappel && !m.sansChaine;
+  const signature = m.signature ?? (m.rappel ? "Ama, JobRadar" : "Ama");
 
   const offres = c.offres ?? [];
   const pHtml = paras
@@ -624,7 +648,7 @@ JobRadar, un service de Global Dreams &amp; Co
     `${btn.label} : ${lienCourt(btnUrl)}`,
     second ? `${second.label} : ${lienCourt(secondUrl)}` : "",
     "",
-    m.rappel ? signature : "Ama, assistante automatique de JobRadar",
+    m.rappel || m.signature ? signature : "Ama, assistante automatique de JobRadar",
     chaine ? `\n${CHAINE_TEXTE}\n${CHAINE_BOUTON} : ${lienCourt(CHAINE_WHATSAPP_URL)}` : "",
     ps ? `\n${ps}` : "",
     "",

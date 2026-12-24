@@ -39,6 +39,10 @@ export type Candidat = {
   /** A reçu au moins un e-mail d'offres du matin ces 7 derniers jours. */
   digest_7j: boolean;
   country_code: string | null;
+  /** Ancien inscrit de la liste validée le 13/12/2026 (ligne « requested » de jobradar_annonce_ama_envois). */
+  whatsapp_liste?: boolean;
+  /** WhatsApp déjà activé, annonce déjà traitée, ou e-mails coupés dans le profil. */
+  whatsapp_exclu?: boolean;
 };
 
 export type ParcoursReglages = {
@@ -62,6 +66,8 @@ export type ParcoursReglages = {
   fournisseur?: "resend" | "brevo";
   /** Si rempli, seuls ces messages peuvent partir (ex. ["ama_hebdo"]). */
   seulement?: string[] | null;
+  /** Annonce d'Ama sur WhatsApp : e-mails par jour, à part de plafond_jour. Absent ou 0 : aucun envoi. */
+  plafond_whatsapp?: number;
 };
 
 export const REGLAGES_PAR_DEFAUT: ParcoursReglages = {
@@ -110,6 +116,10 @@ export function jourHebdo(userId: string) {
   return h % 5;
 }
 
+/** Clé d'email_logs de l'annonce WhatsApp. Volontairement sans le préfixe « ama_ » : l'annonce part par Brevo et a son
+ *  propre plafond, elle ne doit compter ni dans plafond_jour ni dans le quota Resend (private.email_envois_autres). */
+export const CLE_ANNONCE_WHATSAPP = "annonce_ama_whatsapp";
+
 /** Messages qui ne comptent pas dans la limite mensuelle (mais gardent l'écart de 20 h). */
 const HORS_LIMITE_MENSUELLE = new Set<ParcoursKey>(["ama_hebdo"]);
 
@@ -122,6 +132,7 @@ export function priorite(key: ParcoursKey): number {
   if (MESSAGES[key].service) return 0;
   if (RAPPELS_DATES.has(key)) return 1;
   if (key === "ama_hebdo") return 9;
+  if (key === "ama_whatsapp") return 10;
   return 5;
 }
 
@@ -218,6 +229,15 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     add("ama_hebdo", `ama_hebdo:${semaine(now)}`, "offres de la semaine");
   }
 
+  // 9. Ama sur WhatsApp, une seule fois par personne :
+  //    - tout nouvel inscrit, à partir de son 4e jour (scénario permanent, demande de Dieudonné du 24/12/2026) ;
+  //    - les anciens inscrits de la liste, par lots.
+  //    Au moins deux jours après le dernier e-mail d'Ama, et après l'e-mail de la semaine s'il est dû.
+  const nouvelInscrit = inscrit >= 4 * J && inscrit < 30 * J;
+  if ((r.plafond_whatsapp ?? 0) > 0 && !c.whatsapp_exclu && (nouvelInscrit || c.whatsapp_liste) && age(now, c.last_ama_at) >= 44 * H) {
+    add("ama_whatsapp", CLE_ANNONCE_WHATSAPP, nouvelInscrit ? "nouvel inscrit, 4e jour" : "ancien inscrit, annonce WhatsApp");
+  }
+
   // Limites de fréquence (la bienvenue et le paiement passent toujours).
   // Le premier message qui les respecte est retenu.
   for (const choix of candidats) {
@@ -226,7 +246,8 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     if (RAPPELS_DATES.has(choix.key)) return choix;
     if (HORS_LIMITE_MENSUELLE.has(choix.key)) return choix; // l'e-mail du matin donne la version courte
     if (c.ama_30d >= r.max_30j) continue;
-    if (c.digest_12h) continue;
+    // L'annonce WhatsApp part une seule fois : elle atteint aussi ceux qui reçoivent leurs offres chaque matin.
+    if (c.digest_12h && choix.key !== "ama_whatsapp") continue;
     return choix;
   }
   return null;

@@ -24,6 +24,7 @@ import {
 } from "../_shared/parcoursAma/messages.ts";
 import {
   choisir,
+  CLE_ANNONCE_WHATSAPP,
   priorite,
   REGLAGES_PAR_DEFAUT,
   type Candidat,
@@ -187,6 +188,34 @@ async function reglages(sb: SupabaseClient): Promise<ParcoursReglages> {
   return { ...REGLAGES_PAR_DEFAUT, ...v, enabled: v.enabled === true };
 }
 
+/**
+ * Annonce d'Ama sur WhatsApp : anciens inscrits encore à prévenir (« requested » dans jobradar_annonce_ama_envois) et
+ * personnes à ne pas prévenir (déjà traitées, WhatsApp déjà activé un jour, e-mails coupés dans le profil).
+ */
+async function etatWhatsApp(sb: SupabaseClient): Promise<{ liste: Set<string>; exclus: Set<string> }> {
+  // Lecture page par page : l'API ne rend que 1 000 lignes à la fois.
+  const lire = async (table: string, colonnes: string, filtre: "linked_at" | "notif_email" | null) => {
+    const lignes: { user_id: string; status?: string }[] = [];
+    for (let de = 0; ; de += 1000) {
+      let q = sb.from(table).select(colonnes).order("user_id").range(de, de + 999);
+      if (filtre === "linked_at") q = q.not("linked_at", "is", null);
+      if (filtre === "notif_email") q = q.eq("notif_email", false);
+      const { data, error } = await q;
+      if (error) throw new Error(`annonce_whatsapp:${error.message}`);
+      const page = (data ?? []) as unknown as { user_id: string; status?: string }[];
+      lignes.push(...page);
+      if (page.length < 1000) return lignes;
+    }
+  };
+  const envois = await lire("jobradar_annonce_ama_envois", "user_id, status", null);
+  const relies = await lire("jobradar_whatsapp_links", "user_id", "linked_at");
+  const coupes = await lire("profiles", "user_id", "notif_email");
+  return {
+    liste: new Set(envois.filter((x) => x.status === "requested").map((x) => x.user_id)),
+    exclus: new Set([...envois.filter((x) => x.status !== "requested"), ...relies, ...coupes].map((x) => x.user_id)),
+  };
+}
+
 async function lienDesinscription(sb: SupabaseClient, c: { user_id: string | null; email: string }, emailKey: string, segment: string) {
   const { data, error } = await sb
     .from("email_unsubscribe_tokens")
@@ -348,7 +377,8 @@ serve(async (req) => {
     const resultats: Record<string, unknown>[] = [];
     for (const to of TEST_RECIPIENTS) {
       for (const k of keys) {
-        const unsub = `${UNSUBSCRIBE_BASE_URL}?token=test`;
+        // Vrai lien de désinscription, lié à la seule adresse de test : l'essai vérifie toute la chaîne.
+        const unsub = await lienDesinscription(sb, { user_id: null, email: to }, `test_${k}`, renderEmail(k, ctxTest(k, "")).segment);
         const r = renderEmail(k, ctxTest(k, unsub));
         const etiquette = body.paye ? "[TEST, a déjà payé]" : "[TEST]";
         const res = await envoyerEmail(to, { ...r, subject: `${etiquette} ${r.subject}` }, unsub, `test_${k}`, body.fournisseur === "brevo" ? "brevo" : "resend");
@@ -387,8 +417,12 @@ serve(async (req) => {
   const { data, error } = await sb.rpc("jobradar_parcours_candidats");
   if (error) return json(500, { error: "candidats", detail: error.message });
   const now = Date.now();
+  // L'annonce WhatsApp ne part que par Brevo, avec son propre plafond.
+  const annonceActive = (r.plafond_whatsapp ?? 0) > 0 && r.fournisseur === "brevo" && brevoPret();
+  const wa = annonceActive ? await etatWhatsApp(sb) : null;
   const decisions = (data as Candidat[])
     .filter((c) => !INTERNAL.has(c.email_normalized))
+    .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true }))
     .map((c) => ({ c, d: choisir(c, now, r) }))
     .filter((x) => x.d)
     .sort((a, b) => priorite(a.d!.key) - priorite(b.d!.key));
@@ -420,12 +454,20 @@ serve(async (req) => {
     .like("email_key", "ama\\_%")
     .eq("dry_run", false)
     .gte("created_at", debutJour.toISOString());
+  const { count: countWa } = await sb
+    .from("email_logs")
+    .select("id", { count: "exact", head: true })
+    .eq("email_key", CLE_ANNONCE_WHATSAPP)
+    .eq("dry_run", false)
+    .gte("created_at", debutJour.toISOString());
   const pause = () => new Promise((ok) => setTimeout(ok, 700));
   let reste = Math.min(r.plafond_jour - (count ?? 0), r.plafond_passage, body.limit ?? Infinity);
+  let resteWa = Math.min((r.plafond_whatsapp ?? 0) - (countWa ?? 0), r.plafond_passage, body.limit ?? Infinity);
   const journal = [];
 
   for (const { c, d } of decisions) {
-    if (reste <= 0) break;
+    const annonce = d!.key === "ama_whatsapp";
+    if ((annonce ? resteWa : reste) <= 0) continue;
     let extra: Partial<ParcoursContext> = {};
     if (d!.key === "ama_hebdo") {
       extra = await contexteHebdo(sb, c);
@@ -435,7 +477,14 @@ serve(async (req) => {
       }
     }
     const ctx = (u: string) => ({ ...contexte(c, u), prixPass: prixPour(c, prix), ...extra });
-    const unsub = await lienDesinscription(sb, c, d!.emailKey, renderEmail(d!.key, ctx("")).segment);
+    let unsub: string;
+    try {
+      unsub = await lienDesinscription(sb, c, d!.emailKey, renderEmail(d!.key, ctx("")).segment);
+    } catch (e) {
+      // Sans lien de désinscription, rien ne part pour cette personne ; les autres envois continuent.
+      journal.push({ email: masque(c.email), message: d!.key, action: "echec", raison: e instanceof Error ? e.message : "unsubscribe_token" });
+      continue;
+    }
     const rendu = renderEmail(d!.key, ctx(unsub));
     // Réserver la ligne d'abord : la contrainte unique empêche un double envoi.
     const { data: ligne, error: e1 } = await sb
@@ -463,13 +512,29 @@ serve(async (req) => {
       .from("email_logs")
       .update({ status: res.ok ? "sent" : "failed", resend_message_id: res.id, sent_at: res.ok ? new Date().toISOString() : null })
       .eq("id", ligne.id);
+    if (annonce) {
+      await sb
+        .from("jobradar_annonce_ama_envois")
+        .upsert({
+          user_id: c.user_id,
+          email: c.email_normalized,
+          status: res.ok ? "sent" : "failed",
+          provider_id: res.id,
+          sent_at: res.ok ? new Date().toISOString() : null,
+          error: res.ok ? null : `brevo_${res.status}`,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+    }
     let tg = null;
     if (res.ok && r.telegram && c.telegram_chat_id && c.telegram_on) {
       const t = renderTelegram(d!.key, ctx(unsub));
       if (t) tg = await envoyerTelegram(c.telegram_chat_id, t);
     }
     journal.push({ email: masque(c.email), message: d!.key, envoye: res.ok, telegram: tg?.ok ?? null });
-    if (res.ok) reste--;
+    if (res.ok) {
+      if (annonce) resteWa--;
+      else reste--;
+    }
     await pause();
   }
 
