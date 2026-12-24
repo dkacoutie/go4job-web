@@ -7,6 +7,7 @@
 //             (et sur son Telegram s'il est relié). Rien vers les inscrits.
 //   run     : envoi réel. Refusé tant que app_settings 'jobradar_parcours'
 //             n'a pas enabled = true, et il faut confirm = "ENVOYER".
+// « compte » (user_id) limite plan et run à un seul inscrit, pour vérifier le parcours sur un compte d'essai.
 //
 // Appel protégé par CRON_SECRET (en-tête x-cron-secret ou Bearer).
 
@@ -40,7 +41,7 @@ const FROM_NAME = "Ama de JobRadar";
 const TEST_RECIPIENTS = ["d.kacoutie@gmail.com"];
 const INTERNAL = new Set(["d.kacoutie@gmail.com", "infos.go4job@gmail.com"]);
 
-type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string };
+type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string; compte?: string };
 
 function clean(v: string | undefined | null) {
   let s = (v ?? "").trim();
@@ -422,6 +423,7 @@ serve(async (req) => {
   const wa = annonceActive ? await etatWhatsApp(sb) : null;
   const decisions = (data as Candidat[])
     .filter((c) => !INTERNAL.has(c.email_normalized))
+    .filter((c) => !body.compte || c.user_id === body.compte)
     .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true }))
     .map((c) => ({ c, d: choisir(c, now, r) }))
     .filter((x) => x.d)
