@@ -5,7 +5,8 @@
 import { CcAiError, type CcAiCode, type CcLlm, type CcSchema } from "./gemini.ts";
 
 const URL_OPENAI = "https://api.openai.com/v1/responses";
-const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+/** 429 et toute panne du serveur (520 vu le 24 dec. 2026) : on reessaie. */
+const reessayable = (statut: number) => statut === 429 || statut >= 500;
 
 /** Credit fini ou plafond atteint : reessayer ne sert a rien (docs OpenAI, error-codes). */
 const CREDIT = new Set([
@@ -129,12 +130,12 @@ export function openaiLlm(
         const err = (await res.json().catch(() => null))?.error ?? {};
         const code = String(err.code ?? "");
         if (CREDIT.has(code) || err.type === "insufficient_quota") throw new CcAiError("AI_CREDIT", code || "insufficient_quota");
-        if (RETRYABLE.has(res.status) && !dernier) {
+        if (reessayable(res.status) && !dernier) {
           console.warn("capcarriere_ai retry", call.step, res.status, essai + 1);
           await pause();
           continue;
         }
-        const fin: CcAiCode = res.status === 429 ? "AI_RATE_LIMITED" : res.status === 503 ? "AI_BUSY" : "AI_ERROR";
+        const fin: CcAiCode = res.status === 429 ? "AI_RATE_LIMITED" : res.status >= 500 ? "AI_BUSY" : "AI_ERROR";
         throw new CcAiError(fin, `${call.step} ${res.status} ${code || String(err.type ?? "")}`);
       }
       // deno-lint-ignore no-explicit-any

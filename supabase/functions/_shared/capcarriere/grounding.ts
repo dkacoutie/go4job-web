@@ -25,13 +25,15 @@ function sourceNumbers(source: string): Set<string> {
 
 export type GroundingIssue = { where: string; text: string; reason: string };
 
-export function checkGrounding(cv: CcCv, lettre: CcLettre, candidateSource: string): GroundingIssue[] {
+/** offre : ses chiffres (credits, duree) ont leur place dans la lettre, jamais dans le CV. */
+export function checkGrounding(cv: CcCv, lettre: CcLettre, candidateSource: string, offre = ""): GroundingIssue[] {
   const nums = sourceNumbers(candidateSource);
+  const numsLettre = new Set([...nums, ...sourceNumbers(offre)]);
   const src = normalize(candidateSource);
   const issues: GroundingIssue[] = [];
 
-  const checkNumbers = (where: string, text: string) => {
-    const bad = numbersIn(text).filter((n) => !nums.has(n));
+  const checkNumbers = (where: string, text: string, connus = nums) => {
+    const bad = numbersIn(text).filter((n) => !connus.has(n));
     if (bad.length) issues.push({ where, text, reason: `chiffre absent des informations du candidat : ${bad.join(", ")}` });
   };
 
@@ -52,7 +54,7 @@ export function checkGrounding(cv: CcCv, lettre: CcLettre, candidateSource: stri
     (f.details ?? []).forEach((d) => checkNumbers(`formation ${i + 1} détail`, d));
   });
   checkNumbers("profil", cv.profil);
-  lettre.paragraphes.forEach((p, i) => checkNumbers(`lettre paragraphe ${i + 1}`, p));
+  lettre.paragraphes.forEach((p, i) => checkNumbers(`lettre paragraphe ${i + 1}`, p, numsLettre));
   return issues;
 }
 
@@ -61,8 +63,9 @@ export function checkGrounding(cv: CcCv, lettre: CcLettre, candidateSource: stri
  * texte retire. Les autres alertes (lettre, dates, employeur) vont dans les
  * points a verifier du candidat.
  */
-export function applyGrounding(cv: CcCv, lettre: CcLettre, candidateSource: string) {
-  const issues = checkGrounding(cv, lettre, candidateSource);
+export function applyGrounding(cv: CcCv, lettre: CcLettre, candidateSource: string, offre = "", tu = false) {
+  const issues = checkGrounding(cv, lettre, candidateSource, offre);
+  const verif = tu ? "érifie" : "érifiez";
   const removed: string[] = [];
   const warnings: string[] = [];
   for (const issue of issues) {
@@ -88,11 +91,11 @@ export function applyGrounding(cv: CcCv, lettre: CcLettre, candidateSource: stri
       }
     }
     if (issue.where.startsWith("lettre")) {
-      warnings.push(`Lettre : vérifiez ce chiffre, il ne figure pas dans ce que vous avez donné (« ${issue.text.slice(0, 90)}… »).`);
+      warnings.push(`Lettre : v${verif} ce chiffre, il ne figure pas dans ce que ${tu ? "tu as" : "vous avez"} donné (« ${issue.text.slice(0, 90)}… »).`);
     } else if (issue.reason.startsWith("employeur")) {
-      warnings.push(`Vérifiez le nom de l'employeur « ${issue.text} ».`);
+      warnings.push(`V${verif} le nom de l'employeur « ${issue.text} ».`);
     } else {
-      warnings.push(`Vérifiez ${issue.where} : ${issue.reason}.`);
+      warnings.push(`V${verif} ${issue.where} : ${issue.reason}.`);
     }
   }
   return { cv, lettre, removed, warnings };

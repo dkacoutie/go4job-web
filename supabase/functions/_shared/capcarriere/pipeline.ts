@@ -99,6 +99,18 @@ export function typoFr(t: string): string {
   return t.replace(/([\p{L}\p{N})»])\s?([:;?!])(?=\s|$)/gu, "$1\u00a0$2");
 }
 
+/**
+ * Retire d'un texte a envoyer les phrases ou l'IA fait avouer un manque au
+ * candidat (« je souhaite préciser… ») : ce manque est deja dans la liste a completer.
+ */
+export function sansAveu(t: string): string {
+  const phrases = t.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) ?? [t];
+  return phrases
+    .filter((p) => !/\b(?:je (?:souhaite|voudrais|dois|compte|veux|pourrai|vais)|il me reste(?: encore)? à|reste à)\s+(?:toutefois |encore |aussi |maintenant |également )*(?:préciser|clarifier|définir)\b/iu.test(p))
+    .join("")
+    .trim();
+}
+
 function asArray<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : [];
 }
@@ -262,7 +274,7 @@ export async function preparer(
   const { retraits, nonAppliques } = applyReview(cv, lettre, asArray<Probleme>(review.problemes), !!target.etudes);
 
   // Dernier filet, sans IA : chiffres et employeurs qui ne viennent pas du candidat.
-  const grounded = applyGrounding(cv, lettre, source);
+  const grounded = applyGrounding(cv, lettre, source, offre, !!target.etudes);
 
   const ats = scoreAts(grounded.cv, analyse.motsCles, target);
   const pointsAVerifier = Array.from(
@@ -279,7 +291,7 @@ export async function preparer(
     entete: headerLines(identite),
     analyse,
     cv: grounded.cv,
-    lettre: analyse.langue === "en" ? grounded.lettre : { ...grounded.lettre, paragraphes: grounded.lettre.paragraphes.map(typoFr) },
+    lettre: analyse.langue === "en" ? grounded.lettre : { ...grounded.lettre, paragraphes: (target.etudes ? grounded.lettre.paragraphes.map(sansAveu).filter(Boolean) : grounded.lettre.paragraphes).map(typoFr) },
     ats,
     pointsAVerifier,
     informationsManquantes: asArray<unknown>(draft.informationsManquantes).map(str).filter(Boolean).slice(0, 8),
@@ -390,8 +402,9 @@ export async function projetEtudes(
     .map((p) => {
       const g = groundOral(p, source);
       corrections.push(...g.changes);
-      return typoFr(g.text);
-    });
+      return typoFr(sansAveu(g.text));
+    })
+    .filter(Boolean);
   if (paragraphes.length === 0) throw new CcInputError("le parcours ne permet pas encore d'écrire un projet d'études");
   return {
     titre: str(r.titre),
