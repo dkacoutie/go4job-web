@@ -1,0 +1,29 @@
+name: Deploy Edge Function (jobradar_recruteur_message)
+
+# Messages un par un aux recruteurs, depuis recrutement@go4jobapp.com.
+# La fonction vérifie elle-même son secret (CRON_SECRET) et n'envoie à un
+# recruteur qu'un message autorisé dans la table recruteur_messages.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/jobradar_recruteur_message/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy jobradar_recruteur_message
+        run: supabase functions deploy jobradar_recruteur_message --no-verify-jwt --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
