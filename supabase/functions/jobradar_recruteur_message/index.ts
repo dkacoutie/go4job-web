@@ -7,6 +7,7 @@
 // action = "envoi" : envoie au vrai destinataire, une seule fois, et seulement si la ligne est au statut
 //                    « autorise » avec la même empreinte que le texte actuel. Un mot changé après
 //                    l'accord bloque l'envoi : il faut refaire un essai et redemander l'accord.
+// action = "etat"  : lit chez Brevo ce qu'est devenu l'e-mail envoyé (remis, ouvert, cliqué, refusé). N'envoie rien.
 //
 // Appel protégé par CRON_SECRET (en-tête x-cron-secret). Le corps ne peut porter ni adresse ni texte :
 // tout vient de la table recruteur_messages.
@@ -54,13 +55,24 @@ serve(async (req) => {
   if (!secret || (req.headers.get("x-cron-secret") ?? "").trim() !== secret) return json(401, { ok: false, erreur: "interdit" });
 
   const { action, id } = await req.json().catch(() => ({})) as { action?: string; id?: string };
-  if ((action !== "essai" && action !== "envoi") || !id) return json(400, { ok: false, erreur: "demande_invalide" });
+  if ((action !== "essai" && action !== "envoi" && action !== "etat") || !id) return json(400, { ok: false, erreur: "demande_invalide" });
 
   const db = createClient(net(Deno.env.get("SUPABASE_URL")), net(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")), {
     auth: { persistSession: false },
   });
   const { data: m, error } = await db.from("recruteur_messages").select("*").eq("id", id).maybeSingle();
   if (error || !m) return json(404, { ok: false, erreur: "introuvable" });
+
+  if (action === "etat") {
+    if (!m.message_id) return json(409, { ok: false, erreur: "pas_encore_envoye" });
+    const q = new URLSearchParams({ messageId: m.message_id, limit: "50" });
+    const r = await fetch(`https://api.brevo.com/v3/smtp/statistics/events?${q}`, {
+      headers: { "api-key": net(Deno.env.get("BREVO_API_KEY")), Accept: "application/json" },
+    });
+    const d = await r.json().catch(() => ({})) as { events?: { event?: string; date?: string; reason?: string; link?: string }[] };
+    const suivi = (d.events ?? []).map((x) => ({ quoi: x.event, quand: x.date, raison: x.reason, lien: x.link }));
+    return json(r.ok ? 200 : 502, { ok: r.ok, action, code: m.code, statut: r.status, suivi });
+  }
 
   const contenu = m.contenu as Contenu;
   if (!contenuValide(contenu)) return json(422, { ok: false, erreur: "contenu_ou_lien_invalide" });
