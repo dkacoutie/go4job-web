@@ -201,6 +201,8 @@ export default function AlertsPage() {
 
   const [createdHint, setCreatedHint] = useState(false);
   const [showForm, setShowForm] = useState<boolean | null>(null);
+  // Métier et pays déjà connus : une seule touche suffit pour activer l'alerte.
+  const [knownAlert, setKnownAlert] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [toDelete, setToDelete] = useState<AlertRow | null>(null);
@@ -346,8 +348,13 @@ export default function AlertsPage() {
 
   const prefillAppliedRef = useRef(false);
   useEffect(() => {
-    if (!prefillOnboarding || prefillAppliedRef.current || onboarding.loading) return;
-    const draft = onboarding.onboarding.preferences?.alertDrafts?.[0];
+    // Sans aucune alerte, les réponses déjà données (métier, pays) sont reprises : rien à retaper, d'où que vienne la personne.
+    if (prefillAppliedRef.current || onboarding.loading || listLoading || prefillNom) return;
+    if (!prefillOnboarding && rows.length > 0) return;
+    const answers = onboarding.onboarding.profile;
+    const role = answers?.desiredRole?.trim();
+    const saved = onboarding.onboarding.preferences?.alertDrafts?.[0];
+    const draft = saved ?? (role ? { name: role, keywords: [] as string[], countries: answers?.countryCodes, frequency: "daily" as const } : null);
     if (!draft) return;
 
     prefillAppliedRef.current = true;
@@ -361,7 +368,8 @@ export default function AlertsPage() {
       setAllCountries(false);
       setCountries(draft.countries);
     }
-  }, [prefillOnboarding, onboarding.loading, onboarding.onboarding.preferences?.alertDrafts]);
+    setKnownAlert(Boolean(draft.name && draft.countries?.length));
+  }, [prefillOnboarding, prefillNom, listLoading, rows.length, onboarding.loading, onboarding.onboarding.profile, onboarding.onboarding.preferences?.alertDrafts]);
 
   useEffect(() => {
     const n = name.trim();
@@ -728,6 +736,23 @@ export default function AlertsPage() {
       {errorMsg && <div className="alerts-error" role="alert">{errorMsg}</div>}
 
       <>
+        {knownAlert && !listLoading && rows.length === 0 && name.trim() && splitKeywordsText(keywordsText).length > 0 && (
+          <section className="alerts-freeActiveCard" data-testid="alerte-prete">
+            <div className="alerts-freeActiveBody">
+              <div className="alerts-freeActiveTitle">Ton alerte est prête</div>
+              <p>
+                {name.trim()}, {allCountries ? "tous pays" : countriesLabel(countries, null)}. Active-la et reçois les
+                nouvelles offres par e-mail, {freqLabel(frequency).toLowerCase()}. C'est gratuit.
+              </p>
+              <div className="alerts-freeActiveActions">
+                <button className="btn btnPrimary" type="button" disabled={busy} onClick={() => void createAlert()}>
+                  {busy ? "Activation…" : "Activer mon alerte"}
+                </button>
+              </div>
+              <div className="alerts-freeActiveNote">Tu peux changer le métier ou les pays juste en dessous.</div>
+            </div>
+          </section>
+        )}
         {!formOpen ? null : freeAlertLimitReached ? (
           <section className="alerts-freeActiveCard">
             <div className="alerts-freeActiveIcon" aria-hidden="true">

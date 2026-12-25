@@ -190,6 +190,12 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     if (!c.has_alert && !c.has_cv && inscrit >= 12 * J) add("ama_dernier_mot_j12", "ama_dernier_mot_j12", "ni alerte ni CV après 12 jours");
   }
 
+  // 5 ter. Compte plus ancien, toujours sans alerte, alors que son métier est connu : même rappel validé, une seule fois.
+  //        La page « Mes alertes » lui présente son alerte déjà remplie (25/12/2026).
+  if (inscrit >= 30 * J && !c.has_alert && c.poste) {
+    add("ama_alerte_j1", "ama_alerte_j1", "compte ancien sans alerte, métier connu");
+  }
+
   // 5 bis. Inactif depuis 21 jours (rappel validé le 19/12/2026) : ni connexion depuis 21 jours, ni offre reçue
   //        le matin depuis 7 jours. Fenêtre de 21 à 35 jours : un rappel au bon moment, jamais une relance de
   //        vieux comptes endormis. Un seul envoi par période d'inactivité.
