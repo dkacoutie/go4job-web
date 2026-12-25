@@ -106,6 +106,12 @@ export default function TermsPage() {
         ne se renouvelle tout seul.
       </p>
       <p>
+        Restent gratuits, sans le pack : la recherche de formations et de bourses, le budget de la première année, la
+        fiche pour la famille, l'aperçu du CV, une séance d'entretien de cinq questions et le guide des études. Le pack
+        ajoute les textes, les fichiers PDF et Word du CV, les autres séances d'entretien et le suivi des pièces et des
+        dépôts.
+      </p>
+      <p>
         Vous relisez chaque document et vous déposez vous-même vos candidatures. Les textes et
         l'entraînement utilisent une intelligence artificielle et demandent d'avoir 18 ans. Quand une
         école interdit cet usage, aucun texte n'est écrit pour elle. CapCarrière ne garantit ni une

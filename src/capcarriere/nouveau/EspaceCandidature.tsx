@@ -383,7 +383,7 @@ function Textes({ d, c, setD, changer, acces, occupe, lancer, ia, offre, compte,
   if (!actif)
     return (
       <>
-        <p className="haut">Tes textes s'écrivent à partir de ton profil, pour cette formation. L'aperçu te montre déjà ton CV.</p>
+        <p className="haut">Tes textes s'écrivent à partir de ton profil, pour cette formation. L'aperçu te montre déjà ton CV, sans payer. Le pack te le donne en PDF et en Word, avec tes textes.</p>
         {offre}
       </>
     );

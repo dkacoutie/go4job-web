@@ -3,7 +3,7 @@
 // 23 h 57 : « Oui, rouvre la vente »).
 // false : retour a la version gratuite, tout le reste marche. Refaire alors le
 // guide sans l'offre (reglages.json, offre.en_vente) et retirer la carte du
-// pack sur la page Pass de JobRadar.
+// pack sur la page Pass de JobRadar et le texte de secours (vite.config.ts).
 export const IA_OUVERTE: boolean = true;
 
 // Formules emploi (2 900, 6 900, 16 900 FCFA par WhatsApp) et leurs pages :

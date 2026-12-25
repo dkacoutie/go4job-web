@@ -61,7 +61,12 @@ export const VITRINE = Object.fromEntries(
 export const NB_FORMATIONS = formations.length;
 export const NB_BOURSES = FICHES.length - formations.length;
 
+/** Ce qui se fait sans payer, puis ce que le pack ajoute : une seule version, partout. */
+export const SANS_PAYER = `les formations et les bourses qui te correspondent, le budget de ta première année, la fiche pour ta famille, l'aperçu de ton CV et une séance d'entretien de ${PACK.essaiQuestions} questions`;
+export const AVEC_PACK = `les textes écrits à partir de ton parcours, ton CV en PDF et en Word, ${PACK.seances} séances d'entretien et le suivi de tes pièces`;
+
 const FAQ_PACK: [string, string][] = [
+  ["Qu'est-ce qui est gratuit, et qu'est-ce qui est payant ?", `Tu as sans payer ${SANS_PAYER}. Le guide des études est gratuit aussi. Le pack à ${prixPack()} ajoute ${AVEC_PACK}.`],
   ["CapCarrière dépose-t-il mon dossier ?", "Non. Tu le déposes toi-même, sur la plateforme officielle ou sur le site de l'établissement. CapCarrière est indépendant : il n'est lié ni à Campus France, ni à un ministère, ni à une université."],
   ["Mon texte ressemblera-t-il à celui des autres ?", "Il part de ton diplôme, de tes stages et de ton projet. Si tu n'as pas dit quelque chose, ce n'est pas écrit. L'entraînement te fait ensuite défendre ce qui est écrit."],
   ["Je n'ai pas encore choisi mes formations.", `Réponds aux questions, ou ajoute une formation trouvée ailleurs. Tu peux en changer jusqu'au ${PACK.fin}.`],

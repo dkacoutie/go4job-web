@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { usePageMeta } from "../../lib/usePageMeta";
 import { CC_LINKS, CC_SHOWN_DURATIONS, ccDurationWhatsappLink, ccDurationXof, ccSavingPct } from "../capcarriereContent";
-import { CHEMINS, EMPLOI_OUVERT, IA_OUVERTE, NB_BOURSES, NB_FORMATIONS, PACK, prixPack } from "./contenu.ts";
+import { CHEMINS, EMPLOI_OUVERT, IA_OUVERTE, AVEC_PACK, NB_BOURSES, NB_FORMATIONS, PACK, prixPack, SANS_PAYER } from "./contenu.ts";
 import { cvDoc } from "./dossier.ts";
 import { MAYA, MAYA_VISE } from "./exemple.ts";
 import { EntretienExemple, Exemple, FeuilleCv, Photo, Ticks } from "./ui.tsx";
@@ -208,7 +208,7 @@ export default function AccueilPage() {
               </article>
             )}
           </div>
-          {EMPLOI_OUVERT ? <p className="small haut">Formule emploi&nbsp;: tout JobRadar est compris, pour la même durée. Rien ne se renouvelle tout seul. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p> : IA_OUVERTE ? <p className="small haut">Paiement par Wave, Orange Money, MTN ou carte. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p> : <p className="small haut">L'écriture des lettres et l'entraînement à l'entretien avec l'IA ne sont pas encore ouverts.</p>}
+          {EMPLOI_OUVERT ? <p className="small haut">Formule emploi&nbsp;: tout JobRadar est compris, pour la même durée. Rien ne se renouvelle tout seul. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p> : IA_OUVERTE ? <><p className="haut">Tu as sans payer {SANS_PAYER}. Le pack ajoute {AVEC_PACK}.</p><p className="small haut">Paiement par Wave, Orange Money, MTN ou carte. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p></> : <p className="small haut">L'écriture des lettres et l'entraînement à l'entretien avec l'IA ne sont pas encore ouverts.</p>}
         </div>
       </section>
 

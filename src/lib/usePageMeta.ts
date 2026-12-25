@@ -29,12 +29,13 @@ const SITE_NAME = BRAND_NAME[BRAND];
 const DEFAULT_TITLE = SITE_NAME;
 const DEFAULT_DESCRIPTION =
   BRAND === "capcarriere"
-    ? "CapCarrière prépare vos candidatures à l'étranger, en ONG et aux concours : CV au format du pays, lettre et entraînement à l'entretien, selon les codes du recruteur."
+    ? "Trouve gratuitement tes formations et tes bourses en France, au Canada et en Belgique. Prépare ensuite ton CV, tes textes et ton entretien selon les habitudes du pays."
     : "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
 // Image de partage par defaut (17/12/2026) : sans elle, une page partagee sur
 // WhatsApp ou Facebook sortait sans visuel quand la page ne passait pas `image`.
 const SITE_URL = siteUrl("jobradar");
-const DEFAULT_IMAGE = `${SITE_URL}/partage/1-lancement.png`;
+const DEFAULT_IMAGE =
+  BRAND === "capcarriere" ? `${siteUrl("capcarriere")}/guide-etudes/images/campus.jpg` : `${SITE_URL}/partage/1-lancement.png`;
 
 function setMetaTag(attr: "name" | "property", key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
