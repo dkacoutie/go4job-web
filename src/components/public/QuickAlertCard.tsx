@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import { useMetierReferentiel } from "../../lib/metiersReferentiel";
+import { isKnownCity } from "../../lib/publicCountries";
 import { startQuickAlert } from "../../lib/quickAlert";
 import "./QuickAlertCard.css";
 
@@ -26,12 +27,14 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
   const navigate = useNavigate();
   const inputId = useId();
   const listId = `${inputId}-metiers`;
-  const [value, setValue] = useState(keyword);
+  // Une ville cherchée (« Abidjan ») n'est pas un métier : on laisse le champ vide.
+  const proposal = isKnownCity(keyword) ? "" : keyword;
+  const [value, setValue] = useState(proposal);
   const metiers = useMetierReferentiel(value);
 
   useEffect(() => {
-    setValue(keyword);
-  }, [keyword]);
+    setValue(proposal);
+  }, [proposal]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();

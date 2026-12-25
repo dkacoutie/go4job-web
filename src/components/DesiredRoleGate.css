@@ -123,6 +123,17 @@
   opacity: 0.78;
 }
 
+.desiredRoleGate__skip {
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--brand-700);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .desiredRoleGate {
     padding: 20px 14px;

@@ -20,6 +20,9 @@ import "./ConsentBanner.css";
  * vérifient hasAnalyticsConsent() avant tout script ou tout événement) tant
  * qu'aucun choix n'a été fait ou en cas de refus. En cas d'acceptation, on
  * les active immédiatement ici, sans attendre un changement de route.
+ *
+ * Texte court depuis le 25/12/2026 : sur téléphone, l'ancien bandeau cachait
+ * le bouton d'inscription de /alerte.
  */
 export default function ConsentBanner() {
   const [visible, setVisible] = useState(() => !hasConsentChoice());
@@ -64,10 +67,8 @@ export default function ConsentBanner() {
     <div className="consentBanner" role="dialog" aria-live="polite" aria-label="Préférences cookies">
       <div className="consentBanner__inner">
         <p className="consentBanner__text">
-          JobRadar utilise des cookies strictement nécessaires au fonctionnement du service, et,
-          seulement avec ton accord, des outils de mesure d'audience et de publicité (Google Analytics,
-          Meta Pixel) pour comprendre l'usage du site. En savoir plus dans notre{" "}
-          <Link to="/privacy">politique de confidentialité</Link>.
+          Avec ton accord, on mesure les visites et nos publicités (Google Analytics, Meta Pixel).{" "}
+          <Link to="/privacy">En savoir plus</Link>
         </p>
         <div className="consentBanner__actions">
           <button type="button" className="btn btnGhost" onClick={reject}>

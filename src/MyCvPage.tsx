@@ -463,19 +463,19 @@ export default function MyCvPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
-  async function uploadCvToProfile(f: File) {
-    if (!userId) return;
+  async function uploadCvToProfile(f: File): Promise<boolean> {
+    if (!userId) return false;
     setCvError(null);
 
     const ext = f.name.split(".").pop()?.toLowerCase() || "";
     if (!ALLOWED_EXT.includes(ext)) {
       setCvError("Format non supporté. Utilise uniquement PDF ou DOCX.");
-      return;
+      return false;
     }
 
     if (f.size > MAX_CV_MB * 1024 * 1024) {
       setCvError(`Fichier trop volumineux. Maximum ${MAX_CV_MB} MB.`);
-      return;
+      return false;
     }
 
     setCvUploading(true);
@@ -514,8 +514,9 @@ export default function MyCvPage() {
       pushToast({
         kind: "success",
         title: "CV téléversé",
-        message: "Ton CV est bien enregistré et synchronisé.",
+        message: "Ton CV est enregistré. Je le lis maintenant…",
       });
+      return true;
     } catch {
       setCvError("Impossible d’envoyer ce CV. Réessaie avec un fichier plus léger.");
       pushToast({
@@ -523,6 +524,7 @@ export default function MyCvPage() {
         title: "Téléversement échoué",
         message: GENERIC_SERVER_ERROR,
       });
+      return false;
     } finally {
       setCvUploading(false);
     }
@@ -578,7 +580,9 @@ export default function MyCvPage() {
     }
   }
 
-  async function analyzeAndSave() {
+  // `newFile` : CV qui vient d'être envoyé. Son texte remplace celui de l'ancien
+  // CV (avant le 25/12/2026, « Remplacer » relisait l'ancien texte).
+  async function analyzeAndSave(newFile?: File) {
     if (!userId) return;
 
     setBusy(true);
@@ -587,12 +591,13 @@ export default function MyCvPage() {
     setPhase("upload");
 
     try {
-      const existingText = cvText.trim();
+      const existingText = newFile ? "" : cvText.trim();
+      const source = newFile ?? file;
       let text = existingText;
       let fileText = "";
 
-      if (file) {
-        fileText = improveReadableText(stripDangerousChars((await extractTextFromFile(file)) ?? ""));
+      if (source) {
+        fileText = improveReadableText(stripDangerousChars((await extractTextFromFile(source)) ?? ""));
       }
 
       if ((!text || text.length < 50) && fileText.trim().length >= 50) {
@@ -880,7 +885,11 @@ export default function MyCvPage() {
     setFile(f);
     if (f) {
       setFileMeta({ name: f.name, size: f.size, type: f.type || "" });
-      uploadCvToProfile(f);
+      // Un CV sur quatre était envoyé sans jamais être analysé : le second
+      // bouton passait inaperçu. L'analyse suit maintenant l'envoi.
+      void uploadCvToProfile(f).then((ok) => {
+        if (ok) void analyzeAndSave(f);
+      });
     } else {
       setFileMeta(null);
     }
@@ -1026,7 +1035,7 @@ export default function MyCvPage() {
             </div>
 
             <div className="cv-actionsRight">
-              <button className="btn btnPrimary" type="button" onClick={analyzeAndSave} disabled={busy}>
+              <button className="btn btnPrimary" type="button" onClick={() => void analyzeAndSave()} disabled={busy}>
                 {busy ? "Analyse en cours…" : "Analyser et enregistrer"}
               </button>
             </div>
@@ -1087,7 +1096,7 @@ export default function MyCvPage() {
                 Essaie un PDF/DOCX plus lisible ou complète ton profil manuellement.
               </div>
               <div className="cv-outputStateActions">
-                <button className="btn btnPrimary" type="button" onClick={analyzeAndSave} disabled={busy}>
+                <button className="btn btnPrimary" type="button" onClick={() => void analyzeAndSave()} disabled={busy}>
                   Réessayer
                 </button>
                 <button

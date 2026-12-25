@@ -1,3 +1,4 @@
+import { isKnownCity } from "./publicCountries";
 import { supabase } from "./supabaseClient";
 
 // Alerte en deux gestes (19/12/2026) : le visiteur venu d'une pub ou d'une
@@ -9,6 +10,7 @@ import { supabase } from "./supabaseClient";
 const PENDING_KEY = "jr_pending_alert";
 const SOURCE_KEY = "jr_visit_source";
 const SEEN_PREFIX = "jr_mesure_";
+const ROLE_HINT_KEY = "jr_metier_propose";
 const PENDING_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 export const QUICK_ALERT_FINISH_PATH = "/jobradar/alerte-creee";
@@ -96,6 +98,21 @@ export function visitSource(): string {
   }
 }
 
+/**
+ * Robots et navigateurs pilotés (25/12/2026) : le rendu Netlify pour les
+ * robots exécute la page comme un visiteur et comptait 9 « visites » sur 10.
+ * On ne les compte plus.
+ */
+function isAutomatedVisit(): boolean {
+  try {
+    if (navigator.webdriver) return true;
+    // « bot/ » et pas « bot » seul : les téléphones CUBOT sont de vrais visiteurs.
+    return /prerender|headless|compatible;|bot\/|adsbot|crawl|spider|lighthouse|externalads|externalhit|claude-agent/i.test(navigator.userAgent);
+  } catch {
+    return false;
+  }
+}
+
 export type FunnelStep =
   | "visite_offres"
   | "visite_offre"
@@ -106,12 +123,14 @@ export type FunnelStep =
 
 /**
  * Compte une étape de l'entonnoir (sans donnée personnelle ni cookie). Les
- * visites et la page d'inscription ne comptent qu'une fois par session de
- * navigation, pour mesurer des personnes et pas des rechargements.
+ * visites, le clic sur l'alerte et la page d'inscription ne comptent qu'une
+ * fois par session de navigation, pour mesurer des personnes et pas des
+ * rechargements.
  */
 export function trackFunnel(step: FunnelStep) {
+  if (isAutomatedVisit()) return;
   try {
-    if (step === "visite_offres" || step === "visite_offre" || step === "page_inscription") {
+    if (step === "visite_offres" || step === "visite_offre" || step === "clic_alerte" || step === "page_inscription") {
       const key = `${SEEN_PREFIX}${step === "visite_offre" ? "visite_offres" : step}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
@@ -126,9 +145,39 @@ export function trackFunnel(step: FunnelStep) {
   );
 }
 
-/** Garde la demande d'alerte puis ouvre l'inscription. */
+/**
+ * Garde la demande d'alerte puis ouvre l'inscription. Sans métier (champ vide,
+ * ou ville tapée à la place), l'alerte ne pourrait pas être créée : on passe
+ * d'abord par /alerte, qui demande le métier et le pays.
+ */
 export function startQuickAlert(go: (path: string) => void, keyword: string, country: string | null, place: string) {
-  savePendingAlert(keyword, country && /^[A-Z]{2}$/.test(country) ? country : null, place);
+  const code = country && /^[A-Z]{2}$/.test(country) ? country : null;
   trackFunnel("clic_alerte");
+  if (cleanKeyword(keyword).length < 2 || isKnownCity(keyword)) {
+    go(code ? `/alerte?pays=${code}` : "/alerte");
+    return;
+  }
+  savePendingAlert(keyword, code, place);
   go("/auth?inscription=1");
+}
+
+/**
+ * Inscription demandée depuis une offre (préparer sa candidature) : pas
+ * d'alerte en attente, et le métier de l'offre sera proposé après l'inscription.
+ */
+export function prepareSignupFromJob(role: string) {
+  clearPendingAlert();
+  try {
+    if (role) sessionStorage.setItem(ROLE_HINT_KEY, cleanKeyword(role));
+  } catch {
+    // ignore
+  }
+}
+
+export function readRoleHint(): string {
+  try {
+    return cleanKeyword(sessionStorage.getItem(ROLE_HINT_KEY) ?? "");
+  } catch {
+    return "";
+  }
 }

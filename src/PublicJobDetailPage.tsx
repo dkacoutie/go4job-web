@@ -23,7 +23,7 @@ import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 import QuickAlertCard from "./components/public/QuickAlertCard";
-import { keywordFromJobTitle, startQuickAlert, trackFunnel } from "./lib/quickAlert";
+import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackFunnel } from "./lib/quickAlert";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -243,7 +243,12 @@ export default function PublicJobDetailPage() {
             <p className="jobDetail__sharedMore">
               Avec un compte gratuit, je te préviens des offres comme celle-ci et je prépare ta candidature.
             </p>
-            <Link className="btn btnPrimary jobDetail__sharedCta" to="/auth" state={{ from: `/jobradar/jobs/${job.id}` }}>
+            <Link
+              className="btn btnPrimary jobDetail__sharedCta"
+              to="/auth?inscription=1&candidature=1"
+              state={{ from: `/jobradar/jobs/${job.id}` }}
+              onClick={() => prepareSignupFromJob(alertKeyword)}
+            >
               Créer mon compte gratuit
             </Link>
           </div>
@@ -299,7 +304,12 @@ export default function PublicJobDetailPage() {
           avec l'adresse du recruteur, l'objet et un court message adapté au poste. Tu le relis et tu
           l'envoies toi-même. Une par semaine est offerte.
         </p>
-        <Link className="btn btnGhost" to="/auth" state={{ from: `/jobradar/jobs/${job.id}` }}>
+        <Link
+          className="btn btnGhost"
+          to="/auth?inscription=1&candidature=1"
+          state={{ from: `/jobradar/jobs/${job.id}` }}
+          onClick={() => prepareSignupFromJob(alertKeyword)}
+        >
           Préparer ma candidature
         </Link>
       </div>
