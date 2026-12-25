@@ -17,7 +17,12 @@ export const CAPCARRIERE_URL = "https://capcarriere.go4jobapp.com";
 const PREVIEW_STORAGE_KEY = "go4job.marque.apercu";
 
 function isCapCarriereHost(hostname: string): boolean {
-  return hostname === "capcarriere.go4jobapp.com" || hostname.startsWith("capcarriere.");
+  return (
+    hostname === "capcarriere.go4jobapp.com" ||
+    hostname.startsWith("capcarriere.") ||
+    // Copie d'essai sur Cloudflare : capcarriere-essai.pages.dev.
+    /(^|\.)capcarriere[a-z0-9-]*\.pages\.dev$/.test(hostname)
+  );
 }
 
 function isProductionJobRadarHost(hostname: string): boolean {

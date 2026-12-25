@@ -1,10 +1,13 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { cloudflarePages } from './vite.cloudflare'
 
 // Le meme code monte deux sites. Ce que lisent les robots sans JavaScript
 // (titre, description, texte de secours) doit etre celui du site monte :
-// Netlify donne SITE_NAME et URL pendant la construction.
-const CAPCARRIERE = /capcarriere/i.test(`${process.env.SITE_NAME ?? ''} ${process.env.URL ?? ''}`)
+// Netlify donne SITE_NAME et URL pendant la construction, Cloudflare CF_PAGES_URL.
+const CAPCARRIERE = /capcarriere/i.test(
+  [process.env.SITE_NAME, process.env.URL, process.env.CF_PAGES_URL].join(' '),
+)
 
 const TITRE = "Étudier à l'étranger : formations, bourses et dossier prêt | CapCarrière"
 const DESCRIPTION =
@@ -61,5 +64,5 @@ function pageCapCarriere(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), pageCapCarriere()],
+  plugins: [react(), pageCapCarriere(), cloudflarePages()],
 })
