@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
 import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
+import { fetchPublicJobFull, type PublicJobFull } from "./lib/publicJobsPreview";
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
 import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
@@ -10,6 +10,15 @@ import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
 import { jobHubFor, PUBLIC_LOCATIONS, type PublicLocationConfig } from "./lib/publicLocationsConfig";
 import { useJobPostingSchema } from "./lib/jobPostingSchema";
+import {
+  buildJobMetaDescription,
+  buildJobMetaTitle,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  MIN_TEXT_FOR_SCHEMA,
+  MIN_TEXT_TO_INDEX,
+  toSchemaInput,
+} from "./lib/jobPageMeta";
 import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
 import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
@@ -29,42 +38,6 @@ import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackFunnel
 // entier sans compte : description complete, lien pour postuler, source et
 // date. Les personnes connectees gardent leur fiche habituelle dans l'app.
 
-const DEFAULT_TITLE = "Offre d'emploi";
-const DEFAULT_DESCRIPTION = "Lis cette offre d'emploi en entier sur JobRadar, avec sa source et le lien pour postuler.";
-
-// Titre et description de la fiche (17/12/2026) : le poste, la ville et
-// l'employeur d'abord, car ce sont les mots que les candidats tapent dans
-// Google ("comptable Abidjan", "stage Bouaké"). La description n'est plus
-// le debut brut du texte de l'offre, souvent une formule d'en-tete.
-function firstCity(location: string | null): string | null {
-  const city = location?.split(/[,(-]/)[0]?.trim();
-  return city ? city : null;
-}
-
-function buildJobMetaTitle(job: PublicJobFull): string {
-  const title = job.title?.trim() || DEFAULT_TITLE;
-  const city = firstCity(job.location);
-  const company = job.company_name?.trim();
-  const base = city && !title.toLowerCase().includes(city.toLowerCase()) ? `${title} à ${city}` : title;
-  return company ? `${base} - ${company}` : base;
-}
-
-function buildJobMetaDescription(job: PublicJobFull, plainText: string): string {
-  const title = job.title?.trim() || "une offre d'emploi";
-  const company = job.company_name?.trim();
-  const city = firstCity(job.location);
-  const contract = formatContract(job.contract_type);
-  let lead = company ? `${company} recrute : ${title}` : `Offre d'emploi : ${title}`;
-  if (city) lead += ` à ${city}`;
-  if (contract) lead += ` (${contract})`;
-  lead += ".";
-  const rest = plainText ? ` ${plainText.replace(/\s+/g, " ").trim()}` : " Lis l'offre en entier et postule gratuitement sur JobRadar.";
-  const full = lead + rest;
-  if (full.length <= 158) return full;
-  const cut = full.slice(0, 155);
-  return `${cut.slice(0, cut.lastIndexOf(" ") > 100 ? cut.lastIndexOf(" ") : 155)}...`;
-}
-
 // Page ville ou pays qui correspond a l'offre, pour le fil d'Ariane et un
 // lien interne vers les autres offres du meme endroit.
 function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
@@ -79,24 +52,6 @@ function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
       (l) => !l.locationPattern && l.countries.some((c) => c.toLowerCase() === country),
     ) ?? null
   );
-}
-
-// Qualité des fiches montrées à Google (24/12/2026).
-// - Une fiche sans texte (la source n'a rien transmis) n'est pas indexée : elle
-//   n'apprend rien de plus que son titre.
-// - Google refuse le balisage JobPosting sur une description incomplète
-//   (« We don't allow job postings with incomplete job descriptions ») : un
-//   extrait coupé reste lisible, sans balisage.
-const MIN_TEXT_TO_INDEX = 120;
-const MIN_TEXT_FOR_SCHEMA = 250;
-
-function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
-  return {
-    ...job,
-    description_excerpt: plainText ? plainText.slice(0, 5000) : null,
-    description_html: html || null,
-    expires_at: job.expires_at,
-  };
 }
 
 export default function PublicJobDetailPage() {

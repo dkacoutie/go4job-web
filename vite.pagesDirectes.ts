@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import type { Plugin } from "vite";
 import { listCareerArticles, type CareerArticle, type CareerArticleBlock } from "./src/lib/careerArticlesContent";
 import { PUBLIC_JOB_HUBS, PUBLIC_LISTING_PAGES, type PublicLocationConfig } from "./src/lib/publicLocationsConfig";
+import { breadcrumb, esc, link, renderStaticPage, SITE_URL, type StaticPage } from "./src/cloudflare/pageHtml";
 
 // Pages lisibles sans JavaScript (24/12/2026).
 //
@@ -17,30 +18,7 @@ import { PUBLIC_JOB_HUBS, PUBLIC_LISTING_PAGES, type PublicLocationConfig } from
 // Les textes viennent des memes fichiers que le site : rien a tenir a jour en
 // double. Aucun appel a la base, aucun cout d'execution.
 
-const SITE_URL = "https://jobradar.go4jobapp.com";
 const HUBS_LASTMOD = "2026-12-24";
-
-type StaticPage = { path: string; title: string; description: string; body: string; jsonLd: unknown[] };
-
-const esc = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const jsonForScript = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
-
-const link = (href: string, label: string) => `<a href="${esc(href)}">${esc(label)}</a>`;
-
-function breadcrumb(crumbs: Array<{ name: string; path: string }>) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [{ name: "Accueil", path: "/" }, ...crumbs].map((c, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: c.name,
-      item: `${SITE_URL}${c.path}`,
-    })),
-  };
-}
 
 const listingLinks = (current: string) =>
   `<p>${PUBLIC_LISTING_PAGES.filter((p) => p.slug !== current)
@@ -101,40 +79,6 @@ function articlePage(article: CareerArticle): StaticPage {
       ]),
     ],
   };
-}
-
-export function renderStaticPage(shell: string, page: StaticPage): string {
-  const title = esc(`${page.title} | JobRadar`);
-  const description = esc(page.description);
-  const url = `${SITE_URL}${page.path}`;
-  // Memes identifiants que useJsonLd : React reprend ces balises, sans doublon.
-  const ids = page.jsonLd.length > 1 ? ["jsonld-article", "jsonld-breadcrumb"] : ["jsonld-breadcrumb"];
-  const head = [
-    `<title>${title}</title>`,
-    `<meta name="description" content="${description}" />`,
-    `<meta name="robots" content="index, follow" />`,
-    `<link rel="canonical" href="${url}" />`,
-    `<meta property="og:title" content="${title}" />`,
-    `<meta property="og:description" content="${description}" />`,
-    `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:site_name" content="JobRadar" />`,
-    `<meta property="og:image" content="${SITE_URL}/partage/1-lancement.png" />`,
-    ...page.jsonLd.map((d, i) => `<script type="application/ld+json" id="${ids[i]}">${jsonForScript(d)}</script>`),
-  ].join("\n    ");
-  const titleTag = /<title>[^<]*<\/title>/;
-  const descriptionTag = /<meta\s+name="description"\s+content="[^"]*"\s*\/>/;
-  const root = '<div id="root"></div>';
-  if (!titleTag.test(shell) || !descriptionTag.test(shell) || !shell.includes(root)) {
-    throw new Error("pages directes : index.html a change de forme (titre, description ou #root introuvable)");
-  }
-  return shell
-    .replace(descriptionTag, "")
-    .replace(titleTag, () => head)
-    .replace(
-      root,
-      () =>
-        `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.65">${page.body}</main></div>`,
-    );
 }
 
 export function staticPages(): StaticPage[] {
