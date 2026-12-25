@@ -42,6 +42,14 @@ export default function EssaiIaPage() {
   const [admin, setAdmin] = useState<boolean | null>(null);
   const [blocs, setBlocs] = useState<Bloc[]>([]);
   const [etat, setEtat] = useState("");
+  // Ce que le serveur repond aux acheteurs juste avant un paiement.
+  const [vente, setVente] = useState("contrôle en cours…");
+  useEffect(() => {
+    if (!admin) return;
+    void supabase.functions
+      .invoke<{ vente?: boolean }>("capcarriere_outil", { body: { etape: "etat" } })
+      .then(({ data }) => setVente(data?.vente === true ? "possible, l'IA répond et le crédit suffit" : data?.vente === false ? "en pause (l'IA ne répond pas ou le crédit est trop bas)" : "en pause (pas de réponse du serveur)"));
+  }, [admin]);
   useEffect(() => {
     void supabase.rpc("is_admin_user").then(({ data }) => setAdmin(data === true));
   }, []);
@@ -127,6 +135,7 @@ export default function EssaiIaPage() {
       <div className="w">
         <h1>Essai interne de l'IA</h1>
         <p className="lead haut">Candidate fictive, trois pays. Chaque essai use un peu du crédit payé.</p>
+        <p className="haut"><b>Vente du pack&nbsp;:</b> {vente}</p>
         <div className="acts haut">
           <button type="button" className="btn s" disabled={!!etat && !/terminé|Arrêté/.test(etat)} onClick={() => void lancer(["France"])}>
             Essayer la France
