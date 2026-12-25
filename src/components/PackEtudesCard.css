@@ -1,0 +1,84 @@
+/* Couleurs de CapCarrière : la carte se distingue des Pass JobRadar. */
+.pack-etudes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 28px;
+  align-items: center;
+  margin: 8px 0 28px;
+  padding: 24px;
+  border: 1px solid #cfdcff;
+  border-radius: var(--radius-lg);
+  background: #eef3ff;
+  color: #0d1f45;
+}
+.pack-etudes__texte {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.pack-etudes__texte img {
+  flex: none;
+  width: 72px;
+  height: auto;
+}
+.pack-etudes h2 {
+  margin: 0 0 8px;
+  color: #0d1f45;
+  font-size: 21px;
+  line-height: 1.25;
+}
+.pack-etudes p {
+  margin: 0;
+  color: #33436b;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.pack-etudes .pack-etudes__prix {
+  color: #0d1f45;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.pack-etudes .pack-etudes__note {
+  margin: 6px 0 14px;
+  font-size: 13.5px;
+}
+.pack-etudes__lien {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #1b5cf0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 0.16s ease, transform 0.16s ease-out;
+}
+.pack-etudes__lien:hover,
+.pack-etudes__lien:visited {
+  color: #fff;
+}
+.pack-etudes__lien:hover {
+  background: #1449c4;
+}
+.pack-etudes__lien:active {
+  transform: scale(0.98);
+}
+.pack-etudes__lien:focus-visible {
+  outline: 3px solid #0d1f45;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .pack-etudes {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 20px;
+  }
+  .pack-etudes__texte {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
