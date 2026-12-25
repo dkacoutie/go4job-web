@@ -788,6 +788,8 @@ serve(async (req) => {
       appris ? `${SYSTEM_REDIGER}\n\n${appris}` : SYSTEM_REDIGER,
       `Date du jour : ${aujourdhui}.\nStructure qui publie : ${compte.structure ?? "non précisée"}.\n` +
         `Texte du recruteur :\n<recruteur>\n${texte}\n</recruteur>${blocRefs}`,
+      // Modèle rapide d'abord : rédaction en quelques secondes, l'autre en secours.
+      { ordre: "leger", timeoutMs: 20_000, fallbackTimeoutMs: 35_000 },
     );
     if (!ia) return json(503, { error: "IA_INDISPONIBLE", quota });
 
