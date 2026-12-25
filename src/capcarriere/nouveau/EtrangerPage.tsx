@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { usePageMeta } from "../../lib/usePageMeta";
 import { PAYS_ETUDE, type Fiche, type PaysEtude } from "../parcours/types.ts";
 import { SELECTION } from "../parcours/donnees.ts";
@@ -32,6 +32,11 @@ export default function EtrangerPage() {
     site: "capcarriere",
   });
   const navigate = useNavigate();
+  // « #prix » depuis JobRadar : la page arrive apres l'adresse, on y descend ici.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   const [pays, setPays] = useState<PaysEtude>("France");
   const [onglet, setOnglet] = useState(0);
   const v = VITRINE[pays];
