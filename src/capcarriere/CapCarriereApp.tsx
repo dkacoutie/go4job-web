@@ -6,7 +6,7 @@ import MetaPixelTracker from "../components/MetaPixelTracker";
 import ConsentBanner from "../components/ConsentBanner";
 import { JOBRADAR_URL } from "../lib/brand";
 import CapCarriereLayout from "./CapCarriereLayout";
-import { IA_OUVERTE } from "./nouveau/ouverture.ts";
+import { EMPLOI_OUVERT } from "./nouveau/ouverture.ts";
 
 // Site CapCarriere : servi par le meme build que JobRadar, choisi selon
 // l'adresse (voir src/lib/brand.ts). Toute adresse que CapCarriere ne
@@ -37,8 +37,8 @@ const ATELIER_VISIBLE =
 // anciennes adresses du pack France menent au nouveau. Pour revenir en arriere,
 // mettre false : l'ancien site reapparait.
 const NOUVEAU_SITE = true;
-// Offres payantes fermees : leurs pages menent a ce qui est ouvert.
-const VENTE = !NOUVEAU_SITE || IA_OUVERTE;
+// Formules emploi fermees : leurs pages menent a ce qui est ouvert.
+const VENTE = !NOUVEAU_SITE || EMPLOI_OUVERT;
 const NouveauLayout = lazy(() => import("./nouveau/Layout"));
 const NouvelAccueil = lazy(() => import("./nouveau/AccueilPage"));
 const EtrangerPage = lazy(() => import("./nouveau/EtrangerPage"));

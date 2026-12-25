@@ -8,13 +8,15 @@
 // POST { etape: "projet", cible: "etudes_france", voeux, parcours, projet? } -> { projet }
 //   (projet d'etudes commun a tous les voeux, procedure Etudes en France)
 // POST { etape: "calendrier", sourceId }                           -> { entrees, rapport }
+// POST { etape: "etat" }                                           -> { vente }
+//   (avant un achat : l'IA repond et le credit couvre un pack de plus)
 // POST { etape: "remboursement" }                                  -> { etat }
 //   (garantie de 7 jours : la base decide, puis un e-mail previent l'equipe ; l'argent est rendu a la main)
 //   (calendrier : administrateur seulement : collecte d'une source du calendrier des concours et des bourses)
 //
 // Le candidat relit et envoie lui-meme : rien ne part chez un recruteur.
 // Voir docs/capcarriere/cahier-ia.md.
-import { cors, demanderRemboursement, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
+import { cors, demanderRemboursement, etatVente, guard, json, keepAlive, type CcKind } from "../_shared/capcarriere/edge.ts";
 import { sansIa } from "../_shared/capcarriere/guidageSeul.ts";
 import { analyser, preparer, projetEtudes, questionsEntretien, retourEntretien } from "../_shared/capcarriere/pipeline.ts";
 import { collecterSource } from "../_shared/capcarriere/calendrier.ts";
@@ -56,6 +58,7 @@ Deno.serve(async (req) => {
     return keepAlive(async () => await collecterSource(ga.llm, lire, sourceId, aujourdhui));
   }
 
+  if (etape === "etat") return await etatVente(req);
   if (etape === "remboursement") return await demanderRemboursement(req);
 
   // Ecole ou bourse qui interdit l'IA : aucun texte, meme en appel direct, et

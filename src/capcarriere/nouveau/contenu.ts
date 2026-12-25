@@ -4,9 +4,9 @@
 // Le code du plan reste cc_eef (fiche de construction, 24/12/2026).
 import { FICHES } from "../parcours/donnees.ts";
 import { PAYS_ETUDE, type PaysEtude } from "../parcours/types.ts";
-import { IA_OUVERTE } from "./ouverture.ts";
+import { EMPLOI_OUVERT, IA_OUVERTE } from "./ouverture.ts";
 
-export { IA_OUVERTE };
+export { EMPLOI_OUVERT, IA_OUVERTE };
 
 export const PACK = {
   planCode: "cc_eef",

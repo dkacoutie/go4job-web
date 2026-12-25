@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { usePageMeta } from "../../lib/usePageMeta";
 import { CC_LINKS, CC_SHOWN_DURATIONS, ccDurationWhatsappLink, ccDurationXof, ccSavingPct } from "../capcarriereContent";
-import { CHEMINS, IA_OUVERTE, NB_BOURSES, NB_FORMATIONS, PACK, prixPack } from "./contenu.ts";
+import { CHEMINS, EMPLOI_OUVERT, IA_OUVERTE, NB_BOURSES, NB_FORMATIONS, PACK, prixPack } from "./contenu.ts";
 import { cvDoc } from "./dossier.ts";
 import { MAYA, MAYA_VISE } from "./exemple.ts";
 import { EntretienExemple, Exemple, FeuilleCv, Photo, Ticks } from "./ui.tsx";
@@ -24,10 +24,12 @@ const EXIGER: [string, string][] = [
 
 export default function AccueilPage() {
   usePageMeta({
-    title: IA_OUVERTE ? "Dossier pour étudier à l'étranger, une ONG ou un concours" : "Étudier à l'étranger : formations, bourses et dossier gratuits",
+    title: EMPLOI_OUVERT ? "Dossier pour étudier à l'étranger, une ONG ou un concours" : IA_OUVERTE ? "Étudier à l'étranger : formations, bourses et dossier prêt" : "Étudier à l'étranger : formations, bourses et dossier gratuits",
     description:
-      IA_OUVERTE
+      EMPLOI_OUVERT
         ? "CV, lettres et entretien préparés selon les codes de ceux qui vont te lire : une université, un recruteur, un jury. Trouve tes formations et tes bourses gratuitement."
+        : IA_OUVERTE
+        ? "Trouve gratuitement tes formations et tes bourses en France, au Canada et en Belgique. Prépare ensuite ton CV, tes textes et ton entretien selon les habitudes du pays."
         : "Trouve des formations et des bourses en France, au Canada et en Belgique, construis ton CV, réunis tes pièces et envoie ta candidature. Gratuit et sans compte.",
     path: "/",
     site: "capcarriere",
@@ -48,8 +50,10 @@ export default function AccueilPage() {
           <div className="txt">
             <h1>Un bon parcours mérite un dossier qui le montre.</h1>
             <p className="lead">
-              {IA_OUVERTE
+              {EMPLOI_OUVERT
                 ? "CapCarrière prépare ton CV, tes lettres et ton entretien selon les codes de ceux qui vont te lire\u00a0: une université, un recruteur, un jury."
+                : IA_OUVERTE
+                ? `Choisis parmi ${NB_FORMATIONS} formations et ${NB_BOURSES} bourses en France, au Canada et en Belgique. CapCarrière prépare ensuite avec toi ton CV, tes textes et ton entretien.`
                 : `CapCarrière t'aide à choisir parmi ${NB_FORMATIONS} formations et ${NB_BOURSES} bourses, à construire ton CV et à réunir tes pièces, jusqu'à l'envoi.`}
             </p>
             <div className="acts">
@@ -57,7 +61,7 @@ export default function AccueilPage() {
                 Je veux étudier à l'étranger
               </Link>
               <a className="btn line on-blue" href="#offres">
-                {IA_OUVERTE ? "Je postule à un emploi ou un concours" : "Je cherche un emploi"}
+                {EMPLOI_OUVERT ? "Je postule à un emploi ou un concours" : "Je cherche un emploi"}
               </a>
             </div>
             <p className="small">Écris ce que tu étudies avec tes mots, et vois les formations et les bourses qui te correspondent. C'est gratuit et sans compte.</p>
@@ -161,7 +165,7 @@ export default function AccueilPage() {
                 Voir les pays et les formations
               </Link>
             </article>
-            {IA_OUVERTE ? (
+            {EMPLOI_OUVERT ? (
             <article className="offer">
               <h3>Emploi, ONG, concours, bourse</h3>
               <div className="seg" role="group" aria-label="Durée de la formule">
@@ -204,7 +208,7 @@ export default function AccueilPage() {
               </article>
             )}
           </div>
-          {IA_OUVERTE ? <p className="small haut">Formule emploi&nbsp;: tout JobRadar est compris, pour la même durée. Rien ne se renouvelle tout seul. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p> : <p className="small haut">L'écriture des lettres et l'entraînement à l'entretien avec l'IA ne sont pas encore ouverts.</p>}
+          {EMPLOI_OUVERT ? <p className="small haut">Formule emploi&nbsp;: tout JobRadar est compris, pour la même durée. Rien ne se renouvelle tout seul. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p> : IA_OUVERTE ? <p className="small haut">Paiement par Wave, Orange Money, MTN ou carte. Depuis l'étranger, la carte est débitée en francs CFA et ta banque convertit.</p> : <p className="small haut">L'écriture des lettres et l'entraînement à l'entretien avec l'IA ne sont pas encore ouverts.</p>}
         </div>
       </section>
 

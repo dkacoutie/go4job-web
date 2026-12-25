@@ -66,6 +66,8 @@ export default function EspacePage() {
   const [compteOk, setCompteOk] = useState(false);
   const [acces, setAcces] = useState<Acces | null>(null);
   const [accesPerdu, setAccesPerdu] = useState(false);
+  /** null : pas encore su. false : l'IA ne repond pas ou le credit manque, rien n'est vendu. */
+  const [servi, setServi] = useState<boolean | null>(null);
   const [occupe, setOccupe] = useState("");
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState(depart.refusees.length ? `Ton dossier garde ${PACK.candidatures} candidatures au plus. De côté pour l'instant : ${depart.refusees.map((c) => c.nom).join(", ")}.` : "");
@@ -141,6 +143,18 @@ export default function EspacePage() {
     if (session) void chargerAcces();
   }, [session, chargerAcces]);
 
+  /** Le pack peut-il etre servi maintenant ? Sans reponse claire, on ne vend pas. */
+  const lireVente = useCallback(async () => {
+    const { data } = await supabase.functions.invoke<{ vente?: boolean }>("capcarriere_outil", { body: { etape: "etat" } });
+    const ok = data?.vente === true;
+    setServi(ok);
+    return ok;
+  }, []);
+  const aVendre = IA_OUVERTE && !!session && acces?.actif === false;
+  useEffect(() => {
+    if (aVendre) void lireVente();
+  }, [aVendre, lireVente]);
+
   // Retour de la page de paiement : on confirme, puis on relit l'acces.
   useEffect(() => {
     if (!session) return;
@@ -188,6 +202,7 @@ export default function EspacePage() {
         setInfo("Ton pack est déjà ouvert. Rien n'a été débité.");
         return;
       }
+      if (!(await lireVente())) throw new Error("La vente du pack est en pause un moment. Rien n'a été débité. Réessaie plus tard.");
       const { data, error } = await supabase.functions.invoke("paystack_initialize", { body: { plan_code: PACK.planCode, currency: "XOF", payment_method_type: "any" } });
       type R = { authorization_url?: string; reference?: string; error?: string } | null;
       let r = data as R;
@@ -242,7 +257,8 @@ export default function EspacePage() {
       <Case id="majeur-achat" coche={d.majeur} onChange={(majeur) => setD((x) => ({ ...x, majeur }))}>
         J'ai 18 ans ou plus. Le service d'IA que nous utilisons le demande.
       </Case>
-      <button type="button" className="btn white" disabled={!!occupe || !d.majeur} onClick={acheter}>
+      {servi === false ? <p>La vente est en pause un moment&nbsp;: nous vérifions le service d'écriture. Tes choix et ton dossier restent là, reviens un peu plus tard.</p> : null}
+      <button type="button" className="btn white" disabled={!!occupe || !d.majeur || servi !== true} onClick={acheter}>
         Payer par Mobile Money ou carte
       </button>
       <p className="small clair">

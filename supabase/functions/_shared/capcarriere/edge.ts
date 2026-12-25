@@ -8,6 +8,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { geminiLlm, CcAiError, type CcLlm } from "./gemini.ts";
 import { openaiLlm, type CcMesure } from "./openai.ts";
 import { CcInputError } from "./pipeline.ts";
+import { etatCredit, type Usage } from "./credit.ts";
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -143,29 +144,102 @@ export async function demanderRemboursement(req: Request): Promise<Response> {
   return json(200, { etat: "demande" });
 }
 
-let dernierAvis = 0;
-/** Credit d'IA fini : un e-mail a l'equipe, un par heure au plus et par instance. */
-async function prevenirCredit(): Promise<void> {
+/** Laisse finir un travail apres la reponse (Supabase arrete sinon la fonction). */
+function apres(p: Promise<unknown>) {
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (rt) rt.waitUntil(p);
+  else void p;
+}
+const jour = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * E-mail a l'equipe, un seul par sujet et par jour : Resend ignore un second
+ * envoi qui porte la meme cle (Idempotency-Key, 24 heures).
+ */
+async function prevenir(sujet: "credit-fini" | "credit-bas" | "ia-muette", titre: string, texte: string): Promise<void> {
   const cle = Deno.env.get("RESEND_API_KEY")?.trim();
   const from = Deno.env.get("RESEND_FROM")?.trim();
-  if (!cle || !from || Date.now() - dernierAvis < 3_600_000) return;
-  dernierAvis = Date.now();
+  if (!cle || !from) return;
   try {
     const rep = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: Deno.env.get("CONTACT_EMAIL")?.trim() || "contact@go4jobapp.com",
-        subject: "CapCarrière · Le crédit OpenAI est fini",
-        text: "Les textes et l'entretien de CapCarrière sont en pause : le crédit OpenAI est épuisé ou son plafond est atteint.\nLes préparations refusées ne sont pas décomptées aux clients.\nPour reprendre : ajouter du crédit sur le compte OpenAI, page Billing.",
-      }),
+      headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json", "Idempotency-Key": `capcarriere-${sujet}-${jour()}` },
+      body: JSON.stringify({ from, to: Deno.env.get("CONTACT_EMAIL")?.trim() || "contact@go4jobapp.com", subject: `CapCarrière · ${titre}`, text: texte }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!rep.ok) console.error("credit_email", rep.status);
+    // 409 : le meme avis est deja parti aujourd'hui.
+    if (!rep.ok && rep.status !== 409) console.error("capcarriere_avis", sujet, rep.status);
   } catch (e) {
-    console.error("credit_email", e instanceof Error ? e.name : "erreur");
+    console.error("capcarriere_avis", sujet, e instanceof Error ? e.name : "erreur");
   }
+}
+const prevenirCredit = () =>
+  prevenir(
+    "credit-fini",
+    "Le crédit OpenAI est fini",
+    "Les textes et l'entretien de CapCarrière sont en pause : le crédit OpenAI est épuisé ou son plafond est atteint.\nLa vente du pack s'arrête toute seule. Les préparations refusées ne sont pas décomptées aux clients.\nPour reprendre : ajouter du crédit sur le compte OpenAI, page Billing.",
+  );
+
+/** Credit restant estime d'apres la base. null : lecture impossible. */
+async function lireCredit() {
+  const cle = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!cle) return null;
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, cle, { auth: { persistSession: false, autoRefreshToken: false } });
+  const usages: Usage[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await db.from("capcarriere_usage").select("user_id, day, kind, n").order("day").order("user_id").order("kind").range(de, de + 999);
+    if (error) return null;
+    usages.push(...((data ?? []) as Usage[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  const { data: acces, error } = await db.from("capcarriere_access").select("user_id").gt("ends_at", new Date().toISOString()).limit(1000);
+  if (error) return null;
+  return etatCredit(usages, (acces ?? []).map((a) => String(a.user_id)));
+}
+
+/** Apres une preparation, et avant une vente : previent l'equipe quand le credit baisse. */
+export async function surveillerCredit() {
+  const e = await lireCredit();
+  if (e?.alerte)
+    await prevenir(
+      "credit-bas",
+      "Le crédit OpenAI baisse",
+      `Il reste environ ${e.reste.toFixed(2)} $ de crédit OpenAI, dont ${e.du.toFixed(2)} $ dus aux packs déjà vendus (estimation haute, d'après les préparations comptées).\n${e.vente ? "La vente du pack continue pour l'instant." : "La vente du pack est en pause. Les clients qui ont déjà un pack continuent."}\nPour recharger : compte OpenAI, page Billing. Puis donner le nouveau solde à Claude, qui remet le compteur à jour.`,
+    );
+  return e;
+}
+
+let sante: { le: number; ok: boolean } | null = null;
+/** L'IA repond-elle ? Un appel minuscule, garde dix minutes (une minute apres un echec). */
+async function iaRepond(): Promise<boolean> {
+  if (sante && Date.now() - sante.le < (sante.ok ? 600_000 : 60_000)) return sante.ok;
+  const cle = (Deno.env.get("CAPCARRIERE_OPENAI_API_KEY") ?? "").trim();
+  let ok = false;
+  if (cle)
+    try {
+      const llm = openaiLlm(cle, Deno.env.get("CAPCARRIERE_OPENAI_MODEL") ?? "gpt-6-luna", { deadline: Date.now() + 25_000, backoffMs: [1500], effort: "none" });
+      const r = (await llm({ step: "sante", system: "Réponds au format demandé.", user: "Mets ok à true.", schema: { type: "OBJECT", properties: { ok: { type: "BOOLEAN" } } }, temperature: 0 })) as { ok?: unknown };
+      ok = r.ok === true;
+    } catch (e) {
+      console.error("capcarriere_sante", e instanceof CcAiError ? e.message : "erreur");
+      if (e instanceof CcAiError && e.code === "AI_CREDIT") await prevenirCredit();
+      else await prevenir("ia-muette", "L'IA ne répond pas", "L'IA de CapCarrière n'a pas répondu à un contrôle avant achat. La vente du pack est en pause et reprendra toute seule dès qu'elle répondra.");
+    }
+  sante = { le: Date.now(), ok };
+  return ok;
+}
+
+/** Le site demande avant de vendre : rien n'est vendu si le pack ne peut pas etre servi. */
+export async function etatVente(req: Request): Promise<Response> {
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: u } = await client.auth.getUser();
+  if (!u?.user) return json(401, { error: "AUTH_REQUIRED" });
+  if (Deno.env.get("CAPCARRIERE_OUVERT") !== "1") return json(200, { vente: false });
+  const [credit, ia] = await Promise.all([surveillerCredit(), iaRepond()]);
+  return json(200, { vente: ia && credit?.vente === true });
 }
 
 /** Code d'erreur et statut HTTP pour une erreur levee pendant le travail de l'IA. */
@@ -206,6 +280,8 @@ export function keepAlive(work: () => Promise<unknown>, onError?: () => Promise<
       let out: unknown;
       try {
         out = await work();
+        // La reponse part tout de suite, le controle finit apres. Une preparation sur dix suffit.
+        if (Math.random() < 0.1) apres(surveillerCredit().catch(() => undefined));
       } catch (e) {
         const { status, body } = errorBody(e);
         out = { ...body, status };

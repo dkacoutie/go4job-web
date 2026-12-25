@@ -4,14 +4,14 @@ import logo from "../../assets/capcarriere-logo.png";
 import { requestOpenConsentBanner } from "../../lib/consent";
 import { useSession } from "../../lib/useSession";
 import { CC_LINKS } from "../capcarriereContent";
-import { CHEMINS, IA_OUVERTE } from "./contenu.ts";
+import { CHEMINS, EMPLOI_OUVERT } from "./contenu.ts";
 import "../capcarriere.css";
 import "./nouveau.css";
 import "./plus.css";
 
 const MENU: [string, string][] = [
   [CHEMINS.pack, "Étudier à l'étranger"],
-  ...(IA_OUVERTE ? [["/formule-30-jours", "Emploi et concours"] as [string, string]] : []),
+  ...(EMPLOI_OUVERT ? [["/formule-30-jours", "Emploi et concours"] as [string, string]] : []),
 ];
 
 export default function NouveauLayout() {
@@ -83,7 +83,7 @@ export default function NouveauLayout() {
                 <li>
                   <Link to={CHEMINS.pack}>Étudier à l'étranger</Link>
                 </li>
-                {IA_OUVERTE ? (
+                {EMPLOI_OUVERT ? (
                   <li>
                     <Link to="/formule-30-jours">Formule emploi et concours</Link>
                   </li>
