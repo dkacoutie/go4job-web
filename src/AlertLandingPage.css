@@ -39,3 +39,16 @@
 .alertSample__line span { display: block; height: 9px; border-radius: 5px; background: var(--brand-100, #e1e9f7); }
 .alertSample__line span:first-child { width: 70%; background: #cdd9ee; }
 .alertSample__line span:last-child { width: 45%; }
+
+/* Petit téléphone (25/12/2026) : le bouton doit se voir sans faire défiler,
+   même avec le bandeau cookies. Ama reste, sa bulle répète le titre : on la retire. */
+@media (max-width: 520px) {
+  .alertLanding { padding-top: 0; }
+  .alertHero { padding: 12px 12px 12px; gap: 10px; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .alertHero__avatar { width: 48px; height: 48px; }
+  .alertHero__bubble { display: none; }
+  .alertHero__title { font-size: 1.2rem; }
+  .alertForm { grid-column: 1 / -1; padding: 10px 12px 12px; gap: 4px; }
+  .alertForm__label { margin-top: 2px; }
+  .alertForm__btn { margin-top: 6px; }
+}

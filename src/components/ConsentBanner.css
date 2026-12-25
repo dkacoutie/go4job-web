@@ -41,9 +41,19 @@
 }
 
 @media (max-width: 640px) {
+  .consentBanner {
+    padding: 8px 12px 10px;
+  }
+
   .consentBanner__inner {
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
+  }
+
+  .consentBanner__text {
+    font-size: 12.5px;
+    line-height: 1.4;
   }
 
   .consentBanner__actions {
@@ -52,5 +62,8 @@
 
   .consentBanner__actions .btn {
     flex: 1;
+    min-height: 40px;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 }

@@ -122,6 +122,42 @@ export function findCountry(code: string | null | undefined): PublicCountry | nu
   return PUBLIC_COUNTRIES.find((c) => c.code === upper) ?? null;
 }
 
+const normCity = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, " ").trim().toLowerCase();
+const KNOWN_CITIES = new Set(PUBLIC_COUNTRIES.flatMap((c) => c.cities.map(normCity)));
+
+/** « Abidjan », « Paris »... : une ville de nos listes, tapée ou choisie à la place d'un métier. */
+export function isKnownCity(value: string): boolean {
+  return KNOWN_CITIES.has(normCity(value));
+}
+
+// Pays déduit du fuseau horaire du téléphone, pour ne pas proposer le même
+// pays à tout le monde. Simple proposition : le visiteur choisit dans la liste.
+const TIMEZONE_COUNTRY: Record<string, string> = {
+  "Africa/Abidjan": "CI", "Africa/Dakar": "SN", "Africa/Ouagadougou": "BF", "Africa/Bamako": "ML",
+  "Africa/Porto-Novo": "BJ", "Africa/Lome": "TG", "Africa/Accra": "GH", "Africa/Lagos": "NG", "Africa/Douala": "CM",
+  "Europe/Paris": "FR", "Europe/Brussels": "BE", "Europe/Zurich": "CH", "Europe/London": "GB",
+  "Europe/Berlin": "DE", "Europe/Madrid": "ES",
+  "America/Toronto": "CA", "America/Montreal": "CA", "America/Vancouver": "CA", "America/Edmonton": "CA",
+  "America/Winnipeg": "CA", "America/Halifax": "CA",
+  "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US",
+};
+
+/** Pays choisi avant par le visiteur, sinon celui de son fuseau horaire, sinon null. */
+export function suggestCountryCode(): string | null {
+  try {
+    const saved = findCountry(window.localStorage.getItem(STORAGE_KEY));
+    if (saved) return saved.code;
+  } catch {
+    // stockage indisponible
+  }
+  try {
+    return TIMEZONE_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function getSavedCountry(): PublicCountry {
   try {
     const saved = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;

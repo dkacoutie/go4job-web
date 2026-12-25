@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "./lib/jobradarVoice";
 import { useMetierReferentiel } from "./lib/metiersReferentiel";
-import { findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry } from "./lib/publicCountries";
+import { DEFAULT_COUNTRY_CODE, findCountry, isKnownCity, PUBLIC_COUNTRIES, saveCountry, suggestCountryCode } from "./lib/publicCountries";
 import { startQuickAlert, trackFunnel } from "./lib/quickAlert";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useSession } from "./lib/useSession";
@@ -20,8 +20,10 @@ export default function AlertLandingPage() {
   const inputId = useId();
   const listId = `${inputId}-metiers`;
   const [keyword, setKeyword] = useState((params.get("q") ?? "").slice(0, 80));
-  const [countryCode, setCountryCode] = useState(() => (findCountry(params.get("pays")) ?? getSavedCountry()).code);
-  const [error, setError] = useState(false);
+  const [countryCode, setCountryCode] = useState(
+    () => (findCountry(params.get("pays")) ?? findCountry(suggestCountryCode()))?.code ?? DEFAULT_COUNTRY_CODE
+  );
+  const [error, setError] = useState<string | null>(null);
   const metiers = useMetierReferentiel(keyword);
 
   useEffect(() => {
@@ -39,7 +41,11 @@ export default function AlertLandingPage() {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (keyword.trim().length < 2) {
-      setError(true);
+      setError("Écris le poste que tu cherches, par exemple comptable.");
+      return;
+    }
+    if (isKnownCity(keyword)) {
+      setError(`${keyword.trim()} est une ville. Écris le poste que tu cherches, par exemple comptable.`);
       return;
     }
     saveCountry(countryCode);
@@ -63,13 +69,13 @@ export default function AlertLandingPage() {
             className="alertForm__input"
             type="text"
             value={keyword}
-            onChange={(event) => { setKeyword(event.target.value); setError(false); }}
+            onChange={(event) => { setKeyword(event.target.value); setError(null); }}
             placeholder="Ex : comptable, chauffeur, commercial"
             autoComplete="off"
             enterKeyHint="next"
             list={listId}
             maxLength={80}
-            aria-invalid={error}
+            aria-invalid={Boolean(error)}
             aria-describedby={error ? `${inputId}-err` : undefined}
           />
           <datalist id={listId}>
@@ -77,7 +83,7 @@ export default function AlertLandingPage() {
               <option key={metier} value={metier} />
             ))}
           </datalist>
-          {error && <p id={`${inputId}-err`} className="alertForm__error" role="alert">Écris le poste que tu cherches, par exemple comptable.</p>}
+          {error && <p id={`${inputId}-err`} className="alertForm__error" role="alert">{error}</p>}
           <label className="alertForm__label" htmlFor={`${inputId}-pays`}>Dans quel pays ?</label>
           <select id={`${inputId}-pays`} className="alertForm__input" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
             {PUBLIC_COUNTRIES.map((c) => (

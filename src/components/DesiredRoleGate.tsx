@@ -6,9 +6,14 @@ import { supabase } from "../lib/supabaseClient";
 import {
   EMPTY_JOBRADAR_ONBOARDING,
   mergeJobRadarOnboardingState,
+  ONBOARDING_COUNTRY_OPTIONS,
   normalizeJobRadarOnboardingState,
   type JobRadarOnboardingState,
 } from "../lib/jobradarOnboarding";
+import { activateOnboardingAlert } from "../lib/onboardingAlert";
+import { trackAlertCreated } from "../lib/analytics";
+import { isKnownCity, suggestCountryCode } from "../lib/publicCountries";
+import { readRoleHint, trackFunnel } from "../lib/quickAlert";
 import "./DesiredRoleGate.css";
 import PageLoader from "./ui/PageLoader";
 import { useMetierReferentiel } from "../lib/metiersReferentiel";
@@ -44,6 +49,10 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [desiredRoleInput, setDesiredRoleInput] = useState("");
+  const [countryCode, setCountryCode] = useState(() => {
+    const suggested = suggestCountryCode();
+    return ONBOARDING_COUNTRY_OPTIONS.some((option) => option.code === suggested) ? (suggested as string) : "";
+  });
   const metierListId = useId();
   const metiers = useMetierReferentiel(desiredRoleInput);
   const [onboardingState, setOnboardingState] = useState<JobRadarOnboardingState>(EMPTY_JOBRADAR_ONBOARDING);
@@ -80,7 +89,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
     const nextOnboarding = normalizeJobRadarOnboardingState(profile?.jobradar_onboarding ?? EMPTY_JOBRADAR_ONBOARDING);
 
     setOnboardingState(nextOnboarding);
-    setDesiredRoleInput(nextOnboarding.profile?.desiredRole ?? "");
+    setDesiredRoleInput(nextOnboarding.profile?.desiredRole || readRoleHint());
     setLoading(false);
   }, [session?.user?.id]);
 
@@ -89,13 +98,23 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
     void loadDesiredRole();
   }, [sessionLoading, isAdminPath, loadDesiredRole]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // Constat du 25/12/2026 : la moitié des inscrits passés par cet écran
+  // n'avaient aucune alerte. L'alerte se crée ici, en même temps que le métier.
+  // Le bouton principal l'annonce, le second lien permet de s'en passer.
+  async function save(withAlert: boolean) {
     if (!session?.user?.id || saving) return;
 
     const nextDesiredRole = normalizeDesiredRole(desiredRoleInput);
     if (!nextDesiredRole) {
       setErrorMsg("Renseigne le poste recherché pour continuer.");
+      return;
+    }
+    if (isKnownCity(nextDesiredRole)) {
+      setErrorMsg(`${nextDesiredRole} est une ville. Écris le poste que tu cherches, par exemple comptable.`);
+      return;
+    }
+    if (withAlert && !countryCode) {
+      setErrorMsg("Choisis le pays où tu cherches, ou « Tous pays ».");
       return;
     }
 
@@ -105,6 +124,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
     const nextOnboarding = mergeJobRadarOnboardingState(onboardingState, {
       profile: {
         desiredRole: nextDesiredRole,
+        ...(countryCode ? { countryCodes: [countryCode] } : {}),
       },
     });
 
@@ -118,17 +138,37 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
         { onConflict: "user_id" }
       );
 
-    setSaving(false);
-
     if (error) {
+      setSaving(false);
       setErrorMsg("Une erreur temporaire est survenue. Réessaie dans quelques instants.");
       return;
     }
 
+    if (withAlert) {
+      const alert = await activateOnboardingAlert({
+        desiredRole: nextDesiredRole,
+        countryCodes: [countryCode],
+        alertDrafts: [],
+        frequency: "daily",
+      });
+      if (alert) {
+        trackFunnel("alerte_creee");
+        trackAlertCreated({ hasCountryFilter: countryCode !== "ALL", frequency: "daily", channel: "email", source: "onboarding" });
+      }
+    }
+
+    setSaving(false);
     setOnboardingState(nextOnboarding);
     setDesiredRoleInput(nextDesiredRole);
 
+    // Venu d'une offre pour préparer sa candidature : on reste sur cette offre.
+    if (location.pathname.startsWith("/jobradar/jobs/")) return;
     navigate(buildOnboardingFeedHref(nextDesiredRole), { replace: true });
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void save(true);
   }
 
   if (isAdminPath) {
@@ -150,7 +190,8 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
         <div className="desiredRoleGate__eyebrow">Bienvenue sur JobRadar</div>
         <h1 className="desiredRoleGate__title">Quel poste cherches-tu ?</h1>
         <p className="desiredRoleGate__body">
-          Écris ton métier : je te montre tout de suite les offres qui y correspondent.
+          Je te montre les offres tout de suite, et je t'envoie les nouvelles chaque matin par e-mail. C'est gratuit, et tu
+          arrêtes quand tu veux.
         </p>
 
         <form className="desiredRoleGate__form" onSubmit={handleSubmit}>
@@ -173,10 +214,29 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
             ))}
           </datalist>
 
+          <label className="desiredRoleGate__field">
+            Pays où tu cherches
+            <select
+              className="desiredRoleGate__input"
+              value={countryCode}
+              onChange={(event) => setCountryCode(event.target.value)}
+            >
+              <option value="">Choisis un pays</option>
+              {ONBOARDING_COUNTRY_OPTIONS.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
           {errorMsg ? <div className="desiredRoleGate__error">{errorMsg}</div> : null}
 
           <button className="desiredRoleGate__submit" type="submit" disabled={saving}>
-            {saving ? "Un instant…" : "Voir mes offres"}
+            {saving ? "Un instant…" : "Voir et recevoir mes offres"}
+          </button>
+          <button className="desiredRoleGate__skip" type="button" disabled={saving} onClick={() => void save(false)}>
+            Voir les offres sans e-mail
           </button>
         </form>
       </div>

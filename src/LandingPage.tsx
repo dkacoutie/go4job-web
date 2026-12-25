@@ -215,7 +215,7 @@ export default function LandingPage() {
           <button
             type="button"
             className="btn btnPrimary"
-            onClick={() => navigate("/auth", { state: { from: "/jobradar/alerts" } })}
+            onClick={() => navigate("/alerte")}
           >
             Commencer : créer mon alerte gratuite
           </button>
@@ -293,7 +293,7 @@ export default function LandingPage() {
           <button
             type="button"
             className="btn btnPrimary"
-            onClick={() => navigate(session ? "/jobradar/alerts" : "/auth", { state: { from: "/jobradar/alerts" } })}
+            onClick={() => navigate(session ? "/jobradar/alerts" : "/alerte")}
           >
             {session ? "Gérer mes alertes" : "Créer mon alerte"}
           </button>

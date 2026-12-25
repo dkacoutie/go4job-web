@@ -71,7 +71,12 @@ export default function AuthPage() {
   const quickSignup = useMemo(() => new URLSearchParams(location.search).get("inscription") === "1", [location.search]);
   // Achat d'un pass commencé sans compte : on revient sur le pass choisi, pas sur une alerte en attente.
   const passPurchase = useMemo(() => new URLSearchParams(location.search).get("pass") === "1", [location.search]);
-  const pendingAlert = useMemo(() => (quickSignup && !passPurchase ? readPendingAlert() : null), [quickSignup, passPurchase]);
+  // Inscription ouverte depuis une offre, pour préparer sa candidature : on revient sur cette offre.
+  const forApplication = useMemo(() => new URLSearchParams(location.search).get("candidature") === "1", [location.search]);
+  const pendingAlert = useMemo(
+    () => (quickSignup && !passPurchase && !forApplication ? readPendingAlert() : null),
+    [quickSignup, passPurchase, forApplication]
+  );
   const [mode, setMode] = useState<"signin" | "signup">(quickSignup ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -327,6 +332,8 @@ export default function AuthPage() {
             {mode === "signup"
               ? passPurchase
                 ? "Crée ton compte pour activer ton pass"
+                : forApplication
+                ? "Crée ton compte pour préparer ta candidature"
                 : quickSignup
                 ? "Dernière étape : où t'envoyer tes offres ?"
                 : "Crée ton compte gratuit"
@@ -337,6 +344,8 @@ export default function AuthPage() {
             {mode === "signup"
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
+                : forApplication
+                ? "C'est gratuit. Ensuite, tu reviens sur l'offre et Ama prépare l'e-mail pour le recruteur."
                 : quickSignup
                 ? pendingAlert?.keyword
                   ? `Les nouvelles offres pour « ${pendingAlert.keyword} » arriveront dès que ton compte est créé. Gratuit, et tu arrêtes quand tu veux.`
