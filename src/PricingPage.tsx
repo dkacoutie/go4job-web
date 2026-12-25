@@ -28,7 +28,6 @@ import {
   getPlanMarketing,
 } from "./lib/pricingHelpers";
 import { formatCheckoutXof, getPremiumDisplayPrice } from "./lib/premiumPricing";
-import PackEtudesCard from "./components/PackEtudesCard";
 import "./PricingPage.css";
 
 type BillingSettings = {
@@ -997,8 +996,6 @@ export default function PricingPage() {
             </div>
           </div>
         </section>
-
-        <PackEtudesCard />
 
         <section className="pricing-faq" aria-label="Questions fréquentes">
           <div className="pricing-section-heading">

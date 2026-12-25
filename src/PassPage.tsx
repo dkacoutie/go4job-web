@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import PackEtudesCard from "./components/PackEtudesCard";
 import PricingPlansBlock from "./components/PricingPlansBlock";
 import { usePageMeta } from "./lib/usePageMeta";
 import "./ServicesPage.css";
@@ -50,6 +51,8 @@ export default function PassPage() {
       </ol>
 
       <PricingPlansBlock />
+
+      <PackEtudesCard />
 
       <section className="pass-faq" aria-label="Questions fréquentes">
         <h2>Tes questions</h2>
