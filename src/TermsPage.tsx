@@ -1,5 +1,6 @@
 import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
+import { IA_OUVERTE } from "./capcarriere/nouveau/ouverture.ts";
 
 export default function TermsPage() {
   usePageMeta({
@@ -89,6 +90,29 @@ export default function TermsPage() {
         une ». Garantie : si l'offre gagne moins de 100 vues pendant ces 30 jours, elle reste à la une 15 jours de
         plus, sans frais, une fois par achat. Une vue est l'ouverture de la page de l'offre, comptée une fois par
         visite. À la fin, l'offre reste publiée gratuitement.
+      </p>
+
+      <h2 id="etudier-a-l-etranger">5 ter. Pack « Étudier à l'étranger » de CapCarrière</h2>
+      {IA_OUVERTE ? null : (
+        <p>
+          <strong>Ce pack n'est pas en vente pour le moment.</strong> Les règles ci-dessous s'appliqueront à son ouverture. Le
+          reste de CapCarrière est gratuit.
+        </p>
+      )}
+      <p>
+        Le pack coûte 9 900 FCFA, payés une seule fois. Il donne accès, jusqu'au 30 septembre 2027, à
+        la préparation de 7 candidatures en cours au plus, en France, au Canada et en Belgique, avec
+        20 textes et 40 séances d'entretien au total. Il comprend un Pass JobRadar de 30 jours. Rien
+        ne se renouvelle tout seul.
+      </p>
+      <p>
+        Vous relisez chaque document et vous déposez vous-même vos candidatures. Les textes et
+        l'entraînement utilisent une intelligence artificielle et demandent d'avoir 18 ans. Quand une
+        école interdit cet usage, aucun texte n'est écrit pour elle. CapCarrière ne garantit ni une
+        admission, ni une bourse, ni un visa, et ne donne pas de conseil personnel d'immigration.
+      </p>
+      <p>
+        Les conditions de remboursement sont sur la page <a href="/refund-policy">Remboursement</a>.
       </p>
 
       <h2>6. Usages interdits</h2>

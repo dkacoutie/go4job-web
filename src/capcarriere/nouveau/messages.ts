@@ -1,0 +1,22 @@
+// Messages du serveur, au « tu » de la nouvelle identite.
+export const MESSAGES: Record<string, string> = {
+  AI_BUSY: "Ama est très demandée en ce moment. Réessaie dans une minute.",
+  AI_RATE_LIMITED: "Trop de demandes en peu de temps. Réessaie dans une minute.",
+  LIMIT_REACHED: "Tu as utilisé toutes les préparations prévues dans ton pack.",
+  NO_PLAN: "Cette étape fait partie du pack.",
+  TRIAL_USED: "Ta séance d'essai est faite. Le pack ouvre les suivantes, et tes documents.",
+  AUTH_REQUIRED: "Connecte-toi pour continuer.",
+  NOT_OPEN_YET: "CapCarrière ouvre très bientôt. Reviens dans quelques heures.",
+  AI_UNREACHABLE: "Ama ne répond pas en ce moment. Réessaie dans une minute.",
+  AI_CREDIT: "Les préparations sont en pause de notre côté. Celle-ci n'est pas décomptée. L'équipe est prévenue, reviens un peu plus tard.",
+  AI_NOT_CONFIGURED: "Les préparations ne sont pas ouvertes pour le moment.",
+  AI_ERROR: "La préparation n'a pas abouti. Réessaie dans une minute.",
+  AI_EMPTY: "La préparation n'a pas abouti. Réessaie dans une minute.",
+  AI_BAD_JSON: "La préparation n'a pas abouti. Réessaie dans une minute.",
+  AI_REFUSED: "L'IA n'a pas pu traiter ce texte. Reformule ton parcours, puis réessaie.",
+  INTERNAL: "Un problème est survenu de notre côté. Réessaie dans une minute.",
+  ECOLE_SANS_IA: "Cette école veut un texte écrit sans IA. Écris-le toi-même, puis lance la vérification.",
+  REFUND_ASKED: "Ton remboursement est demandé. Les préparations sont arrêtées en attendant.",
+  REFUND_NOT_POSSIBLE: "Le remboursement n'est plus possible : plus de 7 jours, un texte déjà demandé ou une séance complète.",
+  COUPEE: "La connexion a coupé avant la fin. Réessaie dans une minute, ton texte est gardé.",
+};

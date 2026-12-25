@@ -17,6 +17,7 @@ import { openGuide } from "./components/guide/guideEvents";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
+import CapCarrierePromoCard from "./capcarriere/CapCarrierePromoCard";
 import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 import "./PublicJobDetailPage.css";
 import { countRecruiterOfferView } from "./lib/recruiterOffers";
@@ -304,6 +305,7 @@ export default function PublicJobDetailPage() {
         </Link>
       </div>
 
+      <CapCarrierePromoCard job={job} />
       <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
       </aside>
 

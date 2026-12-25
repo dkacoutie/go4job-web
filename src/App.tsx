@@ -25,6 +25,9 @@ import MetaPixelTracker from "./components/MetaPixelTracker";
 import ConsentBanner from "./components/ConsentBanner";
 import AmaGuide from "./components/guide/AmaGuide";
 import ShareReferralCapture from "./components/share/ShareReferralCapture";
+import { isCapCarriere } from "./lib/brand";
+
+const CapCarriereApp = lazy(() => import("./capcarriere/CapCarriereApp"));
 
 const AuthPage = lazy(() => import("./AuthPage"));
 const AlertLandingPage = lazy(() => import("./AlertLandingPage"));
@@ -177,6 +180,15 @@ function PublicLayout({ children }: { children?: ReactNode }) {
 }
 
 export default function App() {
+  // capcarriere.go4jobapp.com : site CapCarriere (voir src/lib/brand.ts).
+  if (isCapCarriere()) {
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <CapCarriereApp />
+      </Suspense>
+    );
+  }
+
   return (
     <ToastProvider>
       <PassProvider>

@@ -1,0 +1,29 @@
+{
+ "edition": "2026-12",
+ "mois": "décembre 2026",
+ "maj": "2026-12-25",
+ "envoyer": false,
+ "nouveautes": [],
+ "dates": [
+  {
+   "jour": "8 janv.",
+   "texte": "Europubhealth, santé publique, France"
+  },
+  {
+   "jour": "8 janv.",
+   "texte": "UCLouvain, pour les médecins, Belgique"
+  },
+  {
+   "jour": "14 janv.",
+   "texte": "Institut Polytechnique de Paris, France"
+  },
+  {
+   "jour": "15 janv.",
+   "texte": "Université Laval, volet engagement, Canada"
+  },
+  {
+   "jour": "15 janv.",
+   "texte": "Université Paris Cité, SMARTS-UP, France"
+  }
+ ]
+}

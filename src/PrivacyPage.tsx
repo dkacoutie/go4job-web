@@ -1,5 +1,6 @@
 import { usePageMeta } from "./lib/usePageMeta";
 import "./App.css";
+import { IA_OUVERTE } from "./capcarriere/nouveau/ouverture.ts";
 
 export default function PrivacyPage() {
   usePageMeta({
@@ -11,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <div className="app-narrow">
       <h1>Politique de confidentialité</h1>
-      <p>Dernière mise à jour : avril 2026</p>
+      <p>Dernière mise à jour : décembre 2026</p>
 
       <h2>1. Données collectées</h2>
       <p>JobRadar peut collecter les données nécessaires au fonctionnement du service :</p>
@@ -51,6 +52,34 @@ export default function PrivacyPage() {
         téléphone, vos liens et votre adresse sont retirés avant l'envoi. Le résultat vous est montré : vous
         le relisez, et c'est vous qui décidez de l'envoyer.
       </p>
+      <h3>« Étudier à l'étranger » sur CapCarrière</h3>
+      {IA_OUVERTE ? null : (
+        <p>
+          Les textes et l'entraînement à l'entretien avec l'IA ne sont pas ouverts pour le moment : aucune de vos réponses
+          n'est transmise à une IA depuis cette partie du site. Les deux derniers points s'appliqueront à leur ouverture.
+        </p>
+      )}
+      <ul>
+        <li>
+          Vos réponses au parcours, votre CV, vos textes, vos notes et votre nationalité sont gardés
+          sur votre appareil. Un bulletin ou un CV que vous faites lire est lu sur votre appareil.
+        </li>
+        <li>
+          Si vous avez un compte, la liste de vos écoles, l'état de vos pièces, vos dates de dépôt et
+          les réponses des écoles y sont aussi gardés. Vous pouvez tout effacer depuis votre dossier.
+        </li>
+        <li>
+          Quand vous demandez un texte ou un retour sur l'entretien, votre parcours est lu par
+          l'IA d'OpenAI, aux États-Unis, après retrait des informations citées plus haut. OpenAI indique ne
+          pas s'en servir pour entraîner ses modèles et garder ses journaux de sécurité 30 jours au plus,
+          sauf obligation légale. Un détail inhabituel peut rester : relisez avant d'envoyer. Il faut avoir
+          18 ans.
+        </li>
+        <li>
+          La réponse à voix haute est transformée en texte par votre navigateur ou votre téléphone,
+          selon les règles de son éditeur. CapCarrière ne reçoit que le texte.
+        </li>
+      </ul>
 
       <h2>4. Partage des données</h2>
       <p>

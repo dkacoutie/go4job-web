@@ -1,3 +1,4 @@
+import { isCapCarriere } from "./lib/brand";
 import { useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabaseClient";
 import { usePageMeta } from "./lib/usePageMeta";
@@ -18,7 +19,7 @@ const SUBJECTS: SubjectOption[] = [
 
 const WHATSAPP_LINK =
   "https://wa.me/2250151676767?text=" +
-  encodeURIComponent("Bonjour, j’ai une question sur JobRadar : ");
+  encodeURIComponent(`Bonjour, j’ai une question sur ${isCapCarriere() ? "CapCarrière" : "JobRadar"} : `);
 
 type FormState = {
   name: string;
@@ -59,7 +60,7 @@ function mapContactError(message: string) {
 export default function ContactPage() {
   usePageMeta({
     title: "Contact",
-    description: "Une question sur JobRadar, une offre ou ton compte ? Écris à l'équipe depuis ce formulaire.",
+    description: isCapCarriere() ? "Une question sur tes études à l'étranger, ton dossier ou ton compte ? Écris à l'équipe depuis ce formulaire." : "Une question sur JobRadar, une offre ou ton compte ? Écris à l'équipe depuis ce formulaire.",
     path: "/contact",
   });
   const [form, setForm] = useState<FormState>(INITIAL_STATE);

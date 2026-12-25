@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
+import { isCapCarriere } from "./lib/brand";
 import { useSession } from "./lib/useSession";
 import { trackLogin, trackSignUp } from "./lib/analytics";
 import { trackMetaEvent } from "./lib/metaPixel";
 import { QUICK_ALERT_FINISH_PATH, readPendingAlert, trackFunnel } from "./lib/quickAlert";
 import { JobRadarBrand } from "./components/PublicHeader";
 import { GUIDE_AVATAR_URL, TRUST_LINE } from "./lib/jobradarVoice";
+import capCarriereLogo from "./assets/capcarriere-logo.png";
 import "./AuthPage.css";
 
 type AuthLocationState = {
@@ -94,10 +96,13 @@ export default function AuthPage() {
     const st = (location.state ?? {}) as AuthLocationState;
     if (isSafeInternalPath(st.from)) return st.from;
 
+    // Sur l'adresse CapCarrière, les pages JobRadar renvoient vers jobradar.go4jobapp.com :
+    // on ramène donc le candidat dans son espace Études en France.
+    const surCapCarriere = isCapCarriere();
     const stored = readStoredRedirect();
-    if (stored) return stored;
+    if (stored && !(surCapCarriere && stored.startsWith("/jobradar"))) return stored;
 
-    return "/jobradar/feed";
+    return surCapCarriere ? "/etudes/espace" : "/jobradar/feed";
   }, [location.state, pendingAlert]);
 
   useEffect(() => {
@@ -260,7 +265,7 @@ export default function AuthPage() {
         return;
       }
 
-      setInfoMsg("C’est envoyé. Ouvre l’e-mail pour choisir un nouveau mot de passe (regarde aussi dans les spams).");
+      setInfoMsg(isCapCarriere() ? "C’est envoyé. Ouvrez l’e-mail pour choisir un nouveau mot de passe (regardez aussi dans les spams)." : "C’est envoyé. Ouvre l’e-mail pour choisir un nouveau mot de passe (regarde aussi dans les spams).");
     } finally {
       setBusy(false);
     }
@@ -284,20 +289,29 @@ export default function AuthPage() {
     scrollAuthCardIntoView();
   };
 
+  // Sur l'adresse CapCarrière, la page garde l'habillage et le vouvoiement de CapCarrière.
+  const cc = isCapCarriere();
+
   return (
-    <div className={`auth-shell auth-shell--v2${quickSignup && mode === "signup" ? " auth-shell--quick" : ""}`}>
+    <div className={`auth-shell auth-shell--v2${cc ? " auth-shell--cc" : ""}${quickSignup && mode === "signup" ? " auth-shell--quick" : ""}`}>
       <div className="auth-top">
         <button
           type="button"
           className="auth-brand"
           onClick={() => navigate("/")}
-          aria-label="JobRadar, retour à l'accueil"
+          aria-label={cc ? "CapCarrière, retour à l'accueil" : "JobRadar, retour à l'accueil"}
         >
-          <JobRadarBrand />
+          {cc ? <img src={capCarriereLogo} alt="CapCarrière" width={70} height={53} /> : <JobRadarBrand />}
         </button>
-        <button type="button" className="auth-topLink" onClick={() => navigate("/offres")}>
-          Voir les offres sans compte
-        </button>
+        {cc ? (
+          <button type="button" className="auth-topLink" onClick={() => navigate("/etudes")}>
+            Voir les formations et les bourses
+          </button>
+        ) : (
+          <button type="button" className="auth-topLink" onClick={() => navigate("/offres")}>
+            Voir les offres sans compte
+          </button>
+        )}
       </div>
 
       <div className="auth-main">
@@ -324,7 +338,11 @@ export default function AuthPage() {
           </div>
 
           <h1 className="auth-title">
-            {mode === "signup"
+            {cc
+              ? mode === "signup"
+                ? "Crée ton compte gratuit"
+                : "Bon retour sur CapCarrière"
+              : mode === "signup"
               ? passPurchase
                 ? "Crée ton compte pour activer ton pass"
                 : quickSignup
@@ -334,7 +352,11 @@ export default function AuthPage() {
           </h1>
 
           <p className="sub">
-            {mode === "signup"
+            {cc
+              ? mode === "signup"
+                ? "Une minute suffit. Ton compte garde ta liste d'écoles, tes pièces et tes dates, pour les retrouver sur un autre appareil."
+                : "Retrouve ton dossier : tes formations, tes pièces et tes dates."
+              : mode === "signup"
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : quickSignup
@@ -450,6 +472,33 @@ export default function AuthPage() {
           </form>
         </aside>
 
+        {cc ? (
+          <section className="hero" aria-label="Ce que ton compte t'apporte">
+            <div className="hero-content">
+              <div className="auth-ama">
+                <img src={GUIDE_AVATAR_URL} alt="Ama, assistante IA" width={64} height={64} decoding="async" />
+                <p>
+                  <strong>Retrouve ton dossier sur tous tes appareils</strong> : ta liste d'écoles, tes pièces et tes dates.
+                </p>
+              </div>
+              <ul className="auth-benefits">
+                <li>
+                  <strong>Tes formations et tes bourses</strong>
+                  <span>Celles que tu as choisies en France, au Canada ou en Belgique, avec leur date limite.</span>
+                </li>
+                <li>
+                  <strong>Tes pièces à réunir</strong>
+                  <span>Ce qui est prêt, ce qu'il faut encore demander, et ce qui va expirer.</span>
+                </li>
+                <li>
+                  <strong>Tes dépôts et les réponses</strong>
+                  <span>La date de chaque envoi, puis ce que l'école a répondu.</span>
+                </li>
+              </ul>
+              <p className="auth-trust">Tu relis et tu envoies tes textes toi-même. Rien ne part sans toi.</p>
+            </div>
+          </section>
+        ) : (
         <section className="hero" aria-label="Ce que ton compte t'apporte">
           <div className="hero-content">
             <div className="auth-ama">
@@ -475,6 +524,7 @@ export default function AuthPage() {
             <p className="auth-trust">{TRUST_LINE}</p>
           </div>
         </section>
+        )}
       </div>
     </div>
   );

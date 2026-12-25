@@ -227,7 +227,11 @@ Deno.serve(async (req) => {
     .gt("ends_at", nowIso)
     .maybeSingle();
 
-  if (activePass?.id) {
+  // CapCarriere (plans cc_*) : un pass JobRadar actif n'empeche pas d'acheter
+  // un pack ; les jours JobRadar s'ajoutent alors a la fin du pass.
+  const isCapCarriere = plan.code.startsWith("cc_");
+
+  if (activePass?.id && !isCapCarriere) {
     return json(409, {
       ok: false,
       error: "pass_already_active",
@@ -280,6 +284,9 @@ Deno.serve(async (req) => {
   }
 
   const reference = buildReference(plan.code);
+  // Retour apres paiement sur le site CapCarriere quand l'adresse est reglee.
+  const ccCallback = normalizeBaseUrl(clean(Deno.env.get("CAPCARRIERE_CALLBACK_URL")));
+  const callbackForPlan = isCapCarriere && ccCallback ? ccCallback : callbackUrl;
   if (!webhookUrl) {
     console.warn("paystack_initialize: missing PAYSTACK_WEBHOOK_URL");
   }
@@ -300,7 +307,7 @@ Deno.serve(async (req) => {
     price_id: price.id,
     country_group: price.country_group,
     reference,
-    callback_url: callbackUrl,
+    callback_url: callbackForPlan,
     webhook_url: webhookUrl || null,
     test_mode: isTestMode,
     partner_referral: partnerReferral,
@@ -333,14 +340,14 @@ Deno.serve(async (req) => {
     amount: paystackAmount(payment.amount_minor, payment.currency),
     currency: payment.currency,
     reference,
-    callback_url: callbackUrl,
+    callback_url: callbackForPlan,
     metadata: {
       user_id: userId,
       payment_id: payment.id,
       plan_code: plan.code,
       plan_name: plan.name,
       price_id: price.id,
-      source: "jobradar",
+      source: isCapCarriere ? "capcarriere" : "jobradar",
       partner_referral_code: partnerReferralCode,
       partner_referral_source_path: partnerReferralSourcePath,
     },
