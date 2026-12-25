@@ -39,7 +39,8 @@ export default function CapCarriereParcoursPage() {
       onOuvrir={(fiches, reponses) => {
         const d = lireDossier();
         garderDossier(ajouter({ ...d, profil: profilDepuisReponses(d.profil, reponses) }, fiches.map(depuisFiche)).dossier);
-        navigate(CHEMINS.espace);
+        // Le dossier s'ouvre sur les formations qu'il vient de choisir, pas sur un formulaire.
+        navigate(`${CHEMINS.espace}?vue=formations`);
       }}
     />
   );
