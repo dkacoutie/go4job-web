@@ -25,6 +25,7 @@ import MetaPixelTracker from "./components/MetaPixelTracker";
 import ConsentBanner from "./components/ConsentBanner";
 import AmaGuide from "./components/guide/AmaGuide";
 import ShareReferralCapture from "./components/share/ShareReferralCapture";
+import ScrollToTop from "./components/ScrollToTop";
 
 const AuthPage = lazy(() => import("./AuthPage"));
 const AlertLandingPage = lazy(() => import("./AlertLandingPage"));
@@ -182,6 +183,7 @@ export default function App() {
       <PassProvider>
         <BrowserRouter>
           <PartnerReferralProvider>
+            <ScrollToTop />
             <AnalyticsTracker />
             <MetaPixelTracker />
             <ConsentBanner />
