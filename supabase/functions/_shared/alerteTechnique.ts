@@ -24,6 +24,8 @@ const PHRASES: Record<string, (n: number) => string> = {
   paiement_en_double: (n) => `${n} client${n > 1 ? "s ont" : " a"} payé deux fois la même offre : remboursement à décider`,
   paiement_montant_different: (n) => `${n} paiement${n > 1 ? "s" : ""} reçu${n > 1 ? "s" : ""} avec un montant différent du prix`,
   paystack_pass_activation_failed: (n) => `${n} paiement${n > 1 ? "s" : ""} reçu${n > 1 ? "s" : ""} sans ouverture de l'accès`,
+  nettoyage_retenu: (n) => `Nettoyage des offres arrêté pour ${n} source${n > 1 ? "s" : ""} : bien plus d'offres à fermer que prévu, rien n'a été fermé`,
+  nettoyage_lecture_suspendue: (n) => `Lecture des dates limites suspendue pour ${n} source${n > 1 ? "s" : ""} : trop de nouvelles offres déjà passées`,
   emails_refuses: (n) => `${n} e-mail${n > 1 ? "s" : ""} refusé${n > 1 ? "s" : ""} par le service d'envoi en 24 heures`,
 };
 

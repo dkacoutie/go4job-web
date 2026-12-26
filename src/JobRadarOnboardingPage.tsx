@@ -1292,13 +1292,13 @@ export default function JobRadarOnboardingPage() {
         </div>
         <div className="jrOnbBenefitCard">
           <strong>Le pass, si tu veux aller plus vite</strong>
-          <span>Ama écrit ton e-mail au recruteur. Gratuit pour une offre par semaine, 30 e-mails avec le pass de 30 jours. Tu paies une seule fois.</span>
+          <span>Ama écrit ta candidature. Une par semaine est gratuite, 30 avec le pass de 30 jours. Tu paies une seule fois.</span>
         </div>
       </div>
       <div className="jrOnbValuePanel">
         <h2>Le pass est facultatif.</h2>
         <p>
-          Tu peux continuer gratuitement dès maintenant. Si tu veux qu'Ama écrive plus d'e-mails aux recruteurs, les pass et leurs prix sont sur la page du pass.
+          Tu peux continuer gratuitement dès maintenant. Si tu veux qu'Ama écrive plus de candidatures, les pass et leurs prix sont sur la page du pass.
         </p>
         <div className="jrOnbActions">
           <button className="btn btnPrimary" type="button" onClick={() => navigate("/pass")}>

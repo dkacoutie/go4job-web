@@ -108,7 +108,7 @@ export const JOBRADAR_FLOW_STEPS: JobRadarFlowStep[] = [
     key: "unlock",
     label: "Le pass",
     eyebrow: "Étape 4",
-    description: "Facultatif : Ama écrit plus d'e-mails aux recruteurs pour toi, en un seul paiement. Les offres restent gratuites.",
+    description: "Facultatif : Ama écrit plus de candidatures pour toi, en un seul paiement. Les offres restent gratuites.",
     phase: "before_purchase",
   },
   {

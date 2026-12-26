@@ -530,6 +530,11 @@ function lienCandidatureSur(href: string): boolean {
  * moyen de postuler de l'offre (site ou e-mail). Sans href sûr, le lien garde
  * l'attribut data-postuler pour que la page appelle son propre bouton.
  */
+/** Offre fermée : le texte garde ses mots « Postuler », sans lien. */
+export function sansLienPostuler(html: string): string {
+  return html.replace(/<a\b[^>]*\bdata-postuler\b[^>]*>([\s\S]*?)<\/a>/gi, "$1");
+}
+
 export function lierMotPostuler(html: string, href: string | null | undefined): string {
   if (!html || !/postul|candidater/i.test(html)) return html;
   const cible = href && lienCandidatureSur(href) ? href : "";

@@ -129,7 +129,11 @@ for (const [code, nom, jours, prix, fin] of [["pass_7d", "7", 7, 1500, null], ["
   await sql`insert into billing_plan_prices (plan_id,currency,amount_minor) values (${p.id},'XOF',${prix})`;
   plans[code] = p.id;
 }
-await sql`insert into app_settings values ('jobradar_rappel_paiement', '{"approved":true}')`;
+const regler = async (v: Record<string, unknown> | null) => {
+  await sql`delete from app_settings`;
+  if (v) await sql`insert into app_settings values ('jobradar_rappel_paiement', ${sql.json(v as never)})`;
+};
+await regler({ approved: true, depuis: "2000-01-01" });
 const PRIX: Record<string, number> = { pass_7d: 1500, pass_30d: 3900, cc_eef: 9900 };
 const personne = async () => (await sql`insert into auth.users (email) values ('x') returning id`)[0].id as string;
 let n = 0;
@@ -279,6 +283,15 @@ await cas("Rappel : Paystack ne répond pas, ou paiement en cours, on se tait", 
 await cas("Rappel : jamais pour CapCarrière", async () => {
   await vider(); await essai(await personne(), "cc_eef", "abandoned", "abandoned");
   return { envoyes: [(await rappel()).envoyes, 0] };
+});
+
+await cas("Rappel : un paiement commencé avant l'allumage n'en reçoit pas", async () => {
+  await vider(); await essai(await personne(), "pass_30d", "abandoned", "abandoned"); await regler({ approved: true, depuis: new Date(Date.now() - 30 * 6e4).toISOString() });
+  const r = await rappel();
+  return { envoyes: [r.envoyes, 0], raison: [r.b.ecartes, { avant_allumage: 1 }] };
+});
+await cas("Rappel : éteint par le réglage, rien ne part", async () => {
+  await regler({ approved: false }); return { envoyes: [(await rappel()).envoyes, 0], raison: [(await rappel()).b.raison, "éteint"] };
 });
 
 for (const [nom, ok, d] of bilan) console.log(`${ok ? "OK " : "NON"} ${nom}${d ? ` (${d})` : ""}`);

@@ -233,7 +233,10 @@ serve(async (req) => {
     const { data, error } = await supabase.rpc("jobradar_public_sitemap_chunk_bounds", {
       p_chunk_size: CHUNK_SIZE,
     });
-    if (error) throw error;
+    // Base trop lente (26/12/2026 : 0,5 a 3,8 s pour une limite de 3 s) : le premier
+    // chunk existe toujours et suffit sous 50000 offres. On l'annonce plutot que de
+    // repondre 502 et de laisser Google sans plan du site.
+    if (error) console.error("public_sitemap: bornes indisponibles", error);
     const bounds = ((data ?? []) as Array<{ after_id: string }>).map((r) => r.after_id);
     const cursors: Array<string | null> = [null, ...bounds];
 

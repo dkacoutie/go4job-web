@@ -12,7 +12,8 @@
 // CapCarrière (codes cc_) n'en reçoivent jamais : autre produit, autre message.
 // Au plus un rappel par personne en 30 jours. Rien entre 20 h et 8 h (heure d'Abidjan).
 //
-// ÉTEINT tant que app_settings « jobradar_rappel_paiement » n'a pas approved = true.
+// ALLUME_DEPUIS (ci-dessous) : null = éteint; une date = allumé, pour les seuls paiements commencés après.
+// app_settings « jobradar_rappel_paiement » passe avant : approved false éteint, approved true allume.
 // dry_run par défaut ; protégé par CRON_SECRET.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
@@ -25,6 +26,7 @@ import { choisirRappels, contextePaiement, type PaiementLu } from "./choix.ts";
 const CLE = "ama_paiement_1";
 const SEGMENT = "payment_attempt_no_success";
 const REGLAGE = "jobradar_rappel_paiement";
+const ALLUME_DEPUIS: string | null = null;
 const CONFIRMATION = "SEND_JOBRADAR_PAYMENT_REMINDER_V1";
 const APP_URL = "https://jobradar.go4jobapp.com";
 const AVATAR_URL = `${APP_URL}/ama/ama-avatar.png`;
@@ -44,7 +46,7 @@ function autorise(req: Request) {
   return bearer === secret || (req.headers.get("x-cron-secret") ?? "").trim() === secret;
 }
 
-async function aRelancer(sb: SupabaseClient, limite: number, essai: boolean) {
+async function aRelancer(sb: SupabaseClient, limite: number, essai: boolean, debut: string | null) {
   const depuis = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
   const { data, error } = await sb
     .from("billing_payments")
@@ -64,11 +66,13 @@ async function aRelancer(sb: SupabaseClient, limite: number, essai: boolean) {
   const ecartes: Record<string, number> = {};
   const ecarter = (raison: string) => (ecartes[raison] = (ecartes[raison] ?? 0) + 1);
   for (const p of choisirRappels(lignes, Date.now())) {
+    if (debut && Date.parse(p.created_at) < Date.parse(debut)) { ecarter("avant_allumage"); continue; }
     if (retenus.length >= limite) break;
     const { data: compte, error: e1 } = await sb.auth.admin.getUserById(p.user_id);
     const email = net(compte?.user?.email);
     if (e1 || !email) { ecarter("sans_email"); continue; }
     const normal = email.toLowerCase();
+    if (/@(example\.com|go4jobapp\.com)$/.test(normal)) { ecarter("compte_interne"); continue; }
     const maintenant = new Date().toISOString();
     const [pass, prefs, stop, deja, profil] = await Promise.all([
       sb.from("billing_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", p.user_id).eq("status", "active").gt("ends_at", maintenant),
@@ -121,18 +125,20 @@ serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Réglage illisible : on se tait.
+  const { data: ligneReglage, error: eReglage } = await sb.from("app_settings").select("value").eq("key", REGLAGE).maybeSingle();
+  const reglage = (ligneReglage?.value ?? null) as { approved?: boolean; depuis?: string } | null;
+  const debut = reglage?.depuis ?? ALLUME_DEPUIS;
   if (!essai) {
-    // Réglage absent ou illisible : on se tait.
-    const { data } = await sb.from("app_settings").select("value").eq("key", REGLAGE).maybeSingle();
-    if ((data?.value as { approved?: boolean } | null)?.approved !== true) {
-      return json(200, { ok: true, dry_run: false, sent_count: 0, raison: "éteint : texte pas encore validé" });
+    if (eReglage || !(reglage?.approved ?? ALLUME_DEPUIS !== null)) {
+      return json(200, { ok: true, dry_run: false, sent_count: 0, raison: "éteint" });
     }
     const heure = new Date().getUTCHours();
     if (heure < 8 || heure >= 20) return json(200, { ok: true, dry_run: false, sent_count: 0, raison: "nuit : envoi au matin" });
   }
 
   try {
-    const { retenus, ecartes } = await aRelancer(sb, limite, essai);
+    const { retenus, ecartes } = await aRelancer(sb, limite, essai, debut);
     if (essai) return json(200, { ok: true, dry_run: true, would_send_count: retenus.length, ecartes });
     let envoyes = 0;
     const erreurs: string[] = [];

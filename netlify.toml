@@ -10,6 +10,15 @@
   # Environment variables > "This feature is available on paid plans").
   VITE_LOGO_DEV_TOKEN = "pk_Wjv_L8n9SMirp8Yg_fFbUQ"
 
+# Offre retirée : 410 pour les robots seulement (voir le fichier de la fonction).
+# Déclarée ici et pas dans son fichier : elle passe ainsi avant l'extension Prerender.
+[[edge_functions]]
+  function = "offre-retiree"
+  path = "/offres/*"
+
+  [edge_functions.header]
+  user-agent = "(Googlebot|Google-InspectionTool|bingbot|Applebot|DuckDuckBot|YandexBot|Qwantbot)"
+
 # JR-SEO-audit-20260812 : sitemap dynamique sur les offres qualifiees
 # (opportunite #1 de l'audit -- 0 offre dans l'ancien sitemap.xml statique
 # de 17 URL). Genere par la fonction Edge Supabase public_sitemap

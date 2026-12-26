@@ -11,6 +11,7 @@ on:
       - 'supabase/functions/_shared/parcoursAma/**'
       - 'supabase/functions/_shared/envoiBrevo.ts'
       - 'supabase/functions/_shared/alerteTechnique.ts'
+      - 'supabase/functions/_shared/alerteTechnique.ts'
   workflow_dispatch:
 
 jobs:
