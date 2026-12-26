@@ -505,3 +505,13 @@
   .offers-chips::-webkit-scrollbar { display: none; }
   .offers-chip { flex: 0 0 auto; }
 }
+
+.offers-guide {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #bfe8cf;
+  background: #effaf3;
+  font-size: 15px;
+  line-height: 1.45;
+}
