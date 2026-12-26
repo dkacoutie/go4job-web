@@ -70,6 +70,7 @@ export type Intent = {
   sauf?: string[]; // mots d'intitulé écartés pour ce métier
   texteMetier?: string; // le métier tel qu'écrit, pour le référentiel des métiers
   dico?: boolean; // métier reconnu par la liste METIERS ci-dessous
+  ouvert?: boolean; // « Tout types », « Tous les métiers » : toutes les offres du pays et du contrat choisis
   appris?: { mots: Set<string>; pays: Set<string>; pasSenior: boolean; pasStage: boolean }; // appris des « Pas pour moi »
 };
 
@@ -273,6 +274,87 @@ function findMetier(core: string[]): { heads: string[][]; used: Set<string>; sau
   return best ? { heads: best.heads, used: best.used, sauf: best.sauf.filter((t) => !core.includes(t)) } : null;
 }
 
+// ---------------------------------------------------------------- fautes de frappe
+
+// Saisie approximative (26/12/2026) : « Assitant » ne trouvait aucune offre.
+// Un mot du métier absent du vocabulaire connu est remplacé par le mot connu
+// le plus proche, à une lettre près (lettre en trop, en moins, changée ou
+// inversée), s'il garde la même première et la même dernière lettre et s'il
+// n'y a qu'un seul candidat. « acteur » ne devient donc jamais « facteur ».
+// Un mot bien écrit ne change jamais. Vaut pour toutes les alertes, tous pays.
+const VOCAB = new Map<string, string>();
+for (const list of METIERS) {
+  for (const v of list) {
+    for (const w of norm(v).split(" ")) {
+      if (!w || STOP.has(w)) continue;
+      const st = stem(w);
+      if (!VOCAB.has(st)) VOCAB.set(st, w);
+    }
+  }
+}
+for (const st of WEAK_WORDS) if (!VOCAB.has(st)) VOCAB.set(st, st);
+
+function uneLettrePres(a: string, b: string): boolean {
+  if (a === b) return false;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la === lb) {
+    const diff: number[] = [];
+    for (let i = 0; i < la; i++) if (a[i] !== b[i]) diff.push(i);
+    if (diff.length === 1) return true;
+    // deux lettres inversées (« asistnat »)
+    return diff.length === 2 && diff[1] === diff[0] + 1 && a[diff[0]] === b[diff[1]] && a[diff[1]] === b[diff[0]];
+  }
+  const [court, long] = la < lb ? [a, b] : [b, a];
+  let i = 0;
+  while (i < court.length && court[i] === long[i]) i++;
+  return court.slice(i) === long.slice(i + 1);
+}
+
+export function corrigerJeton(t: string): string {
+  if (t.length < 6 || /[0-9]/.test(t) || VOCAB.has(t) || LEVEL_WORDS.has(t) || GENERIC_WORDS.has(t)) return t;
+  let trouve: string | null = null;
+  for (const v of VOCAB.keys()) {
+    if (v.length < 5 || v[0] !== t[0] || v[v.length - 1] !== t[t.length - 1]) continue;
+    if (!uneLettrePres(t, v)) continue;
+    if (trouve && trouve !== v) return t; // deux candidats : on ne devine pas
+    trouve = v;
+  }
+  return trouve ?? t;
+}
+
+// Le texte du métier avec les mots corrigés (pour le référentiel des métiers).
+function corrigerTexte(texte: string): { texte: string; change: boolean } {
+  let change = false;
+  const mots = norm(texte).split(" ").filter(Boolean).map((w) => {
+    if (STOP.has(w)) return w;
+    const st = stem(w);
+    const c = corrigerJeton(st);
+    if (c === st) return w;
+    change = true;
+    return VOCAB.get(c) ?? c;
+  });
+  return { texte: mots.join(" "), change };
+}
+
+// « Tout types », « Tous les métiers », « N'importe quel poste », « All jobs » :
+// la personne veut toutes les offres de son pays et de son contrat.
+const OUVERT_DEBUT = /^(tou[st]e?s?|n importe|importe|peu importe|all|any|every|divers|indifferent)\b/;
+const OUVERT_MOTS = new Set([
+  "tout", "tous", "toute", "toutes", "type", "types", "genre", "genres", "domaine", "domaines",
+  "secteur", "secteurs", "metier", "metiers", "poste", "postes", "emploi", "emplois", "offre", "offres",
+  "job", "jobs", "confondu", "confondus", "confondue", "confondues", "n", "importe", "quel", "quelle",
+  "peu", "les", "le", "la", "de", "des", "d", "all", "any", "every", "kind", "kinds", "field", "fields",
+  "sector", "sectors", "work", "position", "positions", "divers", "diverses", "indifferent", "profil",
+  "profils", "opportunite", "opportunites", "travail", "travaux", "categorie", "categories", "et",
+]);
+export function estSaisieOuverte(texte: string): boolean {
+  const n = norm(texte);
+  if (!n || !OUVERT_DEBUT.test(n)) return false;
+  return n.split(" ").every((w) => OUVERT_MOTS.has(w) || OUVERT_MOTS.has(stem(w)));
+}
+
 // ---------------------------------------------------------------- pays
 
 const COUNTRY_NAMES: Record<string, string> = {
@@ -417,24 +499,34 @@ function nameSegments(name: string): { core: string; rest: string[] } {
 
 type Built = { heads: string[][]; qualifiers: string[]; contractHint: string | null; sauf?: string[]; texte: string; dico: boolean };
 
-function buildHeadAndQualifiers(coreText: string): Built | null {
-  const texte = coreText.replace(/^\s*(stage|stagiaire|alternance|alternant)\s+(en\s+|de\s+|d\s*'\s*)?/i, "").trim();
+function buildHeadAndQualifiers(coreText: string, allowWeak = false): Built | null {
+  const texteBrut = coreText.replace(/^\s*(stage|stagiaire|alternance|alternant)\s+(en\s+|de\s+|d\s*'\s*)?/i, "").trim();
   const contractHint = /^\s*(stage|stagiaire)\b/i.test(coreText) ? "stage"
     : /^\s*(alternance|alternant)\b/i.test(coreText) ? "alternance" : null;
-  const core = phraseTokens(coreText);
-  if (core.length === 0) return null;
+  const brut = phraseTokens(coreText);
+  if (brut.length === 0) return null;
+  // Fautes de frappe : le mot mal écrit est remplacé, et gardé aussi comme
+  // variante (une offre au titre mal écrit reste trouvée).
+  const core = brut.map(corrigerJeton);
+  const corrige = core.some((t, i) => t !== brut[i]);
+  const texte = corrige ? corrigerTexte(texteBrut).texte : texteBrut;
+  const garderBrut = (heads: string[][]) => corrige && brut.length <= 3 ? [...heads, brut] : heads;
+  if (allowWeak && core.length === 1 && WEAK_WORDS.has(core[0])) {
+    // « Assistant » seul : le mot doit ouvrir l'intitulé de l'offre.
+    return { heads: garderBrut([core]), qualifiers: [], contractHint, texte, dico: false };
+  }
   const metier = findMetier(core);
   if (metier) {
     const qualifiers = core.filter((t) => !metier.used.has(t) && !WEAK_WORDS.has(t));
-    return { heads: metier.heads, qualifiers, contractHint, sauf: metier.sauf, texte, dico: true };
+    return { heads: garderBrut(metier.heads), qualifiers, contractHint, sauf: metier.sauf, texte, dico: true };
   }
   // Métier inconnu du dictionnaire : les 2 premiers mots forment le métier,
   // le reste sert de domaine.
   if (core.length <= 2) {
     if (core.length === 1 && WEAK_WORDS.has(core[0])) return null;
-    return { heads: [core], qualifiers: [], contractHint, texte, dico: false };
+    return { heads: garderBrut([core]), qualifiers: [], contractHint, texte, dico: false };
   }
-  return { heads: [core.slice(0, 2)], qualifiers: core.slice(2).filter((t) => !WEAK_WORDS.has(t)), contractHint, texte, dico: false };
+  return { heads: garderBrut([core.slice(0, 2)]), qualifiers: core.slice(2).filter((t) => !WEAK_WORDS.has(t)), contractHint, texte, dico: false };
 }
 
 export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): Intent[] {
@@ -479,14 +571,21 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
     const isModeAlert = modeWords.length > 0 && modeWords.every((w) => MODE.has(w));
     const modeContract = isModeAlert ? (/freelance|independant/.test(norm(core)) ? "freelance" : /stage/.test(norm(core)) ? "stage" : /alternance/.test(norm(core)) ? "alternance" : /interim/.test(norm(core)) ? "interim" : null) : null;
     const modeRemote = isModeAlert && /teletravail|remote|distance/.test(norm(core));
-    let built = isModeAlert ? null : buildHeadAndQualifiers(core);
     const kw = clean(alert.keywords);
-    if (!built) {
+    // « Tout types », « Tous les métiers » : aucune restriction de métier.
+    const ouvert = !isModeAlert && estSaisieOuverte(core) &&
+      !kw.some((k) => !estSaisieOuverte(k) && phraseTokens(k).length > 0);
+    let built = isModeAlert || ouvert ? null : buildHeadAndQualifiers(core);
+    if (!built && !ouvert) {
       // Nom vide ou générique (« Télétravail », « Freelance ») : essayer les
       // mots-clés à plusieurs mots, puis le métier du profil.
-      const phrase = kw.find((k) => phraseTokens(k).length >= 2) ?? onb.desiredRole;
+      const phrase = kw.find((k) => phraseTokens(k).length >= 2) ?? (estSaisieOuverte(onb.desiredRole) ? "" : onb.desiredRole);
       built = phrase ? buildHeadAndQualifiers(phrase) : null;
+      // Dernier recours : un mot seul comme « Assistant » ou « Agent » devient le métier.
+      if (!built && !isModeAlert) built = buildHeadAndQualifiers(core, true);
+      if (!built && kw.length) built = buildHeadAndQualifiers(kw[0], true);
     }
+    if (ouvert) built = { heads: [], qualifiers: [], contractHint: null, texte: "", dico: false };
     if (!built) continue;
     const restText = rest.join(" ");
     const alertCodes = [...clean(alert.countries), String(alert.country ?? "")]
@@ -512,17 +611,28 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
       sauf: built.sauf ?? [],
       texteMetier: built.texte,
       dico: built.dico,
+      ouvert,
     });
   }
   intents.push(...alertIntents);
 
   // Le métier du profil compte aussi, sauf s'il est déjà contenu dans une
   // alerte plus précise (« chef de projet » dans « Chef de projet finance »).
-  if (onb.desiredRole) {
+  const roleOuvert = estSaisieOuverte(onb.desiredRole);
+  if (roleOuvert && !alertIntents.length) {
+    // Métier du profil « Tout types » et aucune alerte : toutes les offres du pays.
+    const g = geo([], onb.workModes);
+    intents.push({
+      label: onb.desiredRole, heads: [], qualifiers: [], boosts: [], excluded: [], ...g,
+      contracts: contractsFrom(onb.employmentTypes, null), level: levelOf(onb.experienceLevel),
+      sauf: [], texteMetier: "", dico: false, ouvert: true,
+    });
+  }
+  if (onb.desiredRole && !roleOuvert) {
     const roleTokens = phraseTokens(onb.desiredRole);
     const covered = alertIntents.some((i) => i.heads.some((h) => roleTokens.length > 0 && h.every((t) => roleTokens.includes(t))) ||
       roleTokens.every((t) => i.heads.some((h) => h.includes(t))));
-    const built = covered ? null : buildHeadAndQualifiers(onb.desiredRole);
+    const built = covered ? null : (buildHeadAndQualifiers(onb.desiredRole) ?? buildHeadAndQualifiers(onb.desiredRole, true));
     if (built) {
       const g = geo([], onb.workModes);
       intents.push({
@@ -559,7 +669,7 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
   // « achat ») doit ouvrir l'intitulé (3 premiers mots utiles) : dans
   // « Assistant RH, développement et communication », le métier est assistant RH.
   const usefulTitle = titleArr.filter((t) => /[a-z]/.test(t) && !GENERIC_WORDS.has(t) && !LEVEL_WORDS.has(t));
-  const head = intent.heads.find((h) => h.length === 1
+  const head = intent.ouvert ? [] as string[] : intent.heads.find((h) => h.length === 1
     ? usefulTitle.slice(0, 3).includes(h[0])
     : phraseIn(h, titleArr));
   if (!head) return { ok: false, score: 0, reasons, reject: "metier_absent_du_titre" };
@@ -568,8 +678,10 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
   if (appris && appris.mots.size && titleArr.some((t) => appris.mots.has(t) && !head.includes(t))) {
     return { ok: false, score: 0, reasons, reject: "appris_pas_pour_moi" };
   }
-  let score = 50;
-  reasons.push("metier_dans_titre");
+  // Saisie ouverte : toute offre du pays et du contrat convient, classée après
+  // les offres qui citent un vrai métier demandé.
+  let score = intent.ouvert ? 40 : 50;
+  reasons.push(intent.ouvert ? "toutes_offres" : "metier_dans_titre");
   if (intent.heads[0] && intent.heads[0] === head) score += 5;
 
   // 2. Mots exclus (intitulé + employeur)

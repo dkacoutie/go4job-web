@@ -88,7 +88,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v4_20261219";
+const CODE_VERSION = "rapprochement_v5_20261226";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -700,6 +700,48 @@ serve(async (req) => {
           diagnostics.notes.push(
             `targeted_pool: +${added} offres pertinentes ajoutees au vivier (${candidateJobs.length} au total)`,
           );
+        }
+      }
+
+      // Saisie ouverte (« Tout types ») : les offres récentes des pays choisis,
+      // sans filtre de métier, pour que la personne reçoive quand même des offres.
+      const ouverts = intents.filter((i) => i.ouvert);
+      if (ouverts.length) {
+        const ouvertMonde = ouverts.some((i) => !i.countries && !i.remoteOnly);
+        const paysOuverts = ouvertMonde ? null : Array.from(new Set(ouverts.flatMap((i) => [
+          ...(countryColumnValues(i.countries) ?? []),
+          ...(i.allowRemote ? ["REMOTE"] : []),
+        ])));
+        const runOuvert = () => {
+          let q = supabase
+            .from("jobs")
+            .select(JOB_SELECT_COLUMNS)
+            .eq("is_active", true)
+            .or("is_expired.eq.false,is_expired.is.null")
+            .in("job_status", ["active", "stale"]);
+          if (paysOuverts && paysOuverts.length) q = q.in("country", paysOuverts);
+          return q
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(200)
+            .returns<JobRow[]>();
+        };
+        let ouvertRes = await runOuvert();
+        if (ouvertRes.error && /timeout/i.test(ouvertRes.error.message)) {
+          await new Promise((r) => setTimeout(r, 1500));
+          ouvertRes = await runOuvert();
+        }
+        if (ouvertRes.error) {
+          diagnostics.notes.push(`open_pool_lookup_failed: ${ouvertRes.error.message}`);
+        } else {
+          const seen = new Set(candidateJobs.map((job) => job.id));
+          let added = 0;
+          for (const job of ouvertRes.data ?? []) {
+            if (seen.has(job.id)) continue;
+            seen.add(job.id);
+            candidateJobs.push(job);
+            added += 1;
+          }
+          diagnostics.notes.push(`open_pool: +${added} offres du pays (saisie ouverte)`);
         }
       }
 
