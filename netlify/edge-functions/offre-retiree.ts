@@ -1,7 +1,7 @@
 // Offre retirée : vraie réponse 410 aux moteurs de recherche (26/12/2026).
 //
-// Constat du 26/12/2026 : sur 818 fiches lues par Google en 24 h, environ 3 sur 4
-// n'existaient plus. Le site répondait 200 et Google devait ouvrir toute la page pour
+// Constat du 26/12/2026 : Google a lu 816 fiches en 24 h, dont 505 qui n'existaient
+// plus. Le site répondait 200 et Google devait ouvrir toute la page pour
 // lire « noindex ». Un 410 lui fait oublier l'adresse sans perdre son temps, et évite
 // à l'hébergeur de préparer une page pour rien.
 //
@@ -25,6 +25,7 @@ export default async function offreRetiree(request: Request): Promise<Response |
   const id = new URL(request.url).pathname.match(OFFRE)?.[1];
   const base = Netlify.env.get("VITE_SUPABASE_URL")?.trim();
   const cle = Netlify.env.get("VITE_SUPABASE_ANON_KEY")?.trim();
+  if (new URL(request.url).searchParams.has("essai")) return page("Essai", `id ${Boolean(id)}, base ${Boolean(base)}, cle ${Boolean(cle)}, categorie ${request.headers.get("netlify-agent-category")}`, 200);
   if (!id || !base || !cle) return undefined;
 
   try {
