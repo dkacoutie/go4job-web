@@ -78,7 +78,7 @@ export default function SubscriptionPage() {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [pageLoading, setPageLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
   useEffect(() => {
     if (!loading && !session) {
@@ -156,13 +156,13 @@ export default function SubscriptionPage() {
         <div className="subscription-hero__inner">
           <div className="subscription-hero__kicker">Pass JobRadar</div>
           <h1>Mon pass</h1>
-          <p>Les offres restent gratuites pour tous. Le pass te donne plus de candidatures prêtes. Ici, tu vois si ton pass est actif, jusqu’à quand, et tes paiements.</p>
+          <p>Ici, tu vois si ton pass est actif, jusqu'à quand, et ce que tu as payé.</p>
           <button
             type="button"
             className="btn btnOnDark subscription-hero__cta"
             onClick={() => navigate(hasActivePass ? "/jobradar/feed" : "/pass")}
           >
-            {hasActivePass ? "Voir les offres pour moi" : "Choisir ou prolonger mon pass"}
+            {hasActivePass ? "Voir les offres pour moi" : "Voir les pass"}
           </button>
         </div>
       </header>
@@ -189,9 +189,9 @@ export default function SubscriptionPage() {
             <div className="subscription-loading">Un instant…</div>
           ) : !currentPass ? (
             <div className="subscription-empty">
-              <div className="subscription-empty__title">Aucun pass actif</div>
+              <div className="subscription-empty__title">Pas de pass en ce moment</div>
               <div className="subscription-empty__text">
-                Tu utilises JobRadar gratuitement. Un pass est utile si tu veux préparer plus d’une candidature par semaine.
+                Tu utilises JobRadar gratuitement. Le pass sert si tu veux plus d'une candidature prête par semaine.
               </div>
             </div>
           ) : (
@@ -203,11 +203,11 @@ export default function SubscriptionPage() {
                   <strong>{passStatusDisplay ?? "Actif"}</strong>
                 </div>
                 <div className="subscription-pass__item">
-                  <span>Date d'activation</span>
+                  <span>Actif depuis</span>
                   <strong>{formatDate(currentPass.activated_at || currentPass.starts_at)}</strong>
                 </div>
                 <div className="subscription-pass__item">
-                  <span>Date d'expiration</span>
+                  <span>Jusqu'au</span>
                   <strong>{formatDate(currentPass.ends_at)}</strong>
                 </div>
                 <div className="subscription-pass__item">
@@ -222,9 +222,9 @@ export default function SubscriptionPage() {
         <section className="subscription-card">
           <div className="subscription-card__head">
             <div>
-              <h2>Gérer mon Pass JobRadar</h2>
+              <h2>Prendre ou prolonger un pass</h2>
               <p className="subscription-card__sub">
-                Vois les pass proposés, leur durée et leur prix.
+                Les durées et les prix, sur une seule page.
               </p>
             </div>
           </div>
@@ -233,7 +233,7 @@ export default function SubscriptionPage() {
             className="btn btnPrimary subscription-hero__cta"
             onClick={() => navigate("/pass")}
           >
-            Choisir ou prolonger mon pass
+            Voir les pass
           </button>
         </section>
 
@@ -242,7 +242,7 @@ export default function SubscriptionPage() {
             <div>
               <h2>Mes paiements</h2>
               <p className="subscription-card__sub">
-                Tes derniers paiements et pass activés.
+                Tes derniers paiements.
               </p>
             </div>
           </div>
@@ -251,9 +251,9 @@ export default function SubscriptionPage() {
             <div className="subscription-loading">Un instant…</div>
           ) : payments.length === 0 ? (
             <div className="subscription-empty">
-              <div className="subscription-empty__title">Aucun paiement enregistré</div>
+              <div className="subscription-empty__title">Aucun paiement</div>
               <div className="subscription-empty__text">
-                Tes paiements s’afficheront ici après l’activation d’un pass.
+                Si tu prends un pass, son reçu s'affiche ici.
               </div>
             </div>
           ) : (

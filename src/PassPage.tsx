@@ -11,17 +11,15 @@ export default function PassPage() {
   usePageMeta({
     title: "Pass JobRadar : jusqu'à 30 candidatures prêtes",
     description:
-      "Les offres JobRadar sont gratuites. Avec le pass, Ama prépare jusqu'à 30 candidatures : l'adresse du recruteur, l'objet, le message et la relance.",
+      "Les offres JobRadar sont gratuites. Avec le pass, Ama prépare jusqu'à 30 candidatures : l'objet, le message adapté au poste et la relance.",
     path: "/pass",
   });
   return (
     <div className="services pass-page">
       <header className="services-head pass-hero">
-        <h1>Postule à beaucoup plus d'offres, sans passer tes soirées à écrire.</h1>
+        <h1>Jusqu'à 30 candidatures prêtes à envoyer</h1>
         <p>
-          Tu choisis une offre. Ama te prépare l'e-mail de candidature avec l'adresse du recruteur,
-          l'objet et sa référence, et un message adapté au poste. Il te reste à le relire et à
-          l'envoyer avec ton CV. Sept jours plus tard, elle te prépare la relance.
+          Tu choisis l'offre. Ama écrit l'e-mail pour le recruteur, avec l'objet et un message adapté au poste. Tu relis, tu ajoutes ton CV, tu envoies. Sept jours après, ta relance est prête.
         </p>
       </header>
 
@@ -57,31 +55,27 @@ export default function PassPage() {
       <section className="pass-faq" aria-label="Questions fréquentes">
         <h2>Tes questions</h2>
         <details>
-          <summary>Le pass se renouvelle-t-il tout seul ?</summary>
+          <summary>Est-ce que je vais encore payer le mois prochain ?</summary>
           <p>
-            Non. Tu paies une fois. À la fin, tu reviens à la formule gratuite et tu gardes ton
-            compte, tes alertes et tes offres sauvegardées.
+            Non. Tu paies une fois. À la fin, tu gardes ton compte, tes alertes et tes candidatures, et tu continues gratuitement.
           </p>
         </details>
         <details>
-          <summary>Les offres sont-elles payantes ?</summary>
+          <summary>Je dois payer pour lire les offres ?</summary>
           <p>
-            Non. Toutes les offres et les alertes restent gratuites. Le pass sert seulement à
-            préparer plus de candidatures.
+            Non, jamais. Lire, postuler et recevoir les offres par e-mail, c'est gratuit. Le pass sert à préparer plus de candidatures.
           </p>
         </details>
         <details>
-          <summary>JobRadar me garantit-il un emploi ?</summary>
+          <summary>Est-ce que je suis sûr d'avoir un emploi ?</summary>
           <p>
-            Non. Ama t'aide à postuler plus vite et plus proprement, et le choix reste celui du
-            recruteur. JobRadar ne te demandera jamais d'argent pour obtenir un poste.
+            Non, et méfie-toi de ceux qui le promettent. Ama t'aide à postuler vite et bien, le recruteur choisit.
           </p>
         </details>
         <details>
           <summary>Et si le paiement ne passe pas ?</summary>
           <p>
-            Rien n'est activé et rien n'est débité tant que le paiement n'est pas confirmé. Tu peux
-            réessayer, ou <Link to="/contact">nous écrire</Link>. Voir aussi la{" "}
+            Si rien n'est débité, réessaie. Si l'argent est parti de ton téléphone, ne paie pas une deuxième fois : <Link to="/contact">écris-nous</Link>, on retrouve ton paiement. Voir aussi la{" "}
             <Link to="/refund-policy">politique de remboursement</Link>.
           </p>
         </details>

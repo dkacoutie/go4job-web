@@ -1,7 +1,7 @@
 import { type PaymentMarket, type PaymentMarketResolution } from "../lib/paymentMarket";
 
 const PAYMENT_PREFERENCE_ERROR_MESSAGE =
-  "Une erreur temporaire est survenue. Tu peux continuer et réessayer plus tard.";
+  "Ton choix n'est pas enregistré. Tu peux continuer quand même.";
 
 type PaymentMarketPanelProps = {
   resolution: PaymentMarketResolution;
@@ -69,13 +69,13 @@ export default function PaymentMarketPanel({
 
       <p className="payment-market-panel__note">
         {resolution.market === "eur"
-          ? "L’équivalent est affiché en euros. Le paiement est traité en francs CFA (FCFA). Montant exact affiché avant confirmation."
-          : "Le paiement est traité en francs CFA (FCFA). Montant exact affiché avant confirmation."}
+          ? "Le prix en euros est un équivalent. Le paiement se fait en francs CFA, et tu vois le montant exact avant de confirmer."
+          : "Le paiement se fait en francs CFA. Tu vois le montant exact avant de confirmer."}
       </p>
 
       {!canPersistPreference && (
         <p className="payment-market-panel__note">
-          Ton choix est gardé pour cette session. Connecte-toi pour l’enregistrer sur ton profil.
+          Ton choix est gardé pour cette visite.
         </p>
       )}
 

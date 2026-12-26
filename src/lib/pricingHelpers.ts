@@ -17,16 +17,16 @@ export type PaymentMethodBadge = {
 
 export const FEATURED_PLAN_CODE = "pass_30d";
 export const PRICING_SECTION_EYEBROW = "Plans JobRadar";
-export const PRICING_SECTION_TITLE = "Le pass pour préparer jusqu'à 30 candidatures";
+export const PRICING_SECTION_TITLE = "Combien de temps veux-tu chercher ?";
 export const PRICING_SECTION_SUBTITLE =
-  "Les offres restent gratuites. Le pass te donne jusqu'à 30 candidatures prêtes pendant la durée choisie. Tu paies une fois, rien ne se renouvelle tout seul.";
+  "Tu paies une fois. Rien ne se renouvelle tout seul.";
 export const PRICING_ACCESS_MESSAGE =
   "Jusqu'à 30 candidatures prêtes pendant toute la durée choisie.";
-export const PRICING_PRICE_NOTE = "Sans renouvellement automatique";
+export const PRICING_PRICE_NOTE = "Tu paies une seule fois";
 export const PRICING_REASSURANCE_MESSAGE =
-  "Paiement unique · Carte ou Mobile Money · Aucun renouvellement automatique";
+  "Par Mobile Money ou par carte";
 export const PRICING_CURRENCY_MESSAGE =
-  "Le paiement est traité en francs CFA (FCFA). Montant exact affiché avant confirmation.";
+  "Le paiement se fait en francs CFA. Tu vois le montant exact avant de confirmer.";
 export const PRICING_MODEL_TITLE = "Une tarification claire, pensée pour durer";
 export const PRICING_MODEL_TEXT =
   "Choisis la durée qui correspond à ton rythme : ton accès est activé après confirmation du paiement, sans renouvellement automatique.";
@@ -55,35 +55,35 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass Découverte",
     durationLabel: "7 jours",
     shortLine: "Pour te faire ton propre avis",
-    headline: "7 jours de candidatures prêtes, jusqu'à 30.",
+    headline: "Jusqu'à 30 candidatures prêtes en 7 jours.",
     description:
-      "Pour une semaine où tu veux postuler à beaucoup d'offres d'un coup.",
+      "Pour postuler à beaucoup d'offres cette semaine.",
     badge: "Disponible",
     badgeTone: "available",
     launchNote: PRICING_PRICE_NOTE,
-    ctaLabel: "Activer 7 jours",
+    ctaLabel: "Prendre 7 jours",
   },
   pass_30d: {
     title: "Pass Actif",
     durationLabel: "30 jours",
     shortLine: "Pour une recherche active et organisée",
-    headline: "30 jours de candidatures prêtes, jusqu'à 30 par mois.",
-    description: "Pour chaque offre, l'e-mail est prêt : l'adresse, l'objet, le message et la relance à 7 jours.",
+    headline: "Jusqu'à 30 candidatures prêtes en 30 jours.",
+    description: "Pour une vraie recherche, avec la relance prête 7 jours après chaque envoi.",
     badge: "Recommandé",
     badgeTone: "featured",
     launchNote: PRICING_PRICE_NOTE,
-    ctaLabel: "Activer 30 jours",
+    ctaLabel: "Prendre 30 jours",
   },
   pass_90d: {
     title: "Pass Avantage",
     durationLabel: "90 jours",
     shortLine: "Pour suivre ta recherche sur la durée",
-    headline: "90 jours de candidatures prêtes, jusqu'à 30 par mois.",
-    description: "Pour une recherche qui prend plusieurs mois, au meilleur prix par jour.",
+    headline: "Jusqu'à 30 candidatures prêtes par mois, pendant 90 jours.",
+    description: "Pour une recherche longue, au prix par jour le plus bas.",
     badge: "Disponible",
     badgeTone: "available",
     launchNote: PRICING_PRICE_NOTE,
-    ctaLabel: "Activer 90 jours",
+    ctaLabel: "Prendre 90 jours",
   },
 };
 
@@ -102,7 +102,7 @@ export function getPlanMarketing(
       badge: "Disponible",
       badgeTone: "available",
       launchNote: PRICING_PRICE_NOTE,
-      ctaLabel: "Activer ce Pass",
+      ctaLabel: "Prendre ce pass",
     }
   );
 }

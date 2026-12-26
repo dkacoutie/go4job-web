@@ -56,9 +56,12 @@ type PricingPlansBlockProps = {
   postCheckoutPrimaryLabel?: string;
 };
 
-const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
-const GENERIC_PAYMENT_ERROR =
-  "Le paiement n’a pas pu être finalisé. Aucun montant n’a été débité. Réessaie ou contacte le support.";
+const GENERIC_SERVER_ERROR = "Les pass ne s'affichent pas. Réessaie dans une minute.";
+// Avant l'ouverture de la page de paiement : rien n'a pu être débité.
+const PAYMENT_OPEN_ERROR = "La page de paiement ne s'ouvre pas. Rien n'a été débité. Réessaie dans une minute.";
+// Au retour du paiement : l'argent est peut-être déjà parti, on ne dit pas le contraire.
+const PAYMENT_CHECK_ERROR =
+  "Je ne vois pas encore ton paiement. Si l'argent est parti de ton téléphone, ne paie pas une deuxième fois : ton pass s'active dès que c'est confirmé. Rien après 30 minutes ? Écris-nous.";
 
 export default function PricingPlansBlock({
   title = PRICING_SECTION_TITLE,
@@ -172,7 +175,7 @@ export default function PricingPlansBlock({
 
     const runVerify = async () => {
       setIsVerifying(true);
-      setInfoMsg("V\u00e9rification du paiement en cours...");
+      setInfoMsg("Je vérifie ton paiement…");
       setErrorMsg(null);
       setShowPostCheckout(false);
 
@@ -181,18 +184,18 @@ export default function PricingPlansBlock({
       });
 
       if (error) {
-        setErrorMsg(GENERIC_PAYMENT_ERROR);
+        setErrorMsg(PAYMENT_CHECK_ERROR);
       } else if (data?.ok) {
         setInfoMsg(
           data?.status === "paid_test"
-            ? "Ton pass est actif (test). Ton accès JobRadar est maintenant activé. Tu peux consulter les offres recommandées et configurer tes alertes."
-            : "Ton pass est actif. Ton accès JobRadar est maintenant activé. Tu peux consulter les offres recommandées et configurer tes alertes. Aucun renouvellement automatique."
+            ? "Pass de test actif."
+            : "C'est payé, ton pass est actif. Choisis une offre et touche « Préparer ma candidature »."
         );
         setShowPostCheckout(true);
         clearPartnerReferral();
         await refreshPass();
       } else {
-        setErrorMsg(GENERIC_PAYMENT_ERROR);
+        setErrorMsg(PAYMENT_CHECK_ERROR);
       }
 
       setIsVerifying(false);
@@ -204,7 +207,7 @@ export default function PricingPlansBlock({
 
   const paymentsEnabled = settings?.payments_enabled !== false;
   const maintenanceMessage =
-    settings?.maintenance_message || "Paiements temporairement indisponibles.";
+    settings?.maintenance_message || "Le paiement est en pause. Reviens un peu plus tard.";
   const isBusy = isCheckingOut || isVerifying;
   const checkoutPrimaryTo =
     postCheckoutPrimaryTo ??
@@ -218,14 +221,14 @@ export default function PricingPlansBlock({
       await paymentMarket.setPreference(market);
       setInfoMsg(
         market === "eur"
-          ? "Ton choix EUR est enregistré pour l'affichage. Le paiement en ligne reste facturé en FCFA (XOF)."
-          : "Ton choix XOF est enregistré."
+          ? "Les prix s'affichent en euros. Le paiement se fait en francs CFA."
+          : "Les prix s'affichent en francs CFA."
       );
       setErrorMsg(null);
     } catch (error) {
       console.error("[JobRadar] payment preference save failed", error);
       setErrorMsg(
-        "Impossible d'enregistrer ta préférence pour l'instant. Tu peux continuer : le paiement reste en FCFA (XOF)."
+        "Ton choix n'est pas enregistré. Tu peux continuer quand même."
       );
     }
   };
@@ -241,12 +244,12 @@ export default function PricingPlansBlock({
     if (isSubmittingRef.current || isBusy || busyCode) return;
     if (!price) return;
     if (!paystackEnabled) {
-      setErrorMsg("Le paiement est temporairement indisponible. Réessaie dans quelques instants.");
+      setErrorMsg("Le paiement ne répond pas. Réessaie dans quelques minutes.");
       return;
     }
 
     if (hasActivePass) {
-      setInfoMsg("Ton acc\u00e8s JobRadar est d\u00e9j\u00e0 actif. Tu peux l'utiliser maintenant.");
+      setInfoMsg("Ton pass est déjà actif. Choisis une offre.");
       setShowPostCheckout(true);
       return;
     }
@@ -259,7 +262,7 @@ export default function PricingPlansBlock({
 
     const pendingRef = sessionStorage.getItem("paystack_ref");
     if (pendingRef) {
-      setInfoMsg("Un paiement est d\u00e9j\u00e0 en cours. Termine-le avant d'en d\u00e9marrer un autre.");
+      setInfoMsg("Un paiement est déjà en cours. Termine-le avant d'en commencer un autre.");
       setShowPostCheckout(false);
       return;
     }
@@ -303,7 +306,7 @@ export default function PricingPlansBlock({
       });
 
       if (error) {
-        setErrorMsg(GENERIC_PAYMENT_ERROR);
+        setErrorMsg(PAYMENT_OPEN_ERROR);
       } else if (data?.ok && data?.authorization_url) {
         if (data?.reference) {
           sessionStorage.setItem("paystack_ref", data.reference as string);
@@ -311,7 +314,7 @@ export default function PricingPlansBlock({
         setInfoMsg("Ouverture du paiement sécurisé…");
         window.location.assign(data.authorization_url as string);
       } else {
-        setErrorMsg(GENERIC_PAYMENT_ERROR);
+        setErrorMsg(PAYMENT_OPEN_ERROR);
       }
     } finally {
       setBusyCode(null);
@@ -354,7 +357,7 @@ export default function PricingPlansBlock({
         </div>
       )}
       {!paystackEnabled && (
-        <div className="pricing-error">Le paiement est temporairement indisponible. Réessaie dans quelques instants.</div>
+        <div className="pricing-error">Le paiement ne répond pas. Réessaie dans quelques minutes.</div>
       )}
       {errorMsg && <div className="pricing-error" role="alert">{errorMsg}</div>}
       {infoMsg && <div className="pricing-info">{infoMsg}</div>}
@@ -362,7 +365,7 @@ export default function PricingPlansBlock({
       {showIntent && intendedPlan && (
         <div className="pricing-intent" ref={intentRef} role="status">
           <p>
-            <strong>Dernière étape :</strong> active ton{" "}
+            <strong>Dernière étape :</strong> prends ton{" "}
             {intendedPlan.marketing.title} ({intendedPlan.marketing.durationLabel})
             {intendedPlan.displayPrice ? ` : ${intendedPlan.displayPrice.primaryLabel}` : ""}.
           </p>
@@ -372,7 +375,7 @@ export default function PricingPlansBlock({
             disabled={!intendedPlan.canBuy || busyCode === intendedPlan.plan.code || isBusy}
             onClick={() => onBuy(intendedPlan.plan, intendedPlan.price)}
           >
-            {busyCode === intendedPlan.plan.code || isBusy ? "Traitement en cours..." : "Payer et activer mon pass"}
+            {busyCode === intendedPlan.plan.code || isBusy ? "Un instant…" : "Payer mon pass"}
           </button>
         </div>
       )}
@@ -391,7 +394,7 @@ export default function PricingPlansBlock({
             className="pricing-success-actions__secondary"
             onClick={() => navigate(postCheckoutSecondaryTo)}
           >
-            Gérer mon accès JobRadar
+            Voir mon pass
           </button>
         </div>
       )}
@@ -459,8 +462,8 @@ export default function PricingPlansBlock({
                       <strong>{plan.duration_days} jours</strong>
                     </div>
                     <div className="pricing-card__detail">
-                      <span>{"Acc\u00e8s"}</span>
-                      <strong>Complet</strong>
+                      <span>{"Paiement"}</span>
+                      <strong>Une seule fois</strong>
                     </div>
                   </div>
 
@@ -471,7 +474,7 @@ export default function PricingPlansBlock({
                     onClick={() => onBuy(plan, price)}
                   >
                     {busyCode === plan.code || isBusy
-                      ? "Traitement en cours..."
+                      ? "Un instant…"
                       : displayPrice?.ctaLabel ?? marketing.ctaLabel}
                   </button>
 
@@ -483,11 +486,11 @@ export default function PricingPlansBlock({
 
           <p className="pricing-card__footnote">{PRICING_CURRENCY_MESSAGE}</p>
 
-          <section className="pricing-payments" aria-label={"Moyens de paiement accept\u00e9s"}>
+          <section className="pricing-payments" aria-label={"Comment payer"}>
             <div className="pricing-payments__head">
-              <div className="pricing-payments__title">{"Moyens de paiement accept\u00e9s"}</div>
+              <div className="pricing-payments__title">{"Comment payer"}</div>
               <div className="pricing-payments__sub">
-                {"Paiement s\u00e9curis\u00e9 par carte bancaire (Visa, Mastercard) ou Mobile Money (Orange Money, MTN MoMo, Wave)."}
+                {"Orange Money, MTN MoMo, Wave, Visa ou Mastercard, sur la page sécurisée de Paystack."}
               </div>
             </div>
             <div className="pricing-payments__logos">

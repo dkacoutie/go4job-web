@@ -220,7 +220,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
   const freeLine = quota
     ? quota.has_pass
-      ? `Ton pass est actif : ${Math.max(quota.pass_cap - quota.used_30d, 0)} candidatures prêtes encore disponibles sur 30 jours.`
+      ? `Ton pass est actif : ${Math.max(quota.pass_cap - quota.used_30d, 0)} candidatures prêtes encore disponibles.`
       : quota.free_left > 0
         ? "Ta candidature prête gratuite de la semaine est disponible."
         : `Ta candidature gratuite de la semaine est utilisée. La prochaine arrive le ${formatDateFr(quota.next_free_at)}.`
