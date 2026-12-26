@@ -47,6 +47,13 @@ type FetchFranceTravailItemsOptions = {
  */
 const FRANCE_TRAVAIL_RANGE_CEILING = 3149;
 
+/**
+ * Le debut de la plage ne peut pas depasser 3000 (« La position de debut doit
+ * etre inferieure ou egale a 3000 », 400, constate le 23/12/2026). Au-dela,
+ * le segment est considere comme lu et le curseur revient a 0.
+ */
+const FRANCE_TRAVAIL_START_CEILING = 3000;
+
 function safeStr(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value === "string") {
@@ -336,7 +343,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
 
   const items: FranceTravailApiItem[] = [];
   const requestedStartOffset = Math.max(0, Math.trunc(options.startOffset ?? 0));
-  const startOffset = requestedStartOffset > FRANCE_TRAVAIL_RANGE_CEILING
+  const startOffset = requestedStartOffset > FRANCE_TRAVAIL_START_CEILING
     ? 0
     : requestedStartOffset;
   let currentOffset = startOffset;
@@ -349,7 +356,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
   for (let page = 0; page < maxPages && items.length < totalLimit; page += 1) {
     // L'API rejette toute plage dont la borne haute depasse le plafond.
     // On arrete la boucle plutot que d'emettre une requete vouee a echouer.
-    if (currentOffset > FRANCE_TRAVAIL_RANGE_CEILING) {
+    if (currentOffset > FRANCE_TRAVAIL_START_CEILING) {
       exhausted = true;
       break;
     }
@@ -397,7 +404,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
       exhausted = true;
       break;
     }
-    if (currentOffset > FRANCE_TRAVAIL_RANGE_CEILING) {
+    if (currentOffset > FRANCE_TRAVAIL_START_CEILING) {
       exhausted = true;
       break;
     }
@@ -407,7 +414,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
   // epuise ou que le plafond de pagination de l'API est atteint, pour balayer
   // le segment en boucle au lieu de rester colle a une seule fenetre.
   const nextOffset = exhausted ||
-      currentOffset > FRANCE_TRAVAIL_RANGE_CEILING ||
+      currentOffset > FRANCE_TRAVAIL_START_CEILING ||
       (totalAvailable !== null && currentOffset >= totalAvailable)
     ? 0
     : currentOffset;
