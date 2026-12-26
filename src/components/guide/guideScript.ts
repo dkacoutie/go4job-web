@@ -69,7 +69,7 @@ export const NODES: Record<string, GuideNode> = {
     text: "Avant de postuler, lis l'offre jusqu'au bout et regarde sa date. Si l'annonce te demande de payer quoi que ce soit, n'y va pas.",
     replies: [
       { label: "Conseils pour mon CV", next: "cv" },
-      { label: "Reconnaître une fausse offre", next: "scam" },
+      { label: "Repérer une fausse offre", next: "scam" },
       { label: "Offres similaires par e-mail", next: "alerts" },
     ],
   },

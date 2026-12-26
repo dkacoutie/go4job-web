@@ -224,7 +224,7 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     paragraphes: (c) => [
       hello(c),
       "Ton CV est en place. Cette semaine, j'écris gratuitement ton e-mail à un recruteur.",
-      "Choisis une offre qui te plaît et appuie sur « Préparer mon e-mail au recruteur ». Je l'écris, avec l'objet et la référence de l'annonce. Il te reste à le relire et à l'envoyer.",
+      "Choisis une offre qui te plaît et appuie sur « Ama écrit mon e-mail ». J'écris le message, avec l'objet et la référence de l'annonce. Il te reste à le relire et à l'envoyer.",
       "Un conseil : postule dans les premiers jours. Beaucoup de recruteurs commencent à trier dès les premières réponses.",
     ],
     bouton: () => ({ label: "Voir les offres pour moi", path: "/jobradar/feed" }),

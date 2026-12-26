@@ -264,7 +264,7 @@ export default function LandingPage() {
           <p>{TRUST_LINE}</p>
         </div>
         <button type="button" className="btn home-trust__btn" onClick={() => openGuide("scam")}>
-          Reconnaître une fausse offre
+          Repérer une fausse offre
         </button>
       </section>
 
@@ -275,7 +275,11 @@ export default function LandingPage() {
         </Link>
         <Link to="/pass">
           <strong>Postuler plus vite</strong>
+<<<<<<< HEAD
           <span>{GUIDE_NAME} écrit ton e-mail au recruteur</span>
+=======
+          <span>{GUIDE_NAME} écrit, tu envoies</span>
+>>>>>>> inscription-seule
         </Link>
         {country?.code === "FR" ? (
           <Link to="/offres/teletravail">

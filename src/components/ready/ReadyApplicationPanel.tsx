@@ -256,7 +256,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
       {(phase === "idle" || phase === "working") && (
         <div className="rap-start">
           <button className="btn btnPrimary" onClick={prepare} disabled={phase === "working" || (quota ? !quota.has_pass && quota.free_left === 0 : false)}>
-            {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Préparer mon e-mail au recruteur"}
+            {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Ama écrit mon e-mail"}
           </button>
           {phase === "working" && (
             <p className="rap-muted" role="status">Ça prend environ une minute. Tu peux rester sur la page.</p>
@@ -497,7 +497,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 export function VerifiedOfferBadge() {
   return (
     <span className="rap-verified" title="Site d'origine connu, offre de moins de 45 jours, adresse ou lien pour postuler trouvé">
-      Offre récente, source connue
+      Annonce de moins de 45 jours
     </span>
   );
 }

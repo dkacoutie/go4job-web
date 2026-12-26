@@ -19,6 +19,7 @@ export default function PassPage() {
     <div className="services pass-page">
       <header className="services-head pass-hero">
         <h1>{GUIDE_NAME} écrit, tu envoies.</h1>
+        <p>Tu choisis l'offre, {GUIDE_NAME} écrit l'e-mail au recruteur.</p>
       </header>
 
       <section className="pass-compare" aria-label="Gratuit ou avec le Pass">
@@ -30,17 +31,11 @@ export default function PassPage() {
         <div className="pass-compare__col pass-compare__col--pass">
           <div className="pass-compare__label">Avec le Pass</div>
           <div className="pass-compare__big">30 e-mails</div>
-          <div className="pass-compare__small">aux recruteurs, en 30 jours</div>
+          <div className="pass-compare__small">aux recruteurs</div>
         </div>
       </section>
 
       <PricingPlansBlock title="" subtitle="Tu paies une seule fois. Rien ne se renouvelle tout seul." />
-
-      <ol className="pass-steps" aria-label="Comment ça marche">
-        <li>Choisis une offre.</li>
-        <li>{GUIDE_NAME} écrit ton e-mail au recruteur.</li>
-        <li>Relis, joins ton CV, envoie.</li>
-      </ol>
 
       <PackEtudesCard />
 
@@ -55,7 +50,7 @@ export default function PassPage() {
         <details>
           <summary>30 e-mails, c'est pour combien de temps ?</summary>
           <p>
-            30 e-mails sur 30 jours, au maximum. Le Pass 7 jours te laisse 7 jours pour les utiliser. Avec le Pass 90 jours, tu en as 30 tous les 30 jours. L'e-mail gratuit de la semaine compte dans les 30.
+            Le Pass 7 jours te laisse 7 jours pour utiliser tes 30 e-mails, le Pass 30 jours t'en laisse 30. Avec le Pass 90 jours, tu en as 30 par période de 30 jours, donc 90 en tout. L'e-mail gratuit de la semaine compte dans les 30.
           </p>
         </details>
         <details>

@@ -323,7 +323,7 @@ export default function PublicJobDetailPage() {
 
       <div className="rap-teaser">
         <p>
-          <strong>Ama écrit ton e-mail au recruteur, à partir de ton CV.</strong> Tu le relis et tu l'envoies. Un par semaine est gratuit, avec un compte.
+          <strong>Un e-mail écrit à partir de ton CV.</strong> Tu relis, tu envoies. Un e-mail gratuit par semaine, avec un compte.
         </p>
         <Link
           className="btn btnGhost"
@@ -331,7 +331,7 @@ export default function PublicJobDetailPage() {
           state={{ from: `/jobradar/jobs/${job.id}` }}
           onClick={() => prepareSignupFromJob(alertKeyword)}
         >
-          Préparer mon e-mail au recruteur
+          Ama écrit mon e-mail
         </Link>
       </div>
 

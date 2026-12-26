@@ -164,7 +164,18 @@ export default function AuthPage() {
   }, [email, password]);
 
   async function handleSubmit() {
-    if (!canSubmit || busy) return;
+    if (busy) return;
+    if (!canSubmit) {
+      setInfoMsg(null);
+      setErrorMsg(
+        email.trim().length > 3
+          ? mode === "signup"
+            ? "Choisis un mot de passe d'au moins 6 caractères."
+            : "Écris ton mot de passe."
+          : "Écris ton adresse e-mail.",
+      );
+      return;
+    }
 
     setBusy(true);
     setErrorMsg(null);
@@ -356,8 +367,8 @@ export default function AuthPage() {
                 ? "Crée ton compte gratuit. Ama écrit ton e-mail au recruteur, tu le relis et tu l'envoies."
                 : quickSignup
                 ? pendingAlert?.keyword
-                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » par e-mail. Tu arrêtes quand tu veux.`
-                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres par e-mail. Tu arrêtes quand tu veux."
+                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » le matin par e-mail. Tu arrêtes quand tu veux.`
+                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres le matin par e-mail. Tu arrêtes quand tu veux."
                 : "Reçois les offres de ton métier le matin. Ama écrit aussi un e-mail au recruteur par semaine."
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
@@ -414,7 +425,7 @@ export default function AuthPage() {
 
             <label className="label">
               <span className="auth-labelRow">
-                Mot de passe
+                {mode === "signup" ? "Choisis un mot de passe" : "Mot de passe"}
                 {mode === "signin" && (
                   <button type="button" className="auth-linkBtn" onClick={handleForgotPassword} disabled={busy}>
                     Mot de passe oublié ?
@@ -452,7 +463,7 @@ export default function AuthPage() {
               </div>
             )}
 
-            <button className="btn btnPrimary btnLg wFull" disabled={!canSubmit || busy} type="submit">
+            <button className="btn btnPrimary btnLg wFull" disabled={busy} type="submit">
               {busy
                 ? "Un instant…"
                 : mode === "signup"
