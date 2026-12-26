@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { confirmerPaiement, noterNonPaye } from "../_shared/paiementPaystack.ts";
 
 function clean(v: string | null | undefined) {
   return (v ?? "").trim();
@@ -307,7 +308,7 @@ Deno.serve(async (req) => {
 
   const { data: payment, error: payErr } = await admin
     .from("billing_payments")
-    .select("id, user_id, status, amount_minor, currency, provider_payload")
+    .select("id, user_id, plan_id, status, amount_minor, currency")
     .eq("provider_code", "paystack")
     .eq("provider_payment_id", reference)
     .maybeSingle();
@@ -321,146 +322,39 @@ Deno.serve(async (req) => {
     return new Response("ok", { status: 200 });
   }
 
-  // JR-0063 (07/08/2026) : l'ancien garde-fou d'idempotence testait
-  // uniquement payment.status === 'paid'/'paid_test' puis retournait "ok"
-  // immediatement. Si activate_pass_from_payment echouait APRES que le
-  // statut soit passe a "paid" (mais avant son propre succes), un retry du
-  // webhook Paystack ne relancait plus jamais l'activation : le paiement
-  // restait "paid" en base sans pass actif, invisible aussi pour
-  // paystack_reconcile_pending (qui ne regarde que pending/ongoing).
-  // Nouveau garde-fou : le seul etat "vraiment termine" est l'existence
-  // d'une billing_subscriptions.source_payment_id pour ce paiement.
-  const { data: existingSub } = await admin
-    .from("billing_subscriptions")
-    .select("id")
-    .eq("source_payment_id", payment.id)
-    .maybeSingle();
-
-  if (existingSub?.id) {
-    return new Response("ok", { status: 200 });
-  }
-
-  // Paiement deja marque paye (par un webhook precedent ou par
-  // paystack_reconcile_pending) mais pass jamais active : on retente
-  // uniquement l'activation, idempotente par construction (verifie
-  // source_payment_id avant d'inserer ou d'etendre - voir JR-0092), sans
-  // revalider montant/devise qui l'ont deja ete pour passer ce paiement a
-  // "paid".
-  if (payment.status === "paid" || payment.status === "paid_test") {
-    const { error: subErr } = await admin.rpc("activate_pass_from_payment", {
-      p_payment_id: payment.id,
-    });
-    if (subErr) {
-      console.error("paystack_webhook: activate retry failed", subErr.message);
-      // JR-0065 (07/08/2026) : paiement confirme paye mais pass jamais
-      // active, y compris apres retry - le seul vrai cas "argent recu,
-      // rien livre". Alerte critique, relayee par jobradar_monitor_alert_email.
-      await admin.from("jobradar_health_events").insert({
-        level: "critical",
-        code: "paystack_pass_activation_failed",
-        details: { payment_id: payment.id, reference, error: subErr.message, retry: true },
-      });
-      return new Response("activate_failed", { status: 500 });
-    }
-    return new Response("ok", { status: 200 });
-  }
-
   const paystackStatus = (data?.status || "").toString().toLowerCase();
-  const amount = typeof data?.amount === "number" ? data.amount : null;
-  const currency = (data?.currency || "").toString();
-
-  const expectedAmount = paystackAmount(payment.amount_minor, payment.currency);
-  if (amount !== null && amount !== expectedAmount) {
-    await admin.rpc("billing_apply_payment_update", {
-      p_payment_id: payment.id,
-      p_status: "failed",
-      p_failure_reason: "amount_mismatch",
-      p_paid_at: null,
-      p_payload_patch: { paystack_webhook: data },
-      p_only_if_statuses: ["pending", "ongoing"],
-    });
-    return new Response("amount_mismatch", { status: 200 });
-  }
-
-  if (currency && currency.toUpperCase() !== payment.currency.toUpperCase()) {
-    await admin.rpc("billing_apply_payment_update", {
-      p_payment_id: payment.id,
-      p_status: "failed",
-      p_failure_reason: "currency_mismatch",
-      p_paid_at: null,
-      p_payload_patch: { paystack_webhook: data },
-      p_only_if_statuses: ["pending", "ongoing"],
-    });
-    return new Response("currency_mismatch", { status: 200 });
-  }
 
   if (event !== "charge.success" || paystackStatus !== "success") {
-    await admin.rpc("billing_apply_payment_update", {
-      p_payment_id: payment.id,
-      p_status: paystackStatus || "failed",
-      p_failure_reason: paystackStatus || "payment_not_successful",
-      p_paid_at: null,
-      p_payload_patch: { paystack_webhook: data },
-      p_only_if_statuses: ["pending", "ongoing"],
-    });
-
+    // Seulement sur un paiement encore ouvert : un refus tardif n'efface ni un paiement ni un abandon.
+    if (["pending", "ongoing"].includes(payment.status)) {
+      await noterNonPaye(admin, payment, paystackStatus, data, "paystack_webhook");
+    }
     await admin.from("billing_events").insert({
       event_type: "paystack_webhook_ignored",
       payload: { reference, event, status: paystackStatus },
     });
-
     return new Response("ok", { status: 200 });
   }
 
-  const paidAt = data?.paid_at ?? null;
-  const targetStatus = isTestMode ? "paid_test" : "paid";
-
-  const { error: updateErr } = await admin.rpc("billing_apply_payment_update", {
-    p_payment_id: payment.id,
-    p_status: targetStatus,
-    p_failure_reason: null,
-    p_paid_at: paidAt || new Date().toISOString(),
-    p_payload_patch: { paystack_webhook: data, ...(isTestMode ? { test_mode: true } : {}) },
-    p_only_if_statuses: ["pending", "ongoing"],
-  });
-
-  if (updateErr) {
-    console.error("paystack_webhook: payment update failed", updateErr.message);
-    return new Response("update_failed", { status: 500 });
-  }
-
-  // p_only_if_statuses protege billing_payments contre une double
-  // transition concurrente (verrou "for update" dans la RPC) : si un
-  // webhook concurrent ou paystack_reconcile_pending a deja resolu ce
-  // paiement entre notre lecture et cet appel, updatedPayment reflete
-  // simplement l'etat deja ecrit par l'autre appelant, sans erreur.
-  //
-  // JR-0092 (07/08/2026) : on appelle desormais TOUJOURS
-  // activate_pass_from_payment ici, meme si l'utilisateur a deja un pass
-  // actif. Avant ce correctif, ce cas court-circuitait silencieusement
-  // (paiement capte, aucun jour ajoute). La RPC gere maintenant elle-meme
-  // la prolongation du pass actif au lieu de l'ecraser - voir sa definition
-  // SQL pour le detail (mise a jour en place, source_payment_id repointe).
-  const { error: subErr } = await admin.rpc("activate_pass_from_payment", {
-    p_payment_id: payment.id,
-  });
-
-  if (subErr) {
-    console.error("paystack_webhook: activate failed", subErr.message);
-    // JR-0065 (07/08/2026) : meme alerte que le cas retry ci-dessus - le
-    // paiement vient d'etre confirme paye, l'activation echoue immediatement.
-    await admin.from("jobradar_health_events").insert({
-      level: "critical",
-      code: "paystack_pass_activation_failed",
-      details: { payment_id: payment.id, reference, error: subErr.message, retry: false },
-    });
+  // Confirmation signée par Paystack : elle ouvre l'accès une seule fois, même après « abandonné ».
+  // Une erreur rend 500 : Paystack renvoie alors le même message plus tard (JR-0063, JR-0065).
+  let r;
+  try {
+    r = await confirmerPaiement(admin, payment, data, { chemin: "paystack_webhook", test: isTestMode });
+  } catch (e) {
+    console.error("paystack_webhook: confirmation interrompue", e instanceof Error ? e.message : String(e));
     return new Response("activate_failed", { status: 500 });
   }
-
-  await admin.from("billing_events").insert({
-    event_type: targetStatus === "paid_test" ? "paystack_webhook_paid_test" : "paystack_webhook_paid",
-    payload: { reference, event },
-  });
-
+  if (r.etat === "ouverture_en_echec") {
+    console.error("paystack_webhook: ouverture refusée", r.motif);
+    return new Response("activate_failed", { status: 500 });
+  }
+  if (r.etat === "ecart") return new Response(r.motif, { status: 200 });
+  if (r.etat === "ouvert") {
+    await admin.from("billing_events").insert({
+      event_type: isTestMode ? "paystack_webhook_paid_test" : "paystack_webhook_paid",
+      payload: { reference, event },
+    });
+  }
   return new Response("ok", { status: 200 });
 });

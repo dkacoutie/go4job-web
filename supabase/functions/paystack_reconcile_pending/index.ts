@@ -26,6 +26,9 @@
 //   vérification sont enregistrés (dans provider_payload, pas de nouvelle
 //   colonne). Au-delà de MAX_ATTEMPTS, le paiement sort simplement de la
 //   sélection automatique (aucune écriture de statut inventée).
+// - Seconde lecture (26/12/2026) : un paiement dit « abandoned » ou « failed » est relu chez
+//   Paystack toutes les 4 heures pendant 72 heures. S'il a été payé entre-temps, l'accès s'ouvre.
+//   Un paiement « paid » dont l'accès ne s'est pas ouvert est repris aussi, pendant 7 jours.
 // - dry_run par défaut : aucune écriture sans dry_run:false explicite.
 // - Protégée par CRON_SECRET, jamais appelable anonymement.
 
@@ -34,6 +37,7 @@ import {
   createClient,
   type SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { confirmerPaiement, lirePaystack, type Paiement } from "../_shared/paiementPaystack.ts";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 30;
@@ -123,6 +127,54 @@ function supabaseAdmin(): SupabaseClient {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+const HEURE = 3600 * 1000;
+
+/** Payé après « abandonné », ou payé sans accès ouvert : on répare sans attendre que la personne écrive. */
+async function reprendreTardifs(
+  sb: SupabaseClient,
+  secret: string,
+  test: boolean,
+  limite: number,
+  errors: Array<{ payment_id: string; error: string }>,
+) {
+  const colonnes = "id,user_id,plan_id,amount_minor,currency,provider_payment_id,status,failure_reason,provider_payload,created_at";
+  const depuis = (h: number) => new Date(Date.now() - h * HEURE).toISOString();
+  const [clos, payes] = await Promise.all([
+    sb.from("billing_payments").select(colonnes).eq("provider_code", "paystack").in("status", ["abandoned", "failed"])
+      .gte("created_at", depuis(72)).order("created_at", { ascending: true }).limit(200),
+    sb.from("billing_payments").select(colonnes).eq("provider_code", "paystack").eq("status", "paid")
+      .gte("created_at", depuis(7 * 24)).order("created_at", { ascending: true }).limit(200),
+  ]);
+  if (clos.error || payes.error) errors.push({ payment_id: "-", error: `relecture: ${(clos.error ?? payes.error)?.message}` });
+  type Ligne = Paiement & { failure_reason: string | null; provider_payload: Record<string, unknown> | null };
+  const aRelire = ((clos.data ?? []) as unknown as Ligne[]).filter((p) => {
+    const vu = Date.parse(String(p.provider_payload?.relu_le ?? ""));
+    // Montant différent : déjà signalé à l'équipe.
+    return p.provider_payment_id && !/mismatch/.test(p.failure_reason ?? "") && (!Number.isFinite(vu) || Date.now() - vu > 4 * HEURE);
+  }).slice(0, limite);
+
+  let ouverts = 0;
+  const confirmer = async (p: Paiement, tx: Record<string, unknown> | null) => {
+    try {
+      const r = await confirmerPaiement(sb, p, tx, { chemin: "paystack_reconcile", test });
+      if (r.etat === "ouvert") ouverts += 1;
+      else if (r.etat !== "deja_ouvert") errors.push({ payment_id: p.id, error: `${r.etat}: ${r.motif}` });
+    } catch (e) {
+      errors.push({ payment_id: p.id, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  for (const p of aRelire) {
+    const l = await lirePaystack(p.provider_payment_id as string, secret);
+    if (l.lu && l.statut === "success") { await confirmer(p, l.tx); continue; }
+    await sb.rpc("billing_apply_payment_update", {
+      p_payment_id: p.id, p_status: null, p_failure_reason: null, p_paid_at: null,
+      p_payload_patch: { relu_le: new Date().toISOString() }, p_only_if_statuses: null,
+    });
+  }
+  for (const p of (payes.data ?? []) as unknown as Ligne[]) await confirmer(p, null);
+  return { relus_count: aRelire.length, ouverts_tard_count: ouverts };
 }
 
 serve(async (req) => {
@@ -334,42 +386,12 @@ serve(async (req) => {
     const paystackStatus = normalizeStatus(tx?.status);
 
     if (paystackStatus === "success") {
-      const targetStatus = isTestMode ? "paid_test" : "paid";
-      const { data: updated, error: updateError } = await supabase.rpc(
-        "billing_apply_payment_update",
-        {
-          p_payment_id: payment.id,
-          p_status: targetStatus,
-          p_failure_reason: null,
-          p_paid_at: tx?.paid_at || nowIso,
-          p_payload_patch: {
-            paystack_reconcile: tx,
-            confirmation_path: "scheduled_reconciliation",
-            reconciliation_attempts: attemptsBefore + 1,
-            last_verified_at: nowIso,
-          },
-          p_only_if_statuses: NON_FINAL_STATUSES,
-        },
-      );
-
-      if (updateError) {
-        errors.push({ payment_id: payment.id, error: updateError.message });
-        continue;
-      }
-
-      resolvedPaidCount += 1;
-
-      // updated.status ne vaut targetStatus que si la transition a bien eu
-      // lieu (guard p_only_if_statuses) : si le webhook ou un
-      // paystack_verify concurrent avait déjà résolu ce paiement entre la
-      // lecture des candidats et ici, on ne l'active pas une seconde fois.
-      if (updated && (updated.status === "paid" || updated.status === "paid_test")) {
-        const { error: activateError } = await supabase.rpc("activate_pass_from_payment", {
-          p_payment_id: payment.id,
-        });
-        if (activateError) {
-          errors.push({ payment_id: payment.id, error: `activate_failed: ${activateError.message}` });
-        }
+      try {
+        const r = await confirmerPaiement(supabase, payment, tx, { chemin: "paystack_reconcile", test: isTestMode });
+        if (r.etat === "ouvert" || r.etat === "deja_ouvert") resolvedPaidCount += 1;
+        else errors.push({ payment_id: payment.id, error: `${r.etat}: ${r.motif}` });
+      } catch (e) {
+        errors.push({ payment_id: payment.id, error: e instanceof Error ? e.message : String(e) });
       }
       continue;
     }
@@ -414,9 +436,12 @@ serve(async (req) => {
     }
   }
 
+  const tardifs = await reprendreTardifs(supabase, paystackSecret, isTestMode, limit, errors);
+
   return json(200, {
     ok: true,
     dry_run: false,
+    ...tardifs,
     candidates_found: allCandidates.length,
     checked_count: checkedCount,
     resolved_paid_count: resolvedPaidCount,

@@ -63,6 +63,11 @@ const PAYMENT_OPEN_ERROR = "La page de paiement ne s'ouvre pas. Rien n'a été d
 const PAYMENT_CHECK_ERROR =
   "Je ne vois pas encore ton paiement. Si l'argent est parti de ton téléphone, ne paie pas une deuxième fois : ton pass s'active dès que c'est confirmé. Rien après 30 minutes ? Écris-nous.";
 
+// Le paiement précédent avait réussi : on ouvre le Pass au lieu de faire payer encore.
+const PAYMENT_FOUND = "Ton paiement est bien arrivé. Ton Pass est ouvert. Rien de plus à payer.";
+const PAYMENT_RUNNING =
+  "Un paiement est déjà en cours sur ton compte. Ne paie pas une deuxième fois. Regarde ton téléphone, puis réessaie dans 30 minutes.";
+
 export default function PricingPlansBlock({
   title = PRICING_SECTION_TITLE,
   subtitle = PRICING_SECTION_SUBTITLE,
@@ -306,14 +311,24 @@ export default function PricingPlansBlock({
         },
       });
 
-      if (error) {
-        setErrorMsg(PAYMENT_OPEN_ERROR);
-      } else if (data?.ok && data?.authorization_url) {
-        if (data?.reference) {
-          sessionStorage.setItem("paystack_ref", data.reference as string);
-        }
+      // Un refus (409) porte sa raison dans la réponse : on la lit au lieu d'annoncer une panne.
+      type Reponse = { authorization_url?: string; reference?: string; error?: string; paiement_retrouve?: boolean } | null;
+      let r = data as Reponse;
+      const ctx = (error as { context?: unknown } | null)?.context;
+      if (!r && ctx instanceof Response) r = (await ctx.json().catch(() => null)) as Reponse;
+
+      if (r?.error === "pass_already_active") {
+        setInfoMsg(r.paiement_retrouve ? PAYMENT_FOUND : "Ton Pass est déjà ouvert.");
+        setShowPostCheckout(true);
+        await refreshPass();
+      } else if (r?.error === "payment_received_not_opened") {
+        setErrorMsg(PAYMENT_CHECK_ERROR);
+      } else if (r?.error === "payment_pending") {
+        setErrorMsg(PAYMENT_RUNNING);
+      } else if (r?.authorization_url) {
+        if (r.reference) sessionStorage.setItem("paystack_ref", r.reference);
         setInfoMsg("Ouverture du paiement sécurisé…");
-        window.location.assign(data.authorization_url as string);
+        window.location.assign(r.authorization_url);
       } else {
         setErrorMsg(PAYMENT_OPEN_ERROR);
       }

@@ -21,7 +21,6 @@ export type ParcoursKey =
   | "ama_pass_termine"
   | "ama_inactif_j21"
   | "ama_paiement_1"
-  | "ama_paiement_2"
   | "ama_jobradar_a_change"
   | "ama_retour_j14"
   | "ama_hebdo"
@@ -49,6 +48,11 @@ export type ParcoursContext = {
   dateFin?: string | null;
   jourGratuite?: string | null;
   montant?: string | null;
+  /** Pass choisi au moment du paiement : « Pass 30 jours » et son code. */
+  passNom?: string | null;
+  passCode?: string | null;
+  /** Jour de la tentative : « du 26 décembre ». */
+  passDate?: string | null;
   nbOffres?: number | null;
   passPrix?: string | null;
   /** E-mail hebdomadaire : offres choisies pour la personne. */
@@ -101,6 +105,8 @@ type Message = {
   signature?: string;
   /** Pas d'encart « chaîne WhatsApp » (message qui a déjà son propre bouton WhatsApp). */
   sansChaine?: boolean;
+  /** Pas de ligne « JobRadar ne te demandera jamais d'argent » : elle troublerait dans un message sur un paiement. */
+  sansPiedArgent?: boolean;
 };
 
 const PASS_PRIX = "3 900 FCFA";
@@ -348,34 +354,22 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
   },
 
   // -------------------------------------------------------------- paiement
+  // Un seul rappel, une fois que Paystack a répondu que le paiement n'est pas arrivé
+  // (envoi : jobradar_payment_reminder_send). Texte du 26/12/2026, à valider par Dieudonné.
   ama_paiement_1: {
     segment: "payment_attempt_no_success",
     service: true,
-    sujet: () => "Ton paiement JobRadar n'a pas été confirmé",
-    preheader: () => "Si tu as validé sur ton téléphone, attends quelques minutes avant de repayer.",
+    sansPiedArgent: true,
+    sujet: () => "Ton paiement JobRadar n'est pas arrivé",
+    preheader: () => "Si tu as été débité, ne paie pas une deuxième fois.",
     paragraphes: (c) => [
       hello(c),
-      `Ton paiement${c.montant ? ` de ${c.montant}` : ""} sur JobRadar n'a pas encore été confirmé. Avec Mobile Money, ça arrive souvent quand la validation n'a pas été faite sur le téléphone.`,
-      "Si tu as déjà validé, attends quelques minutes. Je vérifie automatiquement et ton pass s'active dès que la confirmation arrive. Ne paie pas une deuxième fois.",
-      "Sinon, tu peux reprendre ton paiement. Rien n'est prélevé tant qu'il n'est pas confirmé.",
+      `Ton paiement${c.montant ? ` de ${c.montant}` : ""}${c.passDate ? ` ${c.passDate}` : ""} n'est pas arrivé. Ton ${c.passNom ?? "Pass"} n'est pas ouvert.`,
+      "**Tu as été débité ?** Ne paie pas une deuxième fois. Réponds à cet e-mail avec une capture du débit. On cherche ton paiement.",
+      "**Tu n'as pas été débité ?** Tu peux réessayer.",
     ],
-    bouton: () => ({ label: "Reprendre mon paiement", path: "/pass?utm_source=email&utm_campaign=ama_paiement_1" }),
-    ps: () => "Un souci avec le paiement ? Réponds à cet e-mail, l'équipe t'aide.",
-    telegram: (c) => `${hello(c)} ton paiement JobRadar n'a pas été confirmé. Si tu as validé sur ton téléphone, attends quelques minutes : ne paie pas deux fois.`,
-  },
-
-  ama_paiement_2: {
-    segment: "payment_attempt_no_success",
-    service: true,
-    sujet: () => "Ton pass JobRadar n'est toujours pas activé",
-    preheader: () => "Tu peux reprendre le paiement quand tu veux.",
-    paragraphes: (c) => [
-      hello(c),
-      "Ton paiement d'hier n'a pas été confirmé, donc ton pass n'est pas activé. Aucun montant n'a été pris.",
-      "Si tu veux toujours le pass, tu peux reprendre le paiement. Si tu as changé d'avis, ne fais rien : les offres restent gratuites, et ta candidature gratuite de la semaine aussi.",
-    ],
-    bouton: () => ({ label: "Reprendre mon paiement", path: "/pass?utm_source=email&utm_campaign=ama_paiement_2" }),
-    ps: () => "Un souci avec Mobile Money ou ta carte ? Réponds à cet e-mail, l'équipe t'aide.",
+    bouton: (c) => ({ label: "Réessayer le paiement", path: c.passCode ? `/pass?plan=${c.passCode}` : "/pass" }),
+    telegram: () => null,
   },
 
   // ------------------------------------------------- retour des anciens inscrits
@@ -569,6 +563,10 @@ function offresTexte(c: ParcoursContext, offres: OffreCarte[], key: string) {
 const LOGO_URL = "https://nexorabid.app/assets/global-dreams/jobradar.png";
 const APP_HOME = "https://jobradar.go4jobapp.com/";
 
+/** « **mots** » devient du gras dans l'e-mail ; le texte simple retire les étoiles. */
+const gras = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+const sansEtoiles = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1");
+
 export function renderEmail(key: ParcoursKey, c: ParcoursContext) {
   const m = MESSAGES[key];
   const subject = m.sujet(c);
@@ -588,7 +586,7 @@ export function renderEmail(key: ParcoursKey, c: ParcoursContext) {
     .map((p) =>
       p === OFFRES
         ? offresHtml(c, offres, key)
-        : `<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#1f2937;">${esc(p)}</p>`
+        : `<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#1f2937;">${gras(esc(p))}</p>`
     )
     .join("\n");
 
@@ -610,7 +608,7 @@ export function renderEmail(key: ParcoursKey, c: ParcoursContext) {
   <td width="25%" height="5" bgcolor="#2bb1eb" style="background:#2bb1eb;font-size:0;line-height:0;">&nbsp;</td>
   <td width="25%" height="5" bgcolor="#e01d5b" style="background:#e01d5b;font-size:0;line-height:0;">&nbsp;</td>
 </tr></table>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td class="jr-card" style="padding:22px 28px 26px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td class="jr-card" align="left" style="padding:22px 28px 26px;text-align:left;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;"><tr>
   <td style="vertical-align:middle;"><a href="${esc(APP_HOME)}" style="text-decoration:none;"><img src="${esc(LOGO_URL)}" width="104" height="53" alt="JobRadar" style="display:block;border:0;width:104px;height:53px;"></a></td>
   <td align="right" style="vertical-align:middle;">
@@ -632,7 +630,7 @@ ${ps ? `<p style="margin:18px 0 0;padding:12px 14px;background:#f7f3f8;border-ra
 </td></tr></table>
 </td></tr>
 <tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.6;color:#6b5a6e;">
-${esc(TRUST_LINE)}<br><br>
+${m.sansPiedArgent ? "" : `${esc(TRUST_LINE)}<br><br>`}
 Tu reçois cet e-mail parce que tu as un compte JobRadar. <a href="${esc(c.unsubscribeUrl)}" style="color:#6b5a6e;">Ne plus recevoir ces messages</a>.<br>
 JobRadar, un service de Global Dreams &amp; Co
 </td></tr>
@@ -643,7 +641,7 @@ JobRadar, un service de Global Dreams &amp; Co
 </html>`;
 
   const text = [
-    ...paras.flatMap((p) => (p === OFFRES ? offresTexte(c, offres, key) : [p])),
+    ...paras.flatMap((p) => (p === OFFRES ? offresTexte(c, offres, key) : [sansEtoiles(p)])),
     "",
     `${btn.label} : ${lienCourt(btnUrl)}`,
     second ? `${second.label} : ${lienCourt(secondUrl)}` : "",
@@ -652,7 +650,7 @@ JobRadar, un service de Global Dreams &amp; Co
     chaine ? `\n${CHAINE_TEXTE}\n${CHAINE_BOUTON} : ${lienCourt(CHAINE_WHATSAPP_URL)}` : "",
     ps ? `\n${ps}` : "",
     "",
-    m.rappel ? "" : TRUST_LINE,
+    m.rappel || m.sansPiedArgent ? "" : TRUST_LINE,
     STOP_LIGNE,
   ]
     .filter((l, i, arr) => !(l === "" && arr[i - 1] === ""))

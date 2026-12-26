@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { confirmerPaiement, dejaOuvert, ecart, lirePaystack, noterNonPaye } from "../_shared/paiementPaystack.ts";
 
 type VerifyBody = {
   reference?: string | null;
@@ -29,18 +30,6 @@ function cleanSecret(value: string | undefined | null): string {
     v = v.slice(7).trim();
   }
   return v;
-}
-
-function normalizeStatus(status: string | null | undefined) {
-  const s = (status ?? "").toLowerCase();
-  if (!s) return "unknown";
-  return s;
-}
-
-function paystackAmount(amountMinor: number, currency: string) {
-  const upper = (currency || "").toUpperCase();
-  if (upper === "XOF" || upper === "XAF") return amountMinor * 100;
-  return amountMinor;
 }
 
 Deno.serve(async (req) => {
@@ -85,7 +74,7 @@ Deno.serve(async (req) => {
 
   const { data: payment, error: payErr } = await admin
     .from("billing_payments")
-    .select("id, user_id, status, amount_minor, currency, provider_payment_id, provider_payload")
+    .select("id, user_id, plan_id, status, amount_minor, currency, provider_payment_id")
     .eq("provider_code", "paystack")
     .eq("provider_payment_id", reference)
     .maybeSingle();
@@ -97,194 +86,46 @@ Deno.serve(async (req) => {
     return json(403, { ok: false, error: "payment_forbidden" });
   }
 
-  const nowIso = new Date().toISOString();
-  const { data: activePass } = await admin
-    .from("billing_subscriptions")
-    .select("id, ends_at")
-    .eq("user_id", payment.user_id)
-    .eq("status", "active")
-    .gt("ends_at", nowIso)
-    .maybeSingle();
-  const hasActivePass = Boolean(activePass?.id);
-
-  if (payment.status === "paid") {
-    if (hasActivePass) {
-      return json(200, { ok: true, status: "already_active", activated: false });
-    }
-    // Bug trouvé le 24/07/2026 (Ajustement 7) : cette branche ignorait
-    // l'erreur éventuelle de activate_pass_from_payment et renvoyait quand
-    // même { ok: true, status: "already_paid" } avec subscription: null.
-    // Le frontend traite ok:true comme une activation confirmée et affiche
-    // "Ton pass est actif" — ce qui aurait été un FAUX succès si le RPC
-    // échouait ici (paiement réellement encaissé mais pass non activé,
-    // sans que personne ne le sache). On distingue maintenant explicitement
-    // ce cas : le paiement reste confirmé (ok:true) mais activated:false,
-    // avec un statut dédié que le frontend affiche comme "activation en
-    // cours" plutôt que comme un succès, et sur lequel il continue de
-    // vérifier (le RPC est idempotent, un nouvel appel peut réussir).
-    const { data: sub, error: subErr } = await admin.rpc("activate_pass_from_payment", {
-      p_payment_id: payment.id,
-    });
-    if (subErr) {
-      console.error("paystack_verify: activate failed (already paid)", subErr.message);
-      await admin.from("billing_events").insert({
-        user_id: payment.user_id,
-        event_type: "paystack_verify_activation_delayed",
-        payload: { reference, payment_id: payment.id, error: subErr.message },
-      });
-      return json(200, { ok: true, status: "paid_activation_pending", activated: false });
-    }
-    return json(200, { ok: true, status: "already_paid", subscription: sub || null, activated: true });
-  }
-  if (payment.status === "paid_test") {
-    if (hasActivePass) {
-      return json(200, { ok: true, status: "already_active", activated: false, test_mode: true });
-    }
-    const { data: sub, error: subErr } = await admin.rpc("activate_pass_from_payment", {
-      p_payment_id: payment.id,
-    });
-    if (subErr) {
-      return json(500, { ok: false, error: "activate_failed", message: subErr.message });
-    }
-    return json(200, { ok: true, status: "paid_test", subscription: sub || null, test_mode: true });
-  }
-
-  const resp = await fetch(
-    `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-    {
-      headers: { Authorization: `Bearer ${paystackSecret}` },
-    },
-  );
-
-  let verifyData: any = {};
+  const essai = payment.status === "paid_test" || isTestMode;
+  const suite = essai ? { test_mode: true } : {};
   try {
-    verifyData = await resp.json();
-  } catch {
-    verifyData = {};
-  }
-
-  if (!resp.ok || !verifyData?.status) {
-    return json(502, { ok: false, error: "paystack_verify_failed", message: verifyData?.message });
-  }
-
-  const tx = verifyData?.data ?? {};
-  const paystackStatus = normalizeStatus(tx?.status);
-  const amount = typeof tx?.amount === "number" ? tx.amount : null;
-  const currency = (tx?.currency ?? "").toString();
-
-  const expectedAmount = paystackAmount(payment.amount_minor, payment.currency);
-  if (amount !== null && amount !== expectedAmount) {
-    await admin
-      .from("billing_payments")
-      .update({
-        status: "failed",
-        failure_reason: "amount_mismatch",
-        updated_at: new Date().toISOString(),
-        provider_payload: {
-          ...(payment.provider_payload ?? {}),
-          paystack_verify: tx,
-        },
-      })
-      .eq("id", payment.id);
-
-    return json(400, { ok: false, error: "amount_mismatch" });
-  }
-
-  if (currency && currency.toUpperCase() !== payment.currency.toUpperCase()) {
-    await admin
-      .from("billing_payments")
-      .update({
-        status: "failed",
-        failure_reason: "currency_mismatch",
-        updated_at: new Date().toISOString(),
-        provider_payload: {
-          ...(payment.provider_payload ?? {}),
-          paystack_verify: tx,
-        },
-      })
-      .eq("id", payment.id);
-
-    return json(400, { ok: false, error: "currency_mismatch" });
-  }
-
-  if (paystackStatus !== "success") {
-    await admin
-      .from("billing_payments")
-      .update({
-        status: paystackStatus || "failed",
-        failure_reason: paystackStatus || "payment_not_successful",
-        updated_at: new Date().toISOString(),
-        provider_payload: {
-          ...(payment.provider_payload ?? {}),
-          paystack_verify: tx,
-        },
-      })
-      .eq("id", payment.id);
-
-    return json(200, { ok: false, status: paystackStatus || "failed" });
-  }
-
-  const paidAt = tx?.paid_at ?? null;
-
-  if (isTestMode) {
-    await admin
-      .from("billing_payments")
-      .update({
-        status: "paid_test",
-        paid_at: paidAt || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        provider_payload: {
-          ...(payment.provider_payload ?? {}),
-          paystack_verify: tx,
-          test_mode: true,
-        },
-      })
-      .eq("id", payment.id);
-
-    if (hasActivePass) {
-      return json(200, { ok: true, status: "already_active", activated: false, test_mode: true });
+    const paye = payment.status === "paid" || payment.status === "paid_test";
+    if (paye && (await dejaOuvert(admin, payment.id))) {
+      return json(200, { ok: true, status: "already_active", activated: false, ...suite });
     }
 
-    const { data: sub, error: subErr } = await admin.rpc("activate_pass_from_payment", {
-      p_payment_id: payment.id,
-    });
-
-    if (subErr) {
-      return json(500, { ok: false, error: "activate_failed", message: subErr.message });
+    let tx: Record<string, unknown> | null = null;
+    if (!paye) {
+      const lecture = await lirePaystack(reference, paystackSecret);
+      if (!lecture.lu) return json(502, { ok: false, error: "paystack_verify_failed" });
+      tx = lecture.tx;
+      if (lecture.statut !== "success") {
+        // Un montant différent sans argent reçu n'est qu'un paiement non abouti.
+        await noterNonPaye(admin, payment, lecture.statut, tx, "paystack_verify");
+        return json(200, { ok: false, status: lecture.statut });
+      }
+      const motif = ecart(payment, tx);
+      if (motif) {
+        await confirmerPaiement(admin, payment, tx, { chemin: "paystack_verify", test: isTestMode });
+        return json(400, { ok: false, error: motif });
+      }
     }
 
-    return json(200, { ok: true, status: "paid_test", subscription: sub || null, test_mode: true });
-  }
-
-  await admin
-    .from("billing_payments")
-    .update({
-      status: "paid",
-      paid_at: paidAt || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      provider_payload: {
-        ...(payment.provider_payload ?? {}),
-        paystack_verify: tx,
-      },
-    })
-    .eq("id", payment.id);
-
-  if (hasActivePass) {
+    const r = await confirmerPaiement(admin, payment, tx, { chemin: "paystack_verify", test: isTestMode });
+    if (r.etat === "ouvert") {
+      const status = paye ? (essai ? "paid_test" : "already_paid") : essai ? "paid_test" : "activated";
+      return json(200, { ok: true, status, subscription: r.abonnement ?? null, activated: true, ...suite });
+    }
+    if (r.etat === "deja_ouvert") return json(200, { ok: true, status: "already_active", activated: false, ...suite });
+    // Payé chez Paystack, accès pas encore ouvert : jamais un faux succès (24/07/2026).
     await admin.from("billing_events").insert({
       user_id: payment.user_id,
-      event_type: "paystack_paid_existing_pass",
-      payload: { reference, payment_id: payment.id },
+      event_type: "paystack_verify_activation_delayed",
+      payload: { reference, payment_id: payment.id, error: r.motif },
     });
-    return json(200, { ok: true, status: "already_active", activated: false });
+    return json(200, { ok: true, status: "paid_activation_pending", activated: false, ...suite });
+  } catch (e) {
+    console.error("paystack_verify:", e instanceof Error ? e.message : String(e));
+    return json(500, { ok: false, error: "verify_failed" });
   }
-
-  const { data: sub, error: subErr } = await admin.rpc("activate_pass_from_payment", {
-    p_payment_id: payment.id,
-  });
-
-  if (subErr) {
-    return json(500, { ok: false, error: "activate_failed", message: subErr.message });
-  }
-
-  return json(200, { ok: true, status: "activated", subscription: sub });
 });

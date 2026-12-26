@@ -9,6 +9,7 @@ on:
     paths:
       - 'supabase/functions/jobradar_recruteur/**'
       - 'supabase/functions/paystack_webhook/**'
+      - 'supabase/functions/_shared/paiementPaystack.ts'
   workflow_dispatch:
 
 jobs:
