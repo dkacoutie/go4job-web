@@ -275,11 +275,7 @@ export default function LandingPage() {
         </Link>
         <Link to="/pass">
           <strong>Postuler plus vite</strong>
-<<<<<<< HEAD
-          <span>{GUIDE_NAME} écrit ton e-mail au recruteur</span>
-=======
           <span>{GUIDE_NAME} écrit, tu envoies</span>
->>>>>>> inscription-seule
         </Link>
         {country?.code === "FR" ? (
           <Link to="/offres/teletravail">
