@@ -41,9 +41,9 @@ export default function QuickAlertSticky({ keyword = "", country = null, place }
 
   return (
     <div className={`qaSticky${visible ? " is-on" : ""}`} role="region" aria-label="Alerte emploi gratuite">
-      <p className="qaSticky__text">Reçois ces offres chaque matin, gratuitement</p>
+      <p className="qaSticky__text">Ces offres par e-mail, chaque matin. Gratuit.</p>
       <button type="button" className="qaSticky__btn" onClick={() => startQuickAlert((path) => navigate(path), keyword, country, place)}>
-        Créer mon alerte
+        Les recevoir
       </button>
       <button type="button" className="qaSticky__close" onClick={close} aria-label="Fermer">
         ×

@@ -169,7 +169,7 @@ export default function ApplicationsPage() {
 
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const { pushToast } = useToast();
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
   useEffect(() => {
     if (!loading && !session) navigate("/auth", { replace: true });
@@ -265,7 +265,7 @@ export default function ApplicationsPage() {
       .eq("id", appId);
     setUpdatingId(null);
     if (error) {
-      pushToast({ kind: "error", title: "Mise à jour impossible", message: GENERIC_SERVER_ERROR });
+      pushToast({ kind: "error", title: "Ce n'est pas enregistré", message: GENERIC_SERVER_ERROR });
       return;
     }
     setRows((prev) => prev.filter((r) => r.id !== appId));
@@ -302,7 +302,7 @@ export default function ApplicationsPage() {
 
     if (error) {
       setErrorMsg(GENERIC_SERVER_ERROR);
-      pushToast({ kind: "error", title: "Mise à jour impossible", message: GENERIC_SERVER_ERROR });
+      pushToast({ kind: "error", title: "Ce n'est pas enregistré", message: GENERIC_SERVER_ERROR });
       return;
     }
 
@@ -329,18 +329,18 @@ export default function ApplicationsPage() {
     pushToast({
       kind: "success",
       title: label,
-      message: "Tu peux continuer à organiser tes candidatures.",
+      message: "Tu la retrouves dans l'autre onglet.",
     });
   }
 
   function openApply(r: AppRow) {
     const url = getApplyLink(r.jobs);
     if (!url) {
-      setErrorMsg("Le lien de candidature n’est pas disponible pour cette offre.");
+      setErrorMsg("Cette offre n'a pas de lien pour postuler.");
       pushToast({
         kind: "error",
-        title: "Lien de candidature indisponible",
-        message: "Le lien de candidature n’est pas disponible pour cette offre.",
+        title: "Pas de lien pour postuler",
+        message: "Cette offre n'a pas de lien pour postuler.",
       });
       return;
     }
@@ -355,7 +355,7 @@ export default function ApplicationsPage() {
             <div>
               <h1>Mes candidatures</h1>
               <p>
-                Tes offres sauvegardées et les candidatures que tu suis dans JobRadar.
+                Les offres que tu gardes et les candidatures que tu as envoyées.
                 <span className="app-pill">{counts.all} au total</span>
               </p>
             </div>
@@ -365,7 +365,7 @@ export default function ApplicationsPage() {
                 Voir les offres →
               </button>
               <button className="btn btnGhost" onClick={load} disabled={busy}>
-                {busy ? "Chargement…" : "Rafraîchir"}
+                {busy ? "Chargement…" : "Actualiser"}
               </button>
             </div>
           </div>
@@ -415,10 +415,10 @@ export default function ApplicationsPage() {
               title={closedRows.length > 0 ? "Aucune offre ouverte dans ta liste" : "Tu n’as encore gardé aucune offre"}
               description={
                 closedRows.length > 0
-                  ? "Les offres que tu avais gardées ont été retirées par les recruteurs. Explore les nouvelles offres pour en ajouter."
+                  ? "Celles que tu gardais ont été retirées par les recruteurs. Il y en a de nouvelles."
                   : "Sur une offre qui t’intéresse, touche « Garder pour plus tard » : elle arrive ici, dans À postuler."
               }
-              primaryAction={{ label: "Explorer les offres", to: "/jobradar/feed" }}
+              primaryAction={{ label: "Voir les offres", to: "/jobradar/feed" }}
               tone="info"
             />
           ) : (
@@ -446,7 +446,7 @@ export default function ApplicationsPage() {
                   </div>
 
                   {statusBucket(r.status) === "retired" && (
-                    <div className="app-failNote">🗑️ Retirée de ta liste (tu peux la remettre quand tu veux).</div>
+                    <div className="app-failNote">Retirée de ta liste (tu peux la remettre quand tu veux).</div>
                   )}
 
                   {!r.offre_disponible && (
@@ -472,7 +472,7 @@ export default function ApplicationsPage() {
                           className="btn btnGhost"
                           disabled={isUpdating}
                           onClick={() => setStatus(r.id, r.job_id, "queued")}
-                          title="Remettre cette candidature dans À postuler"
+                          title="Remettre cette offre dans À postuler"
                         >
                           Remettre
                         </button>
@@ -482,9 +482,9 @@ export default function ApplicationsPage() {
                             className="btn btnGhost"
                             disabled={isUpdating || !applyLink}
                             onClick={() => openApply(r)}
-                            title={!applyLink ? "Lien de candidature indisponible" : "Ouvrir le lien de candidature"}
+                            title={!applyLink ? "Pas de lien pour postuler" : "Aller postuler"}
                           >
-                            Ouvrir le lien de candidature
+                            Aller postuler
                           </button>
 
                           <button
@@ -493,7 +493,7 @@ export default function ApplicationsPage() {
                             onClick={() => setStatus(r.id, r.job_id, "submitted")}
                             title="Confirmer que tu as envoyé ta candidature"
                           >
-                            Confirmer que j’ai postulé
+                            J’ai postulé
                           </button>
 
                           <button
@@ -524,8 +524,7 @@ export default function ApplicationsPage() {
               Offres closes ({closedRows.length}) {showClosed ? "▲" : "▼"}
             </button>
             <p className="app-closedHint">
-              Ces offres ont été retirées par le recruteur ou ont expiré. Elles quittent ta liste
-              automatiquement au bout de 14 jours.
+              Le recruteur les a retirées, ou la date est passée. Elles disparaissent d'ici au bout de 14 jours.
             </p>
             {showClosed && (
               <div className="app-grid">

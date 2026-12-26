@@ -170,7 +170,7 @@ function formatCvResultAsText(payload: {
   if (payload.headline) lines.push(`Titre de profil: ${payload.headline}`);
   if (payload.contact?.email) lines.push(`Email: ${payload.contact.email}`);
   if (payload.contact?.phone) lines.push(`Téléphone: ${payload.contact.phone}`);
-  if (payload.location) lines.push(`Localisation: ${payload.location}`);
+  if (payload.location) lines.push(`Ville: ${payload.location}`);
   if (payload.profile) lines.push(`\nProfil:\n${payload.profile}`);
   if (payload.experience) lines.push(`\nExpérience:\n${payload.experience}`);
   if (payload.skills?.length) lines.push(`\nCompétences:\n- ${payload.skills.join("\n- ")}`);
@@ -311,7 +311,7 @@ export default function MyCvPage() {
 
   const userId = session?.user?.id ?? null;
   const { pushToast } = useToast();
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
   useEffect(() => {
     if (!loading && !session) navigate("/auth");
@@ -378,7 +378,7 @@ export default function MyCvPage() {
     });
 
     if (error) {
-      let msg = error.message ?? "Le service ne répond pas pour l’instant. Réessaie dans quelques instants.";
+      let msg = error.message ?? "Ça ne répond pas. Réessaie dans une minute.";
       const anyErr = error as any;
       if (anyErr?.context instanceof Response) {
         const t = await anyErr.context.text();
@@ -392,7 +392,7 @@ export default function MyCvPage() {
         }
       }
       if (msg.includes("non-2xx")) {
-        msg = "Ton CV n’a pas pu être enregistré. Réessaie dans quelques instants.";
+        msg = "Ton CV n'est pas enregistré. Réessaie dans une minute.";
       }
       throw new Error(msg);
     }
@@ -469,12 +469,12 @@ export default function MyCvPage() {
 
     const ext = f.name.split(".").pop()?.toLowerCase() || "";
     if (!ALLOWED_EXT.includes(ext)) {
-      setCvError("Format non supporté. Utilise uniquement PDF ou DOCX.");
+      setCvError("Ce fichier ne passe pas. Envoie ton CV en PDF ou en Word (.docx).");
       return false;
     }
 
     if (f.size > MAX_CV_MB * 1024 * 1024) {
-      setCvError(`Fichier trop volumineux. Maximum ${MAX_CV_MB} MB.`);
+      setCvError(`Ton fichier est trop lourd : ${MAX_CV_MB} Mo au plus.`);
       return false;
     }
 
@@ -513,15 +513,15 @@ export default function MyCvPage() {
       setCvUpdatedAt(updatedAt);
       pushToast({
         kind: "success",
-        title: "CV téléversé",
+        title: "CV enregistré",
         message: "Ton CV est enregistré. Je le lis maintenant…",
       });
       return true;
     } catch {
-      setCvError("Impossible d’envoyer ce CV. Réessaie avec un fichier plus léger.");
+      setCvError("Ton CV n'est pas parti. Essaie avec un fichier plus léger.");
       pushToast({
         kind: "error",
-        title: "Téléversement échoué",
+        title: "Ton CV n'est pas parti",
         message: GENERIC_SERVER_ERROR,
       });
       return false;
@@ -537,8 +537,8 @@ export default function MyCvPage() {
     if (error || !data?.signedUrl) {
       pushToast({
         kind: "error",
-        title: "Impossible d’ouvrir le CV",
-        message: "Réessaie dans quelques instants.",
+        title: "Ton CV ne s'ouvre pas",
+        message: "Réessaie dans une minute.",
       });
       return;
     }
@@ -566,13 +566,13 @@ export default function MyCvPage() {
       pushToast({
         kind: "success",
         title: "CV supprimé",
-        message: "Le CV a bien été retiré de ton profil.",
+        message: "Il n'est plus sur JobRadar.",
       });
     } catch {
-      setCvError("Impossible de supprimer le CV pour le moment.");
+      setCvError("Ton CV n'est pas supprimé. Réessaie dans une minute.");
       pushToast({
         kind: "error",
-        title: "Suppression échouée",
+        title: "CV toujours là",
         message: GENERIC_SERVER_ERROR,
       });
     } finally {
@@ -610,7 +610,7 @@ export default function MyCvPage() {
       }
 
       if (!text || text.length < 50) {
-        throw new Error("Impossible de lire le texte du CV. Si c'est un PDF scanné, colle le texte manuellement.");
+        throw new Error("Je n'arrive pas à lire ton CV. Si c'est une photo ou un scan, colle le texte à la main.");
       }
 
       setPhase("analyze");
@@ -628,17 +628,17 @@ export default function MyCvPage() {
       setNeedsReview(needsReviewFlag);
       pushToast({
         kind: "success",
-        title: "CV analysé avec succès",
-        message: "Les informations détectées sont disponibles ci-dessous.",
+        title: "J'ai lu ton CV",
+        message: "Voici ce que j'y ai trouvé.",
       });
 
       setNextStep(
         needsReviewFlag
           ? {
-              title: "CV analysé (à vérifier)",
-              message: "Certaines informations peuvent être incomplètes. Relis ton profil pour améliorer la précision.",
+              title: "J'ai lu ton CV, à vérifier",
+              message: "Il manque peut-être des choses. Relis et corrige.",
               primary: onboardingFlow
-                ? { label: "Continuer vers les alertes", to: "/jobradar/alerts?flow=onboarding&prefill=onboarding" }
+                ? { label: "Passer à mon alerte", to: "/jobradar/alerts?flow=onboarding&prefill=onboarding" }
                 : { label: "Relire mon profil", to: "/jobradar/profile" },
               secondary: onboardingFlow
                 ? { label: "Relire mon profil", to: "/profile?flow=onboarding" }
@@ -647,15 +647,15 @@ export default function MyCvPage() {
               tone: "info",
             }
           : {
-              title: "Prochaine étape recommandée",
+              title: "Et maintenant ?",
               message: onboardingFlow
-                ? "Ton CV est analysé. Passe maintenant à tes alertes pour recevoir des offres ciblées."
-                : "Vérifie ton profil détecté, puis mets à jour tes alertes et découvre les offres recommandées.",
+                ? "Ton CV est prêt. Il reste ton alerte, pour recevoir tes offres le matin."
+                : "Relis ce que j'ai trouvé, puis va voir tes offres.",
               primary: onboardingFlow
-                ? { label: "Continuer vers les alertes", to: "/jobradar/alerts?flow=onboarding&prefill=onboarding" }
+                ? { label: "Passer à mon alerte", to: "/jobradar/alerts?flow=onboarding&prefill=onboarding" }
                 : { label: "Voir les offres pour moi", to: "/jobradar/feed" },
               secondary: onboardingFlow
-                ? { label: "Retour au parcours", to: "/jobradar/onboarding?step=cv" }
+                ? { label: "Revenir à mes étapes", to: "/jobradar/onboarding?step=cv" }
                 : { label: "Mettre à jour mon profil", to: "/jobradar/profile" },
               tertiary: onboardingFlow ? undefined : { label: "Gérer mes alertes", to: "/jobradar/alerts" },
               tone: "success",
@@ -665,12 +665,12 @@ export default function MyCvPage() {
       setErr(GENERIC_SERVER_ERROR);
       pushToast({
         kind: "error",
-        title: "Impossible d'analyser ce CV",
-        message: "Essaie un PDF/DOCX lisible ou complète ton profil manuellement.",
+        title: "Je n'arrive pas à lire ce CV",
+        message: "Essaie un autre fichier PDF ou Word, ou remplis ton profil toi-même.",
       });
       setNextStep({
-        title: "Impossible d'analyser ce CV",
-        message: "Essaie un PDF/DOCX plus lisible ou complète ton profil manuellement.",
+        title: "Je n'arrive pas à lire ce CV",
+        message: "Essaie un autre fichier PDF ou Word, ou remplis ton profil toi-même.",
         primary: { label: "Réessayer", to: onboardingFlow ? "/me/cv?flow=onboarding" : "/me/cv" },
         secondary: { label: "Compléter mon profil", to: onboardingFlow ? "/profile?flow=onboarding" : "/jobradar/profile" },
         tertiary: onboardingFlow ? undefined : { label: "Gérer mes alertes", to: "/jobradar/alerts" },
@@ -688,7 +688,7 @@ export default function MyCvPage() {
       pushToast({
         kind: "info",
         title: "Rien à copier",
-        message: "Ajoute un CV pour générer un résumé exploitable.",
+        message: "Ajoute d'abord ton CV.",
       });
       return;
     }
@@ -709,14 +709,14 @@ export default function MyCvPage() {
       }
       pushToast({
         kind: "success",
-        title: "Copie effectuée",
-        message: "Le résumé structuré a été copié.",
+        title: "Copié",
+        message: "Tu peux le coller où tu veux.",
       });
     } catch {
       pushToast({
         kind: "error",
-        title: "Copie impossible",
-        message: "Essaie à nouveau ou télécharge le fichier TXT.",
+        title: "La copie n'a pas marché",
+        message: "Réessaie, ou télécharge le fichier.",
       });
     }
   }
@@ -726,8 +726,8 @@ export default function MyCvPage() {
     if (!content) {
       pushToast({
         kind: "info",
-        title: "Aucun résultat",
-        message: "Ajoute un CV pour générer le fichier TXT.",
+        title: "Rien à télécharger",
+        message: "Ajoute d'abord ton CV.",
       });
       return;
     }
@@ -746,8 +746,8 @@ export default function MyCvPage() {
     URL.revokeObjectURL(url);
     pushToast({
       kind: "success",
-      title: "Export TXT prêt",
-      message: "Le fichier a été téléchargé.",
+      title: "Fichier prêt",
+      message: "Il est dans tes téléchargements.",
     });
   }
 
@@ -756,8 +756,8 @@ export default function MyCvPage() {
     if (!content) {
       pushToast({
         kind: "info",
-        title: "Aucun résultat",
-        message: "Ajoute un CV pour générer le fichier DOCX.",
+        title: "Rien à télécharger",
+        message: "Ajoute d'abord ton CV.",
       });
       return;
     }
@@ -785,14 +785,14 @@ export default function MyCvPage() {
       URL.revokeObjectURL(url);
       pushToast({
         kind: "success",
-        title: "Export DOCX prêt",
-        message: "Le fichier a été téléchargé.",
+        title: "Fichier Word prêt",
+        message: "Il est dans tes téléchargements.",
       });
     } catch {
       pushToast({
         kind: "error",
-        title: "Export DOCX impossible",
-        message: "Réessaie dans quelques instants.",
+        title: "Le fichier Word n'est pas prêt",
+        message: "Réessaie dans une minute.",
       });
     }
   }
@@ -802,8 +802,8 @@ export default function MyCvPage() {
     if (!content) {
       pushToast({
         kind: "info",
-        title: "Aucun résultat",
-        message: "Ajoute un CV pour générer le PDF.",
+        title: "Rien à télécharger",
+        message: "Ajoute d'abord ton CV.",
       });
       return;
     }
@@ -835,14 +835,14 @@ export default function MyCvPage() {
       doc.save(`${base}_jobradar.pdf`);
       pushToast({
         kind: "success",
-        title: "Export PDF prêt",
-        message: "Le fichier a été téléchargé.",
+        title: "PDF prêt",
+        message: "Il est dans tes téléchargements.",
       });
     } catch {
       pushToast({
         kind: "error",
-        title: "Export PDF impossible",
-        message: "Réessaie dans quelques instants.",
+        title: "Le PDF n'est pas prêt",
+        message: "Réessaie dans une minute.",
       });
     }
   }
@@ -865,14 +865,14 @@ export default function MyCvPage() {
       setResult((prev) => (prev ? { ...prev, skills } : prev));
       pushToast({
         kind: "success",
-        title: "Compétences mises à jour",
-        message: "JobRadar utilisera ces nouvelles compétences pour mieux recommander les offres.",
+        title: "C'est enregistré",
+        message: "J'en tiens compte pour choisir tes offres.",
       });
     } catch {
       setErr(GENERIC_SERVER_ERROR);
       pushToast({
         kind: "error",
-        title: "Impossible d'enregistrer les compétences",
+        title: "Ce n'est pas enregistré",
         message: GENERIC_SERVER_ERROR,
       });
     } finally {
@@ -928,10 +928,9 @@ export default function MyCvPage() {
       )}
 
       <div className="cv-guidance">
-        <div className="cv-guidance__title">Ajoute ton CV pour recevoir des offres qui te ressemblent</div>
+        <div className="cv-guidance__title">Ajoute ton CV une fois, il sert partout</div>
         <div className="cv-guidance__text">
-          JobRadar lit ton CV pour comprendre ton profil et mieux choisir tes offres.
-          Tu vérifies ensuite ce qui a été repéré, et tu corriges si besoin.
+          Je le lis pour choisir tes offres et préparer tes candidatures. Tu relis ce que j'ai compris, et tu corriges.
         </div>
       </div>
 
@@ -939,7 +938,7 @@ export default function MyCvPage() {
         <section className="cv-panel">
           <div className="cv-panelHeader">
             <div>
-              <div className="cv-panelTitle">Importer un CV</div>
+              <div className="cv-panelTitle">Ajouter mon CV</div>
               <div className="cv-panelSub">
                 On garde un seul CV. Formats acceptés : PDF ou Word (.docx), {MAX_CV_MB} Mo au plus.
               </div>
@@ -949,9 +948,9 @@ export default function MyCvPage() {
           <div className="cv-fileCard">
             {!cvFilePath ? (
               <div className="cv-fileEmpty">
-                <div className="cv-fileEmptyTitle">Aucun CV enregistré</div>
+                <div className="cv-fileEmptyTitle">Pas encore de CV</div>
                 <div className="cv-fileEmptyText">
-                  Ajoute ton CV depuis ton téléphone ou ton ordinateur. JobRadar s’en sert pour mieux choisir tes offres.
+                  Ajoute-le depuis ton téléphone ou ton ordinateur, en PDF ou en Word.
                 </div>
                 <button
                   className="btn btnPrimary"
@@ -1020,7 +1019,7 @@ export default function MyCvPage() {
 
           {onboardingFlow && (
             <button className="btn btnGhost btnSm" type="button" onClick={() => setShowAdvanced((v) => !v)}>
-              {showAdvanced ? "Masquer les options avancées" : "Plus d'options"}
+              {showAdvanced ? "Masquer les options" : "Plus d'options"}
             </button>
           )}
 
@@ -1030,20 +1029,20 @@ export default function MyCvPage() {
                 {chars} caractères · {lines} lignes
               </span>
               <button className="btn btnGhost" type="button" onClick={loadActiveCv} disabled={busy}>
-                Recharger l’analyse
+                Relire mon CV
               </button>
             </div>
 
             <div className="cv-actionsRight">
               <button className="btn btnPrimary" type="button" onClick={() => void analyzeAndSave()} disabled={busy}>
-                {busy ? "Analyse en cours…" : "Analyser et enregistrer"}
+                {busy ? "Je lis ton CV…" : "Lire mon CV"}
               </button>
             </div>
           </div>
 
           {err && <div className="cv-alert">{err}</div>}
           <div className="cv-privacy">
-            Tes données CV sont utilisées uniquement pour améliorer les offres recommandées par JobRadar. Tu peux supprimer ton CV à tout moment.
+            Ton CV sert à choisir tes offres et à préparer tes candidatures. Tu le supprimes quand tu veux.
           </div>
         </section>
 
@@ -1051,7 +1050,7 @@ export default function MyCvPage() {
           <div className="cv-outputHeader">
             <div>
               <div className="cv-panelTitle">Résultat</div>
-              <div className="cv-panelSub">Profil structuré issu de ton CV.</div>
+              <div className="cv-panelSub">Ce que j'ai compris de ton CV.</div>
             </div>
             {needsReview && <span className="cv-badge">À vérifier</span>}
           </div>
@@ -1062,38 +1061,38 @@ export default function MyCvPage() {
                 Copier
               </button>
               <button className="btn btnGhost" type="button" onClick={handleDownloadTxt} disabled={!canExport}>
-                Télécharger TXT
+                En texte
               </button>
               <button className="btn btnGhost" type="button" onClick={handleDownloadDocx} disabled={!canExport}>
-                Télécharger DOCX
+                En Word
               </button>
               <button className="btn btnGhost" type="button" onClick={handleDownloadPdf} disabled={!canExport}>
-                Télécharger PDF
+                En PDF
               </button>
             </div>
           )}
 
           {isAnalyzing && (
             <div className="cv-progress" aria-live="polite">
-              <div className="cv-progress__title">Analyse de ton CV en cours...</div>
+              <div className="cv-progress__title">Je lis ton CV…</div>
               <div className="cv-progress__text">
-                Nous extrayons tes compétences et expériences pour améliorer tes recommandations.
+                J'y cherche tes compétences et ton expérience.
               </div>
               <div className="cv-progress__steps">
                 <span className={phase === "upload" || phase === "analyze" || phase === "saving" ? "done" : ""}>
                   Préparation
                 </span>
-                <span className={phase === "analyze" || phase === "saving" ? "done" : ""}>Analyse du CV</span>
-                <span className={phase === "saving" ? "done" : ""}>Préparation des recommandations</span>
+                <span className={phase === "analyze" || phase === "saving" ? "done" : ""}>Lecture de ton CV</span>
+                <span className={phase === "saving" ? "done" : ""}>Choix de tes offres</span>
               </div>
             </div>
           )}
 
           {!isAnalyzing && err && !hasResult && (
             <div className="cv-outputState cv-outputError">
-              <div className="cv-outputStateTitle">Impossible d'analyser ce CV</div>
+              <div className="cv-outputStateTitle">Je n'arrive pas à lire ce CV</div>
               <div className="cv-outputStateText">
-                Essaie un PDF/DOCX plus lisible ou complète ton profil manuellement.
+                Essaie un autre fichier PDF ou Word, ou remplis ton profil toi-même.
               </div>
               <div className="cv-outputStateActions">
                 <button className="btn btnPrimary" type="button" onClick={() => void analyzeAndSave()} disabled={busy}>
@@ -1112,9 +1111,9 @@ export default function MyCvPage() {
 
           {!isAnalyzing && !err && !hasResult && (
             <div className="cv-outputState cv-outputEmpty">
-              <div className="cv-outputStateTitle">Ajoute ton CV pour un résultat immédiat</div>
+              <div className="cv-outputStateTitle">Ajoute ton CV pour commencer</div>
               <div className="cv-outputStateText">
-                Tu verras ici un profil structuré (compétences, expérience, localisation, langues) prêt à être utilisé.
+                Tu verras ici ce que j'y ai lu : tes compétences, ton expérience, tes langues.
               </div>
             </div>
           )}
@@ -1123,9 +1122,9 @@ export default function MyCvPage() {
             <div className="cv-outputBody">
               {needsReview && (
                 <div className="cv-verify">
-                  <div className="cv-verifyTitle">CV analysé (à vérifier)</div>
+                  <div className="cv-verifyTitle">J'ai lu ton CV, à vérifier</div>
                   <div className="cv-verifyText">
-                    Certaines informations peuvent être incomplètes. Relis ton profil pour améliorer la précision.
+                    Il manque peut-être des choses. Relis et corrige.
                   </div>
                   <button className="btn btnGhost btnSm" type="button" onClick={() => navigate(onboardingFlow ? "/profile?flow=onboarding" : "/jobradar/profile")}>
                     Relire mon profil
@@ -1140,29 +1139,29 @@ export default function MyCvPage() {
               <div className="cv-meta">
                 <div>
                   <div className="cv-metaLabel">Email</div>
-                  <div className="cv-metaValue">{extracted.contact?.email || "Non renseigné"}</div>
+                  <div className="cv-metaValue">{extracted.contact?.email || "À compléter"}</div>
                 </div>
                 <div>
                   <div className="cv-metaLabel">Téléphone</div>
-                  <div className="cv-metaValue">{extracted.contact?.phone || "Non renseigné"}</div>
+                  <div className="cv-metaValue">{extracted.contact?.phone || "À compléter"}</div>
                 </div>
                 <div>
-                  <div className="cv-metaLabel">Localisation</div>
-                  <div className="cv-metaValue">{extracted.location || "Non renseigné"}</div>
+                  <div className="cv-metaLabel">Ville</div>
+                  <div className="cv-metaValue">{extracted.location || "À compléter"}</div>
                 </div>
               </div>
 
               <div className="cv-block">
                 <div className="cv-blockTitle">Profil</div>
                 <div className="cv-blockBody">
-                  {extracted.profile ? extracted.profile : <span className="muted">Non renseigné</span>}
+                  {extracted.profile ? extracted.profile : <span className="muted">À compléter</span>}
                 </div>
               </div>
 
               <div className="cv-block">
                 <div className="cv-blockTitle">Expérience</div>
                 <div className="cv-blockBody cv-pre">
-                  {extracted.experience ? extracted.experience : <span className="muted">Non renseigné</span>}
+                  {extracted.experience ? extracted.experience : <span className="muted">À compléter</span>}
                 </div>
               </div>
 
@@ -1170,7 +1169,7 @@ export default function MyCvPage() {
                 <div className="cv-blockTitle">Compétences</div>
                 <div className="cv-blockBody">
                   <div className="pills">
-                    {editableSkills.length === 0 && <span className="muted">Non renseigné</span>}
+                    {editableSkills.length === 0 && <span className="muted">À compléter</span>}
                     {editableSkills.map((s, i) => (
                       <span className="pill pill-edit" key={`${s}-${i}`}>
                         {s}
@@ -1210,7 +1209,7 @@ export default function MyCvPage() {
                       Enregistrer
                     </button>
                   </div>
-                  <div className="cv-blockHint">Tu peux ajuster les compétences pour améliorer les offres recommandées.</div>
+                  <div className="cv-blockHint">Ajoute ou retire des compétences : tes offres suivent.</div>
                 </div>
               </div>
 
@@ -1218,7 +1217,7 @@ export default function MyCvPage() {
                 <div className="cv-blockTitle">Langues</div>
                 <div className="cv-blockBody">
                   <div className="pills">
-                    {extracted.languages.length === 0 && <span className="muted">Non renseigné</span>}
+                    {extracted.languages.length === 0 && <span className="muted">À compléter</span>}
                     {extracted.languages.map((l, i) => (
                       <span className="pill" key={`${l}-${i}`}>
                         {l}
@@ -1236,9 +1235,9 @@ export default function MyCvPage() {
         <div className="cv-nextStep">
           <NextStepCard
             title="CV enregistré"
-            message="Tu peux l'analyser pour affiner tes recommandations, ou continuer directement vers tes alertes."
-            primaryAction={{ label: "Continuer vers les alertes", to: "/jobradar/alerts?flow=onboarding&prefill=onboarding" }}
-            secondaryAction={{ label: "Analyser mon CV maintenant", onClick: () => void analyzeAndSave() }}
+            message="Je peux le lire maintenant pour mieux choisir tes offres, ou tu passes à ton alerte."
+            primaryAction={{ label: "Passer à mon alerte", to: "/jobradar/alerts?flow=onboarding&prefill=onboarding" }}
+            secondaryAction={{ label: "Lire mon CV maintenant", onClick: () => void analyzeAndSave() }}
             tone="success"
           />
         </div>

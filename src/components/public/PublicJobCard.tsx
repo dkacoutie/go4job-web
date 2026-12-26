@@ -17,7 +17,11 @@ export default function PublicJobCard({ job, compact = false }: Props) {
   // Certaines sources envoient une zone technique (« AFRICA_WEST ») au lieu
   // d'une ville : on ne l'affiche pas (19/12/2026).
   const rawPlace = job.location?.trim() || null;
-  const place = rawPlace && !/^[A-Z]+(_[A-Z]+)+$/.test(rawPlace) ? rawPlace : null;
+  const place = /^(global|worldwide|anywhere|remote)$/i.test(rawPlace ?? "")
+    ? "Télétravail"
+    : rawPlace && !/^[A-Z]+(_[A-Z]+)+$/.test(rawPlace)
+      ? rawPlace
+      : null;
   const { title, company } = cleanJobTitle(job.title, job.company_name);
 
   return (

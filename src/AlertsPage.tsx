@@ -114,10 +114,9 @@ const COUNTRY_OPTIONS_SORTED: CountryOption[] = [...COUNTRY_OPTIONS].sort((a, b)
   a.label.localeCompare(b.label, "fr", { sensitivity: "base" })
 );
 
-function freqLabel(freq: string) {
-  if (freq === "instant") return "Dès qu'une offre sort";
-  if (freq === "daily") return "Une fois par jour";
-  if (freq === "weekly") return "Une fois par semaine";
+function freqLabel(freq: string) {  if (freq === "instant") return "Chaque matin";
+  if (freq === "daily") return "Chaque matin";
+  if (freq === "weekly") return "Chaque semaine";
   return freq;
 }
 function channelLabel(ch: string) {
@@ -185,7 +184,7 @@ export default function AlertsPage() {
   const onboarding = useJobRadarOnboarding();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const FREE_ACTIVE_ALERT_LIMIT = 1;
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
   const FREE_ALERT_LIMIT_MESSAGE =
     "Ton alerte gratuite est déjà active. Active un pass JobRadar pour créer plusieurs alertes.";
   const allowPremium = hasAccess && !isLoadingPass;
@@ -315,7 +314,7 @@ export default function AlertsPage() {
 
     if (error) {
       setErrorMsg(GENERIC_SERVER_ERROR);
-      pushToast({ kind: "error", title: "Impossible de charger les alertes", message: GENERIC_SERVER_ERROR });
+      pushToast({ kind: "error", title: "Tes alertes ne s'affichent pas", message: GENERIC_SERVER_ERROR });
       setRows([]);
       setListLoading(false);
       return;
@@ -458,27 +457,27 @@ export default function AlertsPage() {
     const legacyCountry = countriesToSave && countriesToSave.length ? countriesToSave[0] : null;
 
     if (!n) {
-      const msg = "Donne un nom à ton alerte (ex. : Comptable à Abidjan).";
+      const msg = "Donne un nom à ton alerte, par exemple « Comptable ».";
       setErrorMsg(msg);
-      pushToast({ kind: "error", title: "Nom d’alerte requis", message: msg });
+      pushToast({ kind: "error", title: "Il manque un nom", message: msg });
       return;
     }
     if (kw.length === 0) {
-      const msg = "Ajoute au moins 1 mot-clé (séparés par des virgules).";
+      const msg = "Écris au moins un mot, par exemple comptable.";
       setErrorMsg(msg);
-      pushToast({ kind: "error", title: "Mots-clés manquants", message: msg });
+      pushToast({ kind: "error", title: "Il manque ton métier", message: msg });
       return;
     }
     if (!allCountries && selectedCountries.length === 0) {
-      const msg = "Choisis au moins 1 pays, ou active “Tous pays”.";
+      const msg = "Choisis un pays, ou touche « Tous les pays ».";
       setErrorMsg(msg);
-      pushToast({ kind: "error", title: "Pays requis", message: msg });
+      pushToast({ kind: "error", title: "Il manque le pays", message: msg });
       return;
     }
     if (channels.length === 0) {
-      const msg = "Choisis au moins un moyen de réception (e-mail).";
+      const msg = "Coche l'e-mail pour recevoir tes offres.";
       setErrorMsg(msg);
-      pushToast({ kind: "error", title: "Canal requis", message: msg });
+      pushToast({ kind: "error", title: "Il manque l'e-mail", message: msg });
       return;
     }
 
@@ -495,7 +494,7 @@ export default function AlertsPage() {
       if (countErr) {
         setBusy(false);
         setErrorMsg(GENERIC_SERVER_ERROR);
-        pushToast({ kind: "error", title: "Création impossible", message: GENERIC_SERVER_ERROR });
+        pushToast({ kind: "error", title: "Ton alerte n'est pas créée", message: GENERIC_SERVER_ERROR });
         return;
       }
 
@@ -528,14 +527,14 @@ export default function AlertsPage() {
 
     if (error) {
       setErrorMsg(GENERIC_SERVER_ERROR);
-      pushToast({ kind: "error", title: "Création impossible", message: GENERIC_SERVER_ERROR });
+      pushToast({ kind: "error", title: "Ton alerte n'est pas créée", message: GENERIC_SERVER_ERROR });
       return;
     }
 
     pushToast({
       kind: "success",
       title: "Alerte créée",
-      message: "Tu recevras des offres plus ciblées selon cette alerte.",
+      message: "Les nouvelles offres t'arrivent par e-mail, chaque matin.",
     });
     setCreatedHint(true);
     setShowForm(false);
@@ -584,7 +583,7 @@ export default function AlertsPage() {
 
       if (countErr) {
         setErrorMsg(GENERIC_SERVER_ERROR);
-        pushToast({ kind: "error", title: "Mise à jour impossible", message: GENERIC_SERVER_ERROR });
+        pushToast({ kind: "error", title: "Le changement n'est pas enregistré", message: GENERIC_SERVER_ERROR });
         return;
       }
 
@@ -602,7 +601,7 @@ export default function AlertsPage() {
 
     if (error) {
       setErrorMsg(GENERIC_SERVER_ERROR);
-      pushToast({ kind: "error", title: "Mise à jour impossible", message: GENERIC_SERVER_ERROR });
+      pushToast({ kind: "error", title: "Le changement n'est pas enregistré", message: GENERIC_SERVER_ERROR });
       return;
     }
 
@@ -610,7 +609,7 @@ export default function AlertsPage() {
     pushToast({
       kind: "success",
       title: a.is_active ? "Alerte mise en pause" : "Alerte réactivée",
-      message: a.is_active ? "Tu peux la réactiver quand tu veux." : "La diffusion reprend maintenant.",
+      message: a.is_active ? "Tu peux la réactiver quand tu veux." : "Les offres reviennent dès demain matin.",
     });
   }
 
@@ -669,9 +668,9 @@ export default function AlertsPage() {
     }
 
     if (!deleted) {
-      const msg = "La suppression n’a pas été confirmée. Réessaie dans quelques instants.";
+      const msg = "Ton alerte n'est pas supprimée. Réessaie dans une minute.";
       setErrorMsg(msg);
-      pushToast({ kind: "error", title: "Suppression impossible", message: msg });
+      pushToast({ kind: "error", title: "Ton alerte est toujours là", message: msg });
       console.error("[alerts] delete failed", lastError);
       setDeleteBusy(false);
       return;
@@ -707,7 +706,7 @@ export default function AlertsPage() {
           <div>
             <h1>Mes alertes</h1>
             <p>
-              Choisis un métier et des pays : JobRadar t'envoie les nouvelles offres par e-mail, gratuitement.
+              Dis-moi ton métier et tes pays. Je t'envoie les nouvelles offres par e-mail, gratuitement.
               {!listLoading && rows.length > 0 && (
                 <span className="pill">
                   {countActive} active{countActive > 1 ? "s" : ""}
@@ -727,7 +726,7 @@ export default function AlertsPage() {
               type="button"
               onClick={() => navigate(onboardingFlow ? "/jobradar/onboarding?step=alerts" : "/jobradar/feed")}
             >
-              {onboardingFlow ? "Retour au parcours" : "Voir mes offres"}
+              {onboardingFlow ? "Revenir à mes étapes" : "Voir mes offres"}
             </button>
           </div>
         </div>
@@ -759,25 +758,23 @@ export default function AlertsPage() {
               ✓
             </div>
             <div className="alerts-freeActiveBody">
-              <div className="alerts-freeActiveTitle">Ton alerte gratuite est active</div>
+              <div className="alerts-freeActiveTitle">C'est fait, ton alerte est active</div>
               <p>
-                JobRadar surveille maintenant les nouvelles offres selon tes critères. Tu recevras un digest par e-mail
-                dès qu’il y a des opportunités pour toi.
+                Les matins où de nouvelles offres sortent pour toi, tu les reçois par e-mail.
               </p>
               <p className="alerts-freeActiveSecondary">
                 Les offres restent gratuites. Un pass te donne en plus jusqu’à 30 candidatures prêtes.
               </p>
               <div className="alerts-freeActiveActions">
                 <button className="btn btnPrimary" type="button" onClick={() => navigate(activeAlertFeedUrl)}>
-                  Voir les offres proches de mon alerte
+                  Voir les offres de mon alerte
                 </button>
                 <button className="btn alerts-freeActivePassBtn" type="button" onClick={() => navigate("/pass")}>
                   Voir le pass
                 </button>
               </div>
               <div className="alerts-freeActiveNote">
-                Tu veux chercher dans un autre secteur ? Modifie ou supprime ton alerte existante pour en créer une
-                nouvelle.
+                Tu cherches aussi un autre métier ? Modifie cette alerte ou crées-en une autre.
               </div>
             </div>
           </section>
@@ -786,7 +783,7 @@ export default function AlertsPage() {
         <div className="alerts-cardHeader">
           <div>
             <h2 className="title">{rows.length > 0 ? "Nouvelle alerte" : "Crée ta première alerte"}</h2>
-            <div className="sub">Écris ton métier, garde les mots-clés proposés et choisis tes pays. Le reste est facultatif.</div>
+            <div className="sub">Écris ton métier et choisis tes pays. Le reste est facultatif.</div>
           </div>
           {rows.length > 0 && (
             <button className="btn btnGhost btnSm" type="button" onClick={() => setShowForm(false)}>
@@ -797,7 +794,7 @@ export default function AlertsPage() {
 
         <div className="alerts-form">
           <label className="label">
-            Métier ou poste recherché
+            Quel poste cherches-tu ?
             <input
               className="input"
               value={name}
@@ -817,11 +814,11 @@ export default function AlertsPage() {
             <div className="keywordSuggestions" aria-label="Suggestions de mots-clés">
               <div className="keywordSuggestionsTop">
                 <div>
-                  <div className="keywordSuggestionsTitle">Suggestions JobRadar</div>
-                  <div className="keywordSuggestionsText">Mots utiles détectés pour “{name.trim()}”.</div>
+                  <div className="keywordSuggestionsTitle">Mots proposés</div>
+                  <div className="keywordSuggestionsText">Des mots proches de “{name.trim()}”.</div>
                 </div>
                 <button className="keywordSuggestionsApply" type="button" onClick={applyKeywordSuggestions}>
-                  Appliquer toutes
+                  Tout ajouter
                 </button>
               </div>
 
@@ -845,7 +842,7 @@ export default function AlertsPage() {
           ) : null}
 
           <label className="label">
-            Mots-clés, séparés par des virgules
+            Mots de ta recherche, séparés par des virgules
             <input
               className="input"
               value={keywordsText}
@@ -859,7 +856,7 @@ export default function AlertsPage() {
 
           {keywordsText.trim() ? (
             <button className="keywordClearBtn" type="button" onClick={clearKeywordSuggestions}>
-              Effacer les mots-clés
+              Effacer les mots
             </button>
           ) : null}
 
@@ -875,7 +872,7 @@ export default function AlertsPage() {
           {showAdvanced && (
             <div className="row2 advancedFields">
               <label className="label">
-                Compétences ou outils recherchés
+                Ce que tu sais faire
                 <input
                   className="input"
                   value={skillsKeywordsText}
@@ -888,7 +885,7 @@ export default function AlertsPage() {
               </label>
 
               <label className="label">
-                Mots à exclure
+                Mots que tu ne veux pas
                 <input
                   className="input"
                   value={excludedKeywordsText}
@@ -966,9 +963,9 @@ export default function AlertsPage() {
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value as "instant" | "daily" | "weekly")}
               >
-                <option value="instant">Dès qu'une offre sort</option>
-                <option value="daily">Une fois par jour</option>
-                <option value="weekly">Une fois par semaine</option>
+                
+                <option value="daily">Chaque matin</option>
+                <option value="weekly">Chaque semaine</option>
               </select>
             </label>
           </div>
@@ -989,7 +986,7 @@ export default function AlertsPage() {
                 Création…
               </span>
             ) : (
-              "Créer l’alerte"
+              "Recevoir ces offres"
             )}
           </button>
         </div>
@@ -999,20 +996,20 @@ export default function AlertsPage() {
       {createdHint && (
         <div style={{ margin: "18px 0" }}>
           <NextStepCard
-            title={onboardingFlow ? "Ton alerte est prête" : "Prochaine étape recommandée"}
+            title={onboardingFlow ? "Ton alerte est prête" : "Et maintenant ?"}
             message={
               onboardingFlow
-                ? "Ton profil, ton CV et ton alerte sont configurés. Tu peux maintenant ouvrir tes offres."
-                : "Regarde les offres qui répondent à cette alerte, ou ajuste ses mots-clés."
+                ? "Ton profil, ton CV et ton alerte sont prêts. Tes offres t'attendent."
+                : "Regarde déjà les offres ouvertes, ou change les mots de ton alerte."
             }
             primaryAction={
               onboardingFlow
                 ? { label: "Ouvrir mes offres", to: "/jobradar/feed" }
-                : { label: "Voir les offres proches de mon alerte", to: activeAlertFeedUrl }
+                : { label: "Voir les offres de mon alerte", to: activeAlertFeedUrl }
             }
             secondaryAction={
               onboardingFlow
-                ? { label: "Voir les offres proches de mon alerte", to: activeAlertFeedUrl }
+                ? { label: "Voir les offres de mon alerte", to: activeAlertFeedUrl }
                 : freeAlertLimitReached
                 ? undefined
                 : undefined
@@ -1067,13 +1064,13 @@ export default function AlertsPage() {
                     {a.skills_keywords !== null && a.skills_keywords !== undefined ? (
                       <div className="keywordsLine">
                         <span className="k">Compétences</span>
-                        <span className="kw">{a.skills_keywords.length ? a.skills_keywords.join(", ") : "Aucun mot renseigné"}</span>
+                        <span className="kw">{a.skills_keywords.length ? a.skills_keywords.join(", ") : "Aucun mot"}</span>
                       </div>
                     ) : null}
                     {a.excluded_keywords !== null && a.excluded_keywords !== undefined ? (
                       <div className="keywordsLine">
-                        <span className="k">Mots à exclure</span>
-                        <span className="kw">{a.excluded_keywords.length ? a.excluded_keywords.join(", ") : "Aucun mot renseigné"}</span>
+                        <span className="k">Mots que tu ne veux pas</span>
+                        <span className="kw">{a.excluded_keywords.length ? a.excluded_keywords.join(", ") : "Aucun mot"}</span>
                       </div>
                     ) : null}
 
@@ -1147,7 +1144,7 @@ export default function AlertsPage() {
         >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modalTitle">Supprimer cette alerte ?</div>
-            <div className="modalText">Cette action est définitive.</div>
+            <div className="modalText">Tu ne recevras plus ses offres, et on ne peut pas la récupérer.</div>
 
             <div className="modalActions">
               <button

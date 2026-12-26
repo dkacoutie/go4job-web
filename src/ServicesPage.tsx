@@ -25,9 +25,7 @@ export default function ServicesPage() {
       <header className="services-head">
         <h1>Gratuit pour chercher. Un coup de main si tu en veux un.</h1>
         <p>
-          Pour les candidats, JobRadar ne coûte rien : tu cherches, tu lis les offres en entier et tu crées
-          autant d'alertes que tu veux. Les services ci-dessous viennent en plus, pour ceux qui veulent
-          aller plus vite.
+          Chercher, lire les offres, postuler et recevoir les nouvelles par e-mail : tout ça est gratuit. Le reste est là si tu veux aller plus vite.
         </p>
       </header>
 
@@ -36,17 +34,17 @@ export default function ServicesPage() {
           <p className="services-card__label">Candidats</p>
           <h2>Gratuit</h2>
           <ul>
-            <li>Toutes les offres de tous les pays couverts, lisibles sans compte</li>
-            <li>Alertes par e-mail sur ton métier et ta ville</li>
-            <li>Les nouvelles offres plusieurs fois par semaine sur WhatsApp</li>
-            <li>Une candidature prête par semaine</li>
+            <li>Toutes les offres, sans compte</li>
+            <li>Les nouvelles offres de ton métier, le matin par e-mail</li>
+            <li>Des offres de Côte d'Ivoire sur la chaîne WhatsApp</li>
+            <li>Une candidature préparée par Ama chaque semaine</li>
           </ul>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/offres">
               Voir les offres
             </Link>
             <a className="services-link" href={whatsappOffersLink()} target="_blank" rel="noopener noreferrer">
-              Les offres sur WhatsApp
+              La chaîne WhatsApp
             </a>
           </div>
         </article>
@@ -78,8 +76,7 @@ export default function ServicesPage() {
           <h2>Guide CV gratuit</h2>
           <p className="services-card__price">Gratuit</p>
           <p>
-            Le guide te montre ce qui empêche un recruteur ou son logiciel de tri de bien lire ton CV, avec des
-            exemples de phrases à reprendre. Tu corriges ton CV toi-même, à ton rythme.
+            Il te montre ce qui empêche un recruteur ou son logiciel de bien lire ton CV, avec des phrases à reprendre.
           </p>
           <div className="services-card__actions">
             <Link className="btn btnPrimary" to="/cv-ats">
@@ -93,8 +90,7 @@ export default function ServicesPage() {
           <h2>Publier une offre</h2>
           <p className="services-card__price">Gratuit</p>
           <p>
-            Dans l'espace recruteur, vous collez votre fiche de poste, {GUIDE_NAME} en fait une offre claire,
-            vous corrigez et vous publiez. Elle part ensuite dans les alertes des candidats concernés.
+            Dans l'espace recruteur, vous collez votre fiche de poste, {GUIDE_NAME} en fait une offre claire, vous corrigez et vous publiez. Les candidats de ce métier la reçoivent ensuite par e-mail.
           </p>
           <p className="services-card__extra">
             <strong>À la une</strong> : pendant {PRICES.featuredDays} jours, votre offre s'affiche en tête de l'accueil,

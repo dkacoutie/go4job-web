@@ -169,7 +169,7 @@ export default function AmaGuide() {
           say(
             `Je n'ai rien trouvé pour « ${query} » en ce moment. Essaie un mot plus court ou un métier proche. Je peux aussi te prévenir quand une offre sort.`,
             [
-              { label: "Créer une alerte", next: "alerts" },
+              { label: "Me prévenir par e-mail", next: "alerts" },
               { label: "Voir toutes les offres", to: "/offres" },
             ]
           );
@@ -181,7 +181,7 @@ export default function AmaGuide() {
             : `J'ai trouvé ${total.toLocaleString("fr-FR")} offres pour « ${query} ». Les plus récentes :`,
           [
             { label: "Chercher autre chose", next: "askJob" },
-            { label: "Être prévenu des nouvelles", next: "alerts" },
+            { label: "Recevoir les nouvelles", next: "alerts" },
           ],
           { jobs, moreQuery: query, moreTotal: total }
         );

@@ -33,25 +33,25 @@ const JOBRADAR_FEED_PATH = "/jobradar/feed";
 const CVATS_BUILD_MARKER = "cv-ats-v2-1-whatsapp";
 const WHATSAPP_PHONE = "2250151676767";
 const WHATSAPP_MESSAGE =
-  "Bonjour, je souhaite recevoir le guide gratuit « Votre CV mérite d’être lu ». J’ai vu votre publication sur Facebook.";
+  "Bonjour, je souhaite recevoir le guide gratuit « Votre CV mérite d’être lu ».";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 const SUPABASE_REST_URL = (import.meta.env.VITE_SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
 const SUPABASE_FRONTEND_CONFIG_MESSAGE =
-  "Configuration momentanément indisponible. Réessayez dans quelques minutes ou contactez contact@go4jobapp.com.";
+  "Le formulaire ne marche pas pour le moment. Réessaie dans quelques minutes, ou écris à contact@go4jobapp.com.";
 
 const HERO_BULLETS: Array<{ icon: IconName; text: string }> = [
   {
     icon: "eye",
-    text: "Comprendre pourquoi votre CV peut rester invisible",
+    text: "Pourquoi ton CV n'est pas lu",
   },
   {
     icon: "list",
-    text: "Corriger les points essentiels avant la prochaine candidature",
+    text: "Quoi corriger avant ta prochaine candidature",
   },
   {
     icon: "target",
-    text: "Rendre votre valeur plus claire dès les premières secondes",
+    text: "Comment montrer ta valeur dès les premières lignes",
   },
 ];
 
@@ -59,41 +59,41 @@ const VALUE_CARDS: Array<{ icon: IconName; title: string; text: string }> = [
   {
     icon: "eye",
     title: "Lisibilité",
-    text: "Repérez ce qui rend votre CV difficile à parcourir.",
+    text: "Trouve ce qui rend ton CV difficile à lire.",
   },
   {
     icon: "list",
     title: "Structure",
-    text: "Présentez vos expériences dans l'ordre qui convainc.",
+    text: "Mets tes expériences dans le bon ordre.",
   },
   {
     icon: "target",
     title: "Adaptation",
-    text: "Ajustez votre CV à une offre précise sans tout réécrire.",
+    text: "Adapte ton CV à une offre sans tout réécrire.",
   },
   {
     icon: "check",
-    title: "Checklist finale",
-    text: "Vérifiez les points essentiels avant d'envoyer votre prochaine candidature.",
+    title: "Dernier contrôle",
+    text: "Vérifie l'essentiel avant d'envoyer.",
   },
 ];
 
 const GUIDE_CARDS = [
   {
     title: "Les erreurs qui font passer un CV inaperçu",
-    text: "Repérez les détails qui empêchent un recruteur de comprendre rapidement votre valeur.",
+    text: "Les détails qui empêchent un recruteur de te comprendre vite.",
   },
   {
-    title: "Comment rendre votre parcours plus clair en quelques minutes",
-    text: "Réorganisez l'essentiel sans devoir tout réécrire.",
+    title: "Rendre ton parcours plus clair",
+    text: "Remets l'essentiel dans l'ordre, sans tout réécrire.",
   },
   {
     title: "Ce que le recruteur doit comprendre dès les premières secondes",
-    text: "Mettez en avant les informations qui donnent envie de lire la suite.",
+    text: "Ce qu'il faut mettre en haut pour donner envie de lire la suite.",
   },
   {
-    title: "Une checklist simple avant votre prochaine candidature",
-    text: "Vérifiez les points clés avant d'envoyer votre CV.",
+    title: "Une liste à cocher avant d'envoyer",
+    text: "Tu coches, tu envoies.",
   },
 ];
 
@@ -113,17 +113,17 @@ const FAQ_ITEMS = [
   {
     question: "Comment vais-je recevoir le guide ?",
     answer:
-      "Vous pouvez ouvrir une conversation WhatsApp avec le message prérempli, ou choisir l'e-mail avec le formulaire prénom + adresse email.",
+      "Sur WhatsApp : le message est déjà écrit, tu l'envoies. Ou par e-mail, avec ton prénom et ton adresse.",
   },
   {
-    question: "Mes coordonnées sont-elles protégées ?",
+    question: "Qu'est-ce que vous faites de mon adresse ?",
     answer:
-      "Oui. Elles servent uniquement à vous envoyer le guide et à comprendre l'origine de votre demande.",
+      "On t'envoie le guide, puis parfois un conseil. Tu te désinscris quand tu veux, en un clic.",
   },
   {
-    question: "Est-ce adapté à mon secteur ?",
+    question: "Ça marche pour mon métier ?",
     answer:
-      "Oui. Les conseils portent sur la clarté, la structure et la lisibilité du CV, quel que soit votre domaine.",
+      "Oui. Les conseils portent sur la clarté, la structure et la lisibilité du CV, quel que soit ton métier.",
   },
 ];
 
@@ -214,10 +214,10 @@ function trackWhatsappEvent(buttonLocation: string) {
 
 function mapLeadError(message: string) {
   const lower = message.toLowerCase();
-  if (lower.includes("first_name")) return "Indiquez votre prénom pour recevoir le guide.";
-  if (lower.includes("email")) return "Vérifiez votre adresse email.";
-  if (lower.includes("rate")) return "Trop de demandes. Réessayez dans un instant.";
-  return "Impossible d'envoyer votre demande pour le moment. Réessayez dans quelques instants.";
+  if (lower.includes("first_name")) return "Écris ton prénom pour recevoir le guide.";
+  if (lower.includes("email")) return "Vérifie ton adresse e-mail.";
+  if (lower.includes("rate")) return "Trop de demandes à la fois. Réessaie dans une minute.";
+  return "Ta demande n'est pas partie. Réessaie dans une minute.";
 }
 
 function LogoMark() {
@@ -303,11 +303,11 @@ export default function CvAtsLandingPage() {
 
   const validate = () => {
     const nextErrors: Partial<Record<keyof LeadFormState, string>> = {};
-    if (!trimmedFirstName) nextErrors.first_name = "Prénom requis.";
+    if (!trimmedFirstName) nextErrors.first_name = "Écris ton prénom.";
     if (!trimmedEmail) {
-      nextErrors.email = "Email requis.";
+      nextErrors.email = "Écris ton adresse e-mail.";
     } else if (!isEmailValid(trimmedEmail)) {
-      nextErrors.email = "Email invalide.";
+      nextErrors.email = "Il manque quelque chose dans cette adresse.";
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -362,7 +362,7 @@ export default function CvAtsLandingPage() {
       });
       navigate("/cv-ats/merci");
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Impossible d'envoyer votre demande pour le moment.");
+      setServerError(err instanceof Error ? err.message : "Ta demande n'est pas partie.");
     } finally {
       setSubmitting(false);
     }
@@ -402,15 +402,13 @@ export default function CvAtsLandingPage() {
       <main>
         <section className="cvats-hero" aria-labelledby="cvats-title">
           <div className="cvats-hero__copy">
-            <div className="cvats-eyebrow">Guide gratuit · WhatsApp ou Email</div>
+            <div className="cvats-eyebrow">Guide gratuit · WhatsApp ou e-mail</div>
             <h1 id="cvats-title">CV envoyé. Silence radio. Voici pourquoi, et comment changer ça.</h1>
             <p className="cvats-guideName">Guide gratuit : « Votre CV mérite d'être lu »</p>
             <p className="cvats-hero__subtitle">
-              Le problème ne vient pas toujours de votre profil. Souvent, c'est votre CV qui ne montre pas clairement
-              sa valeur. Ce guide gratuit vous aide à repérer ce qui bloque et à corriger l'essentiel avant votre
-              prochaine candidature.
+              Souvent, le problème vient du CV : le recruteur ou son logiciel n'y trouve pas ce qu'il cherche. Ce guide te montre ce qui bloque et comment le corriger.
             </p>
-            <ul className="cvats-checklist" aria-label="Ce que le guide vous aide à faire">
+            <ul className="cvats-checklist" aria-label="Ce que le guide t'apprend">
               {HERO_BULLETS.map((item) => (
                 <li key={item.text}>
                   <SvgIcon name={item.icon} />
@@ -431,7 +429,7 @@ export default function CvAtsLandingPage() {
               <button className="cvats-emailLink" type="button" onClick={focusForm}>
                 Je préfère le recevoir par e-mail
               </button>
-              <span>Gratuit. Aucun spam. Vos coordonnées servent uniquement à vous envoyer le guide.</span>
+              <span>Gratuit. Tu te désinscris quand tu veux.</span>
             </div>
           </div>
 
@@ -452,13 +450,13 @@ export default function CvAtsLandingPage() {
 
         <section className="cvats-emailSection" aria-labelledby="cvats-email-title">
           <div className="cvats-emailSection__copy">
-            <span className="cvats-section__eyebrow">Option email</span>
+            <span className="cvats-section__eyebrow">Par e-mail</span>
             <h2 id="cvats-email-title">Recevoir le guide par e-mail</h2>
-            <p>Indiquez votre prénom et votre adresse email si vous préférez recevoir le guide dans votre boîte mail.</p>
+            <p>Écris ton prénom et ton adresse, et ouvre ta boîte.</p>
           </div>
 
           <form id="cvats-guide-form" ref={formRef} className="cvats-form" onSubmit={handleSubmit} noValidate>
-            <div className="cvats-form__badge">Email · Sans carte bancaire</div>
+            <div className="cvats-form__badge">E-mail · Sans carte bancaire</div>
             <h2>Guide gratuit : « Votre CV mérite d'être lu »</h2>
             <label>
               Prénom
@@ -467,7 +465,7 @@ export default function CvAtsLandingPage() {
                 type="text"
                 name="first_name"
                 autoComplete="given-name"
-                placeholder="Votre prénom"
+                placeholder="Ton prénom"
                 value={form.first_name}
                 onChange={(event) => setForm((prev) => ({ ...prev, first_name: event.target.value }))}
                 aria-invalid={Boolean(errors.first_name)}
@@ -481,7 +479,7 @@ export default function CvAtsLandingPage() {
                 type="email"
                 name="email"
                 autoComplete="email"
-                placeholder="votre@email.com"
+                placeholder="ton@email.com"
                 value={form.email}
                 onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
                 aria-invalid={Boolean(errors.email)}
@@ -489,10 +487,10 @@ export default function CvAtsLandingPage() {
               {errors.email && <span className="cvats-field-error">{errors.email}</span>}
             </label>
             <button className="cvats-primaryBtn" type="submit" disabled={submitting || supabaseConfigError}>
-              {submitting ? "Envoi en cours..." : "Recevoir le guide par e-mail"}
+              {submitting ? "Envoi en cours…" : "Recevoir le guide par e-mail"}
             </button>
             <p className="cvats-microcopy">
-              Gratuit. Aucun spam. Vos coordonnées servent uniquement à vous envoyer le guide.
+              Gratuit. Tu te désinscris quand tu veux.
             </p>
             {supabaseConfigError && (
               <div className="cvats-errorBox" role="status">
@@ -509,11 +507,10 @@ export default function CvAtsLandingPage() {
 
         <section className="cvats-section cvats-value" aria-labelledby="cvats-value-title">
           <div className="cvats-section__header">
-            <span className="cvats-section__eyebrow">Ce que vous allez corriger</span>
-            <h2 id="cvats-value-title">Repérez ce qui bloque et corrigez l'essentiel</h2>
+            <span className="cvats-section__eyebrow">Ce que tu vas corriger</span>
+            <h2 id="cvats-value-title">Trouve ce qui bloque et corrige l'essentiel</h2>
             <p>
-              Le guide vous aide à identifier ce qui freine la lecture de votre CV, humaine ou automatisée, et à
-              corriger les points clés.
+              Le guide te montre ce qui gêne la lecture de ton CV, par une personne ou par un logiciel.
             </p>
           </div>
           <div className="cvats-value__grid">
@@ -532,14 +529,12 @@ export default function CvAtsLandingPage() {
         <section className="cvats-section cvats-problem" aria-labelledby="cvats-problem-title">
           <div className="cvats-problem__copy">
             <span className="cvats-section__eyebrow">Le vrai problème</span>
-            <h2 id="cvats-problem-title">Le problème n'est pas toujours votre parcours</h2>
+            <h2 id="cvats-problem-title">Ton parcours n'est pas forcément en cause</h2>
             <p>
-              Vous avez peut-être les compétences et la motivation. Mais si votre CV est difficile à lire ou mal
-              structuré, un recruteur (humain ou logiciel) peut passer à côté de votre profil avant même d'avoir
-              compris votre valeur.
+              Tu as peut-être ce qu'il faut pour le poste. Si ton CV est difficile à lire, le recruteur passe au suivant avant de l'avoir compris.
             </p>
             <blockquote>
-              Des candidatures envoyées, peu de réponses, et parfois une vraie valeur qui reste invisible.
+              Beaucoup de candidatures envoyées, peu de réponses.
             </blockquote>
           </div>
           <aside className="cvats-problemCard" aria-label="Ce qui bloque souvent la lecture d'un CV">
@@ -555,7 +550,7 @@ export default function CvAtsLandingPage() {
         <section className="cvats-section cvats-guideContent" aria-labelledby="cvats-guide-content-title">
           <div className="cvats-section__header">
             <span className="cvats-section__eyebrow">Dans le guide</span>
-            <h2 id="cvats-guide-content-title">Ce que vous allez trouver dans le guide</h2>
+            <h2 id="cvats-guide-content-title">Ce qu'il y a dans le guide</h2>
           </div>
           <div className="cvats-guide-grid">
             {GUIDE_CARDS.map((card) => (
@@ -568,35 +563,33 @@ export default function CvAtsLandingPage() {
         </section>
 
         <section className="cvats-section cvats-different" aria-labelledby="cvats-different-title">
-          <span className="cvats-section__eyebrow">Pourquoi ce guide est différent</span>
+          <span className="cvats-section__eyebrow">Pour qui est ce guide</span>
           <h2 id="cvats-different-title">Pensé pour les candidats francophones</h2>
           <p>
-            Que vous postuliez à Abidjan, à Dakar, à Paris ou à Montréal, vous y trouvez des conseils simples,
-            concrets et applicables sans jargon.
+            Tu postules à Abidjan, à Dakar, à Paris ou à Montréal ? Les conseils sont simples et servent partout.
           </p>
         </section>
 
         <section className="cvats-section cvats-ecosystem" aria-labelledby="cvats-ecosystem-title">
           <div className="cvats-ecosystem__copy">
             <h2 id="cvats-ecosystem-title">
-              CapCarrière prépare votre profil. JobRadar vous aide à trouver les bonnes offres.
+              Le CV est prêt ? JobRadar te trouve les offres.
             </h2>
             <p>
-              CapCarrière fait partie de l'écosystème Go4Job. Ce guide vous aide à mieux présenter votre profil.
-              JobRadar vous aide ensuite à repérer les opportunités qui correspondent à votre recherche.
+              Les offres d'emploi de plusieurs pays, réunies chaque matin. Tu les lis et tu postules gratuitement.
             </p>
           </div>
           <aside className="cvats-jobradarCard">
             <h3>JobRadar</h3>
-            <p>Alertes emploi gratuites sur votre métier, chaque matin</p>
-            <a href={JOBRADAR_FEED_PATH}>Découvrir JobRadar →</a>
+            <p>Les nouvelles offres de ton métier par e-mail, chaque matin</p>
+            <a href={JOBRADAR_FEED_PATH}>Voir les offres →</a>
           </aside>
         </section>
 
         <section className="cvats-finalCta" aria-labelledby="cvats-final-title">
           <div>
-            <h2 id="cvats-final-title">Avant votre prochaine candidature, vérifiez votre CV.</h2>
-            <p>Le guide est gratuit. Choisissez WhatsApp ou l'e-mail.</p>
+            <h2 id="cvats-final-title">Avant ta prochaine candidature, vérifie ton CV.</h2>
+            <p>Le guide est gratuit. Choisis WhatsApp ou l'e-mail.</p>
           </div>
           <a
             className="cvats-finalCta__button"
@@ -610,7 +603,7 @@ export default function CvAtsLandingPage() {
           <button type="button" className="cvats-finalCta__email" onClick={focusForm}>
             Je préfère le recevoir par e-mail
           </button>
-          <span>Gratuit. Aucun spam. Vos coordonnées servent uniquement à vous envoyer le guide.</span>
+          <span>Gratuit. Tu te désinscris quand tu veux.</span>
         </section>
 
         <section className="cvats-section cvats-faq" aria-label="Questions fréquentes">

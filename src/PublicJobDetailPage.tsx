@@ -270,7 +270,7 @@ export default function PublicJobDetailPage() {
               gratuitement, sans compte.
             </p>
             <p className="jobDetail__sharedMore">
-              Avec un compte gratuit, je te préviens des offres comme celle-ci et je prépare ta candidature.
+              Avec un compte gratuit, je t'envoie les offres comme celle-ci et je prépare ta candidature.
             </p>
             <Link
               className="btn btnPrimary jobDetail__sharedCta"
@@ -387,7 +387,7 @@ export default function PublicJobDetailPage() {
           </p>
           <div className="jobDetail__guideActions">
             <button type="button" className="jobDetail__textBtn" onClick={() => openGuide("cv")}>
-              Des conseils pour mon CV
+              Améliorer mon CV
             </button>
           </div>
           <ReportJobButton jobId={job.id} />
@@ -407,7 +407,7 @@ export default function PublicJobDetailPage() {
           className="btn"
           onClick={() => startQuickAlert((path) => navigate(path), alertKeyword, alertCountry, "offre_bas")}
         >
-          Être prévenu des offres similaires
+          Recevoir les offres comme celle-ci
         </button>
       </div>
       </div>

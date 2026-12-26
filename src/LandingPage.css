@@ -41,6 +41,27 @@
   margin-top: 18px;
 }
 
+.home-country {
+  max-width: 640px;
+  margin-top: 18px;
+}
+
+.home-country label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.home-country select {
+  width: 100%;
+}
+
+.home-country + .home-search {
+  margin-top: 8px;
+}
+
 .home-search__input {
   flex: 1 1 auto;
   min-width: 0;

@@ -80,7 +80,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (error) {
-      setErrorMsg("Une erreur temporaire est survenue. Réessaie dans quelques instants.");
+      setErrorMsg("Ça n'a pas marché cette fois. Réessaie dans une minute.");
       setLoading(false);
       return;
     }
@@ -106,7 +106,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
 
     const nextDesiredRole = normalizeDesiredRole(desiredRoleInput);
     if (!nextDesiredRole) {
-      setErrorMsg("Renseigne le poste recherché pour continuer.");
+      setErrorMsg("Écris le poste que tu cherches pour continuer.");
       return;
     }
     if (isKnownCity(nextDesiredRole)) {
@@ -140,7 +140,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
 
     if (error) {
       setSaving(false);
-      setErrorMsg("Une erreur temporaire est survenue. Réessaie dans quelques instants.");
+      setErrorMsg("Ça n'a pas marché cette fois. Réessaie dans une minute.");
       return;
     }
 
@@ -196,7 +196,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
 
         <form className="desiredRoleGate__form" onSubmit={handleSubmit}>
           <label className="desiredRoleGate__field">
-            Poste recherché
+            Poste que tu cherches
             <input
               className="desiredRoleGate__input"
               value={desiredRoleInput}

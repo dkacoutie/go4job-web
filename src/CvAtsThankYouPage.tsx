@@ -30,7 +30,7 @@ const OPTIONS: Array<{ value: QualificationStatus; label: string }> = [
 const JOBRADAR_FEED_PATH = "/jobradar/feed";
 const CVATS_BUILD_MARKER = "cv-ats-111d3c0-plus";
 const SUPABASE_FRONTEND_CONFIG_MESSAGE =
-  "Configuration momentanément indisponible. Vous pouvez continuer vers JobRadar.";
+  "Ta réponse ne peut pas être enregistrée pour le moment. Tu peux aller voir les offres.";
 
 function getLeadId() {
   try {
@@ -71,13 +71,13 @@ export default function CvAtsThankYouPage() {
 
     if (!leadId) {
       setStatus("error");
-      setMessage("Votre réponse ne peut pas être enregistrée ici, mais vous pouvez continuer vers JobRadar.");
+      setMessage("Ta réponse ne peut pas être enregistrée ici. Tu peux aller voir les offres.");
       return;
     }
 
     if (!selected) {
       setStatus("error");
-      setMessage("Choisissez une réponse, ou continuez simplement vers JobRadar.");
+      setMessage("Choisis une réponse, ou va voir les offres.");
       return;
     }
 
@@ -104,11 +104,11 @@ export default function CvAtsThankYouPage() {
       }
 
       setStatus("success");
-      setMessage("Merci, votre réponse a bien été enregistrée.");
+      setMessage("Merci, c'est noté.");
       trackMetaCustomEvent("CVATSQualificationCompleted", { job_search_status: selected });
     } catch {
       setStatus("error");
-      setMessage("Impossible d'enregistrer la réponse pour le moment. Vous pouvez continuer vers JobRadar.");
+      setMessage("Ta réponse n'est pas enregistrée. Tu peux aller voir les offres.");
     } finally {
       setSubmitting(false);
     }
@@ -126,18 +126,17 @@ export default function CvAtsThankYouPage() {
 
       <main className="cvats-thanks__grid">
         <section className="cvats-thanks__intro">
-          <div className="cvats-eyebrow">Inscription confirmée</div>
-          <h1>Votre guide est en route !</h1>
-          <p>Vérifiez votre boîte mail dans les prochaines minutes.</p>
+          <div className="cvats-eyebrow">C'est fait</div>
+          <h1>Ton guide est en route</h1>
+          <p>Regarde ta boîte mail dans quelques minutes, et aussi dans les indésirables.</p>
         </section>
 
         <section className="cvats-qualification" aria-labelledby="cvats-qualification-title">
           <div className="cvats-section__header">
             <span className="cvats-section__eyebrow">Une dernière chose</span>
-            <h2 id="cvats-qualification-title">Une dernière chose, ça nous aide beaucoup</h2>
+            <h2 id="cvats-qualification-title">Où en es-tu dans ta recherche ?</h2>
             <p>
-              Où en êtes-vous dans votre recherche ? Votre réponse nous permet de vous envoyer des conseils plus
-              adaptés.
+              Ta réponse nous aide à t'envoyer les bons conseils.
             </p>
           </div>
           <form onSubmit={handleSubmit}>
@@ -161,12 +160,12 @@ export default function CvAtsThankYouPage() {
               type="submit"
               disabled={submitting || !leadId || status === "success" || supabaseConfigError}
             >
-              {submitting ? "Validation..." : "Valider ma réponse"}
+              {submitting ? "Validation..." : "Envoyer ma réponse"}
             </button>
             {supabaseConfigError && <div className="cvats-softNote">{SUPABASE_FRONTEND_CONFIG_MESSAGE}</div>}
             {!leadId && (
               <div className="cvats-softNote">
-                La qualification est indisponible dans cette session, mais votre guide reste en route.
+                On ne peut pas noter ta réponse ici, mais ton guide arrive.
               </div>
             )}
             {message && (
@@ -178,17 +177,15 @@ export default function CvAtsThankYouPage() {
         </section>
 
         <section className="cvats-nextStep">
-          <h2>Un CV plus clair, c'est une excellente base</h2>
+          <h2>Et maintenant, les offres</h2>
           <p>
-            La suite, c'est de repérer les bonnes opportunités au bon moment. JobRadar vous aide à centraliser les
-            offres qui correspondent à votre profil.
+            JobRadar réunit chaque matin les offres de plusieurs pays. Tu les lis et tu postules gratuitement.
           </p>
           <a className="cvats-secondaryBtn" href={JOBRADAR_FEED_PATH} onClick={handleJobRadarClick}>
-            Découvrir JobRadar
+            Voir les offres
           </a>
           <div className="cvats-tip">
-            En attendant, posez-vous cette question simple : est-ce qu'un recruteur comprend ce que vous savez faire en
-            moins de 30 secondes en lisant votre CV ?
+            En attendant, fais ce test : donne ton CV à quelqu'un pendant 30 secondes, et demande-lui ce que tu sais faire.
           </div>
         </section>
       </main>

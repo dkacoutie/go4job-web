@@ -295,9 +295,9 @@ export default function CareerArticlesPage() {
               </svg>
             </span>
             <h3>L'alerte gratuite</h3>
-            <p>Tu choisis ton métier et ton pays. Les nouvelles offres arrivent chaque matin dans ta boîte e-mail.</p>
+            <p>Dis-moi ton métier et ton pays. Les nouvelles offres arrivent le matin dans ta boîte e-mail.</p>
             <Link to="/alerte" className="btn btnPrimary">
-              Créer mon alerte gratuite
+              Recevoir mes offres
             </Link>
           </li>
           <li className="advice-tool">

@@ -40,13 +40,13 @@ export default function ResetPasswordPage() {
 
     if (!session) {
       setErrorMsg(
-        "Ce lien de réinitialisation n’est plus valide. Demande un nouveau lien depuis la page de connexion."
+        "Ce lien ne marche plus. Demandes-en un nouveau sur la page de connexion."
       );
       return;
     }
 
     if (password.length < 6) {
-      setErrorMsg("Le mot de passe doit contenir au moins 6 caractères.");
+      setErrorMsg("Il faut au moins 6 caractères.");
       return;
     }
 
@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
       await supabase.auth.signOut();
       navigate("/auth", { replace: true });
     } catch {
-      setErrorMsg("Une erreur temporaire est survenue. Réessaie dans quelques instants.");
+      setErrorMsg("Ça n'a pas marché cette fois. Réessaie dans une minute.");
     } finally {
       setBusy(false);
     }
@@ -97,7 +97,7 @@ export default function ResetPasswordPage() {
         <section className="hero">
           <div className="hero-content">
             <h1 className="auth-title">Nouveau mot de passe</h1>
-            <p>Choisis un nouveau mot de passe pour ton compte.</p>
+            <p>Choisis-en un que tu retiendras.</p>
 
             <div className="hero-badges">
               <div className="badge">Simple</div>
@@ -109,7 +109,7 @@ export default function ResetPasswordPage() {
 
         <aside className="card">
           <h2>Nouveau mot de passe</h2>
-          <p className="sub">Minimum 6 caractères.</p>
+          <p className="sub">6 caractères au moins.</p>
 
           <form
             className="form"
@@ -132,13 +132,13 @@ export default function ResetPasswordPage() {
             </label>
 
             <label className="label">
-              Confirmer le mot de passe
+              Écris-le encore une fois
               <input
                 className="input"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 type="password"
-                placeholder="Répète le mot de passe"
+                placeholder="Le même mot de passe"
                 autoComplete="new-password"
                 disabled={busy}
               />
@@ -148,7 +148,7 @@ export default function ResetPasswordPage() {
             {infoMsg && <div className="alert success">{infoMsg}</div>}
 
             <button className="btn btnPrimary btnWide" type="submit" disabled={!canReset || busy}>
-              {busy ? "Mise à jour..." : "Mettre à jour"}
+              {busy ? "Un instant…" : "Enregistrer"}
             </button>
           </form>
         </aside>

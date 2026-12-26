@@ -33,7 +33,7 @@ export default function JobRadarAdvisor({
   dismissible = false,
   dismissKey,
   imageSrc = "/conseiller.png",
-  imageAlt = "Conseiller JobRadar",
+  imageAlt = "Ama, l'assistante de JobRadar",
   className,
 }: JobRadarAdvisorProps) {
   const navigate = useNavigate();

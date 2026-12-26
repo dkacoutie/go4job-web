@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "./lib/jobradarVoice";
 import { useMetierReferentiel } from "./lib/metiersReferentiel";
-import { DEFAULT_COUNTRY_CODE, findCountry, isKnownCity, PUBLIC_COUNTRIES, saveCountry, suggestCountryCode } from "./lib/publicCountries";
+import { findCountry, isKnownCity, PUBLIC_COUNTRIES, saveCountry, suggestCountryCode } from "./lib/publicCountries";
 import { startQuickAlert, trackFunnel } from "./lib/quickAlert";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useSession } from "./lib/useSession";
@@ -21,7 +21,7 @@ export default function AlertLandingPage() {
   const listId = `${inputId}-metiers`;
   const [keyword, setKeyword] = useState((params.get("q") ?? "").slice(0, 80));
   const [countryCode, setCountryCode] = useState(
-    () => (findCountry(params.get("pays")) ?? findCountry(suggestCountryCode()))?.code ?? DEFAULT_COUNTRY_CODE
+    () => (findCountry(params.get("pays")) ?? findCountry(suggestCountryCode()))?.code ?? ""
   );
   const [error, setError] = useState<string | null>(null);
   const metiers = useMetierReferentiel(keyword);
@@ -48,6 +48,10 @@ export default function AlertLandingPage() {
       setError(`${keyword.trim()} est une ville. Écris le poste que tu cherches, par exemple comptable.`);
       return;
     }
+    if (!countryCode) {
+      setError("Choisis le pays où tu cherches.");
+      return;
+    }
     saveCountry(countryCode);
     startQuickAlert((path) => navigate(path), keyword, countryCode, "page_alerte");
   };
@@ -58,10 +62,10 @@ export default function AlertLandingPage() {
         <div className="alertHero__ama">
           <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} className="alertHero__avatar" width={64} height={64} decoding="async" />
           <p className="alertHero__bubble">
-            Dis-moi quel poste tu cherches. Chaque matin, je regarde les nouvelles offres à ta place et je t'envoie celles qui te vont.
+            Je lis les nouvelles offres chaque matin, et je t'envoie celles de ton métier.
           </p>
         </div>
-        <h1 id={`${inputId}-title`} className="alertHero__title">Les nouvelles offres d'emploi pour toi, chaque matin par e-mail</h1>
+        <h1 id={`${inputId}-title`} className="alertHero__title">Les nouvelles offres d'emploi de ton métier, chaque matin par e-mail</h1>
         <form className="alertForm" onSubmit={onSubmit} noValidate>
           <label className="alertForm__label" htmlFor={inputId}>Quel poste cherches-tu ?</label>
           <input
@@ -83,15 +87,16 @@ export default function AlertLandingPage() {
               <option key={metier} value={metier} />
             ))}
           </datalist>
-          {error && <p id={`${inputId}-err`} className="alertForm__error" role="alert">{error}</p>}
           <label className="alertForm__label" htmlFor={`${inputId}-pays`}>Dans quel pays ?</label>
-          <select id={`${inputId}-pays`} className="alertForm__input" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
+          <select id={`${inputId}-pays`} className="alertForm__input" value={countryCode} onChange={(event) => { setCountryCode(event.target.value); setError(null); }}>
+            <option value="" disabled>Choisis ton pays</option>
             {PUBLIC_COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>{c.name}</option>
             ))}
           </select>
+          {error && <p id={`${inputId}-err`} className="alertForm__error" role="alert">{error}</p>}
           <button type="submit" className="btn btnPrimary alertForm__btn">Recevoir mes offres</button>
-          <p className="alertForm__foot">Gratuit, sans engagement. Tu arrêtes quand tu veux.</p>
+          <p className="alertForm__foot">Gratuit. Tu arrêtes quand tu veux.</p>
         </form>
       </section>
       <section className="alertSample" aria-label="Exemple de message d'Ama">

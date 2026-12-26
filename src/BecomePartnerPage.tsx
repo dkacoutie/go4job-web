@@ -115,7 +115,7 @@ function mapPartnerApplicationError(message: string) {
     return "Cette adresse e-mail est déjà utilisée par un autre compte partenaire.";
   }
 
-  return "Impossible d'activer le compte partenaire pour le moment.";
+  return "Votre compte n'est pas encore activé. Réessayez dans une minute.";
 }
 
 function isValidEmail(value: string) {
@@ -175,7 +175,7 @@ function partnerStatusCopy(partner: PartnerAccountRow) {
 export default function BecomePartnerPage() {
   usePageMeta({
     title: "Devenir partenaire",
-    description: "Recommande JobRadar avec ton lien et ton code personnels, et suis tes recommandations depuis ton espace partenaire.",
+    description: "Recommandez JobRadar avec votre lien et votre code, et suivez vos recommandations dans votre espace partenaire.",
     path: "/devenir-partenaire",
   });
   const navigate = useNavigate();
@@ -229,7 +229,7 @@ export default function BecomePartnerPage() {
         }
       } catch (err) {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : "Impossible de charger le formulaire partenaire.";
+        const message = err instanceof Error ? err.message : "Le formulaire ne s'affiche pas. Réessayez dans une minute.";
         setErrorMsg(message);
       } finally {
         if (!cancelled) {
@@ -317,7 +317,7 @@ export default function BecomePartnerPage() {
         },
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Impossible d'activer le compte partenaire.";
+      const message = err instanceof Error ? err.message : "Votre compte n'est pas encore activé. Réessayez dans une minute.";
       setErrorMsg(mapPartnerApplicationError(message));
     } finally {
       setSubmitting(false);
@@ -405,7 +405,7 @@ export default function BecomePartnerPage() {
                 <div>
                   <h2>Devenir partenaire</h2>
                   <div className="partnerApply__formLead">
-                    Présentez simplement votre profil, votre structure ou votre audience. Votre espace partenaire sera créé après activation.
+                    Dites-nous qui vous êtes et à qui vous parlez. Votre espace s'ouvre tout de suite après.
                   </div>
                 </div>
                 
@@ -492,7 +492,7 @@ export default function BecomePartnerPage() {
                   disabled={submitting || (session ? !canFinalize : false)}
                 >
                   {submitting
-                    ? "Activation en cours..."
+                    ? "Un instant…"
                     : session
                       ? "Rejoindre le programme partenaire"
                       : "Me connecter pour rejoindre le programme"}
@@ -509,7 +509,7 @@ export default function BecomePartnerPage() {
 
                 <div className="partnerApply__compactFacts">
                   <div>
-                    <span>Statut créé</span>
+                    <span>État</span>
                     <strong>Actif</strong>
                   </div>
                   <div>

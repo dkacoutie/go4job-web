@@ -132,14 +132,14 @@ export default function OnboardingAlertInviteBanner() {
   };
 
   return (
-    <div className="jr-reactivationBanner" role="region" aria-label="Activer mon alerte gratuite">
+    <div className="jr-reactivationBanner" role="region" aria-label="Recevoir mes offres">
       <div className="jr-reactivationBanner__text">
         <strong>Ta recherche est prête.</strong>
-        <span>Active gratuitement ta première alerte : tu recevras par e-mail les offres qui correspondent.</span>
+        <span>Reçois les nouvelles offres par e-mail, le matin. C'est gratuit.</span>
       </div>
       <div className="jr-reactivationBanner__actions">
         <button className="jrBtn jrBtnPrimary" type="button" onClick={activate} disabled={busy}>
-          {busy ? "Activation…" : "Activer mon alerte gratuite"}
+          {busy ? "Activation…" : "Recevoir mes offres"}
         </button>
         <button className="jrBtn jrBtnGhost" type="button" onClick={dismiss} disabled={busy}>
           Plus tard

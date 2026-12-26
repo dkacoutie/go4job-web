@@ -172,7 +172,7 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
 
       {error && (
         <p className="offersPreview__error">
-          Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes ou{" "}
+          Les offres ne s'affichent pas pour le moment. Réessaie dans quelques minutes ou{" "}
           <Link to="/offres">cherche une offre ici</Link>.
         </p>
       )}
@@ -245,7 +245,7 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
 
       <div className="offersPreview__footerCta">
         <button type="button" className="btn btnPrimary" onClick={goAlert}>
-          Être prévenu des nouvelles offres
+          Recevoir les nouvelles offres
         </button>
       </div>
     </div>

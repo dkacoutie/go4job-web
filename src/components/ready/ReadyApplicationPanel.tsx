@@ -319,7 +319,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
             </p>
           )}
           {app.recipient_email && app.recipient_source === "description" && (
-            <p className="rap-muted">Adresse trouvée dans le texte de l'annonce. Vérifie-la avant d'envoyer.</p>
+            <p className="rap-muted">J'ai trouvé cette adresse dans l'annonce. Vérifie-la avant d'envoyer.</p>
           )}
 
           <div className="rap-field">
@@ -487,7 +487,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
             </div>
           )}
 
-          {app.status === "closed" && <p className="rap-muted">Candidature classée. Bonne suite !</p>}
+          {app.status === "closed" && <p className="rap-muted">C'est rangé. Bonne suite !</p>}
         </div>
       )}
 
@@ -498,7 +498,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
 export function VerifiedOfferBadge() {
   return (
-    <span className="rap-verified" title="Source connue, offre publiée il y a moins de 45 jours, moyen de candidater trouvé">
+    <span className="rap-verified" title="Site d'origine connu, offre de moins de 45 jours, adresse ou lien pour postuler trouvé">
       Offre vérifiée
     </span>
   );

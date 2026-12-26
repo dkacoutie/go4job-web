@@ -6,7 +6,7 @@ import { useSession } from "./lib/useSession";
 import { ensureDigestSeenBaseline, isDigestSeen, markAllDigestsSeen } from "./lib/digestSeen";
 import "./JobRadarDigestsPage.css";
 
-const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
 function channelLabel(channel: string) {
   if (channel.includes("whatsapp")) return "WhatsApp";
@@ -148,7 +148,7 @@ export default function JobRadarDigestsPage() {
       <section className="digests-hero">
         <div>
           <h1>Mes alertes reçues</h1>
-          <p>Les offres que JobRadar t'a envoyées, les plus récentes en premier. Retrouve-les ici même si tu n'as pas ouvert l'e-mail.</p>
+          <p>Toutes les offres que je t'ai envoyées, même si tu n'as pas ouvert l'e-mail.</p>
         </div>
         {!busy && rows.length > 0 && (
           <div className="digests-summary" aria-live="polite">
@@ -167,7 +167,7 @@ export default function JobRadarDigestsPage() {
       ) : rows.length === 0 ? (
         <EmptyState
           title="Aucune alerte reçue pour l'instant"
-          description="Dès que de nouvelles offres correspondent à ton alerte, JobRadar te les envoie par e-mail et tu les retrouves ici. Pas encore d’alerte ? Crée-la en une minute."
+          description="Quand je t'envoie des offres par e-mail, tu les retrouves ici. Pas encore d'alerte ? Crée-la en une minute."
           primaryAction={{ label: "Voir mes offres", to: "/jobradar/feed" }}
           secondaryAction={{ label: "Créer ou régler mon alerte", to: "/jobradar/alerts" }}
           tone="info"
