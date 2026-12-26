@@ -413,6 +413,12 @@
     display: none;
   }
 
+  /* Accueil public et offres : rien ne passe devant une annonce. */
+  .ama--quiet .ama-launcher,
+  .ama--quiet .ama-teaser {
+    display: none;
+  }
+
   .ama-launcher {
     padding: 6px;
   }

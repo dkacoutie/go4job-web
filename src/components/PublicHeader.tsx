@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useSession } from "../lib/useSession";
 import { JOBRADAR_SOCIALS } from "../lib/jobradarSocials";
+import { GUIDE_NAME } from "../lib/jobradarVoice";
+import { openGuide } from "./guide/guideEvents";
 import { SocialIcon } from "./SocialIcon";
 import "./PublicHeader.css";
 
@@ -111,6 +113,16 @@ export default function PublicHeader() {
           <NavLink className="public-header__sheetLink" to="/recruteurs">
             Espace recruteur
           </NavLink>
+          <button
+            type="button"
+            className="public-header__sheetLink public-header__sheetButton"
+            onClick={() => {
+              setOpen(false);
+              openGuide();
+            }}
+          >
+            Une question ? Demande à {GUIDE_NAME}
+          </button>
           <NavLink className="public-header__sheetLink" to="/contact">
             Nous écrire
           </NavLink>

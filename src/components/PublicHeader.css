@@ -212,6 +212,8 @@
   .public-header__sheetLink.is-active,
   .public-header__sheetLink:hover { background: var(--brand-50); color: var(--brand-700); }
 
+  .public-header__sheetButton { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+
   .public-header__sheetCta { width: 100%; }
 
   .public-header__sheetSocial {

@@ -97,6 +97,10 @@ export default function AmaGuide() {
   const hidden = isGuideHidden(location.pathname);
   const { session } = useSession();
   const pageNode = nodeForPath(location.pathname, Boolean(session));
+  // Sur téléphone, le bouton rond cachait la date d'une offre ou le texte de la
+  // carte d'alerte (26/12/2026). Sur l'accueil public et les offres, Ama s'ouvre
+  // depuis le menu et le bas de page.
+  const quiet = pageNode === "welcome" || pageNode === "offers" || pageNode === "job";
 
   useEffect(() => {
     writeStore({ messages, replies, context });
@@ -293,7 +297,7 @@ export default function AmaGuide() {
   if (hidden) return null;
 
   return (
-    <div className={`ama${open ? " ama--open" : ""}`}>
+    <div className={`ama${open ? " ama--open" : ""}${quiet ? " ama--quiet" : ""}`}>
       {open && (
         <section className="ama-panel" role="dialog" aria-label={`${GUIDE_NAME}, ${GUIDE_ROLE}`}>
           <header className="ama-panel__head">
