@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import { useMetierReferentiel } from "../../lib/metiersReferentiel";
@@ -32,8 +32,11 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
   const [value, setValue] = useState(proposal);
   const metiers = useMetierReferentiel(value);
 
+  // La proposition peut arriver après l'affichage : elle ne remplace jamais ce que la personne a tapé.
+  const touched = useRef(false);
+
   useEffect(() => {
-    setValue(proposal);
+    if (!touched.current) setValue(proposal);
   }, [proposal]);
 
   const onSubmit = (event: FormEvent) => {
@@ -70,7 +73,10 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
           className="qaCard__input"
           type="text"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            touched.current = true;
+            setValue(event.target.value);
+          }}
           placeholder="Ex : comptable, chauffeur, stage"
           autoComplete="off"
           enterKeyHint="go"

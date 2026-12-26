@@ -17,6 +17,7 @@ import { openGuide } from "./components/guide/guideEvents";
 import QuickAlertCard from "./components/public/QuickAlertCard";
 import QuickAlertSticky from "./components/public/QuickAlertSticky";
 import { useSession } from "./lib/useSession";
+import { alertKeywordFromSearch } from "./lib/alertKeyword";
 import { startQuickAlert, trackFunnel } from "./lib/quickAlert";
 import "./PublicOffersPreviewPage.css";
 
@@ -117,6 +118,8 @@ export default function PublicOffersPreviewPage() {
   };
 
   const jobs = result?.jobs ?? null;
+  // Tant que les offres ne sont pas lues, on ne sait pas si « auchan » est un métier.
+  const alertKeyword = jobs !== null || error ? alertKeywordFromSearch(q, jobs ?? []) : "";
   const total = result?.total ?? 0;
   const lastPage = result
     ? Math.min(Math.max(Math.ceil(total / result.pageSize), 1), result.maxPage)
@@ -206,7 +209,7 @@ export default function PublicOffersPreviewPage() {
       </header>
 
       {showAlertOffer && (
-        <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_haut" variant="hero" />
+        <QuickAlertCard keyword={alertKeyword} country={alertCountry} inName={country.inName} place="offres_haut" variant="hero" />
       )}
 
       {page === 1 && <FeaturedOffers countryCode={country.code} query={q} />}
@@ -243,7 +246,7 @@ export default function PublicOffersPreviewPage() {
               <PublicJobCard job={job} />
               {showAlertOffer && index === 5 && jobs.length > 8 && (
                 <div className="offers-list__break">
-                  <QuickAlertCard keyword={q} country={alertCountry} inName={country.inName} place="offres_liste" />
+                  <QuickAlertCard keyword={alertKeyword} country={alertCountry} inName={country.inName} place="offres_liste" />
                 </div>
               )}
             </Fragment>
@@ -262,7 +265,7 @@ export default function PublicOffersPreviewPage() {
             <button
               type="button"
               className="btn btnPrimary"
-              onClick={() => startQuickAlert((path) => navigate(path), q, alertCountry, "offres_vide")}
+              onClick={() => startQuickAlert((path) => navigate(path), alertKeyword, alertCountry, "offres_vide")}
             >
               Créer une alerte
             </button>
@@ -301,7 +304,7 @@ export default function PublicOffersPreviewPage() {
         </nav>
       )}
 
-      {showAlertOffer && <QuickAlertSticky keyword={q} country={alertCountry} place="offres_barre" />}
+      {showAlertOffer && <QuickAlertSticky keyword={alertKeyword} country={alertCountry} place="offres_barre" />}
 
       <nav className="offers-places" aria-label="Parcourir par métier">
         <span>Par métier :</span>
