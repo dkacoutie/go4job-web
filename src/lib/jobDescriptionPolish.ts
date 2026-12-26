@@ -574,6 +574,39 @@ function polishHtml(html: string, ctx: DescriptionContext): string {
     }
   });
 
+  // 6 bis. Une source range la phrase d'introduction (« … aura pour missions : »)
+  //        dans une liste à part, après les missions. Une liste qui finit par
+  //        « : » sans rien derrière elle introduit ce qui la précède : on la remet
+  //        avant, en phrases. Sans rien avant, elle annonce la partie suivante.
+  Array.from(root.querySelectorAll("ul,ol")).forEach((list) => {
+    if (!list.isConnected || list.classList.contains("jd-facts") || list.closest("li")) return;
+    const items = Array.from(list.children);
+    if (!items.length || !textOf(items[items.length - 1]).endsWith(":")) return;
+    const after = list.nextElementSibling;
+    if (after && !isHeading(after)) return;
+    let first: Element = list;
+    let prev = list.previousElementSibling;
+    if (prev && /^(UL|OL)$/.test(prev.tagName) && !prev.classList.contains("jd-facts")) {
+      first = prev;
+    } else {
+      while (prev && prev.tagName === "P") {
+        first = prev;
+        prev = prev.previousElementSibling;
+      }
+    }
+    const known = new Set<string>();
+    for (let n: Element | null = first; n && n !== list; n = n.nextElementSibling) {
+      (n.tagName === "P" ? [n] : Array.from(n.children)).forEach((el) => known.add(norm(textOf(el))));
+    }
+    for (const li of items) {
+      if (known.has(norm(textOf(li)))) continue;
+      const intro = doc.createElement("p");
+      while (li.firstChild) intro.appendChild(li.firstChild);
+      first.before(intro);
+    }
+    list.remove();
+  });
+
   // 7. Date limite mise en avant.
   root.querySelectorAll("p,div,li,span").forEach((el) => {
     if (!el.isConnected || !isLeafBlock(el)) return;
