@@ -144,7 +144,7 @@ export default function QuickAlertFinishPage() {
       </p>
       <div className="qaDone__next">
         <p>
-          <strong>Tu veux postuler ? Ajoute ton CV.</strong> Ama écrit ton e-mail au recruteur, tu l'envoies. Un e-mail gratuit par semaine.
+          <strong>Tu veux postuler ? Ajoute ton CV.</strong> Ama écrit ta candidature, tu l'envoies. Une par semaine est gratuite.
         </p>
         <Link className="btn btnPrimary btnLg" to="/me/cv">
           Ajouter mon CV

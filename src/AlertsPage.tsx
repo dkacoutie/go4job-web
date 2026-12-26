@@ -763,7 +763,7 @@ export default function AlertsPage() {
                 Les matins où de nouvelles offres sortent pour toi, tu les reçois par e-mail.
               </p>
               <p className="alerts-freeActiveSecondary">
-                Les offres restent gratuites. Avec un pass, Ama écrit aussi 30 e-mails aux recruteurs pour toi.
+                Les offres restent gratuites. Avec un pass, Ama écrit aussi 30 candidatures pour toi.
               </p>
               <div className="alerts-freeActiveActions">
                 <button className="btn btnPrimary" type="button" onClick={() => navigate(activeAlertFeedUrl)}>

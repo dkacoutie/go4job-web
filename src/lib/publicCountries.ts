@@ -122,6 +122,13 @@ export function findCountry(code: string | null | undefined): PublicCountry | nu
   return PUBLIC_COUNTRIES.find((c) => c.code === upper) ?? null;
 }
 
+/** Pays d'une offre : la source écrit « CI », « Cote d'Ivoire » ou « France ». */
+export function countryFromLabel(value: string | null | undefined): PublicCountry | null {
+  const v = (value ?? "").trim().toLowerCase();
+  if (!v) return null;
+  return PUBLIC_COUNTRIES.find((c) => c.code.toLowerCase() === v || c.labels.some((l) => l.toLowerCase() === v)) ?? null;
+}
+
 const normCity = (value: string) =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, " ").trim().toLowerCase();
 const KNOWN_CITIES = new Set(PUBLIC_COUNTRIES.flatMap((c) => c.cities.map(normCity)));
