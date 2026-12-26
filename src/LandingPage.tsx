@@ -30,6 +30,7 @@ export default function LandingPage() {
   const [country] = useState(getSavedCountry);
   const [latest, setLatest] = useState<PublicJobSearchResult[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  const [totalIsFloor, setTotalIsFloor] = useState(false);
 
   usePageMeta({
     title: "Offres d'emploi en Côte d'Ivoire, gratuites et mises à jour chaque matin",
@@ -70,10 +71,11 @@ export default function LandingPage() {
   useEffect(() => {
     let cancelled = false;
     fetchPublicJobsInCountry("", 1, country, 6)
-      .then(({ jobs, total: count }) => {
+      .then(({ jobs, total: count, totalIsFloor: floor }) => {
         if (cancelled) return;
         setLatest(jobs);
         setTotal(count);
+        setTotalIsFloor(Boolean(floor));
       })
       .catch(() => {
         if (!cancelled) setLatest([]);
@@ -97,8 +99,11 @@ export default function LandingPage() {
     goSearch(query);
   };
 
+  // Au-delà d'un certain nombre, la base renvoie un minimum et pas un compte exact.
   const allOffersLabel =
-    total !== null && total > 6 ? `Voir les ${total.toLocaleString("fr-FR")} offres` : "Voir toutes les offres";
+    total !== null && total > 6
+      ? `Voir ${totalIsFloor ? "plus de" : "les"} ${total.toLocaleString("fr-FR")} offres`
+      : "Voir toutes les offres";
 
   return (
     <div className="home">
