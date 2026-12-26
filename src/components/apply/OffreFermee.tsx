@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import PublicJobCard from "../public/PublicJobCard";
 import { dateIso, limitePassee } from "../../lib/applyGuide";
 import { stripHtmlToText } from "../../lib/jobDescriptionFormat";
-import { countryFromLabel, type PublicCountry } from "../../lib/publicCountries";
+import { countryFromLabel, findCountry, suggestCountryCode, type PublicCountry } from "../../lib/publicCountries";
 import { formatLongDate } from "../../lib/publicJobFormat";
 import { fetchPublicJobFull, fetchPublicJobsInCountry, type PublicJobSearchResult } from "../../lib/publicJobsPreview";
 import { keywordFromJobTitle } from "../../lib/quickAlert";
@@ -96,6 +96,51 @@ export default function OffresProches({ jobId, titre, pays }: Props) {
       )}
       <Link className="btn btnPrimary" to={suite}>
         {trouvees ? "Voir d'autres offres" : `Voir les offres${ou ? ` ${ou.inName}` : " ouvertes"}`}
+      </Link>
+    </section>
+  );
+}
+
+// Offre retirée de la base (26/12/2026) : on ne connaît plus ni son titre ni son pays.
+// Les 40 fiches que Google montrait le plus du 13 au 25 décembre étaient toutes dans ce
+// cas : la page propose donc les dernières offres du pays du visiteur. Une seule demande
+// à la base par pays, sans relire les annonces : les robots passent souvent ici.
+const PAYS_INCONNU = ["CI", "FR", "CA"];
+
+async function dernieresOffres(pays: PublicCountry | null): Promise<PublicJobSearchResult[]> {
+  if (pays) return (await fetchPublicJobsInCountry("", 1, pays, 4)).jobs;
+  const listes = await Promise.all(PAYS_INCONNU.map((code) => fetchPublicJobsInCountry("", 1, findCountry(code)!, 1)));
+  return listes.flatMap((l) => l.jobs);
+}
+
+export function DernieresOffres() {
+  const [pays] = useState(() => findCountry(suggestCountryCode()));
+  const [jobs, setJobs] = useState<PublicJobSearchResult[]>([]);
+
+  useEffect(() => {
+    let annule = false;
+    dernieresOffres(pays)
+      .then((r) => {
+        if (!annule) setJobs(r);
+      })
+      .catch(() => undefined);
+    return () => {
+      annule = true;
+    };
+  }, [pays]);
+
+  return (
+    <section className="offresProches" aria-label="Dernières offres">
+      {jobs.length > 0 && (
+        <>
+          <h2>Les dernières offres{pays ? ` ${pays.inName}` : ""}</h2>
+          {jobs.map((job) => (
+            <PublicJobCard key={job.id} job={job} compact />
+          ))}
+        </>
+      )}
+      <Link className="btn btnPrimary" to={pays ? `/offres?pays=${pays.code}` : "/offres"}>
+        Voir toutes les offres{pays ? ` ${pays.inName}` : ""}
       </Link>
     </section>
   );

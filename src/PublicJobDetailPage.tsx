@@ -7,7 +7,7 @@ import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
-import OffresProches, { BandeauFermee } from "./components/apply/OffreFermee";
+import OffresProches, { BandeauFermee, DernieresOffres } from "./components/apply/OffreFermee";
 import { countryFromLabel } from "./lib/publicCountries";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
@@ -96,15 +96,20 @@ function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
 // - Google refuse le balisage JobPosting sur une description incomplète
 //   (« We don't allow job postings with incomplete job descriptions ») : un
 //   extrait coupé reste lisible, sans balisage.
+// - Un court extrait coupé, le même que sur dix autres sites, n'est plus proposé à
+//   Google (26/12/2026) : ses affichages ont chuté le jour où s'est terminée sa mise à
+//   jour contre les pages copiées en masse. Le visiteur, lui, lit toujours la fiche.
 const MIN_TEXT_TO_INDEX = 120;
+const MIN_CUT_TEXT_TO_INDEX = 1000;
 const MIN_TEXT_FOR_SCHEMA = 250;
 
-function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
+function toSchemaInput(job: PublicJobFull, plainText: string, html: string, limite: string | null): PublicJobDetail {
   return {
     ...job,
     description_excerpt: plainText ? plainText.slice(0, 5000) : null,
     description_html: html || null,
-    expires_at: job.expires_at,
+    // Sans date de fin donnée par la source, celle que le recruteur a écrite dans l'annonce.
+    expires_at: job.expires_at ?? (limite ? `${limite}T23:59:59Z` : null),
   };
 }
 
@@ -115,7 +120,11 @@ export default function PublicJobDetailPage() {
   const location = useLocation();
   // Arrivee par un lien de partage (?par=) : quelqu'un a pense a cette personne.
   const viaShare = new URLSearchParams(location.search).has("par");
+  // undefined = en cours, null = offre retirée (confirmé par la base).
   const [job, setJob] = useState<PublicJobFull | null | undefined>(undefined);
+  // La base ne répond pas : on ne sait rien de l'offre, donc on ne dit pas qu'elle est partie.
+  const [panne, setPanne] = useState(false);
+  const [essai, setEssai] = useState(0);
 
   // Une personne connectee retrouve la fiche de l'app (sauvegarde, suivi).
   useEffect(() => {
@@ -130,18 +139,19 @@ export default function PublicJobDetailPage() {
     if (!id || session) return;
     let cancelled = false;
     setJob(undefined);
+    setPanne(false);
     fetchPublicJobFull(id)
       .then((data) => {
         if (!cancelled) setJob(data);
         if (data) countRecruiterOfferView(id);
       })
       .catch(() => {
-        if (!cancelled) setJob(null);
+        if (!cancelled) setPanne(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [id, session]);
+  }, [id, session, essai]);
 
   // 20/12/2026 : description complète quand la source la donne (la base renvoie
   // le HTML d'origine plutôt que le court résumé du flux), rangée en sections,
@@ -175,13 +185,16 @@ export default function PublicJobDetailPage() {
   const fermee = limitePassee(guide);
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
-  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
+  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml, guide.limite) : null), [job, plainText, descriptionHtml, guide.limite]);
 
+  const tropCourte = plainText.length < (formatted.truncated ? MIN_CUT_TEXT_TO_INDEX : MIN_TEXT_TO_INDEX);
+
+  // Pendant une panne, job reste undefined : la fiche garde sa place dans Google.
   usePageMeta({
     title: job ? buildJobMetaTitle(job) : DEFAULT_TITLE,
     description: job ? buildJobMetaDescription(job, plainText) : DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
-    noindex: job === null || (job !== undefined && (fermee || plainText.length < MIN_TEXT_TO_INDEX)),
+    noindex: job === null || (job !== undefined && (fermee || tropCourte)),
   });
 
   const fullText = !formatted.truncated && plainText.length >= MIN_TEXT_FOR_SCHEMA;
@@ -202,6 +215,22 @@ export default function PublicJobDetailPage() {
 
   if (session) return null;
 
+  if (panne) {
+    return (
+      <div className="jobDetail">
+        <div className="offreFermee" role="alert">
+          <p>
+            <strong>Cette offre ne s'affiche pas pour le moment.</strong> Le problème vient de chez nous. Réessaie dans
+            quelques minutes.
+          </p>
+          <button type="button" className="btn btnPrimary" onClick={() => setEssai((n) => n + 1)}>
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (job === undefined) {
     return (
       <div className="jobDetail jobDetail--loading" aria-busy="true">
@@ -215,12 +244,13 @@ export default function PublicJobDetailPage() {
   if (job === null) {
     return (
       <div className="jobDetail">
-        <p className="jobDetail__notFound">
-          Cette offre n'est plus en ligne. Elle a sans doute été pourvue ou retirée par le recruteur.
-        </p>
-        <Link to="/offres" className="jobDetail__backLink">
-          Voir les offres ouvertes
-        </Link>
+        <div className="offreFermee" role="status">
+          <p>
+            <strong>Cette offre n'est plus en ligne.</strong> Elle a été pourvue ou retirée.
+          </p>
+        </div>
+        <DernieresOffres />
+        <QuickAlertCard place="fiche_retiree" />
       </div>
     );
   }

@@ -280,12 +280,6 @@
   text-decoration: none;
 }
 
-.jobDetail__notFound {
-  margin: 0;
-  color: rgba(15, 23, 42, 0.74);
-  font-size: 15px;
-}
-
 .jobDetail--loading {
   gap: 10px;
 }

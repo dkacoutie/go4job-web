@@ -10,6 +10,8 @@
 .offreFermee p { margin: 0; font-size: 16px; line-height: 1.45; color: rgba(15, 23, 42, 0.9); }
 .offreFermee a { justify-self: start; font-size: 14px; color: rgba(15, 23, 42, 0.72); text-decoration: underline; }
 
+.offreFermee .btn { justify-self: start; }
+
 .offresProches { display: grid; gap: 10px; min-width: 0; }
 .offresProches h2 { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 1.2; color: var(--brand-900); }
 .offresProches .btn { justify-self: stretch; text-align: center; }
