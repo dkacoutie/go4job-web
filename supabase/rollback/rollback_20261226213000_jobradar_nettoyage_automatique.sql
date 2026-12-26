@@ -1,4 +1,4 @@
--- Retour arrière de 20261226210000_jobradar_nettoyage_automatique.sql
+-- Retour arrière de 20261226213000_jobradar_nettoyage_automatique.sql
 -- Les offres fermées comme doublons ou pages retirées rouvrent à la collecte suivante.
 begin;
 do $do$

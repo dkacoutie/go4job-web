@@ -16,7 +16,7 @@
 --    fermer bien plus que prévu s'arrête pour cette source et prévient.
 -- 4. Journal par source et par raison : jobradar_nettoyage_journal.
 --
--- Retour arrière : rollback/rollback_20261226210000_jobradar_nettoyage_automatique.sql
+-- Retour arrière : rollback/rollback_20261226213000_jobradar_nettoyage_automatique.sql
 
 begin;
 
