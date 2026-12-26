@@ -5,7 +5,7 @@
 // - Stripe envoie un seul e-mail, à la fermeture de la page de paiement, seulement pour la
 //   dernière tentative, et rien si la personne a payé entre-temps. Même principe ici.
 // - Pendant que le paiement est « en attente », on ne sait pas s'il est passé. On attend donc
-//   la réponse (paystack_reconcile_pending, 45 à 50 minutes après le début).
+//   la réponse, 45 minutes au moins, et on la redemande à Paystack juste avant d'écrire.
 //
 // Qui le reçoit : un Pass JobRadar (codes pass_) resté « abandoned » ou « failed » depuis moins
 // de 24 h, sans autre paiement ensuite, sans Pass ouvert, sans désinscription. Les packs
@@ -19,6 +19,7 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { brevoPret, envoyerParBrevo } from "../_shared/envoiBrevo.ts";
 import { renderEmail } from "../_shared/parcoursAma/messages.ts";
+import { confirmerPaiement, lirePaystack } from "../_shared/paiementPaystack.ts";
 import { choisirRappels, contextePaiement, type PaiementLu } from "./choix.ts";
 
 const CLE = "ama_paiement_1";
@@ -43,11 +44,11 @@ function autorise(req: Request) {
   return bearer === secret || (req.headers.get("x-cron-secret") ?? "").trim() === secret;
 }
 
-async function aRelancer(sb: SupabaseClient, limite: number) {
+async function aRelancer(sb: SupabaseClient, limite: number, essai: boolean) {
   const depuis = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
   const { data, error } = await sb
     .from("billing_payments")
-    .select("id,user_id,amount_minor,currency,status,failure_reason,created_at,updated_at,billing_plans!inner(code,duration_days)")
+    .select("id,user_id,plan_id,amount_minor,currency,status,failure_reason,created_at,provider_payment_id,billing_plans!inner(code,duration_days)")
     .eq("provider_code", "paystack")
     .gte("created_at", depuis)
     .order("created_at", { ascending: false })
@@ -58,6 +59,7 @@ async function aRelancer(sb: SupabaseClient, limite: number) {
     return { ...l, code: plan.code, jours: plan.duration_days } as unknown as PaiementLu;
   });
 
+  const secret = net(Deno.env.get("PAYSTACK_SECRET_KEY"));
   const retenus: { p: PaiementLu; email: string; prenom: string | null }[] = [];
   const ecartes: Record<string, number> = {};
   const ecarter = (raison: string) => (ecartes[raison] = (ecartes[raison] ?? 0) + 1);
@@ -81,6 +83,15 @@ async function aRelancer(sb: SupabaseClient, limite: number) {
     if ((pass.count ?? 0) > 0) { ecarter("pass_ouvert"); continue; }
     if (prefs.data?.unsubscribed_at || (stop.count ?? 0) > 0) { ecarter("desinscrit"); continue; }
     if ((deja.count ?? 0) > 0) { ecarter("deja_rappele"); continue; }
+    // Dernière question à Paystack, juste avant d'écrire : payé entre-temps, l'accès s'ouvre et rien ne part.
+    const lecture = secret && p.provider_payment_id ? await lirePaystack(p.provider_payment_id, secret) : { lu: false as const };
+    if (!lecture.lu) { ecarter("paystack_muet"); continue; }
+    if (lecture.statut === "success") {
+      if (!essai) await confirmerPaiement(sb, { ...p, currency: p.currency ?? "" }, lecture.tx, { chemin: "rappel_paiement", test: secret.startsWith("sk_test_") });
+      ecarter("paye_entre_temps");
+      continue;
+    }
+    if (!["abandoned", "failed"].includes(lecture.statut)) { ecarter("paiement_en_cours"); continue; }
     const prenom = net(profil.data?.full_name as string | null).split(/\s+/)[0] || null;
     retenus.push({ p, email, prenom });
   }
@@ -121,7 +132,7 @@ serve(async (req) => {
   }
 
   try {
-    const { retenus, ecartes } = await aRelancer(sb, limite);
+    const { retenus, ecartes } = await aRelancer(sb, limite, essai);
     if (essai) return json(200, { ok: true, dry_run: true, would_send_count: retenus.length, ecartes });
     let envoyes = 0;
     const erreurs: string[] = [];

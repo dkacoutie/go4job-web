@@ -8,9 +8,10 @@ export type PaiementLu = {
   status: string;
   failure_reason: string | null;
   created_at: string;
-  updated_at: string;
   code: string;
   jours: number;
+  plan_id?: string | null;
+  provider_payment_id?: string | null;
 };
 
 const NON_ABOUTIS = ["abandoned", "failed"];
@@ -31,7 +32,9 @@ export function choisirRappels(lignes: PaiementLu[], maintenant: number): Paieme
     p.code.startsWith("pass_") &&
     // Montant ou devise différents : l'argent est arrivé, c'est un cas pour l'équipe.
     !/mismatch/i.test(p.failure_reason ?? "") &&
-    maintenant - Date.parse(p.updated_at) < JOUR
+    maintenant - Date.parse(p.created_at) < JOUR &&
+    // Paystack dit « abandonné » dès l'ouverture : on laisse d'abord le temps de payer.
+    maintenant - Date.parse(p.created_at) > 45 * 60 * 1000
   );
 }
 

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CONFIRMABLES, confirmerPaiement, lirePaystack } from "../_shared/paiementPaystack.ts";
 
 type InitBody = {
   plan_code?: string | null;
@@ -227,7 +228,11 @@ Deno.serve(async (req) => {
     .gt("ends_at", nowIso)
     .maybeSingle();
 
-  if (activePass?.id) {
+  // CapCarriere (plans cc_*) : un pass JobRadar actif n'empeche pas d'acheter
+  // un pack ; les jours JobRadar s'ajoutent alors a la fin du pass.
+  const isCapCarriere = plan.code.startsWith("cc_");
+
+  if (activePass?.id && !isCapCarriere) {
     return json(409, {
       ok: false,
       error: "pass_already_active",
@@ -236,28 +241,68 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (isCapCarriere) {
+    const { data: pack } = await admin
+      .from("capcarriere_access")
+      .select("ends_at")
+      .eq("user_id", userId)
+      .gt("ends_at", nowIso)
+      .maybeSingle();
+    if (pack) return json(409, { ok: false, error: "pack_already_active", message: "Ton pack est déjà ouvert." });
+  }
+
+  // Avant d'ouvrir un nouveau paiement, on demande à Paystack ce que sont devenus les précédents
+  // (72 heures). Déjà payé : l'accès s'ouvre et personne ne paie deux fois. Page encore ouverte pour la
+  // même offre : on y ramène la personne, au lieu d'ouvrir un second paiement à côté du premier.
   const recentCutoff = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-  const { data: pendingPayment } = await admin
+  const { data: tentatives, error: tentativesErr } = await admin
     .from("billing_payments")
-    .select("id, provider_payment_id, provider_payload, created_at")
+    .select("id, user_id, plan_id, amount_minor, currency, status, failure_reason, provider_payment_id, provider_payload, created_at")
     .eq("user_id", userId)
     .eq("provider_code", "paystack")
-    .eq("status", "pending")
-    .gte("created_at", recentCutoff)
+    .in("status", CONFIRMABLES)
+    .gte("created_at", new Date(Date.now() - 72 * 3600 * 1000).toISOString())
     .order("created_at", { ascending: false })
-    .maybeSingle();
-
-  if (pendingPayment?.id) {
-    const existingAuthUrl =
-      (pendingPayment.provider_payload as { paystack_init?: { authorization_url?: string } } | null)
-        ?.paystack_init?.authorization_url ?? null;
+    .limit(4);
+  if (tentativesErr) {
+    return json(500, { ok: false, error: "previous_payments_unreadable" });
+  }
+  const relues = await Promise.all(
+    (tentatives ?? [])
+      .filter((t) => t.provider_payment_id && !/mismatch/.test(t.failure_reason ?? ""))
+      .map(async (t) => ({ t, l: await lirePaystack(t.provider_payment_id, paystackSecret) })),
+  );
+  for (const { t, l } of relues) {
+    if (!l.lu || l.statut !== "success") continue;
+    const r = await confirmerPaiement(admin, t, l.tx, { chemin: "paystack_initialize", test: isTestMode });
+    if (isCapCarriere && t.plan_id !== plan.id) continue;
     return json(409, {
       ok: false,
-      error: "payment_pending",
-      message: "Un paiement est déjà en cours. Termine-le avant d’en démarrer un autre.",
-      reference: pendingPayment.provider_payment_id ?? null,
-      authorization_url: existingAuthUrl,
+      error: r.etat === "ouvert" || r.etat === "deja_ouvert"
+        ? isCapCarriere ? "pack_already_active" : "pass_already_active"
+        : "payment_received_not_opened",
+      paiement_retrouve: true,
+      message: "Ton paiement précédent est bien arrivé.",
     });
+  }
+  for (const { t, l } of relues) {
+    if (t.created_at < recentCutoff) continue;
+    const distant = l.lu ? l.statut : t.status;
+    if (distant === "failed" || distant === "reversed") continue;
+    const lien = (t.provider_payload as { paystack_init?: { authorization_url?: string } } | null)?.paystack_init?.authorization_url ?? null;
+    if (lien && t.plan_id === plan.id && t.amount_minor === price.amount_minor && t.currency === price.currency) {
+      return json(200, { ok: true, reprise: true, reference: t.provider_payment_id, authorization_url: lien, access_code: null, payment_id: t.id });
+    }
+    // Autre offre : on ne bloque que si l'argent est peut-être en route.
+    if (distant !== "abandoned") {
+      return json(409, {
+        ok: false,
+        error: "payment_pending",
+        message: "Un paiement est déjà en cours. Termine-le avant d’en démarrer un autre.",
+        reference: t.provider_payment_id ?? null,
+        authorization_url: lien,
+      });
+    }
   }
 
   const { data: recentTestPayment } = await admin
@@ -280,6 +325,9 @@ Deno.serve(async (req) => {
   }
 
   const reference = buildReference(plan.code);
+  // Retour apres paiement sur le site CapCarriere quand l'adresse est reglee.
+  const ccCallback = normalizeBaseUrl(clean(Deno.env.get("CAPCARRIERE_CALLBACK_URL")));
+  const callbackForPlan = isCapCarriere && ccCallback ? ccCallback : callbackUrl;
   if (!webhookUrl) {
     console.warn("paystack_initialize: missing PAYSTACK_WEBHOOK_URL");
   }
@@ -300,7 +348,7 @@ Deno.serve(async (req) => {
     price_id: price.id,
     country_group: price.country_group,
     reference,
-    callback_url: callbackUrl,
+    callback_url: callbackForPlan,
     webhook_url: webhookUrl || null,
     test_mode: isTestMode,
     partner_referral: partnerReferral,
@@ -333,14 +381,14 @@ Deno.serve(async (req) => {
     amount: paystackAmount(payment.amount_minor, payment.currency),
     currency: payment.currency,
     reference,
-    callback_url: callbackUrl,
+    callback_url: callbackForPlan,
     metadata: {
       user_id: userId,
       payment_id: payment.id,
       plan_code: plan.code,
       plan_name: plan.name,
       price_id: price.id,
-      source: "jobradar",
+      source: isCapCarriere ? "capcarriere" : "jobradar",
       partner_referral_code: partnerReferralCode,
       partner_referral_source_path: partnerReferralSourcePath,
     },

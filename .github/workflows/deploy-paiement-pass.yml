@@ -1,0 +1,45 @@
+name: Deploy Edge Functions (paiement des Pass et du pack CapCarrière)
+
+# Ouverture, retour et relecture des paiements Paystack. Le contrôle d'entrée de
+# Supabase reste actif. paystack_initialize reprend ici la version CapCarrière
+# en ligne depuis le 24/12/2026 : ne plus la déployer depuis une autre branche.
+# Essais sans argent : supabase/tests/paiements/lancer.sh
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/paystack_initialize/**'
+      - 'supabase/functions/paystack_verify/**'
+      - 'supabase/functions/paystack_reconcile_pending/**'
+      - 'supabase/functions/_shared/paiementPaystack.ts'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy paystack_verify
+        run: supabase functions deploy paystack_verify --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy paystack_initialize
+        run: supabase functions deploy paystack_initialize --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy paystack_reconcile_pending
+        run: supabase functions deploy paystack_reconcile_pending --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}

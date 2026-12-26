@@ -21,6 +21,9 @@ const PHRASES: Record<string, (n: number) => string> = {
   ingest_rotation_starving: () => "La lecture des sources d'offres prend du retard",
   enrich_zero_24h: () => "Aucune fiche d'offre complétée automatiquement depuis 24 heures",
   job_alert_digest_starving: () => "Des inscrits attendent leur alerte du matin",
+  paiement_en_double: (n) => `${n} client${n > 1 ? "s ont" : " a"} payé deux fois la même offre : remboursement à décider`,
+  paiement_montant_different: (n) => `${n} paiement${n > 1 ? "s" : ""} reçu${n > 1 ? "s" : ""} avec un montant différent du prix`,
+  paystack_pass_activation_failed: (n) => `${n} paiement${n > 1 ? "s" : ""} reçu${n > 1 ? "s" : ""} sans ouverture de l'accès`,
   emails_refuses: (n) => `${n} e-mail${n > 1 ? "s" : ""} refusé${n > 1 ? "s" : ""} par le service d'envoi en 24 heures`,
 };
 

@@ -10,6 +10,7 @@ on:
       - 'supabase/functions/jobradar_payment_reminder_send/**'
       - 'supabase/functions/_shared/parcoursAma/messages.ts'
       - 'supabase/functions/_shared/envoiBrevo.ts'
+      - 'supabase/functions/_shared/paiementPaystack.ts'
   workflow_dispatch:
 
 jobs:
