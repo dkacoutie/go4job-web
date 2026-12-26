@@ -31,8 +31,13 @@ import {
   ajouterVariantes,
   apprendreDesRefus,
   duplicateKey,
+  exigencesOffre,
+  intentsProches,
+  matchJob,
+  procheAcceptable,
   titleSearchPatterns,
 } from "../_shared/jobradar/rapprochement.ts";
+import { htmlProches, type OffreProche, preheaderProches, sujetProches, texteProches } from "../_shared/jobradar/emailProches.ts";
 import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
 const JOB_SELECT_COLUMNS = `
@@ -88,7 +93,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v5_20261226";
+const CODE_VERSION = "rapprochement_v6_proches_20261226";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -599,6 +604,9 @@ serve(async (req) => {
     let selectedJobs: SelectedJob[] = [];
     let blocks: DigestBlock[] = [];
     let reason = "preview_only";
+    // Postes proches (26/12/2026) : seulement si aucune offre exacte.
+    let proches: Array<OffreProche & { country: string | null; location: string | null; company_name: string | null }> | null = null;
+    let prochesMetier = "";
 
     if (isIncompleteProfile(criteria)) {
       diagnostics.excluded_incomplete_profile = true;
@@ -768,8 +776,90 @@ serve(async (req) => {
         reason = "metier_non_defini";
       }
 
+      // Aucune offre exacte depuis trois matins : postes proches du métier, au plus
+      // une fois tous les 14 jours (accord de Dieudonné du 26/12/2026, tous pays).
+      if (selectedJobs.length === 0 && intents.some((i) => !i.ouvert) && Deno.env.get("JOBRADAR_POSTES_PROCHES") !== "0") {
+        try {
+          const jour = (n: number) => new Date(Date.parse(`${digestDate}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+          const [envoisRecents, prochesRecents, alertesAnciennes] = await Promise.all([
+            supabase.from("notification_logs").select("id", { count: "exact", head: true })
+              .eq("user_id", userId).eq("channel", NOTIFICATION_CHANNEL).eq("status", "sent").gte("digest_date", jour(2)),
+            supabase.from("jobradar_digest_runs").select("id", { count: "exact", head: true })
+              .eq("user_id", userId).gte("digest_date", jour(13)).ilike("subject", "%proche%"),
+            supabase.from("alerts").select("id", { count: "exact", head: true })
+              .eq("user_id", userId).eq("is_active", true).lte("created_at", `${jour(2)}T23:59:59Z`),
+          ]);
+          const troisMatins = (envoisRecents.count ?? 1) === 0 && (alertesAnciennes.count ?? 0) > 0;
+          const pasRecemment = (prochesRecents.count ?? 1) === 0;
+          diagnostics.notes.push(`postes_proches: trois_matins=${troisMatins} pas_depuis_14j=${pasRecemment}`);
+          if ((troisMatins && pasRecemment) || (dryRun && (body as { force_proches?: boolean }).force_proches)) {
+            const prochesIntents = intentsProches(intents);
+            const motifs = titleSearchPatterns(prochesIntents, 16);
+            if (prochesIntents.length && motifs.length) {
+              const monde = prochesIntents.some((i) => !i.countries && !i.remoteOnly);
+              const pays = monde ? null : Array.from(new Set(prochesIntents.flatMap((i) => [
+                ...(countryColumnValues(i.countries) ?? []),
+                ...(i.allowRemote ? ["REMOTE"] : []),
+              ])));
+              let q = supabase.from("jobs").select(JOB_SELECT_COLUMNS)
+                .eq("is_active", true).or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"])
+                .or(motifs.map((m) => `title.ilike.*${m.replace(/e/g, "_")}*`).join(","));
+              if (pays && pays.length) q = q.in("country", pays);
+              const { data: vivier } = await q.order("published_at", { ascending: false, nullsFirst: false }).limit(300).returns<JobRow[]>();
+              const annees = typeof profile?.experience_years === "number" ? profile.experience_years : null;
+              const vus = new Set<string>();
+              const choisis: NonNullable<typeof proches> = [];
+              for (const job of vivier ?? []) {
+                if (choisis.length >= 3) break;
+                if (dismissedIds.has(job.id) || savedOrAppliedIds.has(job.id)) continue;
+                const cle = duplicateKey(job);
+                if (dislikedKeys.has(cle) || vus.has(cle)) continue;
+                const m = matchJob(job, prochesIntents);
+                if (!m.ok || m.score < minScoreToSend) continue;
+                const intent = prochesIntents.find((i) => i.label === m.intent);
+                if (!intent) continue;
+                const ex = exigencesOffre(job);
+                if (!procheAcceptable(job, intent, ex, annees)) continue;
+                vus.add(cle);
+                choisis.push({
+                  id: job.id,
+                  title: cleanString(job.title) || "Offre JobRadar",
+                  ou: [job.company_name, job.location || job.country, job.contract_type].map((v) => cleanString(v)).filter(Boolean).join(" · "),
+                  url: jobUrl(appUrlFromEnv(), job.id),
+                  metierAlerte: intent.proche.de.split(/[·•|]/)[0].replace(/^alerte\s+/i, "").trim(),
+                  raison: intent.proche.raison,
+                  diplome: ex.diplome,
+                  experience: ex.experience,
+                  limite: ex.limite,
+                  country: job.country,
+                  location: job.location,
+                  company_name: job.company_name,
+                });
+              }
+              if (choisis.length) {
+                proches = choisis;
+                prochesMetier = choisis[0].metierAlerte;
+                selectedJobs = choisis.map((o) => ({
+                  id: o.id, title: o.title, company_name: o.company_name, country: o.country, location: o.location,
+                  remote_type: null, contract_type: null, job_family: null, score: minScoreToSend, score_reasons: ["metier_proche"],
+                  url_available: true, freshness_ms: 0, relevant_at: null,
+                }));
+                reason = "preview_only";
+              }
+              diagnostics.notes.push(`postes_proches: ${choisis.length} offre(s) retenue(s) sur ${vivier?.length ?? 0}`);
+            }
+          }
+        } catch (e) {
+          diagnostics.notes.push(`postes_proches_erreur: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+
       if (selectedJobs.length < minJobsPreview) {
         recordBelowPreviewThresholdJobs(diagnostics, selectedJobs);
+      } else if (proches) {
+        const prenom = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+        subject = sujetProches(prenom, prochesMetier, proches.length);
+        preheader = preheaderProches(prochesMetier);
       } else {
         const heroJob = pickHeroJob(selectedJobs);
         subject = buildSubject(heroJob, selectedJobs.length);
@@ -836,6 +926,7 @@ serve(async (req) => {
             location: job.location, contract_type: job.contract_type, score: job.score, reasons: job.score_reasons,
           }))
           : undefined,
+        postes_proches: dryRun && proches ? proches : undefined,
       });
     }
 
@@ -865,8 +956,14 @@ serve(async (req) => {
       const t = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `pas_pour_moi:${userId}:${job.id}`);
       pasPourMoi[job.id] = `${appUrl}/jobradar/pas-pour-moi?u=${encodeURIComponent(userId)}&j=${encodeURIComponent(job.id)}&t=${encodeURIComponent(t)}`;
     }
-    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
-    const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
+    const prenomProches = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+    const offresProches = proches ? proches.map((o) => ({ ...o, pasPourMoiUrl: pasPourMoi[o.id] ?? null })) : null;
+    const html = offresProches
+      ? htmlProches({ prenom: prenomProches, metier: prochesMetier, offres: offresProches, appUrl, unsubscribeUrl, subject, preheader })
+      : buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
+    const text = offresProches
+      ? texteProches({ prenom: prenomProches, metier: prochesMetier, offres: offresProches, appUrl, unsubscribeUrl })
+      : buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,
       to: email,

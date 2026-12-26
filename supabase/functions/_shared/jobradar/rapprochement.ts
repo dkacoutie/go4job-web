@@ -950,3 +950,116 @@ export function countryColumnValues(codes: Set<string> | null): string[] | null 
   if (codes.has("BJ")) out.push("Bénin");
   return Array.from(new Set(out));
 }
+
+// ---------------------------------------------------------------- métiers proches
+
+// Métiers proches (26/12/2026, accord de Dieudonné) : quand une alerte n'a aucune
+// offre exacte, on propose des métiers voisins qui gardent le même travail de base,
+// comme le service « Changer de métier » de France Travail. Liste écrite et relue
+// à la main (les groupes ROME importés sont mélangés, on ne s'en sert pas ici).
+// Chaque famille : les métiers d'alerte qu'elle couvre, ses métiers proches, et la
+// raison, qui parle du métier et jamais de la personne.
+const PROCHES: Array<{ pour: string[]; proches: string[]; raison: string; sauf?: string[] }> = [
+  { pour: ["dessinateur projeteur", "dessinateur", "projeteur", "dessinateur dao"], proches: ["technicien btp", "métreur", "technicien bureau d'études", "dessinateur"], raison: "même domaine : le bâtiment et ses plans", sauf: ["chaudronnerie", "tuyauterie", "industriel", "industrielle", "mecanique", "electrique", "informatique"] },
+  { pour: ["vente en ligne", "e-commerce", "commercial", "vendeur", "agent commercial", "sales"], proches: ["assistant commercial", "conseiller de vente", "téléconseiller", "chargé de clientèle", "commercial"], raison: "même domaine : la vente et la relation client" },
+  { pour: ["assistant virtuel", "virtual assistant"], proches: ["assistant administratif", "télésecrétaire", "secrétaire"], raison: "même travail : la gestion administrative", sauf: ["general", "generale"] },
+  { pour: ["assistant administratif", "secrétaire", "agent administratif"], proches: ["assistant de direction", "réceptionniste", "agent administratif", "secrétaire"], raison: "même travail : la gestion administrative", sauf: ["general", "generale"] },
+  { pour: ["responsable rh", "ressources humaines", "responsable des ressources humaines"], proches: ["assistant rh", "chargé de recrutement", "gestionnaire de paie"], raison: "même domaine : les ressources humaines" },
+  { pour: ["enseignant", "enseignement", "professeur"], proches: ["formateur", "animateur", "répétiteur"], raison: "même travail : transmettre des savoirs", sauf: ["hse", "commercial", "commerciale", "vente", "securite", "qualite", "reseau", "plateau", "radio"] },
+  { pour: ["communication officer", "chargé de communication", "communication"], proches: ["community manager", "chargé de communication", "assistant communication"], raison: "même domaine : la communication" },
+  { pour: ["ingénieur des mines", "mines", "géologue"], proches: ["géologue", "technicien géologue", "géotechnicien"], raison: "même domaine : les mines et le sous-sol" },
+  { pour: ["comptable", "aide comptable"], proches: ["assistant comptable", "aide comptable", "gestionnaire de paie"], raison: "même domaine : la comptabilité" },
+  { pour: ["caissier", "hôte de caisse"], proches: ["vendeur", "hôte de caisse", "employé libre service"], raison: "même travail : l'accueil et la vente en magasin" },
+  { pour: ["chauffeur poids lourds", "chauffeur"], proches: ["chauffeur livreur", "chauffeur", "conducteur"], raison: "même travail : la conduite" },
+  { pour: ["aide soignant"], proches: ["auxiliaire de vie", "agent de service hospitalier", "garde malade"], raison: "même travail : le soin et l'aide aux personnes" },
+  { pour: ["assistant éducatif", "éducateur", "assistante éducative"], proches: ["animateur", "auxiliaire de puériculture", "éducateur"], raison: "même travail : accompagner les enfants", sauf: ["hse", "commercial", "commerciale", "vente", "securite", "qualite", "reseau", "plateau", "radio"] },
+  { pour: ["immobilier", "agent immobilier"], proches: ["conseiller immobilier", "négociateur immobilier", "gestionnaire locatif", "commercial immobilier"], raison: "même domaine : l'immobilier" },
+  { pour: ["community manager"], proches: ["chargé de communication", "assistant marketing"], raison: "même domaine : la communication en ligne" },
+  { pour: ["magasinier", "logisticien"], proches: ["gestionnaire de stock", "préparateur de commandes", "magasinier"], raison: "même domaine : la logistique" },
+];
+
+export type IntentProche = Intent & { proche: { de: string; raison: string } };
+
+export function intentsProches(intents: Intent[]): IntentProche[] {
+  const out: IntentProche[] = [];
+  const vus = new Set<string>();
+  for (const intent of intents) {
+    if (intent.ouvert) continue;
+    const coeur = phraseTokens(intent.texteMetier || intent.label).map(corrigerJeton);
+    const famille = PROCHES.find((f) => f.pour.some((p) => {
+      const t = phraseTokens(p);
+      return t.length > 0 && t.every((x) => coeur.includes(x));
+    }));
+    if (!famille) continue;
+    const exact = new Set(intent.heads.map((h) => h.join(" ")));
+    for (const label of famille.proches) {
+      const built = buildHeadAndQualifiers(label);
+      if (!built) continue;
+      const heads = built.heads.filter((h) => !exact.has(h.join(" ")));
+      const cle = `${label}|${Array.from(intent.countries ?? []).join(",")}`;
+      if (!heads.length || vus.has(cle)) continue;
+      vus.add(cle);
+      out.push({
+        ...intent,
+        label,
+        heads,
+        qualifiers: [],
+        sauf: [...(built.sauf ?? []), ...(famille.sauf ?? []).flatMap((w) => tokens(w))],
+        texteMetier: label,
+        dico: built.dico,
+        ouvert: false,
+        proche: { de: intent.label, raison: famille.raison },
+      });
+    }
+  }
+  return out;
+}
+
+export type Exigences = { diplome: string | null; experience: string | null; bac: number | null; ans: number | null; limite: string | null };
+
+// Diplôme, expérience et date limite tels qu'écrits dans l'annonce.
+export function exigencesOffre(job: RapJob, todayIso = new Date().toISOString().slice(0, 10)): Exigences & { fermee: boolean } {
+  const texte = norm(`${job.title ?? ""} ${descText(job)}`);
+  const bacM = texte.match(/\bbac\s*\+?\s*(\d)\b/);
+  const bac = bacM ? Number(bacM[1]) : /\b(bts|dut)\b/.test(texte) ? 2 : /\b(licence|bachelor)\b/.test(texte) ? 3 : /\b(master|ingenieur diplome)\b/.test(texte) ? 5 : null;
+  const expM = texte.match(/\b(\d{1,2})\s*(?:a|à)?\s*(?:\d{1,2}\s*)?(ans|annees|an|years?)\s*(d\s*)?(experience|exp|minimum|of experience)/);
+  const ans = expM ? Number(expM[1]) : null;
+  const debutant = /\b(debutant|debutante|sans experience|premiere experience|junior accepte|entry level)\b/.test(texte);
+  const limM = String(job.description_text ?? "").match(/limite\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+  const limite = limM ? `${limM[3]}-${limM[2]}-${limM[1]}` : null;
+  return {
+    bac,
+    ans,
+    diplome: bac !== null ? (bac === 0 ? "Bac" : `Bac+${bac}`) : null,
+    experience: ans !== null ? `${ans} an${ans > 1 ? "s" : ""} d'expérience` : debutant ? "débutant accepté" : null,
+    limite,
+    fermee: limite !== null && limite < todayIso,
+  };
+}
+
+// Une offre proche est écartée si elle est fermée ou nettement au-dessus du profil.
+// Annonce rédigée en français (pour une offre à distance sans pays précis).
+export function annonceEnFrancais(job: RapJob): boolean {
+  const mots = ` ${norm(`${job.title ?? ""} ${descText(job)}`)} `;
+  const fr = [" vous ", " nous ", " le ", " la ", " les ", " des ", " et ", " pour ", " une ", " poste "].filter((w) => mots.includes(w)).length;
+  const en = [" you ", " we ", " the ", " and ", " for ", " with ", " our ", " your "].filter((w) => mots.includes(w)).length;
+  return fr >= 3 && fr > en;
+}
+
+export function procheAcceptable(job: RapJob, intent: Intent, ex: Exigences & { fermee: boolean }, anneesProfil: number | null): boolean {
+  if (ex.fermee) return false;
+  // Offre à distance sans pays : seulement si elle est écrite en français (une
+  // offre en anglais demande en général l'anglais et souvent un pays précis).
+  const geo = jobGeo(job);
+  if (geo.remote && geo.codes.size === 0 && !annonceEnFrancais(job)) return false;
+  const haut = intent.level === "senior" || intent.level === "executive";
+  if (!haut && SENIOR_TITLE.test(norm(job.title))) return false;
+  if (!haut && ex.bac !== null && ex.bac >= 5) return false;
+  const debutant = intent.level === "starter" || intent.level === "junior";
+  if (ex.ans !== null) {
+    if (debutant && ex.ans >= 2) return false;
+    if (anneesProfil !== null && anneesProfil > 0 && ex.ans > anneesProfil + 2) return false;
+    if (ex.ans >= 5 && !haut) return false;
+  }
+  return true;
+}
