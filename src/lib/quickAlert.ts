@@ -76,7 +76,9 @@ export function visitSource(): string {
     const params = new URLSearchParams(window.location.search);
     const utm = (params.get("utm_source") ?? "").toLowerCase();
     let source = "direct";
-    if (params.has("fbclid") || /^(fb|facebook|instagram|ig|meta)/.test(utm)) source = "meta";
+    // Nos adresses courtes (/f/auchan) passent avant fbclid : sinon toutes les publications Facebook se mélangent.
+    if (/^[fgwl]-/.test(utm)) source = utm;
+    else if (params.has("fbclid") || /^(fb|facebook|instagram|ig|meta)/.test(utm)) source = "meta";
     else if (utm) source = utm;
     else if (params.has("gclid")) source = "google";
     else if (document.referrer) {

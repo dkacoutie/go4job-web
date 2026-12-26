@@ -48,3 +48,12 @@
 .pricing-embed .pricing-success-actions {
   margin: 6px 0 12px;
 }
+
+/* Cartes courtes (26/12/2026) : durée, nombre d'e-mails, prix, bouton. Les prix tiennent sur le premier écran d'un téléphone. */
+.pricing-card.pricing-card--court { padding: 14px; gap: 10px; min-height: 0; display: flex; flex-direction: column; }
+.pricing-card--court .pricing-card__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pricing-card--court .pricing-card__title { margin: 0; }
+.pricing-card--court .pricing-card__access { margin: 2px 0 0; padding: 0; background: none; border: 0; font-size: 14px; }
+.pricing-card--court .pricing-card__price { margin: 0; white-space: nowrap; font-size: 22px; }
+.pricing-card--court .pricing-card__cta { margin: 0; }
+.pricing-card--court .pricing-card__status { align-self: flex-start; }

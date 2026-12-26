@@ -31,7 +31,7 @@ const PUBLIC_COLUMNS: Array<{ title: string; links: FooterLink[] }> = [
     links: [
       { label: "Publier une offre", to: "/recruteurs" },
       { label: "Devenir partenaire", to: "/devenir-partenaire" },
-      { label: "Observatoire de l'emploi", to: "/observatoire-emploi" },
+      { label: "Les chiffres de l'emploi", to: "/observatoire-emploi" },
       { label: "Tous les services", to: "/services" },
     ],
   },

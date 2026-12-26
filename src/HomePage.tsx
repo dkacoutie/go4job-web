@@ -231,9 +231,9 @@ export default function HomePage() {
     },
     {
       key: "ready",
-      label: "Prépare ta première candidature",
+      label: "Envoie ta première candidature",
       done: readyCount > 0,
-      todo: `Ouvre une offre gardée et touche « Préparer ma candidature ». ${GUIDE_NAME} rédige l'e-mail au recruteur, tu le relis. Une est offerte chaque semaine.`,
+      todo: `Ouvre une offre gardée et touche « Ama écrit ma candidature ». ${GUIDE_NAME} l'écrit, tu la relis. Une par semaine est gratuite.`,
       cta: appsCount > 0 ? "Choisir une offre gardée" : "Choisir une offre",
       to: appsCount > 0 ? "/jobradar/applications" : "/jobradar/feed",
       hint: signatureReady
@@ -244,7 +244,7 @@ export default function HomePage() {
       key: "sent",
       label: "Envoie-la et suis la réponse",
       done: readySentCount > 0,
-      todo: "Envoie l'e-mail depuis ta propre boîte, puis touche « J'ai envoyé ma candidature ». Tu retrouves ta relance prête 7 jours après.",
+      todo: `Envoie l'e-mail depuis ta propre boîte, puis touche « J'ai envoyé ma candidature ». Sept jours après, ${GUIDE_NAME} te donne le message pour relancer.`,
       cta: "Voir mes candidatures",
       to: "/jobradar/applications",
     },
@@ -374,8 +374,7 @@ export default function HomePage() {
         {!stillLoading && allDone && hasPass === false && (
           <section className="dash-next" aria-label="Pour aller plus loin">
             <p>
-              <strong>Tu veux postuler à plus d'offres ?</strong> La candidature prête gratuite revient chaque
-              semaine. Avec le pass, {GUIDE_NAME} en prépare jusqu'à {passCap ?? 30}.
+              <strong>Tu veux postuler à plus d'offres ?</strong> {GUIDE_NAME} écrit gratuitement une candidature par semaine. Avec le pass, c'est {passCap ?? 30} en 30 jours.
             </p>
             <Link className="btn btnGhost" to="/pass">
               Voir le pass

@@ -5,12 +5,13 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { usePass } from "./lib/usePass";
 import { trackApplicationStarted } from "./lib/analytics";
-import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { findDirectApply, lierMotPostuler, sansLienPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
+import OffresProches, { BandeauFermee } from "./components/apply/OffreFermee";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { siteLabel } from "./lib/sourceLabel";
@@ -444,6 +445,8 @@ export default function JobDetailsPage() {
     [desc, directApply, titreCourt],
   );
   const candidature = useCandidature(guide, directApply, titreCourt);
+  // Date limite écrite dans l'annonce et déjà passée : plus rien ne pousse à postuler.
+  const fermee = limitePassee(guide);
 
   async function postuler(openMode: ApplyOpenMode = "new-tab") {
     if (!id || !isUuid(id)) return;
@@ -515,7 +518,7 @@ export default function JobDetailsPage() {
 
   useEffect(() => {
     const key = shouldAutoApply && id ? `${id}:${location.search}` : null;
-    if (!key || autoApplyKey === key || busy || loading || isLoadingPass || !job || !userId) return;
+    if (!key || fermee || autoApplyKey === key || busy || loading || isLoadingPass || !job || !userId) return;
 
     setAutoApplyKey(key);
     void postuler("same-tab");
@@ -615,6 +618,8 @@ export default function JobDetailsPage() {
 
   // Le mot « Postuler » des descriptions mène au même bouton que la page,
   // pour que la candidature soit suivie dans « Mes candidatures ».
+  const texteAnnonce = (html: string) => (fermee ? sansLienPostuler(html) : html);
+
   const clicDescription = (e: MouseEvent<HTMLDivElement>) => {
     const lien = (e.target as HTMLElement).closest("a[data-postuler]");
     if (!lien) return;
@@ -720,6 +725,7 @@ export default function JobDetailsPage() {
                 )}
                 {date && <span className="chip jd-date">Publié : {date.toLocaleDateString("fr-FR")}</span>}
                 {job &&
+                  !fermee &&
                   isVerifiedOffer({
                     publishedAt: date ? date.toISOString() : null,
                     sourceName: safeHostLabel(job.source_url ?? job.apply_url ?? null) || null,
@@ -727,7 +733,7 @@ export default function JobDetailsPage() {
                   }) && <VerifiedOfferBadge />}
               </div>
 
-              {allowPremium && applyLink && (
+              {allowPremium && applyLink && !fermee && (
                 <button type="button" className="btn btnPrimary jd-postulerHaut" onClick={allerAPostuler}>
                   {applyLabel}
                 </button>
@@ -736,7 +742,14 @@ export default function JobDetailsPage() {
 
             {allowPremium ? (
               <>
-            {regionLock && (
+            {fermee && (
+              <>
+                <BandeauFermee limite={guide.limite} annonce={srcUrl} />
+                <OffresProches jobId={job.id} titre={titreCourt} pays={job.country ?? null} />
+              </>
+            )}
+
+            {regionLock && !fermee && (
               <RegionLockNotice lock={regionLock} title={cleanJobTitle(job.title, job.company_name).title} company={job.company_name} />
             )}
 
@@ -759,9 +772,9 @@ export default function JobDetailsPage() {
               <div className="jd-desc">
                 {desc.scrapedOk ? (
                   desc.html ? (
-                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: guide.bodyHtml || desc.htmlLie }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: texteAnnonce(guide.bodyHtml || desc.htmlLie) }} />
                   ) : desc.formattedFromText ? (
-                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: guide.bodyHtml || desc.texteLie }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: texteAnnonce(guide.bodyHtml || desc.texteLie) }} />
                   ) : (
                     <div className="jd-descPlain">{desc.baseText}</div>
                   )
@@ -805,7 +818,7 @@ export default function JobDetailsPage() {
               )}
             </div>
 
-            {applyLink && (
+            {applyLink && !fermee && (
               <ApplyBox
                 candidature={candidature}
                 hrefSite={applyLink}
@@ -816,7 +829,7 @@ export default function JobDetailsPage() {
             )}
 
             {userId && job?.id && (
-              <ReadyApplicationPanel jobId={job.id} userId={userId} applyLink={applyLink} />
+              <ReadyApplicationPanel jobId={job.id} userId={userId} applyLink={applyLink} offreFermee={fermee} />
             )}
             {renderActions()}
             <ShareJobButton
@@ -837,7 +850,7 @@ export default function JobDetailsPage() {
             {source && <p className="jd-source">Source : {source}</p>}
             {applyLink && (
               <StickyApply
-                depassee={limitePassee(candidature.guide)}
+                depassee={fermee}
                 label={applyLabel}
                 href={directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock ? null : (candidature.href ?? applyLink)}
                 onPostuler={() => noterCandidature(true)}

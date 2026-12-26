@@ -1,4 +1,8 @@
+import { useState } from "react";
+import { useSession } from "./lib/useSession";
+import { markWantsApplication } from "./lib/wantsApplication";
 import { Link } from "react-router-dom";
+import { GUIDE_NAME } from "./lib/jobradarVoice";
 import PackEtudesCard from "./components/PackEtudesCard";
 import PricingPlansBlock from "./components/PricingPlansBlock";
 import { usePageMeta } from "./lib/usePageMeta";
@@ -8,80 +12,71 @@ import "./PassPage.css";
 // Page de vente du pass (19/12/2026) : promesse, comparaison gratuit / pass,
 // étapes, puis les prix et quelques réponses. Les prix viennent de la base.
 export default function PassPage() {
+  const { session } = useSession();
+  const [fromPrice, setFromPrice] = useState<string | null>(null);
   usePageMeta({
-    title: "Pass JobRadar : jusqu'à 30 candidatures prêtes",
+    title: "Pass JobRadar : Ama écrit ta candidature",
     description:
-      "Les offres JobRadar sont gratuites. Avec le pass, Ama prépare jusqu'à 30 candidatures : l'adresse du recruteur, l'objet, le message et la relance.",
+      "Les offres sont gratuites. Avec le Pass, Ama écrit pour toi 30 candidatures en 30 jours. Tu relis, tu joins ton CV, tu envoies.",
     path: "/pass",
   });
   return (
     <div className="services pass-page">
       <header className="services-head pass-hero">
-        <h1>Postule à beaucoup plus d'offres, sans passer tes soirées à écrire.</h1>
-        <p>
-          Tu choisis une offre. Ama te prépare l'e-mail de candidature avec l'adresse du recruteur,
-          l'objet et sa référence, et un message adapté au poste. Il te reste à le relire et à
-          l'envoyer avec ton CV. Sept jours plus tard, elle te prépare la relance.
-        </p>
+        <h1>Tu choisis l'offre. {GUIDE_NAME} écrit ta candidature.</h1>
+        <p>Tu relis, tu ajoutes ton CV, tu envoies.</p>
       </header>
 
-      <section className="pass-compare" aria-label="Gratuit ou pass">
-        <div className="pass-compare__col">
-          <div className="pass-compare__label">Gratuit</div>
-          <div className="pass-compare__big">1 candidature prête</div>
-          <div className="pass-compare__small">par semaine</div>
-        </div>
-        <div className="pass-compare__col pass-compare__col--pass">
-          <div className="pass-compare__label">Avec le pass</div>
-          <div className="pass-compare__big">Jusqu'à 30</div>
-          <div className="pass-compare__small">candidatures prêtes</div>
-        </div>
+      <section className="pass-start" aria-label="Gratuit ou avec le Pass">
+        <p>
+          <strong>Gratuit :</strong> 1 candidature écrite par semaine
+        </p>
+        <p>
+          <strong>Avec le Pass :</strong> 30 candidatures écrites{fromPrice ? `, dès ${fromPrice}` : ""}
+        </p>
+        <Link
+          className="btn btnPrimary btnLg"
+          to={session ? "/jobradar/feed" : "/offres?candidature=1"}
+          onClick={markWantsApplication}
+        >
+          Commencer gratuitement
+        </Link>
       </section>
 
-      <ol className="pass-steps" aria-label="Comment ça marche">
-        <li>
-          <strong>Choisis ta durée</strong> et paie une seule fois, par Mobile Money ou par carte.
-        </li>
-        <li>
-          <strong>Ton pass s'active</strong> dès que le paiement est confirmé.
-        </li>
-        <li>
-          <strong>Sur chaque offre</strong>, touche « Préparer ma candidature » et Ama s'en occupe.
-        </li>
-      </ol>
-
-      <PricingPlansBlock />
+      <PricingPlansBlock title="" subtitle="Tu paies une seule fois. Rien ne se renouvelle tout seul." onFromPrice={setFromPrice} />
 
       <PackEtudesCard />
 
       <section className="pass-faq" aria-label="Questions fréquentes">
         <h2>Tes questions</h2>
         <details>
-          <summary>Le pass se renouvelle-t-il tout seul ?</summary>
+          <summary>Est-ce que je vais encore payer le mois prochain ?</summary>
           <p>
-            Non. Tu paies une fois. À la fin, tu reviens à la formule gratuite et tu gardes ton
-            compte, tes alertes et tes offres sauvegardées.
+            Non. Tu paies une fois. À la fin, tu gardes ton compte, tes alertes et tes candidatures, et tu continues gratuitement.
           </p>
         </details>
         <details>
-          <summary>Les offres sont-elles payantes ?</summary>
+          <summary>30 candidatures, c'est pour combien de temps ?</summary>
           <p>
-            Non. Toutes les offres et les alertes restent gratuites. Le pass sert seulement à
-            préparer plus de candidatures.
+            Le Pass 7 jours te laisse 7 jours pour utiliser tes 30 candidatures, le Pass 30 jours t'en laisse 30. Avec le Pass 90 jours, tu en as 30 par période de 30 jours, donc 90 en tout. La candidature gratuite de la semaine compte dans les 30.
           </p>
         </details>
         <details>
-          <summary>JobRadar me garantit-il un emploi ?</summary>
+          <summary>Je dois payer pour lire les offres ?</summary>
           <p>
-            Non. Ama t'aide à postuler plus vite et plus proprement, et le choix reste celui du
-            recruteur. JobRadar ne te demandera jamais d'argent pour obtenir un poste.
+            Non, jamais. Lire, postuler et recevoir les offres par e-mail, c'est gratuit. Avec le Pass, Ama écrit plus de candidatures pour toi.
+          </p>
+        </details>
+        <details>
+          <summary>Est-ce que je suis sûr d'avoir un emploi ?</summary>
+          <p>
+            Non, et méfie-toi de ceux qui le promettent. Ama t'aide à postuler vite et bien, le recruteur choisit.
           </p>
         </details>
         <details>
           <summary>Et si le paiement ne passe pas ?</summary>
           <p>
-            Rien n'est activé et rien n'est débité tant que le paiement n'est pas confirmé. Tu peux
-            réessayer, ou <Link to="/contact">nous écrire</Link>. Voir aussi la{" "}
+            Si rien n'est débité, réessaie. Si l'argent est parti de ton téléphone, ne paie pas une deuxième fois : <Link to="/contact">écris-nous</Link>, on retrouve ton paiement. Voir aussi la{" "}
             <Link to="/refund-policy">politique de remboursement</Link>.
           </p>
         </details>

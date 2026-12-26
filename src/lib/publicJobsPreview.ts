@@ -193,11 +193,23 @@ export function fetchPublicJobFull(id: string): Promise<PublicJobFull | null> {
   return withEarlyCache(`full:${id}`, () => loadPublicJobFull(id));
 }
 
+const RETRY_DELAYS_MS = [600, 1800];
+
+/**
+ * null = l'offre n'existe plus, la base l'a confirmé. Une panne lève une erreur :
+ * les deux ne se confondent jamais. Du 9 novembre au 11 décembre 2026, la base
+ * éteinte faisait dire à toutes les fiches « plus en ligne », avec l'ordre donné
+ * à Google de les retirer.
+ */
 async function loadPublicJobFull(id: string): Promise<PublicJobFull | null> {
-  const { data, error } = await supabase.rpc("jobradar_public_job_full", { p_id: id });
-  if (error) throw error;
-  const rows = (data ?? []) as PublicJobFull[];
-  return rows[0] ?? null;
+  for (let attempt = 0; ; attempt += 1) {
+    const { data, error } = await supabase.rpc("jobradar_public_job_full", { p_id: id });
+    if (!error) return ((data ?? []) as PublicJobFull[])[0] ?? null;
+    // Adresse mal recopiée : ce n'est pas un identifiant, aucune offre ne peut y répondre.
+    if (error.code === "22P02") return null;
+    if (attempt >= RETRY_DELAYS_MS.length) throw error;
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+  }
 }
 
 // --- Recherche par pays (11/12/2026) -----------------------------------------

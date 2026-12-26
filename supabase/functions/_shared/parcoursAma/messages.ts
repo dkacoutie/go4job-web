@@ -163,7 +163,7 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
       hello(c),
       "Je suis Ama, l'assistante automatique de JobRadar. Ton compte est prêt.",
       "Ici, toutes les offres se lisent gratuitement, avec le lien vers l'annonce d'origine. Mon travail est de t'éviter de chercher tous les jours : tu me dis quel poste tu veux et dans quelle ville, puis je te préviens dès qu'une offre sort.",
-      "Commence par ton alerte. Ensuite, ajoute ton CV : je m'en sers pour préparer tes e-mails de candidature, et la première de chaque semaine est offerte.",
+      "Commence par ton alerte. Ensuite, ajoute ton CV : je m'en sers pour écrire tes candidatures. Une par semaine est gratuite.",
       "Si tu bloques quelque part, réponds à cet e-mail. L'équipe lit chaque réponse.",
     ],
     bouton: () => ({ label: "Créer mon alerte", path: "/jobradar/alerts" }),
@@ -190,17 +190,17 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
   ama_cv_j3: {
     segment: "incomplete_onboarding",
     service: false,
-    sujet: () => "Ajoute ton CV, je prépare tes candidatures",
+    sujet: () => "Ajoute ton CV, j'écris aux recruteurs avec toi",
     preheader: () => "L'adresse du recruteur, l'objet et le message : je prépare, tu relis et tu envoies.",
     paragraphes: (c) => [
       hello(c),
-      "Quand une offre te plaît, je peux préparer ton e-mail de candidature : l'adresse du recruteur quand l'annonce la donne, l'objet avec la référence, et un message adapté au poste. Tu le relis, tu joins ton CV et tu l'envoies depuis ta propre boîte.",
+      "Quand une offre te plaît, je peux écrire ta candidature : l'adresse du recruteur quand l'annonce la donne, l'objet avec la référence, et un message adapté au poste. Tu la relis, tu joins ton CV et tu l'envoies depuis ta propre boîte.",
       "Pour ça, j'ai besoin de ton CV. Un PDF ou un fichier Word suffit.",
-      "La première candidature de chaque semaine est offerte.",
+      "Une candidature par semaine est gratuite.",
     ],
     bouton: () => ({ label: "Ajouter mon CV", path: "/me/cv" }),
     telegram: (c) =>
-      `${hello(c)} c'est Ama. Ajoute ton CV sur JobRadar et je te prépare tes e-mails de candidature. La première de chaque semaine est offerte.`,
+      `${hello(c)} c'est Ama. Ajoute ton CV sur JobRadar et j'écris tes candidatures. Une par semaine est gratuite.`,
   },
 
   ama_telegram_j4: {
@@ -219,18 +219,18 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
   ama_candidature_j5: {
     segment: "interested_no_payment_attempt",
     service: false,
-    sujet: () => "Ta candidature offerte de la semaine t'attend",
-    preheader: () => "Choisis une offre, je rédige l'e-mail pour le recruteur.",
+    sujet: () => "Ta candidature, gratuite cette semaine",
+    preheader: () => "Choisis une offre, j'écris ta candidature.",
     paragraphes: (c) => [
       hello(c),
-      "Ton CV est en place. Cette semaine, ta première candidature prête est offerte.",
-      "Choisis une offre qui te plaît et appuie sur « Préparer ma candidature ». J'écris l'e-mail pour le recruteur, avec l'objet et la référence de l'annonce. Il te reste à le relire et à l'envoyer.",
+      "Ton CV est en place. Cette semaine, j'écris gratuitement ta candidature.",
+      "Choisis une offre qui te plaît et appuie sur « Ama écrit ma candidature ». J'écris le message, avec l'objet et la référence de l'annonce. Il te reste à le relire et à l'envoyer.",
       "Un conseil : postule dans les premiers jours. Beaucoup de recruteurs commencent à trier dès les premières réponses.",
     ],
     bouton: () => ({ label: "Voir les offres pour moi", path: "/jobradar/feed" }),
     ps: () => PARTAGE,
     telegram: (c) =>
-      `${hello(c)} ta candidature offerte de la semaine t'attend sur JobRadar. Choisis une offre, je prépare l'e-mail pour le recruteur.`,
+      `${hello(c)} cette semaine, j'écris gratuitement ta candidature. Choisis une offre sur JobRadar.`,
   },
 
   ama_dernier_mot_j12: {
@@ -251,14 +251,14 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
   ama_offerte_utilisee: {
     segment: "interested_no_payment_attempt",
     service: false,
-    sujet: () => "Ta candidature est prête. Et pour les suivantes ?",
-    preheader: (c) => `La prochaine candidature offerte revient ${c.jourGratuite || "lundi"}.`,
+    sujet: () => "Ta candidature est écrite. Et les prochaines ?",
+    preheader: (c) => `La prochaine candidature gratuite arrive ${c.jourGratuite || "lundi"}.`,
     paragraphes: (c) => [
       hello(c),
       c.jobTitle
-        ? `Tu as utilisé ta candidature offerte de la semaine pour « ${c.jobTitle} »${chez(c)}. Bonne chance !`
-        : "Tu as utilisé ta candidature offerte de la semaine. Bonne chance !",
-      `La prochaine revient ${c.jourGratuite || "lundi"}. Si d'autres offres te plaisent d'ici là, le pass 30 jours te permet d'en préparer jusqu'à 30, pour ${prix(c)}.`,
+        ? `Tu as utilisé ta candidature gratuite de la semaine pour « ${c.jobTitle} »${chez(c)}. Bonne chance !`
+        : "Tu as utilisé ta candidature gratuite de la semaine. Bonne chance !",
+      `La prochaine arrive ${c.jourGratuite || "lundi"}. Si d'autres offres te plaisent d'ici là, avec le pass 30 jours j'écris 30 candidatures pour toi, pour ${prix(c)}.`,
       "Tu paies une seule fois, par Mobile Money ou par carte. Le pass ne se renouvelle pas tout seul, et les offres restent gratuites avec ou sans lui.",
     ],
     bouton: () => ({ label: "Voir le pass 30 jours", path: "/pass" }),
@@ -287,18 +287,18 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
   ama_gratuite_revenue: {
     segment: "interested_no_payment_attempt",
     service: false,
-    sujet: () => "Ta candidature offerte est revenue",
-    preheader: () => "Une nouvelle semaine, une nouvelle candidature prête offerte.",
+    sujet: () => "Ta candidature gratuite de la semaine est là",
+    preheader: () => "Choisis une offre, j'écris au recruteur avec toi.",
     paragraphes: (c) => [
       hello(c),
-      "Nouvelle semaine : ta candidature prête offerte est de nouveau disponible.",
+      "Nouvelle semaine : j'écris gratuitement une nouvelle candidature pour toi.",
       c.poste
-        ? `J'ai regardé les nouvelles offres pour ${poste(c)}. Choisis celle qui te plaît, je prépare l'e-mail.`
-        : "Choisis l'offre qui te plaît le plus, je prépare l'e-mail.",
+        ? `J'ai regardé les nouvelles offres pour ${poste(c)}. Choisis celle qui te plaît, j'écris ta candidature.`
+        : "Choisis l'offre qui te plaît le plus, j'écris ta candidature.",
     ],
     bouton: () => ({ label: "Voir les offres pour moi", path: "/jobradar/feed" }),
     ps: () => PARTAGE,
-    telegram: (c) => `${hello(c)} nouvelle semaine : ta candidature prête offerte est revenue sur JobRadar.`,
+    telegram: (c) => `${hello(c)} nouvelle semaine : j'écris gratuitement une nouvelle candidature pour toi, sur JobRadar.`,
   },
 
   ama_pass_fin_j2: {
@@ -306,15 +306,15 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     service: false,
     rappel: true,
     sujet: (c) => `Ton Pass JobRadar se termine ${c.dateFin || "dans deux jours"}`,
-    preheader: () => "Renouvelle-le pour continuer à préparer jusqu'à 30 candidatures.",
+    preheader: () => "Renouvelle-le et je continue d'écrire tes candidatures.",
     paragraphes: (c) => [
       avecPrenom(c, `ton Pass JobRadar se termine ${c.dateFin || "dans deux jours"}.`),
       c.prixPass
-        ? `Les offres restent gratuites. Pour continuer à préparer jusqu'à 30 candidatures prêtes : 7 jours ${c.prixPass.d7}, 30 jours ${c.prixPass.d30}, 90 jours ${c.prixPass.d90}.`
-        : "Les offres restent gratuites. Pour continuer à préparer jusqu'à 30 candidatures prêtes, renouvelle ton Pass.",
+        ? `Les offres restent gratuites. Pour que je continue d'écrire tes candidatures (30 en 30 jours) : 7 jours ${c.prixPass.d7}, 30 jours ${c.prixPass.d30}, 90 jours ${c.prixPass.d90}.`
+        : "Les offres restent gratuites. Pour que je continue d'écrire tes candidatures (30 en 30 jours), renouvelle ton Pass.",
     ],
     bouton: () => ({ label: "Renouveler mon Pass", path: "/pass" }),
-    telegram: (c) => avecPrenom(c, `ton Pass JobRadar se termine ${c.dateFin || "dans deux jours"}. Pour continuer à préparer jusqu'à 30 candidatures prêtes, renouvelle-le.`),
+    telegram: (c) => avecPrenom(c, `ton Pass JobRadar se termine ${c.dateFin || "dans deux jours"}. Pour que je continue d'écrire tes candidatures, renouvelle-le.`),
   },
 
   ama_pass_termine: {
@@ -326,8 +326,8 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     paragraphes: (c) => [
       avecPrenom(c, "ton Pass est terminé depuis 3 jours. Les offres continuent d'arriver dans ton métier."),
       c.prixPass
-        ? `Tu gardes ta candidature prête offerte chaque semaine. Pour en préparer jusqu'à 30, tu reprends quand tu veux, dès ${c.prixPass.d7} pour 7 jours.`
-        : "Tu gardes ta candidature prête offerte chaque semaine. Pour en préparer jusqu'à 30, tu reprends un Pass quand tu veux.",
+        ? `J'écris toujours une candidature gratuite par semaine pour toi. Pour en avoir 30, tu reprends un Pass quand tu veux, dès ${c.prixPass.d7} pour 7 jours.`
+        : "J'écris toujours une candidature gratuite par semaine pour toi. Pour en avoir 30, tu reprends un Pass quand tu veux.",
     ],
     bouton: () => ({ label: "Reprendre un Pass", path: "/pass" }),
     telegram: (c) => avecPrenom(c, "ton Pass est terminé depuis 3 jours. Les offres continuent d'arriver dans ton métier. Tu reprends quand tu veux."),
@@ -372,7 +372,7 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     paragraphes: (c) => [
       hello(c),
       "Ton paiement d'hier n'a pas été confirmé, donc ton pass n'est pas activé. Aucun montant n'a été pris.",
-      "Si tu veux toujours le pass, tu peux reprendre le paiement. Si tu as changé d'avis, ne fais rien : les offres restent gratuites et ta candidature offerte revient chaque semaine.",
+      "Si tu veux toujours le pass, tu peux reprendre le paiement. Si tu as changé d'avis, ne fais rien : les offres restent gratuites, et ta candidature gratuite de la semaine aussi.",
     ],
     bouton: () => ({ label: "Reprendre mon paiement", path: "/pass?utm_source=email&utm_campaign=ama_paiement_2" }),
     ps: () => "Un souci avec Mobile Money ou ta carte ? Réponds à cet e-mail, l'équipe t'aide.",
@@ -383,18 +383,18 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     segment: "interested_no_payment_attempt",
     service: false,
     sujet: (c) => (c.prenom ? `${c.prenom}, les offres JobRadar sont maintenant gratuites` : "Les offres JobRadar sont maintenant gratuites"),
-    preheader: () => "Plus besoin de pass pour lire les offres. Et je prépare tes candidatures.",
+    preheader: () => "Plus besoin de pass pour lire les offres. Et j'écris tes candidatures.",
     paragraphes: (c) => [
       hello(c),
       "Tu as créé un compte JobRadar il y a quelque temps. Le site a changé depuis, et je voulais te le dire.",
       c.nbOffres && c.nbOffres >= 200
         ? `Toutes les offres se lisent maintenant gratuitement, sans pass. Il y en a ${c.nbOffres.toLocaleString("fr-FR")} en Côte d'Ivoire en ce moment, chacune avec le lien vers l'annonce d'origine.`
         : "Toutes les offres se lisent maintenant gratuitement, sans pass, chacune avec le lien vers l'annonce d'origine.",
-      "Je suis Ama, l'assistante automatique du site. Je peux te prévenir dès qu'une offre de ton métier sort, et préparer tes e-mails de candidature. La première de chaque semaine est offerte.",
+      "Je suis Ama, l'assistante automatique du site. Je peux t'envoyer les nouvelles offres de ton métier le matin, et écrire tes candidatures. Une par semaine est gratuite.",
       c.passActif
-        ? `Merci d'avoir pris un pass. Il reste actif${c.dateFin ? ` jusqu'au ${c.dateFin.replace(/^le /, "")}` : ""} et garde tout son intérêt : avec lui, je prépare jusqu'à 30 candidatures, l'e-mail au recruteur rédigé pour toi à chaque fois.`
+        ? `Merci d'avoir pris un pass. Il reste actif${c.dateFin ? ` jusqu'au ${c.dateFin.replace(/^le /, "")}` : ""} : avec lui, j'écris pour toi 30 candidatures en 30 jours.`
         : c.aPaye
-          ? "Merci d'avoir pris un pass avant ce changement. Aujourd'hui, le pass sert aux candidatures prêtes : pendant 30 jours, je rédige jusqu'à 30 e-mails au recruteur pour toi. Sans pass, la première de chaque semaine reste offerte."
+          ? "Merci d'avoir pris un pass avant ce changement. Aujourd'hui, avec le pass, j'écris pour toi 30 candidatures en 30 jours. Sans pass, une par semaine reste gratuite."
           : "",
       "Si tu ne cherches plus, le lien en bas de cet e-mail arrête mes messages.",
     ],
@@ -430,7 +430,7 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     preheader: (c) =>
       c.recoitDigest
         ? "Tu reçois déjà mes offres le matin. Voici celles que je retiens sur la semaine."
-        : "Je les ai triées pour toi. Ta première candidature prête de la semaine est offerte.",
+        : "Je les ai triées pour toi. J'écris aussi une candidature gratuite par semaine.",
     paragraphes: (c) => [
       hello(c),
       c.recoitDigest
@@ -442,8 +442,8 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
           : `Voici des offres publiées cette semaine en ${pays(c)}. Je ne sais pas encore quel poste tu cherches, alors j'ai pris les plus récentes.`,
       OFFRES,
       c.aCv
-        ? "Une offre te plaît ? Ouvre-la et demande ta candidature prête : je rédige ton e-mail au recruteur à partir de ton CV. La première de la semaine est offerte."
-        : "Une offre te plaît ? Ajoute ton CV, et je rédige ton e-mail au recruteur. La première candidature prête de la semaine est offerte.",
+        ? "Une offre te plaît ? Ouvre-la : j'écris ta candidature à partir de ton CV. Une par semaine est gratuite."
+        : "Une offre te plaît ? Ajoute ton CV, et j'écris ta candidature. Une par semaine est gratuite.",
       c.offresCiblees ? "" : "Dis-moi quel poste tu cherches. La semaine prochaine, je ne t'enverrai que les offres de ton métier.",
     ],
     bouton: (c) =>

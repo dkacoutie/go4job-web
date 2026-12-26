@@ -7,10 +7,12 @@ import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
+import OffresProches, { BandeauFermee, DernieresOffres } from "./components/apply/OffreFermee";
+import { countryFromLabel } from "./lib/publicCountries";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { sourceLabel } from "./lib/sourceLabel";
-import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { findDirectApply, lierMotPostuler, sansLienPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
@@ -20,6 +22,7 @@ import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
 import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
+import { wantsApplication } from "./lib/wantsApplication";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
@@ -93,15 +96,20 @@ function locationPageFor(job: PublicJobFull): PublicLocationConfig | null {
 // - Google refuse le balisage JobPosting sur une description incomplète
 //   (« We don't allow job postings with incomplete job descriptions ») : un
 //   extrait coupé reste lisible, sans balisage.
+// - Un court extrait coupé, le même que sur dix autres sites, n'est plus proposé à
+//   Google (26/12/2026) : ses affichages ont chuté le jour où s'est terminée sa mise à
+//   jour contre les pages copiées en masse. Le visiteur, lui, lit toujours la fiche.
 const MIN_TEXT_TO_INDEX = 120;
+const MIN_CUT_TEXT_TO_INDEX = 1000;
 const MIN_TEXT_FOR_SCHEMA = 250;
 
-function toSchemaInput(job: PublicJobFull, plainText: string, html: string): PublicJobDetail {
+function toSchemaInput(job: PublicJobFull, plainText: string, html: string, limite: string | null): PublicJobDetail {
   return {
     ...job,
     description_excerpt: plainText ? plainText.slice(0, 5000) : null,
     description_html: html || null,
-    expires_at: job.expires_at,
+    // Sans date de fin donnée par la source, celle que le recruteur a écrite dans l'annonce.
+    expires_at: job.expires_at ?? (limite ? `${limite}T23:59:59Z` : null),
   };
 }
 
@@ -112,7 +120,11 @@ export default function PublicJobDetailPage() {
   const location = useLocation();
   // Arrivee par un lien de partage (?par=) : quelqu'un a pense a cette personne.
   const viaShare = new URLSearchParams(location.search).has("par");
+  // undefined = en cours, null = offre retirée (confirmé par la base).
   const [job, setJob] = useState<PublicJobFull | null | undefined>(undefined);
+  // La base ne répond pas : on ne sait rien de l'offre, donc on ne dit pas qu'elle est partie.
+  const [panne, setPanne] = useState(false);
+  const [essai, setEssai] = useState(0);
 
   // Une personne connectee retrouve la fiche de l'app (sauvegarde, suivi).
   useEffect(() => {
@@ -127,18 +139,19 @@ export default function PublicJobDetailPage() {
     if (!id || session) return;
     let cancelled = false;
     setJob(undefined);
+    setPanne(false);
     fetchPublicJobFull(id)
       .then((data) => {
         if (!cancelled) setJob(data);
         if (data) countRecruiterOfferView(id);
       })
       .catch(() => {
-        if (!cancelled) setJob(null);
+        if (!cancelled) setPanne(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [id, session]);
+  }, [id, session, essai]);
 
   // 20/12/2026 : description complète quand la source la donne (la base renvoie
   // le HTML d'origine plutôt que le court résumé du flux), rangée en sections,
@@ -168,18 +181,24 @@ export default function PublicJobDetailPage() {
   const guide = useMemo(() => lireConsignes(descriptionHtml, directApply, titreCourt), [descriptionHtml, directApply, titreCourt]);
   const candidature = useCandidature(guide, directApply, titreCourt);
 
-  const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
-  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
+  // Date limite écrite dans l'annonce et déjà passée : plus rien ne pousse à postuler.
+  const fermee = limitePassee(guide);
 
+  const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
+  const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml, guide.limite) : null), [job, plainText, descriptionHtml, guide.limite]);
+
+  const tropCourte = plainText.length < (formatted.truncated ? MIN_CUT_TEXT_TO_INDEX : MIN_TEXT_TO_INDEX);
+
+  // Pendant une panne, job reste undefined : la fiche garde sa place dans Google.
   usePageMeta({
     title: job ? buildJobMetaTitle(job) : DEFAULT_TITLE,
     description: job ? buildJobMetaDescription(job, plainText) : DEFAULT_DESCRIPTION,
     path: `/offres/${id ?? ""}`,
-    noindex: job === null || (job !== undefined && plainText.length < MIN_TEXT_TO_INDEX),
+    noindex: job === null || (job !== undefined && (fermee || tropCourte)),
   });
 
   const fullText = !formatted.truncated && plainText.length >= MIN_TEXT_FOR_SCHEMA;
-  useJobPostingSchema(fullText ? schemaInput : null);
+  useJobPostingSchema(fullText && !fermee ? schemaInput : null);
 
   const locationPage = job ? locationPageFor(job) : null;
   const jobHub = job ? jobHubFor(job.title, job.country) : null;
@@ -196,6 +215,22 @@ export default function PublicJobDetailPage() {
 
   if (session) return null;
 
+  if (panne) {
+    return (
+      <div className="jobDetail">
+        <div className="offreFermee" role="alert">
+          <p>
+            <strong>Cette offre ne s'affiche pas pour le moment.</strong> Le problème vient de chez nous. Réessaie dans
+            quelques minutes.
+          </p>
+          <button type="button" className="btn btnPrimary" onClick={() => setEssai((n) => n + 1)}>
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (job === undefined) {
     return (
       <div className="jobDetail jobDetail--loading" aria-busy="true">
@@ -209,12 +244,13 @@ export default function PublicJobDetailPage() {
   if (job === null) {
     return (
       <div className="jobDetail">
-        <p className="jobDetail__notFound">
-          Cette offre n'est plus en ligne. Elle a sans doute été pourvue ou retirée par le recruteur.
-        </p>
-        <Link to="/offres" className="jobDetail__backLink">
-          Voir les offres ouvertes
-        </Link>
+        <div className="offreFermee" role="status">
+          <p>
+            <strong>Cette offre n'est plus en ligne.</strong> Elle a été pourvue ou retirée.
+          </p>
+        </div>
+        <DernieresOffres />
+        <QuickAlertCard place="fiche_retiree" />
       </div>
     );
   }
@@ -241,7 +277,8 @@ export default function PublicJobDetailPage() {
   const readMoreHref = [job.source_url, job.apply_url].find((u) => /^https?:\/\//i.test(u ?? "")) ?? null;
   const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
-  const alertCountry = /^[a-z]{2}$/i.test(job.country ?? "") ? (job.country as string).toUpperCase() : null;
+  const alertCode = countryFromLabel(job.country)?.code ?? null;
+  const alertCountry = alertCode?.length === 2 ? alertCode : null;
 
   return (
     <article className="jobDetail">
@@ -261,7 +298,9 @@ export default function PublicJobDetailPage() {
         )}
       </nav>
 
-      {viaShare && (
+      {fermee && <BandeauFermee limite={guide.limite} annonce={readMoreHref} />}
+
+      {viaShare && !fermee && (
         <div className="jobDetail__shared">
           <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={40} height={40} decoding="async" />
           <div>
@@ -270,7 +309,7 @@ export default function PublicJobDetailPage() {
               gratuitement, sans compte.
             </p>
             <p className="jobDetail__sharedMore">
-              Avec un compte gratuit, je t'envoie les offres comme celle-ci et je prépare ta candidature.
+              Avec un compte gratuit, je t'envoie les offres comme celle-ci et j'écris ta candidature.
             </p>
             <Link
               className="btn btnPrimary jobDetail__sharedCta"
@@ -284,7 +323,26 @@ export default function PublicJobDetailPage() {
         </div>
       )}
 
-      <div className="jobDetail__layout">
+      {!viaShare && !fermee && wantsApplication() && (
+        <div className="jobDetail__shared">
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={40} height={40} decoding="async" />
+          <div>
+            <p>
+              <strong>Cette offre te plaît ?</strong> J'écris ta candidature. Tu la relis et tu l'envoies.
+            </p>
+            <Link
+              className="btn btnPrimary jobDetail__sharedCta"
+              to="/auth?inscription=1&candidature=1"
+              state={{ from: `/jobradar/jobs/${job.id}` }}
+              onClick={() => prepareSignupFromJob(alertKeyword)}
+            >
+              {GUIDE_NAME} écrit ma candidature
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <div className={`jobDetail__layout${fermee ? " jobDetail__layout--fermee" : ""}`}>
       <header className="jobDetail__head">
         <h1>{title}</h1>
         {company && <p className="jobDetail__company">{company}</p>}
@@ -293,11 +351,13 @@ export default function PublicJobDetailPage() {
           {contract && <span className="is-contract">{contract}</span>}
           {salary && <span className="is-salary">{salary}</span>}
         </div>
-        <p className="jobDetail__origin">
-          {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
-        </p>
+        {!fermee && (
+          <p className="jobDetail__origin">
+            {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
+          </p>
+        )}
         <VerifiedRecruiterBadge jobId={job.id} explain />
-        {isVerifiedOffer({
+        {!fermee && isVerifiedOffer({
           publishedAt: job.posted_at,
           sourceName: job.source_name,
           hasApplyChannel: Boolean(applyHref),
@@ -308,8 +368,10 @@ export default function PublicJobDetailPage() {
         )}
       </header>
 
-      <aside className="jobDetail__side" aria-label="Postuler à cette offre">
-      {applyHref && (
+      <aside className="jobDetail__side" aria-label={fermee ? "Offres proches" : "Postuler à cette offre"}>
+      {fermee && <OffresProches jobId={job.id} titre={title} pays={job.country} />}
+
+      {applyHref && !fermee && (
         <ApplyBox
           candidature={candidature}
           hrefSite={applyHref}
@@ -321,10 +383,10 @@ export default function PublicJobDetailPage() {
         </ApplyBox>
       )}
 
+      {!fermee && (
       <div className="rap-teaser">
         <p>
-          <strong>Un message écrit à partir de ton CV ?</strong> Crée un compte gratuit : une candidature par semaine est
-          offerte. Tu relis et tu envoies toi-même.
+          <strong>Ama écrit ta candidature à partir de ton CV.</strong> Tu relis, tu envoies. Elle en écrit une par semaine gratuitement, avec un compte.
         </p>
         <Link
           className="btn btnGhost"
@@ -332,9 +394,10 @@ export default function PublicJobDetailPage() {
           state={{ from: `/jobradar/jobs/${job.id}` }}
           onClick={() => prepareSignupFromJob(alertKeyword)}
         >
-          Préparer ma candidature
+          Ama écrit ma candidature
         </Link>
       </div>
+      )}
 
       <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
       </aside>
@@ -353,7 +416,7 @@ export default function PublicJobDetailPage() {
               }
               trackSelectContent({ itemId: job.id });
             }}
-            dangerouslySetInnerHTML={{ __html: guide.bodyHtml }}
+            dangerouslySetInnerHTML={{ __html: fermee ? sansLienPostuler(guide.bodyHtml) : guide.bodyHtml }}
           />
         ) : null}
         {descriptionHtml && formatted.truncated && (
@@ -371,7 +434,7 @@ export default function PublicJobDetailPage() {
         {!descriptionHtml && (
           <p className="jobDetail__noDesc">
             Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
-            {applyHref ? "L'annonce d'origine donne plus de détails. Ouvre-la avant de postuler." : ""}
+            {applyHref && !fermee ? "L'annonce d'origine donne plus de détails. Ouvre-la avant de postuler." : ""}
           </p>
         )}
       </section>
@@ -381,10 +444,12 @@ export default function PublicJobDetailPage() {
           <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
         </span>
         <div>
+          {!fermee && (
           <p>
             Avant d'envoyer ta candidature, vérifie que l'entreprise existe et adapte ton CV aux mots de
             l'annonce. Et si on te demande de l'argent pour un entretien ou une formation, c'est une arnaque.
           </p>
+          )}
           <div className="jobDetail__guideActions">
             <button type="button" className="jobDetail__textBtn" onClick={() => openGuide("cv")}>
               Améliorer mon CV
@@ -400,6 +465,7 @@ export default function PublicJobDetailPage() {
         text="D'autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
       />
 
+      {!fermee && (
       <div className="jobDetail__more">
         <ShareJobButton job={job} />
         <button
@@ -410,13 +476,14 @@ export default function PublicJobDetailPage() {
           Recevoir les offres comme celle-ci
         </button>
       </div>
+      )}
       </div>
 
       {source && <p className="jobDetail__source">Source : {source}</p>}
 
       {applyHref && (
         <StickyApply
-          depassee={limitePassee(candidature.guide)}
+          depassee={fermee}
           label={applyLabel}
           href={passerParLeBloc ? null : (candidature.href ?? applyHref)}
           onPostuler={countApply}
