@@ -314,6 +314,11 @@ function uneLettrePres(a: string, b: string): boolean {
 
 export function corrigerJeton(t: string): string {
   if (t.length < 6 || /[0-9]/.test(t) || VOCAB.has(t) || LEVEL_WORDS.has(t) || GENERIC_WORDS.has(t)) return t;
+  // Début de mot tapé deux fois (« ImmImmobilier »).
+  for (const v of VOCAB.keys()) {
+    const debut = t.length - v.length;
+    if (v.length >= 6 && debut > 0 && debut <= 4 && t.endsWith(v) && v.startsWith(t.slice(0, debut))) return v;
+  }
   let trouve: string | null = null;
   for (const v of VOCAB.keys()) {
     if (v.length < 5 || v[0] !== t[0] || v[v.length - 1] !== t[t.length - 1]) continue;
