@@ -138,21 +138,20 @@ export default function QuickAlertFinishPage() {
   return (
     <div className="qaDone">
       <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} width={64} height={64} />
-      <h1>Ton alerte « {done.keyword} » est prête</h1>
+      <h1>C'est fait !</h1>
       <p>
-        Les nouvelles offres arrivent le matin{session?.user.email ? <> à <strong>{session.user.email}</strong></> : " par e-mail"}.
+        Tu recevras les offres « {done.keyword} » le matin{session?.user.email ? <> à <strong>{session.user.email}</strong></> : " par e-mail"}.
       </p>
       <div className="qaDone__next">
         <p>
-          <strong>Ajoute ton CV maintenant.</strong> Quand une offre te plaît, je prépare l'e-mail pour le recruteur. Une
-          candidature par semaine est offerte.
+          <strong>Et maintenant, ton CV.</strong> Quand une offre te plaît, Ama écrit ton e-mail au recruteur. Un par semaine est gratuit.
         </p>
         <Link className="btn btnPrimary btnLg" to="/me/cv">
           Ajouter mon CV
         </Link>
       </div>
       <Link className="qaDone__later" to={done.feed}>
-        Plus tard, voir les offres
+        Voir les offres maintenant
       </Link>
     </div>
   );

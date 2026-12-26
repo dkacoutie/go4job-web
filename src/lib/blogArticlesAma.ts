@@ -376,7 +376,7 @@ export const AMA_BLOG_ARTICLES: CareerArticle[] = [
       },
       {
         "kind": "p",
-        "text": "Sur JobRadar, quand une offre donne une adresse e-mail, le bouton « Préparer ma candidature » sur sa fiche te propose l'objet et le message, écrits à partir de l'annonce. Une candidature prête est offerte chaque semaine. Tu relis, tu ajustes, et c'est toi qui envoies."
+        "text": "Sur JobRadar, quand une offre donne une adresse e-mail, le bouton « Préparer mon e-mail au recruteur » sur sa fiche te propose l'objet et le message, écrits à partir de l'annonce. C'est offert pour une offre par semaine. Tu relis, tu ajustes, et c'est toi qui envoies."
       }
     ]
   }

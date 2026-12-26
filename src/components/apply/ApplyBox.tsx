@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import CopyContactButton from "../public/CopyContactButton";
-import { lienComplet } from "../../lib/applyGuide";
+import { lienComplet, limitePassee } from "../../lib/applyGuide";
 import { formatLongDate } from "../../lib/publicJobFormat";
 import type { Candidature } from "./useCandidature";
 import "./ApplyBox.css";
@@ -47,7 +47,7 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
   const mail = direct?.kind === "mail";
   const ecrit = mail || direct?.kind === "whatsapp";
   const limite = guide.limite ? formatLongDate(`${guide.limite}T12:00:00Z`) : null;
-  const depassee = guide.limite ? guide.limite < new Date().toISOString().slice(0, 10) : false;
+  const depassee = limitePassee(guide);
   const href = direct ? c.href : hrefSite;
   if (!href && !direct) return null;
 

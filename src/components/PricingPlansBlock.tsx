@@ -13,8 +13,6 @@ import { usePass } from "../lib/usePass";
 import {
   FEATURED_PLAN_CODE,
   PRICING_CURRENCY_MESSAGE,
-  PRICING_PRICE_NOTE,
-  PRICING_REASSURANCE_MESSAGE,
   PRICING_SECTION_SUBTITLE,
   PRICING_SECTION_TITLE,
   getPlanMarketing,
@@ -366,7 +364,7 @@ export default function PricingPlansBlock({
         <div className="pricing-intent" ref={intentRef} role="status">
           <p>
             <strong>Dernière étape :</strong> prends ton{" "}
-            {intendedPlan.marketing.title} ({intendedPlan.marketing.durationLabel})
+            {intendedPlan.marketing.title}
             {intendedPlan.displayPrice ? ` : ${intendedPlan.displayPrice.primaryLabel}` : ""}.
           </p>
           <button
@@ -437,34 +435,18 @@ export default function PricingPlansBlock({
               return (
                 <div
                   key={plan.id}
-                  className={`pricing-card ${isFeatured ? "is-featured" : ""}`}
+                  className={`pricing-card pricing-card--court ${isFeatured ? "is-featured" : ""}`}
                   data-disabled={!canBuy}
                 >
-                  <div className="pricing-card__top">
-                    <div className={`pricing-card__status pricing-card__status--${statusTone}`}>
-                      {statusLabel}
+                  {(isFeatured || statusTone === "paused" || statusTone === "soon") && (
+                    <div className={`pricing-card__status pricing-card__status--${statusTone}`}>{statusLabel}</div>
+                  )}
+                  <div className="pricing-card__row">
+                    <div>
+                      <div className="pricing-card__title">{plan.duration_days} jours</div>
+                      <div className="pricing-card__access">{marketing.headline}</div>
                     </div>
-                  </div>
-
-                  <div className="pricing-card__meta">{marketing.durationLabel}</div>
-                  <div className="pricing-card__title">{marketing.title}</div>
-                  <div className="pricing-card__benefit">{marketing.description}</div>
-                  <div className="pricing-card__access">{marketing.headline}</div>
-
-                  <div className="pricing-card__priceWrap">
                     <div className="pricing-card__price">{displayPrice?.primaryLabel ?? "--"}</div>
-                    <div className="pricing-card__priceNote">{PRICING_PRICE_NOTE}</div>
-                  </div>
-
-                  <div className="pricing-card__details">
-                    <div className="pricing-card__detail">
-                      <span>{"Dur\u00e9e"}</span>
-                      <strong>{plan.duration_days} jours</strong>
-                    </div>
-                    <div className="pricing-card__detail">
-                      <span>Candidatures</span>
-                      <strong>{plan.code === "pass_90d" ? "30 par mois" : "Jusqu'à 30"}</strong>
-                    </div>
                   </div>
 
                   <button
@@ -477,8 +459,6 @@ export default function PricingPlansBlock({
                       ? "Un instant…"
                       : displayPrice?.ctaLabel ?? marketing.ctaLabel}
                   </button>
-
-                  <div className="pricing-card__footnote">{PRICING_REASSURANCE_MESSAGE}</div>
                 </div>
               );
             })}

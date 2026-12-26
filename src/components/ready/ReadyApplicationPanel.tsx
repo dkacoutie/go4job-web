@@ -220,10 +220,10 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
   const freeLine = quota
     ? quota.has_pass
-      ? `Ton pass est actif : ${Math.max(quota.pass_cap - quota.used_30d, 0)} candidatures prêtes encore disponibles.`
+      ? `Ton pass est actif : ${Math.max(quota.pass_cap - quota.used_30d, 0)} e-mails encore disponibles sur 30 jours.`
       : quota.free_left > 0
-        ? "Ta candidature prête gratuite de la semaine est disponible."
-        : `Ta candidature gratuite de la semaine est utilisée. La prochaine arrive le ${formatDateFr(quota.next_free_at)}.`
+        ? "Ton e-mail gratuit de la semaine est disponible."
+        : `Tu as utilisé ton e-mail gratuit de la semaine. Le prochain arrive le ${formatDateFr(quota.next_free_at)}.`
     : "";
 
   const followupDue = app?.followup_due_at ? new Date(app.followup_due_at).getTime() <= now : false;
@@ -231,7 +231,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
   return (
     <section className="rap" aria-labelledby={`rap-title-${jobId}`}>
       <div className="rap-head">
-        <h3 id={`rap-title-${jobId}`}>Candidature prête</h3>
+        <h3 id={`rap-title-${jobId}`}>Ton e-mail au recruteur</h3>
         <div className="rap-ama">
           <span className="ama-avatar" aria-hidden="true">
             <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
@@ -239,9 +239,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           <div>
             <strong className="rap-amaName">{GUIDE_NAME}</strong>
             <p className="rap-lead">
-              Je prépare ta candidature : l'objet avec la référence, un court message adapté au poste, et
-              l'adresse du recruteur quand l'annonce la donne. Tu le relis, tu ajoutes ton CV et tu l'envoies
-              toi-même. JobRadar n'envoie jamais rien à ta place.
+              J'écris ton e-mail au recruteur : l'objet, un court message adapté au poste, et l'adresse quand l'annonce la donne. Tu le relis, tu joins ton CV et tu l'envoies toi-même. JobRadar n'envoie jamais rien à ta place.
             </p>
           </div>
         </div>
@@ -251,14 +249,14 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
       {phase === "error" && (
         <p className="rap-warn">
-          Je n'arrive pas à préparer la candidature pour le moment. Réessaie dans quelques minutes.
+          Je n'arrive pas à écrire l'e-mail pour le moment. Réessaie dans quelques minutes.
         </p>
       )}
 
       {(phase === "idle" || phase === "working") && (
         <div className="rap-start">
           <button className="btn btnPrimary" onClick={prepare} disabled={phase === "working" || (quota ? !quota.has_pass && quota.free_left === 0 : false)}>
-            {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Préparer ma candidature"}
+            {phase === "working" ? `${GUIDE_NAME} lit l'offre et ton CV…` : "Préparer mon e-mail au recruteur"}
           </button>
           {phase === "working" && (
             <p className="rap-muted" role="status">Ça prend environ une minute. Tu peux rester sur la page.</p>
@@ -271,7 +269,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           )}
           {phase === "idle" && quota && !quota.has_pass && quota.free_left === 0 && (
             <p className="rap-muted">
-              Avec le <Link to="/pass?plan=pass_30d">pass 30 jours</Link> ({passPriceLabel()}), tu en prépares jusqu'à 30 par mois.
+              Avec le <Link to="/pass?plan=pass_30d">pass 30 jours</Link> ({passPriceLabel()}), tu en as 30 en 30 jours.
             </p>
           )}
         </div>
@@ -288,11 +286,11 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
       {phase === "cap" && (
         <p className="rap-warn">
-          Tu as préparé 30 candidatures ces 30 derniers jours, la limite du pass. Les suivantes se libèrent au fil des jours.
+          Tu as déjà 30 e-mails sur les 30 derniers jours, c'est le maximum du pass. Tu pourras en préparer d'autres dans les jours qui viennent.
         </p>
       )}
 
-      {phase === "gone" && <p className="rap-warn">Cette offre n'est plus en ligne, je ne peux pas préparer de candidature.</p>}
+      {phase === "gone" && <p className="rap-warn">Cette offre n'est plus en ligne, je ne peux pas écrire l'e-mail.</p>}
 
       {phase === "ready" && app && (
         <div className="rap-mail">
@@ -499,7 +497,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 export function VerifiedOfferBadge() {
   return (
     <span className="rap-verified" title="Site d'origine connu, offre de moins de 45 jours, adresse ou lien pour postuler trouvé">
-      Offre vérifiée
+      Offre récente, source connue
     </span>
   );
 }

@@ -88,7 +88,7 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
           ))}
         </datalist>
         <button type="submit" className="btn btnPrimary qaCard__btn">
-          Recevoir ces offres
+          Recevoir les offres
         </button>
       </form>
       <p className="qaCard__foot">Gratuit. Tu arrêtes quand tu veux.</p>

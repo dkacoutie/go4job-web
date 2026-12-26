@@ -115,13 +115,37 @@ function nettoyerConsigne(phrase: string): string | null {
   return /[.!?…:]$/.test(t) ? t : `${t}.`;
 }
 
-function dateIso(texte: string): string | null {
-  const m =
-    /(?:date\s+limite|limite|clôture|cl[ôo]ture|deadline|closing date|au plus tard|avant)[^.\d]{0,60}(\d{1,2})[/.-](\d{1,2})[/.-](20\d{2})/i.exec(texte);
-  if (!m) return null;
-  const [j, mo, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  if (j < 1 || j > 31 || mo < 1 || mo > 12) return null;
-  return `${a}-${String(mo).padStart(2, "0")}-${String(j).padStart(2, "0")}`;
+const LIBELLE_LIMITE =
+  "(?:date\\s+limite|limite|cl[ôo]ture|deadline|closing\\s+date|au\\s+plus\\s+tard|avant\\s+le|apply\\s+(?:by|before))[^.\\d]{0,60}?";
+const MOIS: [RegExp, number][] = [
+  [/^jan/, 1], [/^f[ée][vb]/, 2], [/^mar/, 3], [/^a[vp]r/, 4], [/^ma[iy]/, 5], [/^(?:juin|june)/, 6],
+  [/^jul|^juil/, 7], [/^ao[uû]|^aug/, 8], [/^sep/, 9], [/^oct/, 10], [/^nov/, 11], [/^d[ée]c/, 12],
+];
+const NOM_MOIS =
+  "(janvier|january|f[ée]vrier|february|mars|march|avril|april|mai|may|juin|june|juillet|july|ao[ûu]t|august|septembre|september|octobre|october|novembre|november|d[ée]cembre|december)";
+
+/** Date limite écrite dans l'annonce : 25/11/2026, 25 novembre 2026 ou November 25, 2026. */
+export function dateIso(texte: string, anglais = false): string | null {
+  // Plus de 75 jours en arrière : une année mal tapée, pas une vraie date limite.
+  const plancher = new Date(Date.now() - 75 * 86_400_000).toISOString().slice(0, 10);
+  const iso = (j: number, mo: number, a: number) => {
+    if (j < 1 || j > 31 || mo < 1 || mo > 12) return null;
+    const d = `${a}-${String(mo).padStart(2, "0")}-${String(j).padStart(2, "0")}`;
+    return d < plancher ? null : d;
+  };
+  const mois = (nom: string) => MOIS.find(([r]) => r.test(nom.toLowerCase()))?.[1] ?? 0;
+  const chiffres = new RegExp(`${LIBELLE_LIMITE}(\\d{1,2})[/.-](\\d{1,2})[/.-](20\\d{2})`, "i").exec(texte);
+  // 01/05 en anglais : mai ou janvier ? On ne devine pas, l'annonce reste lisible en entier.
+  if (chiffres && anglais && Number(chiffres[1]) <= 12 && chiffres[1] !== chiffres[2]) return null;
+  if (chiffres) return iso(Number(chiffres[1]), Number(chiffres[2]), Number(chiffres[3]));
+  const jourMois = new RegExp(`${LIBELLE_LIMITE}(\\d{1,2})(?:er|st|nd|rd|th)?\\s+(?:of\\s+)?${NOM_MOIS},?\\s+(20\\d{2})`, "i").exec(texte);
+  if (jourMois) return iso(Number(jourMois[1]), mois(jourMois[2]), Number(jourMois[3]));
+  const moisJour = new RegExp(`${LIBELLE_LIMITE}${NOM_MOIS}\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d{2})`, "i").exec(texte);
+  return moisJour ? iso(Number(moisJour[2]), mois(moisJour[1]), Number(moisJour[3])) : null;
+}
+
+export function limitePassee(guide: { limite: string | null }): boolean {
+  return guide.limite ? guide.limite < new Date().toISOString().slice(0, 10) : false;
 }
 
 /** Ligne de liste qui est une phrase de consigne, pas une pièce. */
@@ -377,7 +401,7 @@ export function lireConsignes(html: string, direct: DirectApply | null, titre: s
     bodyHtml: racine.innerHTML,
     aEnvoyer,
     consignes,
-    limite: dateIso(texte),
+    limite: dateIso(texte, langue === "en"),
     // « le cas échéant », « si disponible » : au candidat de voir, le message ne l'affirme pas.
     pieces: piecesDans([...aEnvoyer, ...consignes].map((l) => l.replace(/\([^)]*si (?:disponible|possible)[^)]*\)/gi, "").replace(/ou (?:une )?attestation[^,;]*/gi, "")).filter((l) => !/le cas [ée]ch[ée]ant|si (?:disponible|possible)|atout|facultati|optional/i.test(l)).join(" ; "), langue),
     postes,

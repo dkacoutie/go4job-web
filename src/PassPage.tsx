@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { GUIDE_NAME } from "./lib/jobradarVoice";
 import PackEtudesCard from "./components/PackEtudesCard";
 import PricingPlansBlock from "./components/PricingPlansBlock";
 import { usePageMeta } from "./lib/usePageMeta";
@@ -9,46 +10,37 @@ import "./PassPage.css";
 // étapes, puis les prix et quelques réponses. Les prix viennent de la base.
 export default function PassPage() {
   usePageMeta({
-    title: "Pass JobRadar : jusqu'à 30 candidatures prêtes",
+    title: "Pass JobRadar : Ama écrit tes e-mails aux recruteurs",
     description:
-      "Les offres JobRadar sont gratuites. Avec le pass, Ama prépare jusqu'à 30 candidatures : l'objet, le message adapté au poste et la relance.",
+      "Les offres sont gratuites. Avec le Pass, Ama écrit pour toi 30 e-mails aux recruteurs en 30 jours. Tu relis, tu joins ton CV, tu envoies.",
     path: "/pass",
   });
   return (
     <div className="services pass-page">
       <header className="services-head pass-hero">
-        <h1>Jusqu'à 30 candidatures prêtes à envoyer</h1>
-        <p>
-          Tu choisis l'offre. Ama écrit l'e-mail pour le recruteur, avec l'objet et un message adapté au poste. Tu relis, tu ajoutes ton CV, tu envoies. Sept jours après, ta relance est prête.
-        </p>
+        <h1>{GUIDE_NAME} écrit, tu envoies.</h1>
       </header>
 
-      <section className="pass-compare" aria-label="Gratuit ou pass">
+      <section className="pass-compare" aria-label="Gratuit ou avec le Pass">
         <div className="pass-compare__col">
           <div className="pass-compare__label">Gratuit</div>
-          <div className="pass-compare__big">1 candidature prête</div>
-          <div className="pass-compare__small">par semaine</div>
+          <div className="pass-compare__big">1 e-mail</div>
+          <div className="pass-compare__small">au recruteur, par semaine</div>
         </div>
         <div className="pass-compare__col pass-compare__col--pass">
-          <div className="pass-compare__label">Avec le pass</div>
-          <div className="pass-compare__big">Jusqu'à 30</div>
-          <div className="pass-compare__small">candidatures prêtes</div>
+          <div className="pass-compare__label">Avec le Pass</div>
+          <div className="pass-compare__big">30 e-mails</div>
+          <div className="pass-compare__small">aux recruteurs, en 30 jours</div>
         </div>
       </section>
 
-      <ol className="pass-steps" aria-label="Comment ça marche">
-        <li>
-          <strong>Choisis ta durée</strong> et paie une seule fois, par Mobile Money ou par carte.
-        </li>
-        <li>
-          <strong>Ton pass s'active</strong> dès que le paiement est confirmé.
-        </li>
-        <li>
-          <strong>Sur chaque offre</strong>, touche « Préparer ma candidature » et Ama s'en occupe.
-        </li>
-      </ol>
+      <PricingPlansBlock title="" subtitle="Tu paies une seule fois. Rien ne se renouvelle tout seul." />
 
-      <PricingPlansBlock />
+      <ol className="pass-steps" aria-label="Comment ça marche">
+        <li>Choisis une offre.</li>
+        <li>{GUIDE_NAME} écrit ton e-mail au recruteur.</li>
+        <li>Relis, joins ton CV, envoie.</li>
+      </ol>
 
       <PackEtudesCard />
 
@@ -61,9 +53,15 @@ export default function PassPage() {
           </p>
         </details>
         <details>
+          <summary>30 e-mails, c'est pour combien de temps ?</summary>
+          <p>
+            30 e-mails sur 30 jours, au maximum. Le Pass 7 jours te laisse 7 jours pour les utiliser. Avec le Pass 90 jours, tu en as 30 tous les 30 jours. L'e-mail gratuit de la semaine compte dans les 30.
+          </p>
+        </details>
+        <details>
           <summary>Je dois payer pour lire les offres ?</summary>
           <p>
-            Non, jamais. Lire, postuler et recevoir les offres par e-mail, c'est gratuit. Le pass sert à préparer plus de candidatures.
+            Non, jamais. Lire, postuler et recevoir les offres par e-mail, c'est gratuit. Avec le Pass, Ama écrit plus d'e-mails aux recruteurs pour toi.
           </p>
         </details>
         <details>
