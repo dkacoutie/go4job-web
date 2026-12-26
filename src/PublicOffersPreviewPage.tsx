@@ -338,7 +338,7 @@ export default function PublicOffersPreviewPage() {
       {showAlertOffer && <QuickAlertSticky keyword={alertKeyword} country={alertCountry} place="offres_barre" />}
 
       <nav className="offers-places" aria-label="Parcourir par métier">
-        <span>Par métier :</span>
+        <span>{country.code === "CI" ? "Par métier :" : "Par métier, en Côte d'Ivoire :"}</span>
         {PUBLIC_JOB_HUBS.map((hub) => (
           <Link key={hub.slug} to={`/offres/${hub.slug}`}>
             {hub.breadcrumbLabel}
