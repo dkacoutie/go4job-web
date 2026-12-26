@@ -1,0 +1,21 @@
+name: Verification ecran alerte (temporaire)
+on:
+  push:
+    branches: [verif/alerte-un-geste]
+jobs:
+  ecran:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm ci
+      - run: npx vite build
+        env:
+          VITE_SUPABASE_URL: https://exemple.supabase.co
+          VITE_SUPABASE_ANON_KEY: cle-de-test
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: node verif/ecran.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ecrans, path: verif/*.jpg }
