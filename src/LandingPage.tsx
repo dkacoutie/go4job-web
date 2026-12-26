@@ -23,7 +23,7 @@ import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 // Depuis le 26/12/2026, le titre, les villes et les offres suivent le pays du
 // visiteur ; quand on ne le connaît pas, la page le lui demande.
 
-const MIXED_CODES = ["CI", "FR", "REMOTE"];
+const MIXED_CODES = ["CI", "FR", "CA"];
 
 export default function LandingPage() {
   const navigate = useNavigate();
