@@ -610,7 +610,7 @@ serve(async (req) => {
     let prochesMetier = "";
     let prochesAlerte = "";
     // Question d'Ama (formation) : seulement si aucune offre exacte ni proche, profil
-    // vide, et page « Mon parcours » en ligne (JOBRADAR_QUESTION_AMA=1 une fois la page publiée).
+    // vide, et page « Mon parcours » en ligne (page publiée le 26 déc. ; JOBRADAR_QUESTION_AMA=0 la coupe).
     let questionAma = false;
     let relanceEligible = false;
 
@@ -872,7 +872,7 @@ serve(async (req) => {
         }
       }
 
-      if (!proches && relanceEligible && selectedJobs.length === 0 && Deno.env.get("JOBRADAR_QUESTION_AMA") === "1") {
+      if (!proches && relanceEligible && selectedJobs.length === 0 && Deno.env.get("JOBRADAR_QUESTION_AMA") !== "0") {
         const parcours = (profile?.jobradar_onboarding && typeof profile.jobradar_onboarding === "object"
           ? (profile.jobradar_onboarding as Record<string, unknown>).parcours
           : null) as Record<string, unknown> | null;
