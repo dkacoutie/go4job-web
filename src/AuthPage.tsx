@@ -356,8 +356,8 @@ export default function AuthPage() {
                 ? "C'est gratuit. Ensuite, tu reviens sur l'offre et Ama prépare l'e-mail pour le recruteur."
                 : quickSignup
                 ? pendingAlert?.keyword
-                  ? `Alerte « ${pendingAlert.keyword} », gratuite. Tu l'arrêtes quand tu veux.`
-                  : "C'est gratuit, et tu arrêtes quand tu veux."
+                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} ». Tu arrêtes quand tu veux.`
+                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres. Tu arrêtes quand tu veux."
                 : "Reçois les offres de ton métier le matin, et une candidature prête chaque semaine."
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
