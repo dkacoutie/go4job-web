@@ -4628,18 +4628,72 @@ Deno.serve(async (req) => {
         "ingest",
       );
       currentRunId = runId;
-      const data = await fetchFranceTravailItems({
-        clientId,
-        clientSecret,
-        tokenUrl,
-        searchUrl,
-        scope,
-        limit: maxItems,
-        maxPages,
-        rangeStep,
-        searchParams,
-        startOffset: franceTravailStartOffset,
-      });
+      let data: Awaited<ReturnType<typeof fetchFranceTravailItems>>;
+      try {
+        data = await fetchFranceTravailItems({
+          clientId,
+          clientSecret,
+          tokenUrl,
+          searchUrl,
+          scope,
+          limit: maxItems,
+          maxPages,
+          rangeStep,
+          searchParams,
+          startOffset: franceTravailStartOffset,
+        });
+      } catch (ftErr) {
+        // Reprise automatique, quel que soit le refus (26/12/2026) : un refus de
+        // France Travail sur un segment ne doit jamais bloquer la collecte. On
+        // note l'erreur, on remet le curseur de ce segment a zero et on passe au
+        // segment suivant pour la prochaine execution.
+        const message = ftErr instanceof Error ? ftErr.message : String(ftErr);
+        const failedAt = new Date().toISOString();
+        const consecutive = (toPositiveInt(runtimeState.consecutive_errors) ?? 0) + 1;
+        await finishRun(supabaseUrl, serviceKey, currentRunId, {
+          finished_at: failedAt,
+          status: "failed",
+          ok: false,
+          error: message.slice(0, 500),
+          fetched_count: 0,
+          inserted_count: 0,
+          updated_count: 0,
+          meta: { ...franceTravailMetaBase, skipped_after_error: true, consecutive_errors: consecutive },
+        });
+        if (!dry_run) {
+          await patchJobSourceMetadata(supabaseUrl, serviceKey, jobSource.id, {
+            last_checked_at: failedAt,
+            ingest_config: {
+              ...ingestConfig,
+              current_segment_index: nextSegmentIndex,
+              segment_key: nextSegmentKey,
+              runtime_state: {
+                ...runtimeState,
+                current_segment_index: nextSegmentIndex,
+                current_segment_key: nextSegmentKey,
+                last_segment_index: currentSegmentIndex,
+                last_segment_key: segmentKey,
+                last_error: message.slice(0, 300),
+                last_error_at: failedAt,
+                last_error_segment_key: segmentKey,
+                consecutive_errors: consecutive,
+                segment_offsets: {
+                  ...franceTravailSegmentOffsets,
+                  [segmentKey ?? "default"]: 0,
+                },
+              },
+            },
+          });
+        }
+        return json({
+          ok: false,
+          error: "france_travail_fetch_failed_segment_skipped",
+          message: message.slice(0, 300),
+          segment_key: segmentKey,
+          next_segment_key: nextSegmentKey,
+          consecutive_errors: consecutive,
+        }, 502);
+      }
       const skippedDuplicates = countDuplicateExternalIds(data.items);
       const expiredAtBirth = countExpiredAtBirth(data.items);
       const missingExpiresAt = countMissingExpiresAt(data.items);
@@ -4839,6 +4893,8 @@ Deno.serve(async (req) => {
             last_effective_limit: maxItems,
             last_success_at: finishedAt,
             last_start_offset: franceTravailStartOffset,
+            last_end_reason: data.end_reason ?? null,
+            consecutive_errors: 0,
             segment_offsets: {
               ...franceTravailSegmentOffsets,
               [segmentKey ?? "default"]: data.next_offset ?? 0,
