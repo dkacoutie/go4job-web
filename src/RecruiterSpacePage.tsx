@@ -353,7 +353,7 @@ function Tableau({
       setMessage("Vérification de votre paiement…");
       const r = await recruiterCall<{ status: string }>("a_la_une_verifier", { reference: ref });
       if (r.ok && r.data.status === "activee") {
-        setMessage("Paiement reçu. Votre offre est à la une pendant 7 jours.");
+        setMessage(`Paiement reçu. Votre offre est à la une pendant ${PRICES.featuredDays} jours.`);
         await onChange();
       } else if (r.ok && r.data.status === "en_attente") {
         setMessage("Votre paiement n'est pas encore confirmé. Dès qu'il l'est, l'offre passe à la une toute seule.");

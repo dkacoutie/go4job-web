@@ -16,10 +16,10 @@ type AuthLocationState = {
 
 const REDIRECT_STORAGE_KEY = "go4job_auth_redirect_to";
 const AUTH_CREDENTIALS_ERROR = "L’adresse e-mail ou le mot de passe ne correspond pas. Vérifie les deux et réessaie.";
-const GENERIC_NETWORK_ERROR = "Une erreur est survenue. Vérifie ta connexion et réessaie.";
-const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+const GENERIC_NETWORK_ERROR = "Ça n'a pas marché. Vérifie ta connexion à internet et réessaie.";
+const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 const ACCOUNT_EXISTS_ERROR =
-  "Un compte existe déjà avec cette adresse email. Touche « Se connecter » en haut du formulaire. Si tu as oublié ton mot de passe, on t’envoie un lien.";
+  "Tu as déjà un compte avec cette adresse. Touche « Connecte-toi » sous le formulaire. Si tu as oublié ton mot de passe, on t’envoie un lien.";
 
 function isSafeInternalPath(path: unknown): path is string {
   if (typeof path !== "string") return false;
@@ -164,7 +164,18 @@ export default function AuthPage() {
   }, [email, password]);
 
   async function handleSubmit() {
-    if (!canSubmit || busy) return;
+    if (busy) return;
+    if (!canSubmit) {
+      setInfoMsg(null);
+      setErrorMsg(
+        email.trim().length > 3
+          ? mode === "signup"
+            ? "Choisis un mot de passe d'au moins 6 caractères."
+            : "Écris ton mot de passe."
+          : "Écris ton adresse e-mail.",
+      );
+      return;
+    }
 
     setBusy(true);
     setErrorMsg(null);
@@ -313,6 +324,7 @@ export default function AuthPage() {
 
       <div className="auth-main">
         <aside className="card" ref={authCardRef}>
+          {!quickSignup && (
           <div className="auth-tabs" role="tablist" aria-label="Connexion ou inscription">
             <button
               type="button"
@@ -333,15 +345,16 @@ export default function AuthPage() {
               Créer un compte
             </button>
           </div>
+          )}
 
           <h1 className="auth-title">
             {mode === "signup"
               ? passPurchase
-                ? "Crée ton compte pour activer ton pass"
+                ? "Ton compte, puis ton pass"
                 : forApplication
-                ? "Crée ton compte pour préparer ta candidature"
+                ? "Ama écrit ta candidature"
                 : quickSignup
-                ? "Dernière étape : où t'envoyer tes offres ?"
+                ? "Où t'envoyer les offres ?"
                 : "Crée ton compte gratuit"
               : "Content de te revoir"}
           </h1>
@@ -351,12 +364,12 @@ export default function AuthPage() {
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : forApplication
-                ? "C'est gratuit. Ensuite, tu reviens sur l'offre et Ama prépare l'e-mail pour le recruteur."
+                ? "Crée ton compte gratuit pour la recevoir. Tu relis, tu ajoutes ton CV, tu envoies."
                 : quickSignup
                 ? pendingAlert?.keyword
-                  ? `Les nouvelles offres pour « ${pendingAlert.keyword} » arriveront dès que ton compte est créé. Gratuit, et tu arrêtes quand tu veux.`
-                  : "Tes nouvelles offres arriveront dès que ton compte est créé. Gratuit, et tu arrêtes quand tu veux."
-                : "Une minute suffit. Tu recevras les offres de ton métier et tu suivras tes candidatures."
+                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » le matin par e-mail. Tu arrêtes quand tu veux.`
+                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres le matin par e-mail. Tu arrêtes quand tu veux."
+                : "Reçois les offres de ton métier le matin. Ama écrit aussi un e-mail au recruteur par semaine."
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
 
@@ -412,7 +425,7 @@ export default function AuthPage() {
 
             <label className="label">
               <span className="auth-labelRow">
-                Mot de passe
+                {mode === "signup" ? "Choisis un mot de passe" : "Mot de passe"}
                 {mode === "signin" && (
                   <button type="button" className="auth-linkBtn" onClick={handleForgotPassword} disabled={busy}>
                     Mot de passe oublié ?
@@ -450,11 +463,13 @@ export default function AuthPage() {
               </div>
             )}
 
-            <button className="btn btnPrimary btnLg wFull" disabled={!canSubmit || busy} type="submit">
+            <button className="btn btnPrimary btnLg wFull" disabled={busy} type="submit">
               {busy
                 ? "Un instant…"
                 : mode === "signup"
-                  ? "Créer mon compte gratuit"
+                  ? quickSignup && !passPurchase && !forApplication
+                    ? "Recevoir mes offres"
+                    : "Créer mon compte gratuit"
                   : "Se connecter"}
             </button>
 
@@ -478,17 +493,17 @@ export default function AuthPage() {
             <div className="auth-ama">
               <img src={GUIDE_AVATAR_URL} alt="" width={48} height={48} decoding="async" />
               <p>
-                <strong>Avec ton compte gratuit,</strong> je surveille les nouvelles offres pour toi.
+                <strong>Avec ton compte gratuit,</strong> je cherche les nouvelles offres pour toi.
               </p>
             </div>
             <ul className="auth-benefits">
               <li>
-                <strong>Des alertes sur ton métier</strong>
-                <span>Les nouvelles offres arrivent par e-mail, sans avoir à revenir chercher.</span>
+                <strong>Les offres de ton métier</strong>
+                <span>Elles arrivent le matin par e-mail.</span>
               </li>
               <li>
-                <strong>Une candidature prête chaque semaine</strong>
-                <span>Je prépare l'e-mail pour une offre : l'adresse, l'objet et le message. Tu l'envoies toi-même.</span>
+                <strong>Un e-mail au recruteur chaque semaine</strong>
+                <span>Tu choisis l'offre, je l'écris. Tu le relis et tu l'envoies.</span>
               </li>
               <li>
                 <strong>Tes candidatures au même endroit</strong>

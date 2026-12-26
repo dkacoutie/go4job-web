@@ -39,21 +39,21 @@ export function ReadyApplicationsList() {
   if (!items || items.length === 0) return null;
 
   return (
-    <section className="rap" aria-label="Mes candidatures prêtes">
+    <section className="rap" aria-label="Mes e-mails aux recruteurs">
       <div className="rap-head">
-        <h3>Mes candidatures prêtes</h3>
+        <h3>Mes e-mails aux recruteurs</h3>
       </div>
       <ul className="rap-list">
         {items.map((a) => {
           const due = a.status === "sent" && a.followup_due_at && new Date(a.followup_due_at).getTime() <= now;
           const state =
             a.status === "ready"
-              ? "Prête, pas encore envoyée"
+              ? "Écrit, pas encore envoyé"
               : a.status === "sent"
                 ? due
                   ? "À relancer aujourd'hui"
-                  : `Envoyée le ${formatDateFr(a.sent_at)}, relance le ${formatDateFr(a.followup_due_at)}`
-                : "Classée";
+                  : `Envoyé le ${formatDateFr(a.sent_at)}, relance le ${formatDateFr(a.followup_due_at)}`
+                : "Classé";
           const isOpen = openJobs.has(a.job_id);
           const label = (
             <>

@@ -69,7 +69,7 @@ export const NODES: Record<string, GuideNode> = {
     text: "Avant de postuler, lis l'offre jusqu'au bout et regarde sa date. Si l'annonce te demande de payer quoi que ce soit, n'y va pas.",
     replies: [
       { label: "Conseils pour mon CV", next: "cv" },
-      { label: "Repérer une arnaque", next: "scam" },
+      { label: "Repérer une fausse offre", next: "scam" },
       { label: "Offres similaires par e-mail", next: "alerts" },
     ],
   },
@@ -109,15 +109,15 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   price: {
-    text: `Chercher et lire les offres, c'est gratuit, et tu as une candidature prête offerte chaque semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA) pour plus de candidatures prêtes, et la mise à la une pour les recruteurs.`,
+    text: `Chercher et lire les offres, c'est gratuit, et j'écris pour toi un e-mail au recruteur par semaine. Ce qui est payant : le pass 30 jours (3 900 FCFA), pour 30 e-mails au recruteur, et la mise à la une pour les recruteurs.`,
     replies: [
-      { label: "C'est quoi une candidature prête ?", next: "apply" },
+      { label: "C'est quoi, l'e-mail au recruteur ?", next: "apply" },
       { label: "Voir les services", to: "/services" },
       { label: "Chercher une offre", next: "askJob" },
     ],
   },
   apply: {
-    text: "Sur chaque offre, je peux te préparer l'e-mail de candidature : l'adresse du recruteur, l'objet avec la référence et un court message adapté au poste. Tu le relis, tu joins ton CV et tu l'envoies depuis ta propre boîte. JobRadar n'envoie rien à ta place. Une par semaine est offerte, et je te prépare la relance 7 jours après.",
+    text: "Tu choisis une offre et j'écris ton e-mail pour le recruteur : l'adresse quand l'annonce la donne, l'objet et un court message adapté au poste. Tu le relis, tu joins ton CV et tu l'envoies toi-même. JobRadar n'envoie rien à ta place. C'est offert pour une offre par semaine, et 7 jours après je te donne le message pour relancer.",
     replies: [
       { label: "Choisir une offre", to: "/offres" },
       { label: "Voir le pass", to: "/pass" },

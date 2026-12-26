@@ -20,6 +20,7 @@ import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
 import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
+import { wantsApplication } from "./lib/wantsApplication";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
@@ -270,7 +271,7 @@ export default function PublicJobDetailPage() {
               gratuitement, sans compte.
             </p>
             <p className="jobDetail__sharedMore">
-              Avec un compte gratuit, je t'envoie les offres comme celle-ci et je prépare ta candidature.
+              Avec un compte gratuit, je t'envoie les offres comme celle-ci et j'écris ton e-mail au recruteur.
             </p>
             <Link
               className="btn btnPrimary jobDetail__sharedCta"
@@ -279,6 +280,25 @@ export default function PublicJobDetailPage() {
               onClick={() => prepareSignupFromJob(alertKeyword)}
             >
               Créer mon compte gratuit
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {!viaShare && wantsApplication() && (
+        <div className="jobDetail__shared">
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={40} height={40} decoding="async" />
+          <div>
+            <p>
+              <strong>Cette offre te plaît ?</strong> J'écris ta candidature. Tu la relis et tu l'envoies.
+            </p>
+            <Link
+              className="btn btnPrimary jobDetail__sharedCta"
+              to="/auth?inscription=1&candidature=1"
+              state={{ from: `/jobradar/jobs/${job.id}` }}
+              onClick={() => prepareSignupFromJob(alertKeyword)}
+            >
+              {GUIDE_NAME} écrit ma candidature
             </Link>
           </div>
         </div>
@@ -323,8 +343,7 @@ export default function PublicJobDetailPage() {
 
       <div className="rap-teaser">
         <p>
-          <strong>Un message écrit à partir de ton CV ?</strong> Crée un compte gratuit : une candidature par semaine est
-          offerte. Tu relis et tu envoies toi-même.
+          <strong>Un e-mail écrit à partir de ton CV.</strong> Tu relis, tu envoies. Un e-mail gratuit par semaine, avec un compte.
         </p>
         <Link
           className="btn btnGhost"
@@ -332,7 +351,7 @@ export default function PublicJobDetailPage() {
           state={{ from: `/jobradar/jobs/${job.id}` }}
           onClick={() => prepareSignupFromJob(alertKeyword)}
         >
-          Préparer ma candidature
+          Ama écrit ma candidature
         </Link>
       </div>
 

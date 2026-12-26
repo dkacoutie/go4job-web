@@ -307,10 +307,9 @@ export default function CareerArticlesPage() {
                 <path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
               </svg>
             </span>
-            <h3>La candidature prête</h3>
+            <h3>L'e-mail au recruteur</h3>
             <p>
-              Pour une offre, {GUIDE_NAME} prépare l'e-mail au recruteur : adresse, objet et message adapté au poste.
-              Une gratuite chaque semaine.
+              Tu choisis une offre, {GUIDE_NAME} écrit l'e-mail : objet et message adapté au poste. Gratuit pour une offre par semaine.
             </p>
             <Link to="/services#candidature-prete" className="advice-tool__link">
               Voir comment ça marche

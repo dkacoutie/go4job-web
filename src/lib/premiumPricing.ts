@@ -21,9 +21,9 @@ export const PREMIUM_DISPLAY_PRICES: Record<string, PremiumDisplayPrice> = {
 };
 
 export const EUROPE_PAYSTACK_NOTICE =
-  "Le paiement est traité en francs CFA (FCFA). Montant exact affiché avant confirmation.";
+  "Le paiement se fait en francs CFA. Tu vois le montant exact avant de confirmer.";
 export const XOF_PAYSTACK_NOTICE =
-  "Le paiement est traité en francs CFA (FCFA). Montant exact affiché avant confirmation.";
+  "Le paiement se fait en francs CFA. Tu vois le montant exact avant de confirmer.";
 
 export function formatCheckoutXof(amountXof: number) {
   return formatAmount(amountXof, "XOF").replace(/\s?F\s?CFA$/i, " FCFA");
@@ -38,7 +38,7 @@ export function getPremiumDisplayPrice(planCode: string, amountXof: number, mark
 
   return {
     primaryLabel,
-    ctaLabel: durationLabel ? `Activer ${durationLabel} · ${xofLabel}` : `Activer ce pass · ${xofLabel}`,
+    ctaLabel: durationLabel ? `Prendre ${durationLabel} · ${xofLabel}` : `Prendre ce pass · ${xofLabel}`,
     xofLabel,
     eurLabel: eurPrice?.eurLabel ?? null,
     paystackNotice: market === "eur" ? EUROPE_PAYSTACK_NOTICE : XOF_PAYSTACK_NOTICE,
