@@ -243,7 +243,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
           <div>
             <strong className="rap-amaName">{GUIDE_NAME}</strong>
             <p className="rap-lead">
-              J'écris ta candidature : l'objet, un court message adapté au poste, et l'adresse quand l'annonce la donne. Tu le relis, tu joins ton CV et tu l'envoies toi-même. JobRadar n'envoie jamais rien à ta place.
+              J'écris ta candidature : l'objet, un court message adapté au poste, et l'adresse quand l'annonce la donne. Tu la relis, tu joins ton CV et tu l'envoies toi-même. JobRadar n'envoie jamais rien à ta place.
             </p>
           </div>
         </div>
