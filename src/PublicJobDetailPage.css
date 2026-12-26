@@ -425,3 +425,6 @@
   .jobDetail { padding-top: 12px; gap: 12px; }
   .jobDetail__body { padding: 16px; }
 }
+
+/* Le portrait d'Ama reste rond : la grille l'étirait en ovale. */
+.jobDetail__shared > img { width: 40px; height: 40px; align-self: start; object-fit: cover; }
