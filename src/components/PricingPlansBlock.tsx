@@ -462,8 +462,8 @@ export default function PricingPlansBlock({
                       <strong>{plan.duration_days} jours</strong>
                     </div>
                     <div className="pricing-card__detail">
-                      <span>{"Paiement"}</span>
-                      <strong>Une seule fois</strong>
+                      <span>Candidatures</span>
+                      <strong>{plan.code === "pass_90d" ? "30 par mois" : "Jusqu'à 30"}</strong>
                     </div>
                   </div>
 
