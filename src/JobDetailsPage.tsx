@@ -5,7 +5,7 @@ import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { usePass } from "./lib/usePass";
 import { trackApplicationStarted } from "./lib/analytics";
-import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
@@ -430,6 +430,8 @@ export default function JobDetailsPage() {
     };
   }, [job]);
 
+  const directApply = useMemo(() => findDirectApply(desc.html || desc.formattedFromText), [desc]);
+
   async function postuler(openMode: ApplyOpenMode = "new-tab") {
     if (!id || !isUuid(id)) return;
 
@@ -454,10 +456,12 @@ export default function JobDetailsPage() {
     // navigateurs desktop, plus tolérants). Sans ça, "même onglet" —
     // utilisé par l'ouverture automatique depuis une notification — se
     // bloquait silencieusement sur téléphone.
-    if (openMode === "new-tab") {
-      window.open(applyLink, "_blank", "noopener,noreferrer");
+    // Moyen écrit dans l'annonce (e-mail, WhatsApp, formulaire) en premier.
+    const target = directApply?.href ?? applyLink;
+    if (openMode === "new-tab" && /^https?:/i.test(target)) {
+      window.open(target, "_blank", "noopener,noreferrer");
     } else {
-      window.location.assign(applyLink);
+      window.location.assign(target);
     }
 
     setActionBusy(true);

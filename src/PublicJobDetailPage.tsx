@@ -4,7 +4,8 @@ import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
-import { lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
+import CopyContactButton from "./components/public/CopyContactButton";
+import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { usePageMeta } from "./lib/usePageMeta";
 import { breadcrumbSchema, useJsonLd } from "./lib/useJsonLd";
@@ -151,6 +152,7 @@ export default function PublicJobDetailPage() {
     return { html: lierMotPostuler(res.html, job.apply_url ?? job.source_url), truncated: res.truncated };
   }, [job]);
   const descriptionHtml = formatted.html;
+  const directApply = useMemo(() => findDirectApply(descriptionHtml), [descriptionHtml]);
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
   const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
@@ -206,9 +208,16 @@ export default function PublicJobDetailPage() {
   const salary = formatSalary(job);
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
-  const applyHref = job.apply_url ?? job.source_url;
+  const applyHref = directApply?.href ?? job.apply_url ?? job.source_url;
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
+  const applyLabel =
+    directApply?.label ?? (isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine");
+  const applyHint =
+    directApply?.hint ??
+    (isMail
+      ? "Ta messagerie s'ouvre avec l'adresse du recruteur."
+      : "Tu postules directement sur le site qui a publié l'offre. C'est gratuit.");
   const readMoreHref = [job.source_url, job.apply_url].find((u) => /^https?:\/\//i.test(u ?? "")) ?? null;
   const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
@@ -287,13 +296,19 @@ export default function PublicJobDetailPage() {
           <a
             className="btn btnPrimary"
             href={applyHref}
-            target="_blank"
+            target={/^https?:/i.test(applyHref) ? "_blank" : undefined}
             rel="noopener noreferrer nofollow"
             onClick={() => trackSelectContent({ itemId: job.id })}
           >
-            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+            {applyLabel}
           </a>
-          <span>{isMail ? "Ta messagerie s'ouvre avec l'adresse du recruteur." : "Tu postules directement sur le site qui a publié l'offre. C'est gratuit."}</span>
+          <span>{applyHint}</span>
+          {directApply?.contact && (
+            <p className="jobDetail__contact">
+              {directApply.kind === "mail" ? "Rien ne s'ouvre ? Écris à" : "Numéro :"} <strong>{directApply.contact}</strong>
+              <CopyContactButton value={directApply.contact} />
+            </p>
+          )}
           {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
         </div>
       )}
@@ -395,11 +410,11 @@ export default function PublicJobDetailPage() {
           <a
             className="btn btnPrimary btnLg"
             href={applyHref}
-            target="_blank"
+            target={/^https?:/i.test(applyHref) ? "_blank" : undefined}
             rel="noopener noreferrer nofollow"
             onClick={() => trackSelectContent({ itemId: job.id })}
           >
-            {isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine"}
+            {applyLabel}
           </a>
         </div>
       )}

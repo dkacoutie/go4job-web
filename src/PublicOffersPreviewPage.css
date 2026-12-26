@@ -485,3 +485,8 @@
 .offers-list__break { grid-column: 1 / -1; }
 .offers-list__break > * { margin: 0; }
 .offers-note__title { font-weight: 800; color: var(--brand-900); font-size: 16.5px; margin-bottom: 4px; }
+
+/* Lien reçu, sur téléphone : l'offre se voit sans défiler, les recherches rapides se retirent. */
+@media (max-width: 640px) {
+  .offers--direct .offers-chip:not(.offers-chip--clear) { display: none; }
+}

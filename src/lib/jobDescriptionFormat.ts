@@ -570,3 +570,72 @@ export function lierMotPostuler(html: string, href: string | null | undefined): 
     return html;
   }
 }
+
+export type DirectApply = {
+  kind: "mail" | "whatsapp" | "phone" | "web";
+  href: string;
+  /** Adresse ou numéro à montrer, pour un téléphone sans messagerie réglée. */
+  contact: string | null;
+  label: string;
+  hint: string;
+};
+
+const TEXTE_POSTULER = /^\W*(?:postuler|postulez|candidater|appeler pour postuler|apply (?:now|by|via|online))\b/i;
+
+/**
+ * Moyen de postuler écrit dans l'annonce elle-même (« Postuler par mail »,
+ * « Postuler par WhatsApp », « Postuler en ligne »…). Le bouton principal y mène
+ * tout droit au lieu de renvoyer vers l'annonce d'origine, où il fallait chercher
+ * le même bouton une seconde fois (26/12/2026, une candidate bloquée).
+ * Une adresse citée ailleurs dans le texte (vie privée, accessibilité) est ignorée.
+ */
+export function findDirectApply(html: string): DirectApply | null {
+  if (!html) return null;
+  const hrefs = new Set<string>();
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.body.querySelectorAll("a[href]:not([data-postuler])").forEach((a) => {
+      const href = (a.getAttribute("href") ?? "").trim().replace(/^\/\//, "https://");
+      if (TEXTE_POSTULER.test(a.textContent ?? "")) hrefs.add(href);
+    });
+  } catch {
+    return null;
+  }
+  if (hrefs.size !== 1) return null;
+  const href = [...hrefs][0];
+
+  const mail = /^mailto:([^?@\s]+@[^?@\s,;]+\.[^?@\s,;]+)(?:\?|$)/i.exec(href);
+  if (mail) {
+    let contact = mail[1];
+    try {
+      contact = decodeURIComponent(contact);
+    } catch {
+      // Adresse déjà lisible.
+    }
+    return {
+      kind: "mail",
+      href,
+      contact,
+      label: "Postuler par e-mail",
+      hint: "Ta messagerie s'ouvre avec l'adresse du recruteur. Joins ton CV et envoie. C'est gratuit.",
+    };
+  }
+  const phone = /^tel:(\+?[\d\s().-]{6,20})$/i.exec(href);
+  if (phone) {
+    return { kind: "phone", href, contact: phone[1], label: "Appeler le recruteur", hint: "Appelle et dis quel poste t'intéresse. C'est gratuit : ne paie personne." };
+  }
+  if (/^https:\/\/(?:wa\.me|api\.whatsapp\.com)\//i.test(href)) {
+    const numero = /wa\.me\/(\d{6,15})/i.exec(href)?.[1] ?? null;
+    return {
+      kind: "whatsapp",
+      href,
+      contact: numero ? `+${numero}` : null,
+      label: "Postuler par WhatsApp",
+      hint: "WhatsApp s'ouvre sur la discussion avec le recruteur. Envoie ton CV. C'est gratuit.",
+    };
+  }
+  if (/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(href)) {
+    return { kind: "web", href, contact: null, label: "Postuler", hint: "Tu arrives sur la page de candidature. C'est gratuit." };
+  }
+  return null;
+}

@@ -138,6 +138,10 @@ export default function PublicOffersPreviewPage() {
   };
 
   const jobs = result?.jobs ?? null;
+  // Lien reçu vers une recherche (publication, message) : la personne vient pour
+  // l'offre, on la montre avant la carte d'alerte (26/12/2026).
+  const offersFirst = fromSharedLink && Boolean(q) && page === 1 && !error && (jobs === null || jobs.length > 0);
+  const alertAfter = offersFirst ? Math.min(2, (jobs?.length ?? 1) - 1) : (jobs?.length ?? 0) > 8 ? 5 : -1;
   // Tant que les offres ne sont pas lues, on ne sait pas si « auchan » est un métier.
   const alertKeyword = jobs !== null || error ? alertKeywordFromSearch(q, jobs ?? []) : "";
   const total = result?.total ?? 0;
@@ -158,7 +162,7 @@ export default function PublicOffersPreviewPage() {
   else summary = `${totalLabel} offres ouvertes ${country.inName}, les plus récentes en premier.`;
 
   return (
-    <div className="offers">
+    <div className={`offers${offersFirst ? " offers--direct" : ""}`}>
       <header className="offers-head">
         <h1>Offres d'emploi {country.inName}</h1>
         <div className="offers-country">
@@ -228,7 +232,7 @@ export default function PublicOffersPreviewPage() {
         </div>
       </header>
 
-      {showAlertOffer && (
+      {showAlertOffer && !offersFirst && (
         <QuickAlertCard keyword={alertKeyword} country={alertCountry} inName={country.inName} place="offres_haut" variant="hero" />
       )}
 
@@ -264,7 +268,7 @@ export default function PublicOffersPreviewPage() {
           {jobs.map((job, index) => (
             <Fragment key={job.id}>
               <PublicJobCard job={job} />
-              {showAlertOffer && index === 5 && jobs.length > 8 && (
+              {showAlertOffer && index === alertAfter && (
                 <div className="offers-list__break">
                   <QuickAlertCard keyword={alertKeyword} country={alertCountry} inName={country.inName} place="offres_liste" />
                 </div>

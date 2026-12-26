@@ -425,6 +425,20 @@
 }
 .jobDetail__side .jobDetail__apply .btn { width: 100%; min-height: 50px; font-size: 16px; }
 .jobDetail__side .jobDetail__apply span { line-height: 1.5; }
+.jobDetail__contact { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.jobDetail__contact strong { color: var(--brand-900); user-select: all; }
+.jobDetail__copy {
+  margin-left: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--brand-900);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 .jobDetail__side .rap-teaser { margin: 0; }
 
