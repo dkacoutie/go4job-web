@@ -7,6 +7,7 @@
 //             (et sur son Telegram s'il est relié). Rien vers les inscrits.
 //   run     : envoi réel. Refusé tant que app_settings 'jobradar_parcours'
 //             n'a pas enabled = true, et il faut confirm = "ENVOYER".
+//   alerte  : alerte de panne à l'équipe seulement (faite aussi au début de chaque « run »).
 // « compte » (user_id) limite plan et run à un seul inscrit, pour vérifier le parcours sur un compte d'essai.
 //
 // Appel protégé par CRON_SECRET (en-tête x-cron-secret ou Bearer).
@@ -32,6 +33,7 @@ import {
   type ParcoursReglages,
 } from "../_shared/parcoursAma/choisir.ts";
 import { brevoPret, envoyerParBrevo } from "../_shared/envoiBrevo.ts";
+import { CODE_ENVOYEE, CODE_REFUSEE, JOURS_AVANT_RAPPEL, preparerAlerte, type Signal } from "../_shared/alerteTechnique.ts";
 
 const APP_URL = "https://jobradar.go4jobapp.com";
 const AVATAR_URL = `${APP_URL}/ama/ama-avatar.png`;
@@ -272,6 +274,44 @@ async function envoyerEmail(
   return { ok: resp.ok, id: typeof data?.id === "string" ? data.id : null, status: resp.status, fournisseur: "resend" as const };
 }
 
+/** Alerte de panne à l'équipe. Le journal reçoit la vraie réponse du service d'e-mail. */
+async function alerteTechnique(sb: SupabaseClient): Promise<Record<string, unknown>> {
+  const depuis = (heures: number) => new Date(Date.now() - heures * 3600 * 1000).toISOString();
+  const { data: dites, error: e0 } = await sb
+    .from("jobradar_health_events")
+    .select("created_at, details")
+    .eq("code", CODE_ENVOYEE)
+    .gte("created_at", depuis(JOURS_AVANT_RAPPEL * 24));
+  if (e0) throw new Error(`alerte_journal:${e0.message}`);
+  // Une par jour au plus : le second passage du matin ne redit rien.
+  if ((dites ?? []).some((d) => d.created_at >= depuis(20))) return { alerte: "deja_envoyee" };
+  const { data: signaux, error: e1 } = await sb
+    .from("jobradar_health_events")
+    .select("code, level, details")
+    .in("level", ["warning", "critical"])
+    .gte("created_at", depuis(24))
+    .limit(1000);
+  if (e1) throw new Error(`alerte_signaux:${e1.message}`);
+  const { count, error: e2 } = await sb
+    .from("email_logs")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["failed", "bounced"])
+    .gte("created_at", depuis(24));
+  if (e2) throw new Error(`alerte_refus:${e2.message}`);
+  const dejaDits = (dites ?? []).flatMap((d) => ((d.details as { codes?: string[] } | null)?.codes ?? []));
+  const alerte = preparerAlerte((signaux ?? []) as Signal[], dejaDits, count ?? 0);
+  if (!alerte) return { alerte: "rien_de_nouveau" };
+  const res = brevoPret()
+    ? await envoyerParBrevo({ fromName: "JobRadar", to: TEST_RECIPIENTS[0], subject: alerte.subject, html: alerte.html, text: alerte.text, tags: ["alerte_technique"] })
+    : { ok: false, id: null, status: 0 };
+  await sb.from("jobradar_health_events").insert({
+    level: res.ok ? "info" : "critical",
+    code: res.ok ? CODE_ENVOYEE : CODE_REFUSEE,
+    details: { codes: alerte.codes, reponse: res.status, id: res.id },
+  });
+  return { alerte: res.ok ? "envoyee" : "refusee", reponse: res.status, codes: alerte.codes };
+}
+
 async function envoyerTelegram(chatId: string, text: string) {
   const token = clean(Deno.env.get("TELEGRAM_BOT_TOKEN"));
   if (!token) return { ok: false, status: 0 };
@@ -412,6 +452,13 @@ serve(async (req) => {
       telegram_ok: telegramEnvoyes,
       resultats,
     });
+  }
+
+  if (mode === "alerte" || mode === "run") {
+    // Une panne de l'alerte ne prive jamais les inscrits de leurs messages.
+    const bilan = await alerteTechnique(sb).catch((e) => ({ alerte: "erreur", detail: e instanceof Error ? e.message : String(e) }));
+    if (mode === "alerte") return json(200, { mode, ...bilan });
+    if (bilan.alerte === "erreur") console.error("alerte_technique", bilan);
   }
 
   const r = await reglages(sb);
