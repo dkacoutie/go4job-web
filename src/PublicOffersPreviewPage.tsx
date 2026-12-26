@@ -162,6 +162,9 @@ export default function PublicOffersPreviewPage() {
     ? `Plus de ${total.toLocaleString("fr-FR")}`
     : total.toLocaleString("fr-FR");
 
+  // Les pages par métier n'existent que pour certains pays : ailleurs, le bloc disparaît.
+  const metiersDuPays = PUBLIC_JOB_HUBS.filter((hub) => hub.search?.query && hub.search.country === country.code);
+
   let summary: string;
   if (jobs === null) summary = "Je regarde ce qui est ouvert…";
   else if (total === 0 && q && result?.cityOnly) summary = `Aucune offre à « ${q} » ${country.inName} pour l'instant.`;
@@ -345,18 +348,20 @@ export default function PublicOffersPreviewPage() {
 
       {showAlertOffer && <QuickAlertSticky keyword={alertKeyword} country={alertCountry} place="offres_barre" />}
 
-      <nav className="offers-places" aria-label="Parcourir par métier">
-        <span>{country.code === "CI" ? "Par métier :" : "Par métier, en Côte d'Ivoire :"}</span>
-        {PUBLIC_JOB_HUBS.map((hub) => (
-          <Link key={hub.slug} to={`/offres/${hub.slug}`}>
-            {hub.breadcrumbLabel}
-          </Link>
-        ))}
-      </nav>
+      {metiersDuPays.length > 0 && (
+        <nav className="offers-places" aria-label="Parcourir par métier">
+          <span>Par métier :</span>
+          {metiersDuPays.map((hub) => (
+            <Link key={hub.slug} to={`/offres/${hub.slug}`}>
+              {hub.breadcrumbLabel}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <nav className="offers-places" aria-label="Parcourir par ville ou pays">
         <span>Par lieu :</span>
-        {PUBLIC_LOCATIONS.map((loc) => (
+        {[...PUBLIC_LOCATIONS, ...PUBLIC_JOB_HUBS.filter((hub) => !hub.search?.query)].map((loc) => (
           <Link key={loc.slug} to={`/offres/${loc.slug}`}>
             {loc.breadcrumbLabel}
           </Link>

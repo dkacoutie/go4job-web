@@ -231,9 +231,9 @@ export default function HomePage() {
     },
     {
       key: "ready",
-      label: "Prépare ton premier e-mail au recruteur",
+      label: "Envoie ta première candidature",
       done: readyCount > 0,
-      todo: `Ouvre une offre gardée et touche « Ama écrit ma candidature ». ${GUIDE_NAME} l'écrit, tu le relis. C'est offert pour une offre par semaine.`,
+      todo: `Ouvre une offre gardée et touche « Ama écrit ma candidature ». ${GUIDE_NAME} l'écrit, tu la relis. Une par semaine est gratuite.`,
       cta: appsCount > 0 ? "Choisir une offre gardée" : "Choisir une offre",
       to: appsCount > 0 ? "/jobradar/applications" : "/jobradar/feed",
       hint: signatureReady
@@ -374,7 +374,7 @@ export default function HomePage() {
         {!stillLoading && allDone && hasPass === false && (
           <section className="dash-next" aria-label="Pour aller plus loin">
             <p>
-              <strong>Tu veux postuler à plus d'offres ?</strong> {GUIDE_NAME} écrit gratuitement un e-mail au recruteur par semaine. Avec le pass, c'est {passCap ?? 30} e-mails en 30 jours.
+              <strong>Tu veux postuler à plus d'offres ?</strong> {GUIDE_NAME} écrit gratuitement une candidature par semaine. Avec le pass, c'est {passCap ?? 30} en 30 jours.
             </p>
             <Link className="btn btnGhost" to="/pass">
               Voir le pass

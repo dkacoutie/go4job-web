@@ -26,6 +26,8 @@ type Props = {
   jobId: string;
   userId: string;
   applyLink: string | null;
+  /** Date limite passée : on garde une candidature déjà écrite (relance), on n'en propose pas de nouvelle. */
+  offreFermee?: boolean;
 };
 
 type Phase = "loading" | "idle" | "working" | "ready" | "quota" | "cap" | "gone" | "error";
@@ -45,7 +47,7 @@ async function upgradeText(current: ReadyApplication, jobId: string): Promise<Re
   return current;
 }
 
-export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
+export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = false }: Props) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [app, setApp] = useState<ReadyApplication | null>(null);
   const [quota, setQuota] = useState<ReadyQuota | null>(null);
@@ -220,18 +222,20 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
   const freeLine = quota
     ? quota.has_pass
-      ? `Ton pass est actif : ${Math.max(quota.pass_cap - quota.used_30d, 0)} e-mails encore disponibles sur 30 jours.`
+      ? `Ton pass est actif : ${Math.max(quota.pass_cap - quota.used_30d, 0)} candidatures encore disponibles sur 30 jours.`
       : quota.free_left > 0
-        ? "Ton e-mail gratuit de la semaine est disponible."
-        : `Tu as utilisé ton e-mail gratuit de la semaine. Le prochain arrive le ${formatDateFr(quota.next_free_at)}.`
+        ? "Ta candidature gratuite de la semaine est disponible."
+        : `Tu as utilisé ta candidature gratuite de la semaine. La prochaine arrive le ${formatDateFr(quota.next_free_at)}.`
     : "";
 
   const followupDue = app?.followup_due_at ? new Date(app.followup_due_at).getTime() <= now : false;
 
+  if (offreFermee && phase !== "ready") return null;
+
   return (
     <section className="rap" aria-labelledby={`rap-title-${jobId}`}>
       <div className="rap-head">
-        <h3 id={`rap-title-${jobId}`}>Ton e-mail au recruteur</h3>
+        <h3 id={`rap-title-${jobId}`}>Ta candidature</h3>
         <div className="rap-ama">
           <span className="ama-avatar" aria-hidden="true">
             <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={34} height={34} decoding="async" />
@@ -239,7 +243,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           <div>
             <strong className="rap-amaName">{GUIDE_NAME}</strong>
             <p className="rap-lead">
-              J'écris ton e-mail au recruteur : l'objet, un court message adapté au poste, et l'adresse quand l'annonce la donne. Tu le relis, tu joins ton CV et tu l'envoies toi-même. JobRadar n'envoie jamais rien à ta place.
+              J'écris ta candidature : l'objet, un court message adapté au poste, et l'adresse quand l'annonce la donne. Tu le relis, tu joins ton CV et tu l'envoies toi-même. JobRadar n'envoie jamais rien à ta place.
             </p>
           </div>
         </div>
@@ -249,7 +253,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
       {phase === "error" && (
         <p className="rap-warn">
-          Je n'arrive pas à écrire l'e-mail pour le moment. Réessaie dans quelques minutes.
+          Je n'arrive pas à écrire ta candidature pour le moment. Réessaie dans quelques minutes.
         </p>
       )}
 
@@ -286,11 +290,11 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
 
       {phase === "cap" && (
         <p className="rap-warn">
-          Tu as déjà 30 e-mails sur les 30 derniers jours, c'est le maximum du pass. Tu pourras en préparer d'autres dans les jours qui viennent.
+          Tu as déjà 30 candidatures sur les 30 derniers jours, c'est le maximum du pass. Tu pourras en avoir d'autres dans les jours qui viennent.
         </p>
       )}
 
-      {phase === "gone" && <p className="rap-warn">Cette offre n'est plus en ligne, je ne peux pas écrire l'e-mail.</p>}
+      {phase === "gone" && <p className="rap-warn">Cette offre n'est plus en ligne, je ne peux pas écrire ta candidature.</p>}
 
       {phase === "ready" && app && (
         <div className="rap-mail">

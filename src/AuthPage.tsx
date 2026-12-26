@@ -369,7 +369,7 @@ export default function AuthPage() {
                 ? pendingAlert?.keyword
                   ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » le matin par e-mail. Tu arrêtes quand tu veux.`
                   : "On crée ton compte gratuit et on t'envoie les nouvelles offres le matin par e-mail. Tu arrêtes quand tu veux."
-                : "Reçois les offres de ton métier le matin. Ama écrit aussi un e-mail au recruteur par semaine."
+                : "Reçois les offres de ton métier le matin. Ama écrit aussi une candidature par semaine."
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
 
@@ -502,8 +502,8 @@ export default function AuthPage() {
                 <span>Elles arrivent le matin par e-mail.</span>
               </li>
               <li>
-                <strong>Un e-mail au recruteur chaque semaine</strong>
-                <span>Tu choisis l'offre, je l'écris. Tu le relis et tu l'envoies.</span>
+                <strong>Une candidature écrite chaque semaine</strong>
+                <span>Tu choisis l'offre, je l'écris. Tu la relis et tu l'envoies.</span>
               </li>
               <li>
                 <strong>Tes candidatures au même endroit</strong>
