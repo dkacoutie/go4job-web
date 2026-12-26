@@ -38,6 +38,12 @@ function enPhrase(m: string) {
   return /^[A-ZÀ-Ý][a-zà-ÿ]/.test(m) ? m.charAt(0).toLowerCase() + m.slice(1) : m;
 }
 
+// « de dessinateur », « d'agent commercial ».
+function de(m: string) {
+  const t = enPhrase(m);
+  return /^[aeiouyhàâéèêëîïôûü]/i.test(t) ? `d'${t}` : `de ${t}`;
+}
+
 function demande(o: OffreProche) {
   const parts = [o.diplome, o.experience].filter(Boolean);
   return parts.length ? `Demandé : ${parts.join(", ")}.` : "Diplôme et expérience : non précisés dans l'annonce.";
@@ -45,22 +51,22 @@ function demande(o: OffreProche) {
 
 export function sujetProches(prenom: string | null, metier: string, n: number) {
   const postes = n > 1 ? `${n} postes proches` : "un poste proche";
-  return prenom ? `${prenom}, ${postes} de ${enPhrase(metier)}` : `${postes.charAt(0).toUpperCase()}${postes.slice(1)} de ${enPhrase(metier)}`;
+  return prenom ? `${prenom}, ${postes} ${de(metier)}` : `${postes.charAt(0).toUpperCase()}${postes.slice(1)} ${de(metier)}`;
 }
 
 export function preheaderProches(metier: string) {
-  return `Pas encore d'offre de ${enPhrase(metier)}. Voici des postes proches de ton métier.`;
+  return `Pas encore d'offre ${de(metier)}. Voici des postes proches de ton métier.`;
 }
 
-export function htmlProches(p: { prenom: string | null; metier: string; offres: OffreProche[]; appUrl: string; unsubscribeUrl: string; subject: string; preheader: string }) {
+export function htmlProches(p: { prenom: string | null; metier: string; nomAlerte?: string; offres: OffreProche[]; appUrl: string; unsubscribeUrl: string; subject: string; preheader: string }) {
   const intro = p.offres.length > 1
-    ? `Je n'ai pas encore trouvé d'offre de ${enPhrase(p.metier)}. ${p.offres.length} postes sont pourtant proches de ton métier.`
-    : `Je n'ai pas encore trouvé d'offre de ${enPhrase(p.metier)}. Un poste est pourtant proche de ton métier.`;
+    ? `Je n'ai pas encore trouvé d'offre ${de(p.metier)}. ${p.offres.length} postes sont pourtant proches de ton métier.`
+    : `Je n'ai pas encore trouvé d'offre ${de(p.metier)}. Un poste est pourtant proche de ton métier.`;
   const P = (t: string) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#1f2937;">${esc(t)}</p>`;
   const cartes = p.offres.map((o) => `<tr><td style="padding:12px 14px;border:1px solid #dce6ec;border-radius:10px;background:#fbfdfe;">
   <a href="${esc(o.url)}" style="font-size:16px;font-weight:700;color:#0b1420;text-decoration:none;">${esc(o.title)}</a>
   ${o.ou ? `<div style="margin-top:4px;font-size:14px;color:#5b6877;">${esc(o.ou)}</div>` : ""}
-  <div style="margin-top:6px;font-size:14px;line-height:1.5;color:#374151;"><b style="color:${VIOLET};">Pourquoi :</b> ${esc(`métier proche de ${enPhrase(o.metierAlerte)}, ${o.raison}.`)}</div>
+  <div style="margin-top:6px;font-size:14px;line-height:1.5;color:#374151;"><b style="color:${VIOLET};">Pourquoi :</b> ${esc(`métier proche ${de(o.metierAlerte)}, ${o.raison}.`)}</div>
   <div style="margin-top:4px;font-size:14px;line-height:1.5;color:#374151;">${esc(demande(o))}${o.limite ? esc(` Tu peux postuler jusqu'au ${dateFr(o.limite)}.`) : ""}</div>
   <div style="margin-top:8px;font-size:13px;"><a href="${esc(o.url)}" style="color:${VIOLET};">Voir l'offre</a>${o.pasPourMoiUrl ? `&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${esc(o.pasPourMoiUrl)}" style="color:#6b5a6e;">Pas pour moi</a>` : ""}</div>
 </td></tr><tr><td height="10" style="font-size:0;line-height:0;">&nbsp;</td></tr>`).join("\n");
@@ -88,7 +94,7 @@ ${P(intro)}
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 8px;">
 ${cartes}
 </table>
-${P(`Ton alerte « ${p.metier} » reste active : dès qu'une offre exacte paraît, elle arrive en premier.`)}
+${P(`Ton alerte « ${p.nomAlerte ?? p.metier} » reste active : dès qu'une offre exacte paraît, elle arrive en premier.`)}
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:10px 0 6px;"><tr>
 <td class="jr-btn" bgcolor="${VIOLET}" style="background:${VIOLET};border-radius:10px;"><a href="${esc(p.appUrl)}/jobradar/alerts?source=email_proches" style="display:inline-block;padding:14px 24px;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;border-radius:10px;">Régler mon alerte</a></td>
 </tr></table>
@@ -104,19 +110,19 @@ JobRadar, un service de Global Dreams &amp; Co
 </body></html>`;
 }
 
-export function texteProches(p: { prenom: string | null; metier: string; offres: OffreProche[]; appUrl: string; unsubscribeUrl: string }) {
+export function texteProches(p: { prenom: string | null; metier: string; nomAlerte?: string; offres: OffreProche[]; appUrl: string; unsubscribeUrl: string }) {
   const lignes = [
     p.prenom ? `Bonjour ${p.prenom},` : "Bonjour,",
     "",
-    `Je n'ai pas encore trouvé d'offre de ${enPhrase(p.metier)}. Voici des postes proches de ton métier.`,
+    `Je n'ai pas encore trouvé d'offre ${de(p.metier)}. Voici des postes proches de ton métier.`,
     "",
   ];
   for (const o of p.offres) {
     lignes.push(`- ${o.title}${o.ou ? ` (${o.ou})` : ""}`);
-    lignes.push(`  Pourquoi : métier proche de ${enPhrase(o.metierAlerte)}, ${o.raison}.`);
+    lignes.push(`  Pourquoi : métier proche ${de(o.metierAlerte)}, ${o.raison}.`);
     lignes.push(`  ${demande(o)}${o.limite ? ` Tu peux postuler jusqu'au ${dateFr(o.limite)}.` : ""}`);
     lignes.push(`  ${o.url}`);
   }
-  lignes.push("", `Ton alerte « ${p.metier} » reste active : dès qu'une offre exacte paraît, elle arrive en premier.`, "", "Ama", "", `Ne plus recevoir ces messages : ${p.unsubscribeUrl}`);
+  lignes.push("", `Ton alerte « ${p.nomAlerte ?? p.metier} » reste active : dès qu'une offre exacte paraît, elle arrive en premier.`, "", "Ama", "", `Ne plus recevoir ces messages : ${p.unsubscribeUrl}`);
   return lignes.join("\n");
 }

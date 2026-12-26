@@ -978,7 +978,7 @@ const PROCHES: Array<{ pour: string[]; proches: string[]; raison: string; sauf?:
   { pour: ["magasinier", "logisticien"], proches: ["gestionnaire de stock", "préparateur de commandes", "magasinier"], raison: "même domaine : la logistique" },
 ];
 
-export type IntentProche = Intent & { proche: { de: string; raison: string } };
+export type IntentProche = Intent & { proche: { de: string; alerte: string; raison: string } };
 
 export function intentsProches(intents: Intent[]): IntentProche[] {
   const out: IntentProche[] = [];
@@ -986,9 +986,12 @@ export function intentsProches(intents: Intent[]): IntentProche[] {
   for (const intent of intents) {
     if (intent.ouvert) continue;
     const coeur = phraseTokens(intent.texteMetier || intent.label).map(corrigerJeton);
+    let pourTexte = "";
     const famille = PROCHES.find((f) => f.pour.some((p) => {
       const t = phraseTokens(p);
-      return t.length > 0 && t.every((x) => coeur.includes(x));
+      const ok = t.length > 0 && t.every((x) => coeur.includes(x));
+      if (ok) pourTexte = p;
+      return ok;
     }));
     if (!famille) continue;
     const exact = new Set(intent.heads.map((h) => h.join(" ")));
@@ -1008,7 +1011,7 @@ export function intentsProches(intents: Intent[]): IntentProche[] {
         texteMetier: label,
         dico: built.dico,
         ouvert: false,
-        proche: { de: intent.label, raison: famille.raison },
+        proche: { de: pourTexte, alerte: intent.label, raison: famille.raison },
       });
     }
   }
@@ -1024,7 +1027,7 @@ export function exigencesOffre(job: RapJob, todayIso = new Date().toISOString().
   const bac = bacM ? Number(bacM[1]) : /\b(bts|dut)\b/.test(texte) ? 2 : /\b(licence|bachelor)\b/.test(texte) ? 3 : /\b(master|ingenieur diplome)\b/.test(texte) ? 5 : null;
   const expM = texte.match(/\b(\d{1,2})\s*(?:a|à)?\s*(?:\d{1,2}\s*)?(ans|annees|an|years?)\s*(d\s*)?(experience|exp|minimum|of experience)/);
   const ans = expM ? Number(expM[1]) : null;
-  const debutant = /\b(debutant|debutante|sans experience|premiere experience|junior accepte|entry level)\b/.test(texte);
+  const debutant = /\b(debutants? acceptes?|debutantes? acceptees?|sans experience|aucune experience (requise|exigee)|entry level)\b/.test(texte);
   const limM = String(job.description_text ?? "").match(/limite\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
   const limite = limM ? `${limM[3]}-${limM[2]}-${limM[1]}` : null;
   return {
@@ -1056,7 +1059,9 @@ export function procheAcceptable(job: RapJob, intent: Intent, ex: Exigences & { 
   if (!haut && SENIOR_TITLE.test(norm(job.title))) return false;
   if (!haut && ex.bac !== null && ex.bac >= 5) return false;
   const debutant = intent.level === "starter" || intent.level === "junior";
+  const inconnu = intent.level === null && (anneesProfil === null || anneesProfil === 0);
   if (ex.ans !== null) {
+    if (inconnu && ex.ans >= 3) return false;
     if (debutant && ex.ans >= 2) return false;
     if (anneesProfil !== null && anneesProfil > 0 && ex.ans > anneesProfil + 2) return false;
     if (ex.ans >= 5 && !haut) return false;

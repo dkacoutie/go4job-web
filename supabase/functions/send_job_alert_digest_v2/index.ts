@@ -32,6 +32,7 @@ import {
   apprendreDesRefus,
   duplicateKey,
   exigencesOffre,
+  titleKey,
   intentsProches,
   matchJob,
   procheAcceptable,
@@ -607,6 +608,7 @@ serve(async (req) => {
     // Postes proches (26/12/2026) : seulement si aucune offre exacte.
     let proches: Array<OffreProche & { country: string | null; location: string | null; company_name: string | null }> | null = null;
     let prochesMetier = "";
+    let prochesAlerte = "";
 
     if (isIncompleteProfile(criteria)) {
       diagnostics.excluded_incomplete_profile = true;
@@ -820,13 +822,22 @@ serve(async (req) => {
                 if (!intent) continue;
                 const ex = exigencesOffre(job);
                 if (!procheAcceptable(job, intent, ex, annees)) continue;
+                // Même offre publiée par deux sources (employeur dans le titre ou en colonne).
+                const employeur = cleanString(job.company_name).toLowerCase();
+                const titreBas = cleanString(job.title).toLowerCase();
+                if (choisis.some((c) => {
+                  const e2 = cleanString(c.company_name).toLowerCase();
+                  const t2 = c.title.toLowerCase();
+                  return (employeur.length > 3 && t2.includes(employeur)) || (e2.length > 3 && titreBas.includes(e2)) ||
+                    (employeur.length > 3 && employeur === e2 && titleKey(c.title) === titleKey(job.title));
+                })) continue;
                 vus.add(cle);
                 choisis.push({
                   id: job.id,
                   title: cleanString(job.title) || "Offre JobRadar",
                   ou: [job.company_name, job.location || job.country, job.contract_type].map((v) => cleanString(v)).filter(Boolean).join(" · "),
                   url: jobUrl(appUrlFromEnv(), job.id),
-                  metierAlerte: intent.proche.de.split(/[·•|]/)[0].replace(/^alerte\s+/i, "").trim(),
+                  metierAlerte: intent.proche.de,
                   raison: intent.proche.raison,
                   diplome: ex.diplome,
                   experience: ex.experience,
@@ -839,6 +850,8 @@ serve(async (req) => {
               if (choisis.length) {
                 proches = choisis;
                 prochesMetier = choisis[0].metierAlerte;
+                prochesAlerte = (prochesIntents.find((i) => i.proche.de === prochesMetier)?.proche.alerte ?? prochesMetier)
+                  .split(/[·•|]/)[0].replace(/^alerte\s+/i, "").trim();
                 selectedJobs = choisis.map((o) => ({
                   id: o.id, title: o.title, company_name: o.company_name, country: o.country, location: o.location,
                   remote_type: null, contract_type: null, job_family: null, score: minScoreToSend, score_reasons: ["metier_proche"],
@@ -959,10 +972,10 @@ serve(async (req) => {
     const prenomProches = cleanString(profile?.full_name).split(/\s+/)[0] || null;
     const offresProches = proches ? proches.map((o) => ({ ...o, pasPourMoiUrl: pasPourMoi[o.id] ?? null })) : null;
     const html = offresProches
-      ? htmlProches({ prenom: prenomProches, metier: prochesMetier, offres: offresProches, appUrl, unsubscribeUrl, subject, preheader })
+      ? htmlProches({ prenom: prenomProches, metier: prochesMetier, nomAlerte: prochesAlerte, offres: offresProches, appUrl, unsubscribeUrl, subject, preheader })
       : buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
     const text = offresProches
-      ? texteProches({ prenom: prenomProches, metier: prochesMetier, offres: offresProches, appUrl, unsubscribeUrl })
+      ? texteProches({ prenom: prenomProches, metier: prochesMetier, nomAlerte: prochesAlerte, offres: offresProches, appUrl, unsubscribeUrl })
       : buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,
