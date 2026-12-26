@@ -239,9 +239,9 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink }: Props) {
           <div>
             <strong className="rap-amaName">{GUIDE_NAME}</strong>
             <p className="rap-lead">
-              Je prépare l'e-mail pour toi : l'adresse du recruteur, l'objet avec la référence et un court
-              message adapté au poste. Tu le relis, tu ajoutes ton CV et tu l'envoies depuis ta propre boîte.
-              JobRadar n'envoie jamais rien à ta place.
+              Je prépare ta candidature : l'objet avec la référence, un court message adapté au poste, et
+              l'adresse du recruteur quand l'annonce la donne. Tu le relis, tu ajoutes ton CV et tu l'envoies
+              toi-même. JobRadar n'envoie jamais rien à ta place.
             </p>
           </div>
         </div>

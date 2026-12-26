@@ -10,6 +10,7 @@ import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
+import { getAccountRequired } from "./lib/accountRequired";
 import { getRegionLock } from "./lib/regionLock";
 import ShareJobButton from "./components/share/ShareJobButton";
 import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
@@ -608,6 +609,7 @@ export default function JobDetailsPage() {
   };
 
   const regionLock = job ? getRegionLock(job.apply_url, job.source_url) : null;
+  const account = getAccountRequired(directApply?.href ?? applyLink);
 
   const renderActions = (placement: "top" | "bottom") => (
     <div className={`jd-actions jd-actions--${placement}`}>
@@ -735,6 +737,7 @@ export default function JobDetailsPage() {
             {regionLock && (
               <RegionLockNotice lock={regionLock} title={cleanJobTitle(job.title, job.company_name).title} company={job.company_name} />
             )}
+            {account && <p className="jd-accountNote">{account.hint}</p>}
             {renderActions("top")}
 
             {userId && job?.id && (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
+import { getAccountRequired } from "./lib/accountRequired";
 import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
@@ -211,9 +212,11 @@ export default function PublicJobDetailPage() {
   const applyHref = directApply?.href ?? job.apply_url ?? job.source_url;
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
+  const account = getAccountRequired(applyHref);
   const applyLabel =
-    directApply?.label ?? (isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine");
+    account?.label ?? directApply?.label ?? (isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine");
   const applyHint =
+    account?.hint ??
     directApply?.hint ??
     (isMail
       ? "Ta messagerie s'ouvre avec l'adresse du recruteur."
@@ -315,9 +318,11 @@ export default function PublicJobDetailPage() {
 
       <div className="rap-teaser">
         <p>
-          <strong>Candidature prête</strong> : crée ton compte gratuit et je prépare l'e-mail pour cette offre,
-          avec l'adresse du recruteur, l'objet et un court message adapté au poste. Tu le relis et tu
-          l'envoies toi-même. Une par semaine est offerte.
+          <strong>Candidature prête</strong> : crée ton compte JobRadar gratuit et{" "}
+          {isMail
+            ? "je prépare l'e-mail pour cette offre, avec l'adresse du recruteur, l'objet et un court message adapté au poste."
+            : "je prépare un court message adapté à cette offre."}{" "}
+          Tu le relis et tu l'envoies toi-même. Une par semaine est offerte.
         </p>
         <Link
           className="btn btnGhost"

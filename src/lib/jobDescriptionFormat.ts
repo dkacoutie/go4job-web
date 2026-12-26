@@ -617,7 +617,7 @@ export function findDirectApply(html: string): DirectApply | null {
       href,
       contact,
       label: "Postuler par e-mail",
-      hint: "Ta messagerie s'ouvre avec l'adresse du recruteur. Joins ton CV et envoie. C'est gratuit.",
+      hint: "Ta messagerie s'ouvre avec l'adresse du recruteur. Joins ton CV et les pièces demandées dans l'annonce, puis envoie. C'est gratuit.",
     };
   }
   const phone = /^tel:(\+?[\d\s().-]{6,20})$/i.exec(href);
