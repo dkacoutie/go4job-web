@@ -29,7 +29,7 @@ import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 import QuickAlertCard from "./components/public/QuickAlertCard";
-import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackFunnel } from "./lib/quickAlert";
+import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackApplyClick, trackFunnel } from "./lib/quickAlert";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -223,6 +223,10 @@ export default function PublicJobDetailPage() {
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
   const applyHref = directApply?.href ?? job.apply_url ?? job.source_url;
+  const countApply = () => {
+    trackSelectContent({ itemId: job.id });
+    if (!session) trackApplyClick();
+  };
   const source = sourceLabel(job.source_name);
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const account = getAccountRequired(applyHref);
@@ -311,7 +315,7 @@ export default function PublicJobDetailPage() {
           hrefSite={applyHref}
           label={applyLabel}
           hint={applyHint}
-          onPostuler={() => trackSelectContent({ itemId: job.id })}
+          onPostuler={countApply}
         >
           {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
         </ApplyBox>
@@ -414,7 +418,7 @@ export default function PublicJobDetailPage() {
         <StickyApply
           label={applyLabel}
           href={passerParLeBloc ? null : (candidature.href ?? applyHref)}
-          onPostuler={() => trackSelectContent({ itemId: job.id })}
+          onPostuler={countApply}
         />
       )}
     </article>
