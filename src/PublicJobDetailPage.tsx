@@ -8,7 +8,7 @@ import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./l
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
-import { lireConsignes } from "./lib/applyGuide";
+import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { sourceLabel } from "./lib/sourceLabel";
 import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
@@ -416,6 +416,7 @@ export default function PublicJobDetailPage() {
 
       {applyHref && (
         <StickyApply
+          depassee={limitePassee(candidature.guide)}
           label={applyLabel}
           href={passerParLeBloc ? null : (candidature.href ?? applyHref)}
           onPostuler={countApply}

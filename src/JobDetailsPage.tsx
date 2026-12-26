@@ -12,7 +12,7 @@ import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/Re
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
-import { lireConsignes } from "./lib/applyGuide";
+import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { siteLabel } from "./lib/sourceLabel";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
 import { getAccountRequired } from "./lib/accountRequired";
@@ -837,6 +837,7 @@ export default function JobDetailsPage() {
             {source && <p className="jd-source">Source : {source}</p>}
             {applyLink && (
               <StickyApply
+                depassee={limitePassee(candidature.guide)}
                 label={applyLabel}
                 href={directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock ? null : (candidature.href ?? applyLink)}
                 onPostuler={() => noterCandidature(true)}
