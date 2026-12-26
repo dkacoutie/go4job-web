@@ -435,8 +435,7 @@
 
 .auth-shell--v2 .form { display: grid; gap: 14px; }
 .auth-shell--v2 .label { gap: 6px; font-size: 13.5px; font-weight: 700; }
-/* 16 px au moins : en dessous, l'iPhone agrandit la page dès qu'on touche le champ. */
-.auth-shell--v2 .input { height: 48px; font-size: 16px; width: 100%; }
+.auth-shell--v2 .input { height: 48px; font-size: 15.5px; width: 100%; }
 
 .auth-labelRow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 
