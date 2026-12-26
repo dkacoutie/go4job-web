@@ -147,6 +147,7 @@
 }
 
 @media (max-width: 640px){
+  [data-testid="alerte-prete"] .btn{ width: 100%; }
   .alerts-freeActiveCard{
     flex-direction: column;
   }

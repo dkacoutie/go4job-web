@@ -741,7 +741,7 @@ export default function AlertsPage() {
             <div className="alerts-freeActiveBody">
               <div className="alerts-freeActiveTitle">Ton alerte est prête</div>
               <p>
-                {name.trim()}, {allCountries ? "tous pays" : countriesLabel(countries, null)}. Active-la et reçois les
+                {name.trim()}, {allCountries ? "tous pays" : countries.length <= 3 ? countries.map(countryLabel).join(", ") : countriesLabel(countries, null)}. Active-la et reçois les
                 nouvelles offres par e-mail, {freqLabel(frequency).toLowerCase()}. C'est gratuit.
               </p>
               <div className="alerts-freeActiveActions">
