@@ -1,4 +1,6 @@
--- PAS ENCORE APPLIQUÉE en production au 26/12/2026 : attend un accord explicite.
+-- PAS ENCORE APPLIQUÉE en production (26/12/2026, 20 h 24). Accord de Dieudonné reçu à 20 h 07,
+-- écriture refusée par le contrôle de sécurité. Seule la fonction de lecture existe en base,
+-- sans la règle « au moins jusqu'au » ; elle n'est branchée à rien.
 -- JobRadar : la date limite écrite dans l'annonce compte (26/12/2026)
 --
 -- Problème : beaucoup de sources ne donnent pas la date limite à part. L'offre
@@ -91,6 +93,8 @@ begin
     -- « Postulez, contrat jusqu'au 31 mars » : c'est la fin du contrat.
     continue when v_m[1] ~ '\m(cdd|contrat|missions?|a pourvoir|demarrage|remplacement)\M';
     v_f := v_m[2];
+    -- « acceptées au moins jusqu'au… » : l'offre peut rester ouverte après.
+    continue when v_f ~ '^ ?(at least|au moins)';
     v_en := v_m[1] ~ '(deadline|closing|close|apply|appl)';
     -- Une phrase finie ou un autre champ : la suite ne parle plus de la date limite.
     v_f := regexp_replace(v_f, '(date de (debut|demarrage|prise|parution|publication)|prise de (poste|fonction)|start date|demarrage|entretien|interview|duree du contrat).*$', '');
