@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { useSession } from "./lib/useSession";
+import { markWantsApplication } from "./lib/wantsApplication";
 import { Link } from "react-router-dom";
 import { GUIDE_NAME } from "./lib/jobradarVoice";
 import PackEtudesCard from "./components/PackEtudesCard";
@@ -9,8 +12,10 @@ import "./PassPage.css";
 // Page de vente du pass (19/12/2026) : promesse, comparaison gratuit / pass,
 // étapes, puis les prix et quelques réponses. Les prix viennent de la base.
 export default function PassPage() {
+  const { session } = useSession();
+  const [fromPrice, setFromPrice] = useState<string | null>(null);
   usePageMeta({
-    title: "Pass JobRadar : Ama écrit tes e-mails aux recruteurs",
+    title: "Pass JobRadar : Ama écrit ta candidature",
     description:
       "Les offres sont gratuites. Avec le Pass, Ama écrit pour toi 30 e-mails aux recruteurs en 30 jours. Tu relis, tu joins ton CV, tu envoies.",
     path: "/pass",
@@ -18,24 +23,27 @@ export default function PassPage() {
   return (
     <div className="services pass-page">
       <header className="services-head pass-hero">
-        <h1>{GUIDE_NAME} écrit, tu envoies.</h1>
-        <p>Tu choisis l'offre, {GUIDE_NAME} écrit l'e-mail au recruteur.</p>
+        <h1>Tu choisis l'offre. {GUIDE_NAME} écrit ta candidature.</h1>
+        <p>Tu relis, tu ajoutes ton CV, tu envoies.</p>
       </header>
 
-      <section className="pass-compare" aria-label="Gratuit ou avec le Pass">
-        <div className="pass-compare__col">
-          <div className="pass-compare__label">Gratuit</div>
-          <div className="pass-compare__big">1 e-mail</div>
-          <div className="pass-compare__small">au recruteur, par semaine</div>
-        </div>
-        <div className="pass-compare__col pass-compare__col--pass">
-          <div className="pass-compare__label">Avec le Pass</div>
-          <div className="pass-compare__big">30 e-mails</div>
-          <div className="pass-compare__small">aux recruteurs</div>
-        </div>
+      <section className="pass-start" aria-label="Gratuit ou avec le Pass">
+        <p>
+          <strong>Gratuit :</strong> 1 e-mail par semaine
+        </p>
+        <p>
+          <strong>Avec le Pass :</strong> 30 e-mails{fromPrice ? `, dès ${fromPrice}` : ""}
+        </p>
+        <Link
+          className="btn btnPrimary btnLg"
+          to={session ? "/jobradar/feed" : "/offres?candidature=1"}
+          onClick={markWantsApplication}
+        >
+          Commencer gratuitement
+        </Link>
       </section>
 
-      <PricingPlansBlock title="" subtitle="Tu paies une seule fois. Rien ne se renouvelle tout seul." />
+      <PricingPlansBlock title="" subtitle="Tu paies une seule fois. Rien ne se renouvelle tout seul." onFromPrice={setFromPrice} />
 
       <PackEtudesCard />
 

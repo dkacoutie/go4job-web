@@ -52,6 +52,8 @@ type PricingPlansBlockProps = {
   postCheckoutPrimaryTo?: string;
   postCheckoutSecondaryTo?: string;
   postCheckoutPrimaryLabel?: string;
+  /** Prix le plus bas de la grille, pour écrire « dès … » au-dessus des cartes. */
+  onFromPrice?: (label: string | null) => void;
 };
 
 const GENERIC_SERVER_ERROR = "Les pass ne s'affichent pas. Réessaie dans une minute.";
@@ -68,6 +70,7 @@ export default function PricingPlansBlock({
   postCheckoutPrimaryTo,
   postCheckoutSecondaryTo = "/me/subscription",
   postCheckoutPrimaryLabel,
+  onFromPrice,
 }: PricingPlansBlockProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -320,6 +323,22 @@ export default function PricingPlansBlock({
       isSubmittingRef.current = false;
     }
   };
+
+  const fromPriceLabel = (() => {
+    const options = plans
+      .filter((plan) => plan.is_active)
+      .map((plan) => ({
+        code: plan.code,
+        price: (plan.billing_plan_prices ?? []).find((entry) => entry.currency === "XOF" && entry.is_active),
+      }))
+      .filter((entry) => entry.price)
+      .sort((a, b) => a.price!.amount_minor - b.price!.amount_minor);
+    const lowest = options[0];
+    return lowest ? getPremiumDisplayPrice(lowest.code, lowest.price!.amount_minor, displayMarket).primaryLabel : null;
+  })();
+  useEffect(() => {
+    onFromPrice?.(fromPriceLabel);
+  }, [fromPriceLabel, onFromPrice]);
 
   const intendedPlan = (() => {
     if (!intendedPlanCode) return null;
