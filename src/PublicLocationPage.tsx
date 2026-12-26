@@ -56,6 +56,9 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
   const country = config ? countryFor(config.countries, config.search?.country) : null;
   const alertCountry = country && country.code.length === 2 ? country.code : null;
   const showAlertOffer = !sessionLoading && !session;
+  const metiersDuPays = PUBLIC_JOB_HUBS.filter(
+    (hub) => hub.search?.query && hub.search.country === country?.code && hub.slug !== slug,
+  );
 
   useEffect(() => {
     trackFunnel("visite_offres");
@@ -224,19 +227,25 @@ export default function PublicLocationPage({ slug }: { slug: string }) {
         </section>
       )}
 
-      <nav className="offersPreview__locationLinks" aria-label="Offres par métier">
-        {PUBLIC_JOB_HUBS.filter((hub) => hub.slug !== slug).map((hub) => (
-          <Link key={hub.slug} to={`/offres/${hub.slug}`} className="offersPreview__locationLink">
-            {hub.breadcrumbLabel}
-          </Link>
-        ))}
-      </nav>
+      {/* Les pages métier d'un autre pays n'aident pas : on montre celles du
+          pays affiché, ou rien. */}
+      {metiersDuPays.length > 0 && (
+        <nav className="offersPreview__locationLinks" aria-label="Offres par métier">
+          {metiersDuPays.map((hub) => (
+            <Link key={hub.slug} to={`/offres/${hub.slug}`} className="offersPreview__locationLink">
+              {hub.breadcrumbLabel}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {/* JR-0111 : liens croisés vers les autres pages pays/ville, pour que
           chacune des 8 pages profite du maillage des autres, pas seulement
           du lien retour vers /offres. */}
       <nav className="offersPreview__locationLinks" aria-label="Autres villes et pays">
-        {PUBLIC_LOCATIONS.filter((loc) => loc.slug !== slug).map((loc) => (
+        {[...PUBLIC_LOCATIONS, ...PUBLIC_JOB_HUBS.filter((hub) => !hub.search?.query)]
+          .filter((loc) => loc.slug !== slug)
+          .map((loc) => (
           <Link key={loc.slug} to={`/offres/${loc.slug}`} className="offersPreview__locationLink">
             {loc.breadcrumbLabel}
           </Link>
