@@ -486,7 +486,22 @@
 .offers-list__break > * { margin: 0; }
 .offers-note__title { font-weight: 800; color: var(--brand-900); font-size: 16.5px; margin-bottom: 4px; }
 
-/* Lien reçu, sur téléphone : l'offre se voit sans défiler, les recherches rapides se retirent. */
+/* Téléphone (26/12/2026) : pays, recherche et raccourcis tiennent en trois
+   lignes, la première offre se voit sans défiler. */
 @media (max-width: 640px) {
-  .offers--direct .offers-chip:not(.offers-chip--clear) { display: none; }
+  .offers { gap: 12px; }
+  .offers-head { padding: 14px 14px 12px; }
+  .offers-head h1 { font-size: 22px; margin-bottom: 10px; }
+  .offers-country { margin-bottom: 8px; }
+  .offers-country label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .offers-country__select { width: 100%; }
+  .offers-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 10px -14px 0;
+    padding: 2px 14px;
+    scrollbar-width: none;
+  }
+  .offers-chips::-webkit-scrollbar { display: none; }
+  .offers-chip { flex: 0 0 auto; }
 }

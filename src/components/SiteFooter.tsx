@@ -1,6 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { requestOpenConsentBanner } from "../lib/consent";
-import { TRUST_LINE } from "../lib/jobradarVoice";
+import { GUIDE_NAME, TRUST_LINE } from "../lib/jobradarVoice";
+import { openGuide } from "./guide/guideEvents";
+import { isGuideHidden } from "./guide/guideScript";
 import { JOBRADAR_SOCIALS } from "../lib/jobradarSocials";
 import { SocialIcon } from "./SocialIcon";
 import SocialRail from "./SocialRail";
@@ -68,6 +70,8 @@ const ABOUT_LINKS: FooterLink[] = [
 
 export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVariant }) {
   const year = new Date().getFullYear();
+  // Ama est absente de l'inscription : pas de bouton qui n'ouvrirait rien.
+  const guideHidden = isGuideHidden(useLocation().pathname);
   const columns = variant === "public" ? PUBLIC_COLUMNS : APP_COLUMNS;
 
   return (
@@ -122,6 +126,13 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
           <nav className="site-footer__col" aria-label="JobRadar">
             <div className="site-footer__title">JobRadar</div>
             <ul className="site-footer__list">
+              {!guideHidden && (
+                <li>
+                  <button type="button" className="site-footer__link site-footer__linkButton" onClick={() => openGuide()}>
+                    Une question ? Demande à {GUIDE_NAME}
+                  </button>
+                </li>
+              )}
               {ABOUT_LINKS.map((l) => (
                 <li key={l.to}>
                   <Link className="site-footer__link" to={l.to}>

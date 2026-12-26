@@ -92,7 +92,13 @@ export default function PublicOffersPreviewPage() {
             return;
           }
         }
-        if (!cancelled) setResult(res);
+        if (cancelled) return;
+        // Lien reçu qui ne mène qu'à une offre : on ouvre l'offre, sans étape de plus.
+        if (fromSharedLink && q && page === 1 && res.total === 1 && res.jobs.length === 1) {
+          navigate(`/offres/${res.jobs[0].id}`, { replace: true });
+          return;
+        }
+        setResult(res);
       })
       .catch(() => {
         if (!cancelled) setError(true);
@@ -138,10 +144,9 @@ export default function PublicOffersPreviewPage() {
   };
 
   const jobs = result?.jobs ?? null;
-  // Lien reçu vers une recherche (publication, message) : la personne vient pour
-  // l'offre, on la montre avant la carte d'alerte (26/12/2026).
-  const offersFirst = fromSharedLink && Boolean(q) && page === 1 && !error && (jobs === null || jobs.length > 0);
-  const alertAfter = offersFirst ? Math.min(2, (jobs?.length ?? 1) - 1) : (jobs?.length ?? 0) > 8 ? 5 : -1;
+  // Les offres passent toujours avant l'alerte (26/12/2026) : la première annonce
+  // se voit sans défiler, l'alerte est proposée une seule fois, après la troisième.
+  const alertAfter = jobs && jobs.length > 0 ? Math.min(2, jobs.length - 1) : -1;
   // Tant que les offres ne sont pas lues, on ne sait pas si « auchan » est un métier.
   const alertKeyword = jobs !== null || error ? alertKeywordFromSearch(q, jobs ?? []) : "";
   const total = result?.total ?? 0;
@@ -159,10 +164,10 @@ export default function PublicOffersPreviewPage() {
   else if (total === 0) summary = `Aucune offre à afficher ${country.inName} pour le moment.`;
   else if (q && result?.cityOnly) summary = `${totalLabel} offre${total > 1 ? "s" : ""} à « ${q} » ${country.inName}.`;
   else if (q) summary = `${totalLabel} offre${total > 1 ? "s" : ""} pour « ${q} » ${country.inName}.`;
-  else summary = `${totalLabel} offres ouvertes ${country.inName}, les plus récentes en premier.`;
+  else summary = `${totalLabel} offres, les plus récentes en premier.`;
 
   return (
-    <div className={`offers${offersFirst ? " offers--direct" : ""}`}>
+    <div className="offers">
       <header className="offers-head">
         <h1>Offres d'emploi {country.inName}</h1>
         <div className="offers-country">
@@ -231,10 +236,6 @@ export default function PublicOffersPreviewPage() {
           )}
         </div>
       </header>
-
-      {showAlertOffer && !offersFirst && (
-        <QuickAlertCard keyword={alertKeyword} country={alertCountry} inName={country.inName} place="offres_haut" variant="hero" />
-      )}
 
       {page === 1 && <FeaturedOffers countryCode={country.code} query={q} />}
 

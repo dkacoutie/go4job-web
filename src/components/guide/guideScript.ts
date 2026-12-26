@@ -97,7 +97,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   recruiter: {
-    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit. Dans l'espace recruteur, tu colles tes TDR, je rédige l'offre, tu corriges et tu publies. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${FEATURED_PRICE_LINE}.`,
+    text: `Bienvenue ! Publier une offre sur JobRadar est gratuit. Dans l'espace recruteur, tu colles ta fiche de poste, je rédige l'offre, tu corriges et tu publies. Si tu veux qu'elle passe devant les autres, la mise à la une coûte ${FEATURED_PRICE_LINE}.`,
     replies: [
       { label: "Publier mon offre", to: "/recruteurs" },
       { label: "Voir les détails", to: "/services#recruteurs" },
