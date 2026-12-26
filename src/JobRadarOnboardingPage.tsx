@@ -922,7 +922,7 @@ export default function JobRadarOnboardingPage() {
           <small className="jrOnbFieldHint">Écris-le comme tu le dirais à un ami.</small>
         </label>
         <label className="jrOnbField">
-          Dans quel pays cherches-tu ?
+          Dans quel pays veux-tu travailler ?
           <select className="jrOnbInput" value={countryCodes[0] ?? ""} onChange={(e) => setCountryCodes(e.target.value ? [e.target.value] : [])}>
             <option value="">Choisis un pays</option>
             {ONBOARDING_COUNTRY_OPTIONS.map((option) => (
@@ -1292,14 +1292,13 @@ export default function JobRadarOnboardingPage() {
         </div>
         <div className="jrOnbBenefitCard">
           <strong>Le pass, si tu veux aller plus vite</strong>
-          <span>Une candidature prête est offerte chaque semaine. Le pass t'en donne jusqu'à 30 pendant la durée choisie, en un seul paiement.</span>
+          <span>Ama écrit ton e-mail au recruteur. Gratuit pour une offre par semaine, 30 e-mails avec le pass de 30 jours. Tu paies une seule fois.</span>
         </div>
       </div>
       <div className="jrOnbValuePanel">
         <h2>Le pass est facultatif.</h2>
         <p>
-          Tu peux continuer gratuitement dès maintenant. Si tu veux plus de candidatures prêtes,
-          les pass et leurs prix sont sur la page du pass.
+          Tu peux continuer gratuitement dès maintenant. Si tu veux qu'Ama écrive plus d'e-mails aux recruteurs, les pass et leurs prix sont sur la page du pass.
         </p>
         <div className="jrOnbActions">
           <button className="btn btnPrimary" type="button" onClick={() => navigate("/pass")}>

@@ -403,7 +403,7 @@ export default function CvAtsLandingPage() {
         <section className="cvats-hero" aria-labelledby="cvats-title">
           <div className="cvats-hero__copy">
             <div className="cvats-eyebrow">Guide gratuit · WhatsApp ou e-mail</div>
-            <h1 id="cvats-title">CV envoyé. Silence radio. Voici pourquoi, et comment changer ça.</h1>
+            <h1 id="cvats-title">Tu envoies ton CV et personne ne répond ? Voici pourquoi, et quoi faire.</h1>
             <p className="cvats-guideName">Guide gratuit : « Votre CV mérite d'être lu »</p>
             <p className="cvats-hero__subtitle">
               Souvent, le problème vient du CV : le recruteur ou son logiciel n'y trouve pas ce qu'il cherche. Ce guide te montre ce qui bloque et comment le corriger.

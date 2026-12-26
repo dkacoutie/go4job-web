@@ -270,7 +270,7 @@ export default function PublicJobDetailPage() {
               gratuitement, sans compte.
             </p>
             <p className="jobDetail__sharedMore">
-              Avec un compte gratuit, je t'envoie les offres comme celle-ci et je prépare ta candidature.
+              Avec un compte gratuit, je t'envoie les offres comme celle-ci et j'écris ton e-mail au recruteur.
             </p>
             <Link
               className="btn btnPrimary jobDetail__sharedCta"
@@ -323,8 +323,7 @@ export default function PublicJobDetailPage() {
 
       <div className="rap-teaser">
         <p>
-          <strong>Un message écrit à partir de ton CV ?</strong> Crée un compte gratuit : une candidature par semaine est
-          offerte. Tu relis et tu envoies toi-même.
+          <strong>Ama écrit ton e-mail au recruteur, à partir de ton CV.</strong> Tu le relis et tu l'envoies. Un par semaine est gratuit, avec un compte.
         </p>
         <Link
           className="btn btnGhost"
@@ -332,7 +331,7 @@ export default function PublicJobDetailPage() {
           state={{ from: `/jobradar/jobs/${job.id}` }}
           onClick={() => prepareSignupFromJob(alertKeyword)}
         >
-          Préparer ma candidature
+          Préparer mon e-mail au recruteur
         </Link>
       </div>
 

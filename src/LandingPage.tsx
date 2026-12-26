@@ -145,7 +145,7 @@ export default function LandingPage() {
 
         {(!country || choosing) && (
           <div className="home-country">
-            <label htmlFor="home-country-select">Dans quel pays cherches-tu ?</label>
+            <label htmlFor="home-country-select">Dans quel pays veux-tu travailler ?</label>
             <select
               id="home-country-select"
               className="home-search__input"
@@ -246,8 +246,8 @@ export default function LandingPage() {
       <section className="home-alert">
         <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} width={56} height={56} loading="lazy" decoding="async" />
         <div className="home-alert__text">
-          <h2>Laisse Ama chercher pour toi</h2>
-          <p>Dis-moi ton métier. Je t'envoie les nouvelles offres par e-mail, gratuitement.</p>
+          <h2>Reçois les offres de ton métier</h2>
+          <p>Ama, l'assistante du site, te les envoie par e-mail. Gratuit.</p>
         </div>
         <button
           type="button"
@@ -264,7 +264,7 @@ export default function LandingPage() {
           <p>{TRUST_LINE}</p>
         </div>
         <button type="button" className="btn home-trust__btn" onClick={() => openGuide("scam")}>
-          Repérer une arnaque
+          Reconnaître une fausse offre
         </button>
       </section>
 
@@ -274,7 +274,7 @@ export default function LandingPage() {
           <span>Le guide gratuit</span>
         </Link>
         <Link to="/pass">
-          <strong>Postuler à plus d'offres</strong>
+          <strong>Postuler plus vite</strong>
           <span>{GUIDE_NAME} prépare tes e-mails</span>
         </Link>
         {country?.code === "FR" ? (

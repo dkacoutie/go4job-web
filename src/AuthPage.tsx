@@ -341,9 +341,9 @@ export default function AuthPage() {
               ? passPurchase
                 ? "Ton compte, puis ton pass"
                 : forApplication
-                ? "Crée ton compte, Ama prépare ta candidature"
+                ? "Ama écrit, tu envoies"
                 : quickSignup
-                ? "Où t'envoyer tes offres ?"
+                ? "Où t'envoyer les offres ?"
                 : "Crée ton compte gratuit"
               : "Content de te revoir"}
           </h1>
@@ -353,12 +353,12 @@ export default function AuthPage() {
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : forApplication
-                ? "C'est gratuit. Ensuite, tu reviens sur l'offre et Ama prépare l'e-mail pour le recruteur."
+                ? "Crée ton compte gratuit. Ama écrit ton e-mail au recruteur, tu le relis et tu l'envoies."
                 : quickSignup
                 ? pendingAlert?.keyword
-                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} ». Tu arrêtes quand tu veux.`
-                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres. Tu arrêtes quand tu veux."
-                : "Reçois les offres de ton métier le matin, et une candidature prête chaque semaine."
+                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » par e-mail. Tu arrêtes quand tu veux.`
+                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres par e-mail. Tu arrêtes quand tu veux."
+                : "Reçois les offres de ton métier le matin. Ama écrit aussi un e-mail au recruteur par semaine."
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
 
@@ -491,8 +491,8 @@ export default function AuthPage() {
                 <span>Elles arrivent le matin par e-mail.</span>
               </li>
               <li>
-                <strong>Une candidature prête chaque semaine</strong>
-                <span>J'écris l'e-mail pour le recruteur. Tu relis et tu l'envoies.</span>
+                <strong>Un e-mail au recruteur chaque semaine</strong>
+                <span>Tu choisis l'offre, je l'écris. Tu le relis et tu l'envoies.</span>
               </li>
               <li>
                 <strong>Tes candidatures au même endroit</strong>
