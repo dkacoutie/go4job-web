@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, type ReactNode } from "react";
+import ShortLinkRedirect from "./ShortLinkRedirect";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from "react-router-dom";
 
 import ProtectedRoute from "./lib/ProtectedRoute";
@@ -341,6 +342,11 @@ export default function App() {
                 />
                 {/* La vitrine vit sur "/" depuis le 17/12/2026 (301 dans public/_redirects). */}
                 <Route path="/landing" element={<Navigate to="/" replace />} />
+                {/* Adresses courtes de nos publications : /f/auchan, /w/alerte-comptable. */}
+                <Route path="/f/:mots" element={<ShortLinkRedirect lieu="f" />} />
+                <Route path="/g/:mots" element={<ShortLinkRedirect lieu="g" />} />
+                <Route path="/w/:mots" element={<ShortLinkRedirect lieu="w" />} />
+                <Route path="/l/:mots" element={<ShortLinkRedirect lieu="l" />} />
                 <Route
                   path="/alerte"
                   element={
