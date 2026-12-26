@@ -191,7 +191,7 @@ export default function SubscriptionPage() {
             <div className="subscription-empty">
               <div className="subscription-empty__title">Pas de pass en ce moment</div>
               <div className="subscription-empty__text">
-                Tu utilises JobRadar gratuitement. Avec le Pass, Ama écrit plus d'un e-mail au recruteur par semaine.
+                Tu utilises JobRadar gratuitement. Avec le Pass, Ama écrit plus d'une candidature par semaine.
               </div>
             </div>
           ) : (

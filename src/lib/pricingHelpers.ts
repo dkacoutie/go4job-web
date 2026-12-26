@@ -21,7 +21,7 @@ export const PRICING_SECTION_TITLE = "Choisis la durée de ton Pass";
 export const PRICING_SECTION_SUBTITLE =
   "Tu paies une fois. Rien ne se renouvelle tout seul.";
 export const PRICING_ACCESS_MESSAGE =
-  "Ama écrit pour toi 30 e-mails aux recruteurs en 30 jours.";
+  "Ama écrit pour toi 30 candidatures en 30 jours.";
 export const PRICING_PRICE_NOTE = "Tu paies une seule fois";
 export const PRICING_REASSURANCE_MESSAGE =
   "Par Mobile Money ou par carte";
@@ -55,7 +55,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass 7 jours",
     durationLabel: "7 jours",
     shortLine: "Pour te faire ton propre avis",
-    headline: "30 e-mails, à utiliser en 7 jours",
+    headline: "30 candidatures écrites, à utiliser en 7 jours",
     description:
       "Pour postuler à beaucoup d'offres cette semaine.",
     badge: "Disponible",
@@ -67,7 +67,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass 30 jours",
     durationLabel: "30 jours",
     shortLine: "Pour une recherche active et organisée",
-    headline: "30 e-mails, à utiliser en 30 jours",
+    headline: "30 candidatures écrites, à utiliser en 30 jours",
     description: "Pour une vraie recherche.",
     badge: "Recommandé",
     badgeTone: "featured",
@@ -78,7 +78,7 @@ export const PLAN_MARKETING: Record<string, PlanMarketing> = {
     title: "Pass 90 jours",
     durationLabel: "90 jours",
     shortLine: "Pour suivre ta recherche sur la durée",
-    headline: "90 e-mails, 30 par mois",
+    headline: "90 candidatures écrites, 30 par mois",
     description: "Pour une recherche longue, au prix par jour le plus bas.",
     badge: "Disponible",
     badgeTone: "available",

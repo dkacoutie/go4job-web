@@ -17,7 +17,7 @@ export default function PassPage() {
   usePageMeta({
     title: "Pass JobRadar : Ama écrit ta candidature",
     description:
-      "Les offres sont gratuites. Avec le Pass, Ama écrit pour toi 30 e-mails aux recruteurs en 30 jours. Tu relis, tu joins ton CV, tu envoies.",
+      "Les offres sont gratuites. Avec le Pass, Ama écrit pour toi 30 candidatures en 30 jours. Tu relis, tu joins ton CV, tu envoies.",
     path: "/pass",
   });
   return (
@@ -29,10 +29,10 @@ export default function PassPage() {
 
       <section className="pass-start" aria-label="Gratuit ou avec le Pass">
         <p>
-          <strong>Gratuit :</strong> 1 e-mail par semaine
+          <strong>Gratuit :</strong> 1 candidature écrite par semaine
         </p>
         <p>
-          <strong>Avec le Pass :</strong> 30 e-mails{fromPrice ? `, dès ${fromPrice}` : ""}
+          <strong>Avec le Pass :</strong> 30 candidatures écrites{fromPrice ? `, dès ${fromPrice}` : ""}
         </p>
         <Link
           className="btn btnPrimary btnLg"
@@ -56,15 +56,15 @@ export default function PassPage() {
           </p>
         </details>
         <details>
-          <summary>30 e-mails, c'est pour combien de temps ?</summary>
+          <summary>30 candidatures, c'est pour combien de temps ?</summary>
           <p>
-            Le Pass 7 jours te laisse 7 jours pour utiliser tes 30 e-mails, le Pass 30 jours t'en laisse 30. Avec le Pass 90 jours, tu en as 30 par période de 30 jours, donc 90 en tout. L'e-mail gratuit de la semaine compte dans les 30.
+            Le Pass 7 jours te laisse 7 jours pour utiliser tes 30 candidatures, le Pass 30 jours t'en laisse 30. Avec le Pass 90 jours, tu en as 30 par période de 30 jours, donc 90 en tout. La candidature gratuite de la semaine compte dans les 30.
           </p>
         </details>
         <details>
           <summary>Je dois payer pour lire les offres ?</summary>
           <p>
-            Non, jamais. Lire, postuler et recevoir les offres par e-mail, c'est gratuit. Avec le Pass, Ama écrit plus d'e-mails aux recruteurs pour toi.
+            Non, jamais. Lire, postuler et recevoir les offres par e-mail, c'est gratuit. Avec le Pass, Ama écrit plus de candidatures pour toi.
           </p>
         </details>
         <details>
