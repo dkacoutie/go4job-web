@@ -190,7 +190,7 @@ export default function PricingPlansBlock({
         setInfoMsg(
           data?.status === "paid_test"
             ? "Pass de test actif."
-            : "C'est payé, ton pass est actif. Choisis une offre et touche « Préparer ma candidature »."
+            : "C'est payé, ton pass est actif. Choisis une offre et touche « Ama écrit ma candidature »."
         );
         setShowPostCheckout(true);
         clearPartnerReferral();
