@@ -8,6 +8,8 @@ on:
     branches: [dev]
     paths:
       - 'supabase/functions/jobradar_payment_reminder_send/**'
+      - 'supabase/functions/_shared/parcoursAma/messages.ts'
+      - 'supabase/functions/_shared/envoiBrevo.ts'
   workflow_dispatch:
 
 jobs:
