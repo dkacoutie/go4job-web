@@ -11,7 +11,7 @@ import {
   PUBLIC_JOBS_PAGE_SIZE,
   PUBLIC_SEARCH_MAX_PAGE,
 } from "./publicJobsPreview";
-import { findCountry, getSavedCountry } from "./publicCountries";
+import { countryForOffersUrl } from "./publicCountries";
 
 // Une fiche d'offre a un identifiant UUID ; toute autre adresse sous /offres/
 // est une page lieu, métier ou télétravail.
@@ -49,7 +49,7 @@ export function startEarlyLoad(): void {
       ignore(import("../PublicOffersPreviewPage"));
       const params = new URLSearchParams(window.location.search);
       const q = (params.get("q") ?? "").trim();
-      const country = findCountry(params.get("pays")) ?? getSavedCountry();
+      const country = countryForOffersUrl(params.get("pays"), q);
       prefetchPublicJobsInCountry(q, clampPage(params.get("page")), country, PUBLIC_JOBS_PAGE_SIZE);
       return;
     }

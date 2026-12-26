@@ -342,7 +342,7 @@ export default function AmaGuide() {
                     })}
                     {m.moreQuery && (m.moreTotal ?? 0) > m.jobs.length && (
                       <Link
-                        to={`/offres?q=${encodeURIComponent(m.moreQuery)}`}
+                        to={`/offres?q=${encodeURIComponent(m.moreQuery)}&pays=${getSavedCountry().code}`}
                         className="ama-jobs__more"
                         onClick={() => {
                           if (isSmallScreen()) setOpen(false);

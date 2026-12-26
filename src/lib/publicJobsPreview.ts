@@ -252,6 +252,27 @@ export function fetchPublicJobsInCountry(
   );
 }
 
+/**
+ * Un lien partagé sans pays ne donne rien dans le pays par défaut : on cherche
+ * ailleurs, d'abord dans le pays habituel du visiteur, puis dans celui qui a le
+ * plus d'offres. Une réponse en échec est ignorée.
+ */
+export async function findCountryWithOffers<C extends SearchCountry>(
+  query: string,
+  preferred: C,
+  others: C[]
+): Promise<C | null> {
+  const countOf = (c: C) =>
+    fetchPublicJobsInCountry(query, 1, c, PUBLIC_JOBS_PAGE_SIZE)
+      .then((r) => r.total)
+      .catch(() => 0);
+  if ((await countOf(preferred)) > 0) return preferred;
+  const rest = others.filter((c) => c.code !== preferred.code);
+  const totals = await Promise.all(rest.map(countOf));
+  const best = Math.max(0, ...totals);
+  return best > 0 ? rest[totals.indexOf(best)] : null;
+}
+
 async function loadPublicJobsInCountry(
   query: string,
   page: number,

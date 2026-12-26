@@ -167,6 +167,15 @@ export function getSavedCountry(): PublicCountry {
   }
 }
 
+/**
+ * Pays montré par une adresse /offres. Une recherche partagée sans pays veut dire
+ * « pays par défaut » (hrefFor n'écrit jamais pays=CI) : le même lien ouvre la même
+ * recherche pour tout le monde, même si le visiteur avait choisi un autre pays avant.
+ */
+export function countryForOffersUrl(pays: string | null | undefined, query: string): PublicCountry {
+  return findCountry(pays) ?? (query.trim() ? findCountry(DEFAULT_COUNTRY_CODE)! : getSavedCountry());
+}
+
 export function saveCountry(code: string) {
   try {
     if (findCountry(code)) window.localStorage.setItem(STORAGE_KEY, code.toUpperCase());

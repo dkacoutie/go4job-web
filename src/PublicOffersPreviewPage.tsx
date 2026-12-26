@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   fetchPublicJobsInCountry,
+  findCountryWithOffers,
   PUBLIC_JOBS_PAGE_SIZE,
   PUBLIC_SEARCH_MAX_PAGE,
   type CountrySearchResult,
 } from "./lib/publicJobsPreview";
-import { findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry } from "./lib/publicCountries";
+import { countryForOffersUrl, findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry, type PublicCountry } from "./lib/publicCountries";
 import { PUBLIC_JOB_HUBS, PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useMetierReferentiel } from "./lib/metiersReferentiel";
@@ -36,7 +37,14 @@ export default function PublicOffersPreviewPage() {
   const navigate = useNavigate();
   const q = (searchParams.get("q") ?? "").trim();
   const page = clampPage(searchParams.get("page"));
-  const country = findCountry(searchParams.get("pays")) ?? getSavedCountry();
+  // « default » : première page ouverte, donc un lien reçu et non une recherche faite ici.
+  const fromSharedLink = useLocation().key === "default";
+  const chosenCountry = findCountry(searchParams.get("pays"));
+  // Lien partagé sans pays et sans offre dans le pays par défaut : on montre le
+  // pays qui a des offres (26/12/2026).
+  const [elsewhere, setElsewhere] = useState<{ q: string; country: PublicCountry } | null>(null);
+  const urlCountry = countryForOffersUrl(searchParams.get("pays"), q);
+  const country = !chosenCountry && q && elsewhere?.q === q ? elsewhere.country : urlCountry;
 
   const [draft, setDraft] = useState(q);
   const [result, setResult] = useState<CountrySearchResult | null>(null);
@@ -64,15 +72,26 @@ export default function PublicOffersPreviewPage() {
   }, [q]);
 
   useEffect(() => {
-    saveCountry(country.code);
-  }, [country.code]);
+    // Un lien reçu ne change pas le pays habituel du visiteur : seul un choix le fait.
+    if (chosenCountry) saveCountry(chosenCountry.code);
+  }, [chosenCountry]);
 
   useEffect(() => {
     let cancelled = false;
     setResult(null);
     setError(false);
     fetchPublicJobsInCountry(q, page, country, PUBLIC_JOBS_PAGE_SIZE)
-      .then((res) => {
+      .then(async (res) => {
+        if (fromSharedLink && !chosenCountry && q && page === 1 && res.total === 0 && country.code === urlCountry.code) {
+          const others = PUBLIC_COUNTRIES.filter((c) => c.code !== country.code);
+          const usual = getSavedCountry();
+          const found = await findCountryWithOffers(q, usual.code === country.code ? others[0] : usual, others);
+          if (cancelled) return;
+          if (found) {
+            setElsewhere({ q, country: found });
+            return;
+          }
+        }
         if (!cancelled) setResult(res);
       })
       .catch(() => {
@@ -92,7 +111,8 @@ export default function PublicOffersPreviewPage() {
   const buildParams = (next: { q?: string; page?: number; pays?: string }) => {
     const params: Record<string, string> = {};
     const pays = next.pays ?? country.code;
-    if (pays !== "CI") params.pays = pays;
+    // Sans mot cherché, /offres ouvre le pays habituel : on écrit le pays montré s'il est différent.
+    if (pays !== "CI" || (!next.q && getSavedCountry().code !== "CI")) params.pays = pays;
     if (next.q) params.q = next.q;
     if (next.page && next.page > 1) params.page = String(next.page);
     return params;
