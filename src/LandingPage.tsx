@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { fetchPublicJobsInCountry, type PublicJobSearchResult } from "./lib/publicJobsPreview";
-import { getSavedCountry } from "./lib/publicCountries";
+import { findCountry, PUBLIC_COUNTRIES, saveCountry, visitorCountry, type PublicCountry } from "./lib/publicCountries";
 import { usePageMeta } from "./lib/usePageMeta";
 import { SITE_URL, useJsonLd } from "./lib/useJsonLd";
 import { useSession } from "./lib/useSession";
@@ -18,24 +18,32 @@ import { openGuide } from "./components/guide/guideEvents";
 import "./LandingPage.css";
 import WhatsAppChannelButton from "./components/WhatsAppChannelButton";
 
-// Page d'accueil refaite le 11/12/2026 apres l'audit JobRadar : la Cote
-// d'Ivoire passe en premier, les offres se lisent sans compte et sans payer,
-// et le ton suit docs/voix-jobradar.md.
+// Page d'accueil refaite le 11/12/2026 apres l'audit JobRadar : les offres se
+// lisent sans compte et sans payer, et le ton suit docs/voix-jobradar.md.
+// Depuis le 26/12/2026, le titre, les villes et les offres suivent le pays du
+// visiteur ; quand on ne le connaît pas, la page le lui demande.
+
+const MIXED_CODES = ["CI", "FR", "REMOTE"];
 
 export default function LandingPage() {
   const navigate = useNavigate();
   const { session } = useSession();
   const [query, setQuery] = useState("");
-  // Pays choisi par le visiteur sur /offres (Cote d'Ivoire par defaut).
-  const [country] = useState(getSavedCountry);
+  // Pays choisi avant, sinon celui du téléphone. null = inconnu : on le demande.
+  const [country, setCountry] = useState<PublicCountry | null>(visitorCountry);
+  const [choosing, setChoosing] = useState(false);
   const [latest, setLatest] = useState<PublicJobSearchResult[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [totalIsFloor, setTotalIsFloor] = useState(false);
 
+  // Sans pays connu (c'est aussi le cas du robot de Google), le titre et la
+  // description restent ceux qui amènent déjà des clics.
+  const abroad = country !== null && country.code !== "CI";
   usePageMeta({
-    title: "Offres d'emploi en Côte d'Ivoire, gratuites et mises à jour chaque matin",
-    description:
-      "Toutes les offres d'emploi et de stage en Côte d'Ivoire au même endroit : Abidjan, Bouaké, Yamoussoukro et plus. Lecture gratuite, sans compte, avec la source de chaque annonce.",
+    title: `Offres d'emploi ${abroad ? country.inName : "en Côte d'Ivoire"}, gratuites et mises à jour chaque matin`,
+    description: abroad
+      ? `Les offres d'emploi et de stage ${country.inName}, réunies au même endroit. Lecture gratuite, sans compte, avec la source de chaque annonce.`
+      : "Toutes les offres d'emploi et de stage en Côte d'Ivoire au même endroit : Abidjan, Bouaké, Yamoussoukro et plus. Lecture gratuite, sans compte, avec la source de chaque annonce.",
     path: "/",
   });
 
@@ -70,7 +78,16 @@ export default function LandingPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchPublicJobsInCountry("", 1, country, 6)
+    setLatest(null);
+    const load = country
+      ? fetchPublicJobsInCountry("", 1, country, 6)
+      : // Pays inconnu : deux offres de chacun des trois catalogues les plus fournis.
+        Promise.all(MIXED_CODES.map((code) => fetchPublicJobsInCountry("", 1, findCountry(code)!, 2))).then((lists) => ({
+          jobs: [0, 1].flatMap((i) => lists.map((l) => l.jobs[i]).filter(Boolean)),
+          total: 0,
+          totalIsFloor: false,
+        }));
+    load
       .then(({ jobs, total: count, totalIsFloor: floor }) => {
         if (cancelled) return;
         setLatest(jobs);
@@ -85,10 +102,18 @@ export default function LandingPage() {
     };
   }, [country]);
 
+  const chooseCountry = (code: string) => {
+    const next = findCountry(code);
+    if (!next) return;
+    saveCountry(next.code);
+    setCountry(next);
+    setChoosing(false);
+  };
+
   const goSearch = (value: string) => {
     const trimmed = value.trim();
     const params = new URLSearchParams();
-    if (country.code !== "CI") params.set("pays", country.code);
+    if (country && country.code !== "CI") params.set("pays", country.code);
     if (trimmed) params.set("q", trimmed);
     const qs = params.toString();
     navigate(qs ? `/offres?${qs}` : "/offres");
@@ -98,6 +123,8 @@ export default function LandingPage() {
     event.preventDefault();
     goSearch(query);
   };
+
+  const offersHref = abroad ? `/offres?pays=${country.code}` : "/offres";
 
   // Au-delà d'un certain nombre, la base renvoie un minimum et pas un compte exact.
   const allOffersLabel =
@@ -111,10 +138,35 @@ export default function LandingPage() {
           Organisation étudiée sur HelloWork et Indeed : une phrase, une
           recherche, et les offres visibles tout de suite. */}
       <section className="home-hero">
-        <h1 className="home-hero__title">Les offres d'emploi {country.inName}, réunies chaque matin.</h1>
+        <h1 className="home-hero__title">
+          Les offres d'emploi {country ? country.inName : "en Côte d'Ivoire, en France, au Canada et ailleurs"}, réunies chaque matin.
+        </h1>
         <p className="home-hero__lead">Tu lis et tu postules gratuitement, sans compte.</p>
 
-        <form className="home-search" onSubmit={handleSubmit} role="search">
+        {(!country || choosing) && (
+          <div className="home-country">
+            <label htmlFor="home-country-select">Dans quel pays cherches-tu ?</label>
+            <select
+              id="home-country-select"
+              className="home-search__input"
+              value={country?.code ?? ""}
+              required
+              form="home-search-form"
+              onChange={(event) => chooseCountry(event.target.value)}
+            >
+              <option value="" disabled>
+                Choisis ton pays
+              </option>
+              {PUBLIC_COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <form id="home-search-form" className="home-search" onSubmit={handleSubmit} role="search">
           <label className="visually-hidden" htmlFor="home-search-input">
             Poste, métier ou ville
           </label>
@@ -133,29 +185,34 @@ export default function LandingPage() {
           </button>
         </form>
 
-        <div className="home-chips" aria-label="Recherches rapides">
+        {country && <div className="home-chips" aria-label="Recherches rapides">
           {country.cities.slice(0, 2).map((city) => (
             <button key={city} type="button" className="home-chip" onClick={() => goSearch(city)}>
               {city}
             </button>
           ))}
-          {POPULAR_SEARCHES.slice(0, 2).map((term) => (
+          {POPULAR_SEARCHES.slice(0, 1).map((term) => (
             <button key={term} type="button" className="home-chip home-chip--soft" onClick={() => goSearch(term)}>
               {term}
             </button>
           ))}
-        </div>
+          {!choosing && (
+            <button type="button" className="home-chip home-chip--soft" onClick={() => setChoosing(true)}>
+              Autre pays
+            </button>
+          )}
+        </div>}
       </section>
 
       <section className="home-section" aria-labelledby="home-latest-title">
         <div className="home-section__head">
           <h2 id="home-latest-title">Les dernières offres</h2>
-          <Link to="/offres" className="home-more">
+          <Link to={offersHref} className="home-more">
             Tout voir
           </Link>
         </div>
 
-        <FeaturedOffers countryCode={country.code} />
+        <FeaturedOffers countryCode={country?.code ?? "CI"} />
 
         {latest === null && (
           <div className="home-latest" aria-busy="true">
@@ -172,7 +229,7 @@ export default function LandingPage() {
                 <PublicJobCard key={job.id} job={job} />
               ))}
             </div>
-            <Link to="/offres" className="btn home-allOffers">
+            <Link to={offersHref} className="btn home-allOffers">
               {allOffersLabel}
             </Link>
           </>
@@ -180,7 +237,7 @@ export default function LandingPage() {
 
         {latest !== null && latest.length === 0 && (
           <p className="home-empty">
-            Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes ou{" "}
+            Les offres ne s'affichent pas pour le moment. Réessaie dans quelques minutes ou{" "}
             <Link to="/offres">ouvre la page des offres</Link>.
           </p>
         )}
@@ -189,15 +246,15 @@ export default function LandingPage() {
       <section className="home-alert">
         <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} width={56} height={56} loading="lazy" decoding="async" />
         <div className="home-alert__text">
-          <h2>Ne cherche plus chaque jour</h2>
-          <p>Donne ton métier. Je t'envoie les nouvelles offres par e-mail, gratuitement.</p>
+          <h2>Laisse Ama chercher pour toi</h2>
+          <p>Dis-moi ton métier. Je t'envoie les nouvelles offres par e-mail, gratuitement.</p>
         </div>
         <button
           type="button"
           className="btn btnPrimary btnLg home-alert__btn"
           onClick={() => navigate(session ? "/jobradar/alerts" : "/alerte")}
         >
-          {session ? "Gérer mes alertes" : "Créer mon alerte"}
+          {session ? "Gérer mes alertes" : "Recevoir mes offres"}
         </button>
       </section>
 
@@ -220,17 +277,24 @@ export default function LandingPage() {
           <strong>Postuler à plus d'offres</strong>
           <span>{GUIDE_NAME} prépare tes e-mails</span>
         </Link>
-        <Link to="/offres/france">
-          <strong>Partir travailler en France</strong>
-          <span>Les offres ouvertes</span>
-        </Link>
+        {country?.code === "FR" ? (
+          <Link to="/offres/teletravail">
+            <strong>Travailler à distance</strong>
+            <span>Les offres ouvertes</span>
+          </Link>
+        ) : (
+          <Link to="/offres/france">
+            <strong>Travailler en France</strong>
+            <span>Les offres ouvertes</span>
+          </Link>
+        )}
         <Link to="/recruteurs">
           <strong>Vous recrutez ?</strong>
           <span>Publiez gratuitement</span>
         </Link>
       </nav>
 
-      <WhatsAppChannelButton place="accueil_bas" className="home-waChannel" text="Les offres passent aussi sur notre chaîne WhatsApp." />
+      <WhatsAppChannelButton place="accueil_bas" className="home-waChannel" text="Des offres de Côte d'Ivoire passent aussi sur notre chaîne WhatsApp." />
 
       <TestimonialsSection />
     </div>

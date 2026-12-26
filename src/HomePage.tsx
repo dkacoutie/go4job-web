@@ -42,7 +42,7 @@ export default function HomePage() {
   const [readyLoading, setReadyLoading] = useState(true);
   const [hasPass, setHasPass] = useState<boolean | null>(null);
   const [passCap, setPassCap] = useState<number | null>(null);
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
   useEffect(() => {
     if (!loading && !session) navigate("/auth", { replace: true });
@@ -209,8 +209,8 @@ export default function HomePage() {
       key: "alert",
       label: "Crée ton alerte",
       done: alertsCount > 0,
-      todo: "Choisis ton métier et tes pays. Les nouvelles offres arrivent ensuite par e-mail, sans que tu aies à chercher.",
-      cta: "Créer mon alerte",
+      todo: "Dis-moi ton métier et tes pays. Les nouvelles offres t'arrivent ensuite par e-mail, le matin.",
+      cta: "Recevoir mes offres",
       to: "/jobradar/alerts",
     },
     {
@@ -307,7 +307,7 @@ export default function HomePage() {
             place="accueil_connecte"
             variant="card"
             className="dash-waCard"
-            text="De nouvelles offres plusieurs fois par semaine, gratuitement."
+            text="Des offres de Côte d'Ivoire, plusieurs fois par semaine."
           />
         </div>
 
@@ -316,7 +316,7 @@ export default function HomePage() {
         {!stillLoading && !allDone && nextStep && (
           <section className="dash-path" aria-labelledby="dash-path-title">
             <div className="dash-pathHead">
-              <h2 id="dash-path-title" className="dash-pathTitle">Ton parcours JobRadar</h2>
+              <h2 id="dash-path-title" className="dash-pathTitle">Tes étapes</h2>
               <span className="dash-stepsCount">
                 {doneCount} sur {steps.length}
               </span>
@@ -374,7 +374,7 @@ export default function HomePage() {
         {!stillLoading && allDone && hasPass === false && (
           <section className="dash-next" aria-label="Pour aller plus loin">
             <p>
-              <strong>Tu veux postuler plus souvent ?</strong> La candidature prête gratuite revient chaque
+              <strong>Tu veux postuler à plus d'offres ?</strong> La candidature prête gratuite revient chaque
               semaine. Avec le pass, {GUIDE_NAME} en prépare jusqu'à {passCap ?? 30}.
             </p>
             <Link className="btn btnGhost" to="/pass">

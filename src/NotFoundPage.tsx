@@ -19,8 +19,7 @@ export default function NotFoundPage() {
       <p className="ds-eyebrow">{GUIDE_NAME}, l'assistante de JobRadar</p>
       <h1 className="ds-title">Je ne trouve pas cette page.</h1>
       <p className="ds-lead">
-        Le lien est peut-être ancien, ou l'offre a été retirée par l'entreprise. Les offres récentes t'attendent
-        sur la page des offres.
+        Le lien est peut-être ancien, ou le recruteur a retiré l'offre. Il y en a de nouvelles chaque matin.
       </p>
       <div className="jr-notFound__actions">
         <Link to="/offres" className="btn btnPrimary btnLg">

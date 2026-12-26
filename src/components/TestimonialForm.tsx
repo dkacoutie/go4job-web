@@ -13,7 +13,7 @@ import "./TestimonialForm.css";
 
 const STATUS_LABEL: Record<MyTestimonial["status"], string> = {
   pending: "En attente de validation",
-  approved: "Publie",
+  approved: "Publié",
   rejected: "Non retenu",
 };
 
@@ -55,11 +55,11 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
 
   async function handleSubmit() {
     if (message.trim().length < 10) {
-      pushToast({ kind: "error", title: "Avis trop court", message: "Ecris au moins 10 caracteres." });
+      pushToast({ kind: "error", title: "Avis trop court", message: "Écris au moins une phrase." });
       return;
     }
     if (displayName.trim().length < 2) {
-      pushToast({ kind: "error", title: "Nom manquant", message: "Indique le nom a afficher avec ton avis." });
+      pushToast({ kind: "error", title: "Nom manquant", message: "Écris le nom à afficher avec ton avis." });
       return;
     }
 
@@ -73,14 +73,14 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
       setExisting(saved);
       pushToast({
         kind: "success",
-        title: "Avis envoye",
-        message: "Merci ! Ton avis sera visible après validation par l'équipe.",
+        title: "Avis envoyé",
+        message: "Merci ! L'équipe le lit, puis il s'affiche sur le site.",
       });
     } catch (err) {
       pushToast({
         kind: "error",
-        title: "Echec de l'envoi",
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
+        title: "Ton avis n'est pas parti",
+        message: err instanceof Error ? err.message : "Réessaie dans une minute.",
       });
     } finally {
       setSaving(false);
@@ -94,7 +94,7 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
       <div className="profile-section__head">
         <h2 className="profile-section__title">Laisser un avis</h2>
         <p className="profile-section__text">
-          Ton avis peut être affiché sur la page d'accueil de JobRadar après validation.
+          L'équipe le lit, puis il peut s'afficher sur l'accueil de JobRadar.
         </p>
       </div>
 
@@ -123,7 +123,7 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
       </div>
 
       <div className="field">
-        <label htmlFor="testimonial-name">Nom affiche</label>
+        <label htmlFor="testimonial-name">Nom affiché</label>
         <input
           id="testimonial-name"
           className="input"
@@ -144,13 +144,13 @@ export default function TestimonialForm({ defaultDisplayName }: { defaultDisplay
           maxLength={1000}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Qu'est-ce que JobRadar t'a apporte ?"
+          placeholder="Qu'est-ce que JobRadar a changé pour toi ?"
         />
       </div>
 
       <div className="actions">
         <button type="button" className="btn btnPrimary" disabled={saving} onClick={handleSubmit}>
-          {saving ? "Envoi..." : existing ? "Mettre a jour mon avis" : "Envoyer mon avis"}
+          {saving ? "Envoi..." : existing ? "Changer mon avis" : "Envoyer mon avis"}
         </button>
       </div>
     </section>

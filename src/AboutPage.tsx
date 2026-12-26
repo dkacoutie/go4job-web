@@ -18,7 +18,7 @@ export default function AboutPage() {
   usePageMeta({
     title: "Qui sommes-nous",
     description:
-      "JobRadar est un produit Go4Job, opéré par GLOBAL DREAMS & CO depuis Abidjan, en Côte d'Ivoire. Découvrez qui est derrière JobRadar et CapCarrière.",
+      "JobRadar réunit chaque matin les offres d'emploi de plusieurs pays. Voici qui le fait : GLOBAL DREAMS & CO, une petite équipe basée à Abidjan.",
     path: "/qui-sommes-nous",
   });
 
@@ -39,61 +39,46 @@ export default function AboutPage() {
       <h1>Qui sommes-nous</h1>
 
       <p className="aboutPage__lead">
-        JobRadar est un produit Go4Job : une veille automatisée sur les offres d'emploi, pensée pour
-        que tu n'aies pas à chercher chaque jour sur des dizaines de sites différents.
+        Chercher un emploi, c'est souvent ouvrir dix sites chaque jour. JobRadar les lit pour toi et réunit les offres au même endroit.
         {roundedCount !== null && (
-          <> Plus de {roundedCount.toLocaleString("fr-FR")} offres actives suivies en continu, à travers de
-            nombreuses sources, de la Côte d'Ivoire à la France, en passant par le Royaume-Uni, les
-            États-Unis et de nombreux autres pays.</>
+          <> Plus de {roundedCount.toLocaleString("fr-FR")} offres sont ouvertes en ce moment, de la Côte d'Ivoire à la France, au Canada et dans beaucoup d'autres pays.</>
         )}
       </p>
 
       <h2>Ce qu'on fait</h2>
       <p>
-        JobRadar scanne en continu des dizaines de sources d'offres d'emploi (sites d'emploi
-        généralistes, plateformes spécialisées, sites d'entreprises, agences pour l'emploi) et
-        rassemble tout au même endroit, avec des alertes personnalisées dès qu'une offre correspond à
-        ton profil. Pas besoin de retourner vérifier chaque site manuellement.
+        On lit des dizaines de sites : sites d'emploi, pages d'entreprises, agences pour l'emploi. Tu lis chaque offre gratuitement, sans compte. Avec un compte gratuit, les nouvelles offres de ton métier t'arrivent le matin par e-mail, et Ama, notre assistante automatique, prépare tes candidatures.
       </p>
       <p>
-        <strong>CapCarrière</strong>, notre second produit, prend le relais une fois l'offre trouvée :
-        aide à la rédaction de CV et de lettres de motivation, préparation aux entretiens, pour
-        transformer une opportunité repérée en candidature solide.
+        <strong>CapCarrière</strong>, notre autre service, aide ceux qui veulent étudier à l'étranger : formations, bourses, CV, textes et entretien.
       </p>
 
       <h2>Qui est derrière</h2>
       <p>
         JobRadar et CapCarrière sont opérés par <strong>GLOBAL DREAMS & CO</strong>, SARL immatriculée
-        en Côte d'Ivoire (RCCM CI-ABJ-2018-B-04830), basée à Abidjan. Le projet est fondé et piloté par
+        en Côte d'Ivoire (RCCM CI-ABJ-2018-B-04830), basée à Abidjan. Son fondateur est
         Dieudonné Kacoutié Affaly.
       </p>
       <p>
-        On est une petite équipe : on décide vite et le produit évolue vite. Si quelque chose ne va pas,
-        dis-le nous directement, on préfère le savoir plutôt que de te laisser bloqué.
-        Voir la section contact ci-dessous.
+        On est une petite équipe. Si quelque chose ne va pas, dis-le-nous : on préfère le savoir que te laisser bloqué.
       </p>
 
-      <h2>Où on opère</h2>
+      <h2>Dans quels pays</h2>
       <p>
-        Basés à Abidjan, en Côte d'Ivoire, avec un catalogue d'offres qui couvre aujourd'hui
-        principalement la France, le Royaume-Uni, les États-Unis et la Côte d'Ivoire, en plus d'une
-        trentaine d'autres pays. L'Afrique francophone reste notre priorité de développement.
+        L'équipe est à Abidjan, et JobRadar sert des candidats partout. Les offres viennent surtout de France, de Côte d'Ivoire, des États-Unis et du télétravail, et aussi de dizaines d'autres pays.
       </p>
 
-      <h2>Nos chiffres en accès libre</h2>
+      <h2>Nos chiffres, ouverts à tous</h2>
       <p>
-        Les statistiques calculées à partir de notre catalogue (types de contrat, télétravail,
-        entreprises qui recrutent le plus, par marché) sont publiées sur la page{" "}
-        <Link to="/observatoire-emploi">Observatoire de l'emploi</Link>, mises à jour chaque jour.
+        Qui recrute, pour quel contrat, combien c'est payé : tout est sur la page{" "}
+        <Link to="/observatoire-emploi">Observatoire de l'emploi</Link>, à jour chaque matin.
       </p>
 
       <TestimonialsSection />
 
       <h2>Nous contacter</h2>
       <p>
-        Une question, un bug, une suggestion ? <Link to="/contact">Écris-nous</Link>. On répond sous
-        24h ouvrées, souvent plus vite par WhatsApp. Toutes les informations légales de la société sont
-        disponibles sur la page <Link to="/legal">Mentions légales</Link>.
+        Une question, une erreur, une idée ? <Link to="/contact">Écris-nous</Link>. On répond sous 24 h les jours ouvrés, souvent plus vite sur WhatsApp. Les informations légales sont sur la page <Link to="/legal">Mentions légales</Link>.
       </p>
     </div>
   );

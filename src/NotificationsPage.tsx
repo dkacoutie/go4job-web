@@ -11,7 +11,7 @@ import {
 import { useSession } from "./lib/useSession";
 import "./NotificationsPage.css";
 
-const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
 function kindLabel(kind: JobRadarNotificationKind) {
   switch (kind) {
@@ -152,8 +152,7 @@ export default function NotificationsPage() {
           <div className="notifications-eyebrow">JobRadar</div>
           <h1>Notifications</h1>
           <p>
-            Les signaux importants de ton espace : nouvelles offres, alertes,
-            candidatures et accès JobRadar.
+            Tes nouvelles offres, tes alertes et tes candidatures.
           </p>
         </div>
         <div className="notifications-summary" aria-label="Notifications non lues">
@@ -170,8 +169,8 @@ export default function NotificationsPage() {
         </div>
       ) : unavailable ? (
         <EmptyState
-          title="Pas de notifications ici pour l’instant"
-          description="Les notifications ne sont pas encore actives sur ton compte. Tes alertes continuent d'arriver par e-mail."
+          title="Rien ici pour l'instant"
+          description="Tes offres continuent d'arriver par e-mail."
           primaryAction={{ label: "Retour aux offres", to: "/jobradar/feed" }}
           secondaryAction={{ label: "Voir mes alertes", to: "/jobradar/alerts" }}
           tone="info"
@@ -179,7 +178,7 @@ export default function NotificationsPage() {
       ) : rows.length === 0 ? (
         <EmptyState
           title="Tu es à jour"
-          description="Aucune nouvelle notification pour l'instant. Les prochaines alertes importantes apparaîtront ici."
+          description="Tu as tout lu. La suite s'affichera ici."
           primaryAction={{ label: "Voir mes offres", to: "/jobradar/feed" }}
           secondaryAction={{ label: "Gérer mes alertes", to: "/jobradar/alerts" }}
           tone="success"

@@ -223,8 +223,8 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
         <section className="recr-card">
           {etape === "email" ? (
             <form onSubmit={demander} className="recr-form">
-              <h2>Créer votre espace ou vous connecter</h2>
-              <p className="recr-muted">Pas de mot de passe : on vous envoie un code par e-mail.</p>
+              <h2>Votre e-mail, et c'est parti</h2>
+              <p className="recr-muted">Pas de mot de passe à retenir : on vous envoie un code par e-mail.</p>
               <label>
                 E-mail professionnel
                 <input
@@ -289,15 +289,14 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
         <section className="recr-card recr-card--soft">
           <h2>Comment ça marche</h2>
           <ol className="recr-steps">
-            <li>Vous collez une fiche de poste, des termes de référence ou quelques lignes.</li>
-            <li>{GUIDE_NAME} complète l'offre avec ce que demandent les offres proches, et vous demande ce qu'elle ne peut pas deviner.</li>
-            <li>Vous corrigez ce qui ne va pas et vous cliquez sur Publier.</li>
-            <li>Un contrôle automatique vérifie qu'aucun argent n'est demandé aux candidats, puis l'offre est en ligne.</li>
-            <li>Une offre qui passe le contrôle porte le badge « Recruteur vérifié » : les candidats savent que votre adresse e-mail a été confirmée et que l'offre a été vérifiée contre les arnaques.</li>
+            <li>Vous collez votre fiche de poste, ou quelques lignes.</li>
+            <li>{GUIDE_NAME} écrit l'offre et vous demande ce qui manque.</li>
+            <li>Vous corrigez, puis vous publiez.</li>
+            <li>On vérifie qu'aucun argent n'est demandé aux candidats, et l'offre est en ligne.</li>
+            <li>Une offre qui passe le contrôle porte le badge « Recruteur vérifié » : votre adresse e-mail est confirmée et l'offre a passé notre contrôle contre les arnaques.</li>
           </ol>
           <p className="recr-muted">
-            Publier est gratuit. {GUIDE_NAME} rédige 3 offres par mois offertes, et vous pouvez toujours remplir
-            l'offre vous-même au-delà.
+            Publier est gratuit. {GUIDE_NAME} rédige jusqu'à 3 offres par mois. Au-delà, vous écrivez l'offre vous-même, sans limite.
           </p>
           <div className="recr-une-info">
             <p className="recr-une-info__title">
@@ -713,7 +712,7 @@ function Editeur({
       {raisons.length > 0 && (
         <section className="recr-refus recr-noprint" role="alert">
           <h2>L'offre n'a pas pu être publiée</h2>
-          <p>Corrigez ces points dans le document, puis cliquez à nouveau sur Publier :</p>
+          <p>Corrigez ces points dans l'offre, puis publiez à nouveau :</p>
           <ul>
             {raisons.map((r) => (
               <li key={r}>{r}</li>
@@ -723,17 +722,15 @@ function Editeur({
       )}
 
       <section className="recr-card recr-noprint">
-        <h2>1. Donnez l'idée du poste</h2>
+        <h2>1. Décrivez le poste</h2>
         <p className="recr-muted">
-          Quelques lignes suffisent, ou vos TDR complets. {GUIDE_NAME} rédige le document entier en s'appuyant sur les
-          offres proches déjà publiées sur JobRadar. Le salaire et l'expérience exigée restent à vous : elle ne les
-          invente pas.
+          Quelques lignes suffisent, ou votre fiche de poste entière. {GUIDE_NAME} rédige l'offre complète. Elle n'invente ni le salaire ni l'expérience demandée : c'est à vous de les donner.
         </p>
         <textarea
           className="recr-textarea recr-textarea--source"
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
-          placeholder="Par exemple : nous cherchons un commercial senior à Abidjan, sur place, en CDI, pour vendre nos abonnements en ligne. Candidatures à recrutement@exemple.ci, objet « Commercial senior », avant le 15 janvier."
+          placeholder="Par exemple : nous cherchons un commercial confirmé, sur place, en CDI, pour vendre nos abonnements en ligne. Candidatures à recrutement@exemple.com, objet « Commercial », avant le 15 janvier."
           rows={7}
         />
         <label className="recr-fichier">
@@ -746,7 +743,7 @@ function Editeur({
               e.target.value = "";
             }}
           />
-          <span>{occupe === "fichier" ? "Lecture du fichier…" : "Ou importez vos TDR (PDF ou Word)"}</span>
+          <span>{occupe === "fichier" ? "Lecture du fichier…" : "Ou envoyez votre fiche de poste (PDF ou Word)"}</span>
         </label>
         <div className="recr-row">
           <button
@@ -755,12 +752,12 @@ function Editeur({
             disabled={occupe !== null || texte.trim().length < 40 || !peutRediger}
             onClick={() => void rediger()}
           >
-            {occupe === "rediger" ? `${GUIDE_NAME} rédige…` : courante ? `Rédiger à nouveau avec ${GUIDE_NAME}` : `Rédiger les TDR avec ${GUIDE_NAME}`}
+            {occupe === "rediger" ? `${GUIDE_NAME} rédige…` : courante ? `Rédiger à nouveau avec ${GUIDE_NAME}` : `Rédiger mon offre avec ${GUIDE_NAME}`}
           </button>
           <span className="recr-muted">
             {peutRediger
               ? `${restant} rédaction${restant > 1 ? "s" : ""} offerte${restant > 1 ? "s" : ""} restante${restant > 1 ? "s" : ""} ce mois-ci`
-              : "Rédactions du mois utilisées : remplissez le document ci-dessous, la publication reste gratuite."}
+              : "Vos 3 rédactions du mois sont utilisées. Remplissez l'offre ci-dessous, publier reste gratuit."}
           </span>
         </div>
         {occupe === "rediger" && (
@@ -779,7 +776,7 @@ function Editeur({
       </section>
 
       <div className="recr-doc-bar recr-noprint">
-        <h2>2. Vos TDR</h2>
+        <h2>2. Relisez votre offre</h2>
         <span className="recr-muted recr-small">Touchez une partie pour la modifier.</span>
         {aUnDocument && (
           <button className="recr-linkbtn" type="button" onClick={() => window.print()}>
@@ -813,7 +810,7 @@ function Editeur({
           setEdition={setEdition}
           apercu={
             <header className="recr-doc__head">
-              <p className="recr-doc__kicker">Termes de référence</p>
+              <p className="recr-doc__kicker">Fiche de poste</p>
               <h2 className="recr-doc__titre">{champs.titre || vide("Intitulé du poste")}</h2>
               <p className="recr-doc__structure">{champs.entreprise || vide("Structure qui recrute")}</p>
             </header>
@@ -860,7 +857,7 @@ function Editeur({
             <div className="recr-fields">
               <label>
                 Ville
-                <input list="recr-villes" value={champs.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Abidjan" />
+                <input list="recr-villes" value={champs.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Votre ville" />
                 <datalist id="recr-villes">
                   {VILLES.map((v) => (
                     <option key={v} value={v} />

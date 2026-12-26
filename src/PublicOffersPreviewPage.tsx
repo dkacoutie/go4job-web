@@ -7,7 +7,7 @@ import {
   PUBLIC_SEARCH_MAX_PAGE,
   type CountrySearchResult,
 } from "./lib/publicJobsPreview";
-import { countryForOffersUrl, findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry, type PublicCountry } from "./lib/publicCountries";
+import { countryForOffersUrl, findCountry, getSavedCountry, PUBLIC_COUNTRIES, saveCountry, visitorCountry, type PublicCountry } from "./lib/publicCountries";
 import { PUBLIC_JOB_HUBS, PUBLIC_LOCATIONS } from "./lib/publicLocationsConfig";
 import { usePageMeta } from "./lib/usePageMeta";
 import { useMetierReferentiel } from "./lib/metiersReferentiel";
@@ -45,6 +45,9 @@ export default function PublicOffersPreviewPage() {
   const [elsewhere, setElsewhere] = useState<{ q: string; country: PublicCountry } | null>(null);
   const urlCountry = countryForOffersUrl(searchParams.get("pays"), q);
   const country = !chosenCountry && q && elsewhere?.q === q ? elsewhere.country : urlCountry;
+
+  // Pays du visiteur inconnu et rien choisi : on le dit au lieu de faire comme si.
+  const countryIsGuess = !chosenCountry && !q && !visitorCountry();
 
   const [draft, setDraft] = useState(q);
   const [result, setResult] = useState<CountrySearchResult | null>(null);
@@ -243,6 +246,10 @@ export default function PublicOffersPreviewPage() {
         {summary}
       </p>
 
+      {countryIsGuess && (
+        <p className="offers-hint">Tu cherches dans un autre pays ? Choisis-le dans la liste ci-dessus.</p>
+      )}
+
       {result && !result.keywordSearch && (
         <p className="offers-hint">
           {country.name} : je cherche ton mot dans le lieu de l'offre. Tape le nom d'une ville ou d'une
@@ -252,7 +259,7 @@ export default function PublicOffersPreviewPage() {
 
       {error && (
         <div className="offers-note">
-          <p>Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes.</p>
+          <p>Les offres ne s'affichent pas pour le moment. Réessaie dans quelques minutes.</p>
         </div>
       )}
 
@@ -283,8 +290,7 @@ export default function PublicOffersPreviewPage() {
         <div className="offers-note">
           <p className="offers-note__title">Rien pour « {q} » pour l'instant.</p>
           <p>
-            Essaie un mot plus court ou un autre métier proche. Tu peux aussi créer une alerte : je te
-            préviens par e-mail dès qu'une offre sort, même pour un métier rare.
+            Essaie un mot plus court ou un métier proche. Ou laisse-moi chercher : je t'écris par e-mail quand une offre sort, même pour un métier rare.
           </p>
           <div className="offers-note__actions">
             <button
@@ -292,7 +298,7 @@ export default function PublicOffersPreviewPage() {
               className="btn btnPrimary"
               onClick={() => startQuickAlert((path) => navigate(path), alertKeyword, alertCountry, "offres_vide")}
             >
-              Créer une alerte
+              Me prévenir par e-mail
             </button>
             <button type="button" className="btn" onClick={() => openGuide("search")}>
               Demander à {GUIDE_NAME}

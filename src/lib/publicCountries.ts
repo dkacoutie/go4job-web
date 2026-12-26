@@ -1,6 +1,6 @@
 // Pays proposes dans la recherche publique (/offres), 11/12/2026.
 // JobRadar sert des candidats en Afrique, en Europe et en Amerique du Nord :
-// la Cote d'Ivoire reste le pays par defaut, le visiteur peut en choisir un autre.
+// le pays du visiteur passe d'abord (visitorCountry), la Cote d'Ivoire est le repli.
 // `labels` : valeurs exactes de jobs.country (le champ n'est pas normalise).
 // `legacySearch` : pays que l'ancienne fonction jobradar_public_jobs_search sait
 // deja chercher par mot-cle (petits volumes).
@@ -143,6 +143,19 @@ const TIMEZONE_COUNTRY: Record<string, string> = {
   "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US",
 };
 
+/** Code du pays lu dans le fuseau horaire, sinon null. */
+function timezoneCountryCode(): string | null {
+  try {
+    const code = TIMEZONE_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? null;
+    // Le robot de Google se présente avec l'heure de Californie et en anglais : ce
+    // n'est pas un candidat aux États-Unis.
+    if (code === "US" && !(navigator.languages ?? [navigator.language]).some((l) => /^fr/i.test(l))) return null;
+    return code;
+  } catch {
+    return null;
+  }
+}
+
 /** Pays choisi avant par le visiteur, sinon celui de son fuseau horaire, sinon null. */
 export function suggestCountryCode(): string | null {
   try {
@@ -151,20 +164,38 @@ export function suggestCountryCode(): string | null {
   } catch {
     // stockage indisponible
   }
+  return timezoneCountryCode();
+}
+
+// Le résultat de Google annonce « Offres d'emploi en Côte d'Ivoire » : celui qui
+// touche ce lien doit trouver la Côte d'Ivoire, où qu'il habite.
+function cameFromSearchEngine(): boolean {
   try {
-    return TIMEZONE_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? null;
+    return /(^|\.)(google|bing|yahoo|duckduckgo|ecosia|qwant)\./.test(new URL(document.referrer).hostname);
   } catch {
-    return null;
+    return false;
   }
 }
 
-export function getSavedCountry(): PublicCountry {
+/**
+ * Pays du visiteur sur l'accueil et /offres (26/12/2026) : celui qu'il a choisi,
+ * sinon celui de son téléphone s'il est dans nos listes. null = on ne sait pas,
+ * et la page lui demande au lieu de supposer la Côte d'Ivoire.
+ */
+export function visitorCountry(): PublicCountry | null {
   try {
-    const saved = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
-    return findCountry(saved) ?? findCountry(DEFAULT_COUNTRY_CODE)!;
+    const saved = findCountry(window.localStorage.getItem(STORAGE_KEY));
+    if (saved) return saved;
   } catch {
-    return findCountry(DEFAULT_COUNTRY_CODE)!;
+    // stockage indisponible
   }
+  if (cameFromSearchEngine()) return findCountry(DEFAULT_COUNTRY_CODE);
+  return findCountry(timezoneCountryCode());
+}
+
+/** Même chose, avec un pays de repli pour les listes qui en exigent un. */
+export function getSavedCountry(): PublicCountry {
+  return visitorCountry() ?? findCountry(DEFAULT_COUNTRY_CODE)!;
 }
 
 /**

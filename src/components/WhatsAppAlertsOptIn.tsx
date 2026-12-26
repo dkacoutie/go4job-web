@@ -50,7 +50,7 @@ export default function WhatsAppAlertsOptIn({ userId, compact = false }: { userI
         setState("closed");
         return;
       }
-      setError("Impossible d’ouvrir WhatsApp pour le moment. Réessaie dans quelques instants.");
+      setError("WhatsApp ne s'ouvre pas. Réessaie dans une minute.");
       return;
     }
     const url = `https://wa.me/${link.number}?text=${encodeURIComponent(link.text)}`;

@@ -83,8 +83,7 @@ export default function SiteFooter({ variant = "app" }: { variant?: SiteFooterVa
               <JobRadarBrand subtitle={false} />
             </Link>
             <p className="site-footer__desc">
-              Les offres d'emploi de plusieurs pays, réunies chaque matin et lisibles gratuitement. Ama, l'assistante
-              de JobRadar, t'aide à préparer ta candidature.
+              Les offres d'emploi de plusieurs pays, réunies chaque matin. Tu les lis et tu postules gratuitement.
             </p>
             {JOBRADAR_SOCIALS.length > 0 && (
               <>

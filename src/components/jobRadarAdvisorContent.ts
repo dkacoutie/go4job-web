@@ -15,15 +15,15 @@ type JobRadarAdvisorPreset =
   | { key: "alerts"; mode: "onboarding" | "default" | "checkout" }
   | { key: "feed"; mode: "needs_cv" | "needs_alerts" | "needs_profile" };
 
-const DEFAULT_EYEBROW = "Conseiller JobRadar";
+const DEFAULT_EYEBROW = "Ama";
 
 export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarAdvisorCopy {
   switch (preset.key) {
     case "onboarding-preferences":
       return {
         eyebrow: DEFAULT_EYEBROW,
-        title: "Bon début. On voit déjà plus clair sur ce que tu cherches.",
-        description: "J'ai préparé un premier profil de recherche à partir de tes réponses. Regarde s'il te correspond. Tu peux l'ajuster en quelques secondes.",
+        title: "Bon début, je vois ce que tu cherches.",
+        description: "J'ai préparé ta recherche avec tes réponses. Regarde si elle te va, et change ce que tu veux.",
         ctaLabel: "Voir mes offres",
         tone: "focus",
       };
@@ -32,9 +32,9 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
       if (preset.mode === "match") {
         return {
           eyebrow: DEFAULT_EYEBROW,
-          title: "Ces offres te correspondent déjà bien.",
-          description: "Ton objectif est clair. Continue, et j'irai chercher plus loin pour élargir cette sélection.",
-          ctaLabel: "Débloquer toutes les offres",
+          title: "Ces offres ressemblent à ce que tu cherches.",
+          description: "Continue, et je t'envoie les nouvelles par e-mail.",
+          ctaLabel: "Voir toutes les offres",
           tone: "success",
         };
       }
@@ -43,9 +43,9 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         eyebrow: DEFAULT_EYEBROW,
         title: "Ces offres se rapprochent de ce que tu cherches.",
         description: preset.hasCv
-          ? "Ton profil est déjà utile. Avec quelques ajustements, je peux faire remonter les offres qui te correspondent vraiment."
-          : "Ton profil est déjà utile. Ajoute ton CV et je pourrai cibler bien plus précisément.",
-        ctaLabel: preset.hasCv ? "Ajuster mes critères" : "Ajouter mon CV",
+          ? "Change deux ou trois mots de ta recherche, et j'en trouve de plus proches."
+          : "Ajoute ton CV, et j'en trouve de plus proches.",
+        ctaLabel: preset.hasCv ? "Changer ma recherche" : "Ajouter mon CV",
         tone: "focus",
       };
 
@@ -53,9 +53,9 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
       if (preset.status === "analyzed") {
         return {
           eyebrow: DEFAULT_EYEBROW,
-          title: "Ton CV est prêt. La suite logique, ce sont tes alertes.",
-          description: "Tout ce qu'il faut est en place. Active tes alertes et je continue à chercher pendant que tu avances sur autre chose.",
-          ctaLabel: "Activer mes alertes",
+          title: "Ton CV est prêt. Il reste ton alerte.",
+          description: "Active-la, et tes offres arrivent chaque matin par e-mail.",
+          ctaLabel: "Recevoir mes offres",
           tone: "success",
         };
       }
@@ -64,17 +64,17 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         return {
           eyebrow: DEFAULT_EYEBROW,
           title: "Ton CV est bien reçu.",
-          description: "Lance l'analyse : ça m'aide à mieux comprendre ton profil pour trouver les bonnes offres.",
-          ctaLabel: "Analyser mon CV",
+          description: "Je peux le lire maintenant, pour mieux choisir tes offres.",
+          ctaLabel: "Lire mon CV",
           tone: "focus",
         };
       }
 
       return {
         eyebrow: DEFAULT_EYEBROW,
-        title: "Ajoute ton CV, ça change tout pour la suite.",
-        description: "Je m'en sers pour comprendre ton parcours et repérer les offres qui te ressemblent vraiment, pas juste des mots-clés qui correspondent.",
-        ctaLabel: "Téléverser mon CV",
+        title: "Ajoute ton CV une fois, il sert partout.",
+        description: "Je m'en sers pour choisir tes offres et préparer tes candidatures.",
+        ctaLabel: "Ajouter mon CV",
         tone: "focus",
       };
 
@@ -83,8 +83,8 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         return {
           eyebrow: DEFAULT_EYEBROW,
         title: "Tes alertes sont prêtes.",
-          description: "Il ne manque qu'un pass pour que je commence à surveiller les offres pour toi.",
-          ctaLabel: "Voir les pass disponibles",
+          description: "Active-les, et tes offres arrivent chaque matin. C'est gratuit.",
+          ctaLabel: "Recevoir mes offres",
           tone: "neutral",
         };
       }
@@ -92,8 +92,8 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
       if (preset.mode === "onboarding") {
         return {
           eyebrow: DEFAULT_EYEBROW,
-        title: "Active tes alertes, je surveille la suite pour toi.",
-        description: "Elles sont prêtes à repérer les nouvelles offres pendant que tu avances sur le reste.",
+        title: "Active tes alertes, je cherche pour toi.",
+        description: "Les nouvelles offres t'arrivent chaque matin par e-mail.",
           ctaLabel: "Voir mes alertes prêtes",
           tone: "focus",
         };
@@ -101,8 +101,8 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
 
       return {
         eyebrow: DEFAULT_EYEBROW,
-        title: "Tes alertes surveillent les offres pour toi.",
-        description: "Plus une alerte est précise, plus vite je peux te prévenir quand une offre qui te correspond sort.",
+        title: "Je cherche déjà pour toi.",
+        description: "Plus ton alerte est précise, plus les offres te ressemblent.",
         ctaLabel: "Créer une alerte",
         tone: "neutral",
       };
@@ -111,8 +111,8 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
       if (preset.mode === "needs_cv") {
         return {
           eyebrow: DEFAULT_EYEBROW,
-          title: "Il me manque une info importante.",
-          description: "Ajoute ton CV, ça m'aide à distinguer les offres vraiment proches de ton objectif.",
+          title: "Il me manque ton CV.",
+          description: "Avec lui, je choisis mieux tes offres.",
           ctaLabel: "Ajouter mon CV",
           tone: "focus",
         };
@@ -122,17 +122,17 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         return {
           eyebrow: DEFAULT_EYEBROW,
           title: "Ces offres sont proches de ta recherche.",
-          description: "Avec une alerte plus précise, je peux faire remonter ce qui compte vraiment pour toi.",
-          ctaLabel: "Ajuster mes alertes",
+          description: "Précise ton alerte, et j'en trouve de plus proches.",
+          ctaLabel: "Changer mes alertes",
           tone: "neutral",
         };
       }
 
       return {
         eyebrow: DEFAULT_EYEBROW,
-        title: "Tes offres se précisent. On peut encore mieux cibler.",
-        description: "Quelques ajustements de profil suffisent souvent à faire remonter les offres les plus adaptées.",
-        ctaLabel: "Ajuster mon profil",
+        title: "Tes offres se rapprochent. On peut faire mieux.",
+        description: "Complète ton profil, et je trie mieux.",
+        ctaLabel: "Compléter mon profil",
         tone: "neutral",
       };
   }

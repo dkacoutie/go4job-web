@@ -13,20 +13,20 @@ export default function ThanksPage() {
     const isOk = status !== "error";
 
     let title = "Merci";
-    let message = "Ton retour a bien été pris en compte.";
+    let message = "C'est noté.";
 
     if (!isOk) {
       title = "Oups";
-      message = "Une erreur est survenue. Tu peux fermer cette page.";
+      message = "Ta réponse n'est pas passée. Touche encore le lien dans l'e-mail.";
     } else if (reason === "already_used") {
       title = "Merci";
-      message = "Ce lien a déjà été utilisé, mais ton retour est déjà enregistré.";
+      message = "Ta réponse était déjà enregistrée.";
     } else if (action === "up") {
       title = "Merci";
-      message = "Super. On utilise ton retour pour améliorer les offres recommandées.";
+      message = "J'en chercherai d'autres comme celle-là.";
     } else if (action === "down") {
       title = "Merci";
-      message = "Merci. Ton retour nous aide à filtrer les offres moins pertinentes.";
+      message = "J'éviterai les offres de ce genre.";
     }
 
     return { title, message };
@@ -35,7 +35,7 @@ export default function ThanksPage() {
   return (
     <div className="thanks-shell">
       <div className="thanks-card">
-        <div className="thanks-kicker">Feedback JobRadar</div>
+        <div className="thanks-kicker">Ton avis</div>
         <h1>{data.title}</h1>
         <p className="thanks-message">{data.message}</p>
 

@@ -13,7 +13,7 @@ import { markDigestSeen } from "./lib/digestSeen";
 import { cleanJobTitle } from "./lib/publicJobFormat";
 import "./JobRadarDigestsPage.css";
 
-const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
 function locationText(item: JobRadarDigestItem) {
   const company = cleanJobTitle(item.title, item.company_name).company;
@@ -120,7 +120,7 @@ export default function JobRadarDigestDetailPage() {
       ) : !run ? (
         <EmptyState
           title="Envoi introuvable"
-          description="Cette sélection n'existe pas ou n'est pas accessible avec ton compte."
+          description="Cet envoi n'existe plus, ou il est lié à un autre compte."
           primaryAction={{ label: "Voir mes alertes reçues", to: "/jobradar/digests" }}
           tone="info"
         />

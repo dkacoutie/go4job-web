@@ -23,7 +23,7 @@ import { useEffect } from "react";
 const SITE_URL = "https://jobradar.go4jobapp.com";
 const DEFAULT_TITLE = "JobRadar";
 const DEFAULT_DESCRIPTION =
-  "Les offres d'emploi en Côte d'Ivoire, réunies chaque jour. JobRadar te prévient quand une offre te correspond.";
+  "Les offres d'emploi en Côte d'Ivoire, en France et ailleurs, réunies chaque matin. Tu les lis et tu postules gratuitement.";
 // Image de partage par defaut (17/12/2026) : sans elle, une page partagee sur
 // WhatsApp ou Facebook sortait sans visuel quand la page ne passait pas `image`.
 const DEFAULT_IMAGE = `${SITE_URL}/partage/1-lancement.png`;

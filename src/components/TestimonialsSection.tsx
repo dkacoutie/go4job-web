@@ -61,7 +61,7 @@ export default function TestimonialsSection() {
   return (
     <section className="testimonials-section" aria-labelledby="testimonials-heading">
       <div className="testimonials-header">
-        <h2 id="testimonials-heading">Ce que disent nos utilisateurs</h2>
+        <h2 id="testimonials-heading">Ce qu'ils disent de JobRadar</h2>
         {stats && stats.average_rating !== null && (
           <div className="testimonials-summary">
             <Stars rating={stats.average_rating} />

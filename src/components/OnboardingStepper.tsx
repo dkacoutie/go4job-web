@@ -25,7 +25,7 @@ export default function OnboardingStepper({
     <div className={`onbStepper${compact ? " onbStepper--compact" : ""}`}>
       {showSummary && (
         <div className="onbStepper__summary">
-          <div className="onbStepper__summaryLabel">Parcours JobRadar</div>
+          <div className="onbStepper__summaryLabel">Tes étapes</div>
           <div className="onbStepper__summaryProgress">
             Étape {currentIndex + 1} sur {totalSteps}
           </div>

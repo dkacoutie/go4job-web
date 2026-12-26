@@ -83,10 +83,10 @@ export default function ContactPage() {
       email: form.email.trim()
         ? isEmailValid
           ? null
-          : "Email invalide"
-        : "Email requis",
-      subject: form.subject ? null : "Sujet requis",
-      message: trimmedMessage.length >= 10 ? null : "Message trop court (10 caractères minimum)",
+          : "Il manque quelque chose dans cette adresse, par exemple le @."
+        : "Écris ton adresse, pour qu'on puisse te répondre.",
+      subject: form.subject ? null : "Choisis un sujet.",
+      message: trimmedMessage.length >= 10 ? null : "Écris une phrase de plus.",
       honey: null,
     };
     setErrors(nextErrors);
@@ -156,19 +156,19 @@ export default function ContactPage() {
     <div className="app-container contact-shell">
       <div className="contact-header">
         <h1>Écris-nous</h1>
-        <p>Notre équipe répond sous 24h ouvrées.</p>
-        <span>Pour une réponse plus rapide, passe par WhatsApp.</span>
+        <p>L'équipe te répond sous 24 h, les jours ouvrés.</p>
+        <span>Sur WhatsApp, c'est souvent plus rapide.</span>
       </div>
 
       <div className="contact-grid">
         <section className="contact-card contact-form" aria-labelledby="contact-form-title">
           <h2 id="contact-form-title">Envoyer un message</h2>
           <p className="contact-intro">
-            Explique ta demande en quelques lignes. On te répond par e-mail.
+            Dis-nous ce qui se passe, avec le lien de la page si tu l'as.
           </p>
           <form className="contact-form__body" onSubmit={handleSubmit} aria-live="polite">
             <label className="contact-label">
-              Nom complet <span className="contact-optional">(optionnel, recommandé)</span>
+              Ton nom <span className="contact-optional">(facultatif)</span>
               <input
                 className="contact-input"
                 type="text"
@@ -180,7 +180,7 @@ export default function ContactPage() {
             </label>
 
             <label className="contact-label">
-              Email *
+              Ton e-mail
               <input
                 className={`contact-input ${errors.email ? "is-error" : ""}`}
                 type="email"
@@ -194,7 +194,7 @@ export default function ContactPage() {
             </label>
 
             <label className="contact-label">
-              Sujet *
+              Sujet
               <select
                 className={`contact-input ${errors.subject ? "is-error" : ""}`}
                 name="subject"
@@ -212,7 +212,7 @@ export default function ContactPage() {
             </label>
 
             <label className="contact-label">
-              Message *
+              Ton message
               <textarea
                 className={`contact-input contact-textarea ${errors.message ? "is-error" : ""}`}
                 name="message"
@@ -237,13 +237,13 @@ export default function ContactPage() {
             />
 
             <button className="contact-btn" type="submit" disabled={submitting}>
-              {submitting ? "Envoi..." : "Envoyer le message"}
+              {submitting ? "Envoi…" : "Envoyer le message"}
             </button>
 
             {status === "success" && (
               <div className="contact-success" role="status">
                 <div className="contact-success__title">Merci ! Ton message est bien parti.</div>
-                <div className="contact-success__text">Réponse sous 24h ouvrées.</div>
+                <div className="contact-success__text">On te répond par e-mail sous 24 h, les jours ouvrés.</div>
                 <a className="contact-whatsappBtn" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">
                   Écrire sur WhatsApp
                 </a>
@@ -254,7 +254,7 @@ export default function ContactPage() {
               <div className="contact-errorBox" role="status">
                 <div className="contact-errorBox__title">Ton message n’est pas parti.</div>
                 <div className="contact-errorBox__text">
-                  {serverError || "Réessaie dans quelques instants."}
+                  {serverError || "Réessaie dans une minute."}
                 </div>
                 <div className="contact-errorBox__actions">
                   <button className="contact-btn" type="submit" disabled={submitting}>
@@ -271,18 +271,18 @@ export default function ContactPage() {
 
         <aside className="contact-side">
           <section className="contact-card contact-whatsapp">
-            <div className="contact-whatsapp__badge">Support WhatsApp</div>
-            <h2>Support WhatsApp</h2>
-            <p>Réponse plus rapide. Idéal pour les urgences et questions courtes.</p>
+            <div className="contact-whatsapp__badge">WhatsApp</div>
+            <h2>Écris-nous sur WhatsApp</h2>
+            <p>Pour une question courte ou pressée.</p>
             <a className="contact-whatsapp__cta" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">
               Écrire sur WhatsApp
             </a>
-            <span className="contact-whatsapp__note">Réponse sous 24h ouvrées (souvent plus rapide).</span>
+            <span className="contact-whatsapp__note">Réponse sous 24 h, souvent plus tôt.</span>
           </section>
 
           <section className="contact-card contact-email">
-            <h3>Email</h3>
-            <p>Pour un suivi détaillé, écris-nous par e-mail.</p>
+            <h3>E-mail</h3>
+            <p>Pour envoyer une pièce jointe.</p>
             <a className="contact-email__link" href={`mailto:${CONTACT_EMAIL}`}>
               {CONTACT_EMAIL}
             </a>

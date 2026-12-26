@@ -67,7 +67,7 @@ export default function ConsentBanner() {
     <div className="consentBanner" role="dialog" aria-live="polite" aria-label="Préférences cookies">
       <div className="consentBanner__inner">
         <p className="consentBanner__text">
-          Avec ton accord, on mesure les visites et nos publicités (Google Analytics, Meta Pixel).{" "}
+          Tu acceptes qu'on compte les visites et l'effet de nos publicités (Google, Meta) ?{" "}
           <Link to="/privacy">En savoir plus</Link>
         </p>
         <div className="consentBanner__actions">

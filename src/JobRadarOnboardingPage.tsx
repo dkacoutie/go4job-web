@@ -95,13 +95,13 @@ const BEFORE_PURCHASE_STEPS: Array<Exclude<JobRadarOnboardingStep, "done" | "com
 ];
 
 const STEP_HELPER_TEXT: Record<Exclude<JobRadarOnboardingStep, "done">, string> = {
-  profile: "Réponse rapide, modifiable plus tard.",
-  preferences: "JobRadar prépare ton profil de recherche, que tu peux ajuster librement.",
-  preview: "Un premier aperçu des offres qui te correspondent.",
+  profile: "Tu pourras changer d'avis plus tard.",
+  preferences: "J'ai préparé ta recherche. Change ce que tu veux.",
+  preview: "Voici de premières offres pour toi.",
   unlock: "Facultatif : tu peux continuer gratuitement.",
-  "complete-profile": "Derniers réglages avant des offres plus précises.",
-  cv: "Un import maintenant rend les offres plus précises ensuite.",
-  alerts: "Tes alertes complètent ta recherche.",
+  "complete-profile": "Encore quelques lignes et on y est.",
+  cv: "Avec ton CV, je choisis mieux tes offres.",
+  alerts: "Tes offres viennent à toi, par e-mail.",
 };
 
 function normalizeText(input: string) {
@@ -238,13 +238,13 @@ function buildPreviewInfo(job: PreviewJob, params: { role: string; keywords: str
     const country = params.countries.find((code) => hay.includes(normalizeText(getCountryLabel(code))));
     if (country) {
       score += 1;
-      reasons.push(`La zone ${getCountryLabel(country)} est alignée.`);
+      reasons.push(`Elle est dans le pays que tu as choisi : ${getCountryLabel(country)}.`);
     }
   }
   const sector = params.sectors.find((item) => hay.includes(normalizeText(item.split("&")[0] ?? item)));
   if (sector) {
     score += 1;
-    reasons.push(`Le secteur ${sector} renforce la pertinence de cette offre.`);
+    reasons.push(`Elle est dans ton secteur : ${sector}.`);
   }
   if (!reasons.length) reasons.push("Cette offre ressemble aux postes que tu cherches.");
   return { score, reasons: reasons.slice(0, 2) };
@@ -318,20 +318,20 @@ function buildPreviewLocationReason(job: PreviewJob, kind: PreviewCardKind) {
 
   if (remote.includes("remote")) {
     return kind === "match"
-      ? "Le mode télétravail correspond à ce que tu recherches."
-      : "Le télétravail rend cette piste plus simple à explorer.";
+      ? "C'est du télétravail, comme tu le voulais."
+      : "Tu peux y travailler à distance.";
   }
 
   if (remote.includes("hybrid") || remote.includes("hybride")) {
     return kind === "match"
-      ? "Le mode de travail correspond à ce que tu recherches."
-      : "Le mode de travail reste compatible avec tes critères.";
+      ? "La façon de travailler est celle que tu cherches."
+      : "La façon de travailler peut te convenir.";
   }
 
   if (location) {
     return kind === "match"
-      ? "La localisation correspond à la zone que tu vises."
-      : "Cette offre correspond à l'ouverture géographique que tu as indiquée.";
+      ? "Elle est là où tu cherches."
+      : "Elle est dans un pays que tu acceptes.";
   }
 
   return null;
@@ -345,27 +345,27 @@ function buildPreviewEmploymentReason(job: PreviewJob, employmentTypes: Employme
     {
       type: "cdi",
       tests: [" cdi ", "permanent", "long term", "full time"],
-      reason: "Le format du poste va dans le sens de ce que tu recherches.",
+      reason: "C'est le type de contrat que tu cherches.",
     },
     {
       type: "contract",
       tests: [" cdd ", "contract", "mission", "fixed term", "consultant"],
-      reason: "Le format mission reste compatible avec tes critères.",
+      reason: "C'est une mission, tu as dit que ça t'allait.",
     },
     {
       type: "internship",
       tests: ["stage", "internship", "intern ", "alternance", "trainee"],
-      reason: "Le format correspond au type d’opportunités que tu peux viser.",
+      reason: "Ce type de contrat peut te convenir.",
     },
     {
       type: "freelance",
       tests: ["freelance", "contractor", "consultant independant"],
-      reason: "Le format freelance correspond à ce que tu cherches.",
+      reason: "C'est du freelance, comme tu le voulais.",
     },
     {
       type: "part-time",
       tests: ["part time", "part-time", "temps partiel"],
-      reason: "Le rythme du poste semble compatible avec tes critères.",
+      reason: "L'horaire peut te convenir.",
     },
   ];
 
@@ -379,10 +379,10 @@ function buildPreviewEmploymentReason(job: PreviewJob, employmentTypes: Employme
 
 function buildPreviewQualityLabel(kind: PreviewCardKind, score: number) {
   if (kind === "match") {
-    return score >= PREVIEW_TRUE_MATCH_HIGH_CONFIDENCE_SCORE ? "Bien ciblee" : "A regarder";
+    return score >= PREVIEW_TRUE_MATCH_HIGH_CONFIDENCE_SCORE ? "Pour toi" : "À regarder";
   }
 
-  return score >= PREVIEW_NEARBY_MIN_SCORE + 8 ? "A explorer" : "Piste possible";
+  return score >= PREVIEW_NEARBY_MIN_SCORE + 8 ? "À regarder" : "Peut-être";
 }
 
 function buildPreviewExperienceReason(job: PreviewJob, experienceLevel: ExperienceLevel, kind: PreviewCardKind) {
@@ -391,21 +391,21 @@ function buildPreviewExperienceReason(job: PreviewJob, experienceLevel: Experien
 
   if (experienceLevel === "senior" || experienceLevel === "executive") {
     if ((min != null && min >= 5) || previewTitleHasAny(job, ["senior", "lead", "head", "director", "principal"])) {
-      return "Le niveau du poste paraît cohérent avec ton expérience.";
+      return "Le niveau demandé ressemble au tien.";
     }
   }
 
   if (experienceLevel === "intermediate") {
     if ((min != null && min <= 5 && (max == null || max >= 3)) || !previewTitleHasAny(job, ["intern", "junior", "head", "director"])) {
       return kind === "match"
-        ? "Cette offre semble bien correspondre à un profil de ton niveau."
-        : "Le niveau de responsabilité paraît assez proche de ton profil.";
+        ? "Le niveau demandé ressemble au tien."
+        : "Les responsabilités ressemblent à celles que tu as eues.";
     }
   }
 
   if (experienceLevel === "junior" || experienceLevel === "starter") {
     if ((max != null && max <= 3) || previewTitleHasAny(job, ["junior", "intern", "stage", "trainee", "assistant"])) {
-      return "Le niveau du poste reste compatible avec ton expérience actuelle.";
+      return "Ton expérience peut suffire pour ce poste.";
     }
   }
 
@@ -445,19 +445,19 @@ function buildPreviewReasons(
     add(
       params.desiredRole
         ? params.kind === "match"
-          ? "Le poste reste proche du type de rôle que tu recherches."
-          : "Cette offre se rapproche de la fonction que tu sembles viser."
+          ? "Le poste ressemble à celui que tu cherches."
+          : "Le poste ressemble à celui que tu cherches."
         : params.kind === "match"
-        ? "Le rôle proposé reste proche de l’objectif que tu as défini."
-        : "Cette piste reste dans une logique proche de ton objectif."
+        ? "Le poste ressemble à celui que tu cherches."
+        : "Le poste est proche de ton métier."
     );
   }
 
   if (matchedAlertKeyword) {
     add(
       params.kind === "match"
-        ? "L'intitulé et le contenu restent proches de ce que tu recherches."
-        : "Cette piste reste proche des thèmes que tu sembles viser."
+        ? "Le titre et les missions ressemblent à ta recherche."
+        : "Le sujet est proche de ta recherche."
     );
   }
 
@@ -471,28 +471,28 @@ function buildPreviewReasons(
   if (matchedCvSignal && params.hasCv) {
     add(
       params.kind === "match"
-        ? "Ton profil rend cette offre plus intéressante pour toi."
-        : "Ton profil donne déjà un peu plus de poids à cette piste."
+        ? "Elle va bien avec ton profil."
+        : "Elle va assez bien avec ton profil."
     );
   }
 
   if (!params.hasCv && (scored.why.cv.length > 0 || scored.skillsQuality.points_awarded > 0)) {
     add(
       params.kind === "match"
-        ? "Ton profil peut encore être affiné pour confirmer ce type d'offre."
-        : "Cette piste est proche, mais ton profil peut encore être affiné."
+        ? "Complète ton profil pour savoir si elle te va."
+        : "Elle est proche. Complète ton profil pour en être sûr."
     );
   }
 
   if (params.kind === "match" && params.desiredRole && reasons.length < 2) {
-    add("Le rôle proposé reste proche de ton objectif.");
+    add("Le poste ressemble à celui que tu cherches.");
   }
 
   if (!reasons.length) {
     add(
       params.kind === "match"
-        ? "Cette offre paraît globalement proche de ton objectif."
-        : "Cette piste peut valoir le détour pendant que ta recherche se précise."
+        ? "Cette offre ressemble à ta recherche."
+        : "Elle peut valoir un coup d'œil."
     );
   }
 
@@ -728,7 +728,7 @@ export default function JobRadarOnboardingPage() {
         console.error("Failed to load JobRadar preview teasers", error);
         setPreviewMode("nearby");
         setPreviewCards([]);
-        setPreviewError("Impossible de charger tes premières offres pour le moment. Réessaie dans un instant.");
+        setPreviewError("Tes premières offres ne s'affichent pas. Réessaie dans une minute.");
       } finally {
         if (active) setPreviewLoading(false);
       }
@@ -742,26 +742,26 @@ export default function JobRadarOnboardingPage() {
   const previewContent = useMemo(() => {
     if (previewMode === "match") {
       return {
-        eyebrow: "Premières recommandations",
-        title: "Ces offres semblent déjà bien alignées avec ton projet.",
+        eyebrow: "Tes premières offres",
+        title: "Ces offres ressemblent à ce que tu cherches.",
         body:
-          "On voit déjà une bonne correspondance entre le métier visé, tes informations et les opportunités proposées. En continuant, JobRadar pourra élargir et rendre cette sélection plus utile.",
-        chips: ["Métier visé pris en compte", "Informations prises en compte", "Offres complètes et gratuites"],
-        emptyTitle: "JobRadar affine encore la première sélection.",
+          "Elles correspondent à ton métier et à tes pays. Continue, et j'en trouverai d'autres.",
+        chips: ["Ton métier", "Tes pays et ton niveau", "Lecture gratuite, en entier"],
+        emptyTitle: "Je n'ai pas encore trouvé assez d'offres pour toi.",
         emptyBody:
-          "Ton objectif est clair, mais il n'y a pas encore assez d'offres solides à te montrer. Complète ton profil pour voir des résultats plus proches de ta recherche.",
+          "Il y en a peu pour ce métier en ce moment. Garde ton alerte : je t'écris quand une offre sort.",
       };
     }
 
     return {
       eyebrow: "Offres proches",
-      title: "Voici quelques opportunités proches pour démarrer.",
+      title: "Voici des offres proches pour commencer.",
       body:
-        "Ton profil donne déjà une direction, mais il manque encore quelques informations pour afficher des offres vraiment ciblées. Ajoute ton CV, active tes alertes et ajuste tes critères pour obtenir des recommandations plus précises.",
-      chips: ["Ajoute ton CV", "Active tes alertes", "Ajuste tes critères"],
-      emptyTitle: "Le ciblage démarre, mais reste encore léger.",
+        "Pour en voir de plus proches, ajoute ton CV ou change les mots de ta recherche.",
+      chips: ["Ajoute ton CV", "Active tes alertes", "Change ta recherche"],
+      emptyTitle: "Je n'ai pas encore grand-chose pour toi.",
       emptyBody:
-        "Complète ton profil, ajoute ton CV et précise tes critères pour faire remonter des offres plus utiles dès la prochaine étape.",
+        "Ajoute ton CV et précise ton métier : je pourrai mieux chercher.",
     };
   }, [previewMode]);
   const preferencesAdvisor = useMemo(() => getJobRadarAdvisorCopy({ key: "onboarding-preferences" }), []);
@@ -807,7 +807,7 @@ export default function JobRadarOnboardingPage() {
 
   async function saveProfile() {
     if (!desiredRole.trim() || !countryCodes.length || !experienceLevel || !employmentTypes.length) {
-      pushToast({ kind: "error", title: "Profil incomplet", message: "Renseigne les 4 champs avant de continuer." });
+      pushToast({ kind: "error", title: "Profil incomplet", message: "Il reste des cases vides. Remplis les quatre pour continuer." });
       return;
     }
 
@@ -912,30 +912,30 @@ export default function JobRadarOnboardingPage() {
     <Panel>
       <div className="jrOnbFormGrid">
         <label className="jrOnbField">
-          Poste recherché
+          Quel poste cherches-tu ?
           <input className="jrOnbInput" value={desiredRole} onChange={(e) => setDesiredRole(e.target.value)} placeholder="Ex. assistant comptable, menuisier, pilote de ligne, géologue…" list="jr-metiers-onboarding" autoComplete="off" />
           <datalist id="jr-metiers-onboarding">
             {metierSuggestions.suggestions.map((metier) => (
               <option key={metier} value={metier} />
             ))}
           </datalist>
-          <small className="jrOnbFieldHint">Écris simplement le métier ou le poste que tu veux trouver.</small>
+          <small className="jrOnbFieldHint">Écris-le comme tu le dirais à un ami.</small>
         </label>
         <label className="jrOnbField">
-          Dans quel pays ou quelle zone veux-tu chercher ?
+          Dans quel pays cherches-tu ?
           <select className="jrOnbInput" value={countryCodes[0] ?? ""} onChange={(e) => setCountryCodes(e.target.value ? [e.target.value] : [])}>
-            <option value="">Choisir une zone</option>
+            <option value="">Choisis un pays</option>
             {ONBOARDING_COUNTRY_OPTIONS.map((option) => (
               <option key={option.code} value={option.code}>
                 {option.label}
               </option>
             ))}
           </select>
-          <small className="jrOnbFieldHint">Tu peux choisir ton pays, l’Europe, l’Afrique ou les offres à distance selon ton objectif.</small>
+          <small className="jrOnbFieldHint">Tu peux aussi choisir tous les pays, ou le travail à distance.</small>
         </label>
         <div className="jrOnbField">
-          Quel est ton niveau d’expérience ?
-          <small className="jrOnbFieldHint">Cela aide JobRadar à éviter les offres trop juniors ou trop avancées.</small>
+          Combien d'expérience as-tu ?
+          <small className="jrOnbFieldHint">Comme ça, je ne t'envoie pas de postes trop débutants ou trop élevés.</small>
           <div className="jrOnbChoices">
             {EXPERIENCE_LEVEL_OPTIONS.map((option) => (
               <button key={option.value} type="button" className={`jrOnbChoice ${experienceLevel === option.value ? "is-active" : ""}`} onClick={() => setExperienceLevel(option.value)}>
@@ -946,8 +946,8 @@ export default function JobRadarOnboardingPage() {
           </div>
         </div>
         <div className="jrOnbField">
-          Quel type de poste veux-tu ?
-          <small className="jrOnbFieldHint">CDI, CDD, stage, indépendant, télétravail… choisis ce qui correspond à ta recherche.</small>
+          Quel contrat cherches-tu ?
+          <small className="jrOnbFieldHint">Tu peux en choisir plusieurs.</small>
           <div className="jrOnbPills">
             {EMPLOYMENT_TYPE_OPTIONS.map((option) => {
               const active = employmentTypes.includes(option.value);
@@ -982,25 +982,25 @@ export default function JobRadarOnboardingPage() {
       <JobRadarAdvisor
         {...preferencesAdvisor}
         cta={{
-          label: "Voir mes offres et activer mon alerte gratuite",
+          label: "Voir et recevoir mes offres",
           onClick: () => void savePreferences(false),
         }}
       />
 
       <div className="jrOnbSignalRow">
         <span className="jrOnbSignalChip">Poste : {desiredRole || "À préciser"}</span>
-        <span className="jrOnbSignalChip">Zone : {geographyLabel}</span>
+        <span className="jrOnbSignalChip">Pays : {geographyLabel}</span>
         <span className="jrOnbSignalChip">Niveau : {experienceLabel}</span>
-        {workModes.length > 0 ? <span className="jrOnbSignalChip">Mode : {workModes.map(getWorkModeLabel).join(" · ")}</span> : null}
+        {workModes.length > 0 ? <span className="jrOnbSignalChip">Façon de travailler : {workModes.map(getWorkModeLabel).join(" · ")}</span> : null}
       </div>
 
       <div className="jrOnbPersonalBlock">
         <div className="jrOnbPersonalBlock__header">
           <div>
-            <div className="jrOnbDrafts__eyebrow">Mots-clés suggérés</div>
-            <h2>Déjà remplis pour démarrer plus vite</h2>
+            <div className="jrOnbDrafts__eyebrow">Mots de ta recherche</div>
+            <h2>Déjà remplis pour toi</h2>
           </div>
-          <p>Tu peux en retirer, en garder, ou en ajouter un si tu veux affiner davantage.</p>
+          <p>Retire ceux qui ne vont pas, ajoute les tiens.</p>
         </div>
 
         <div className="jrOnbPills">
@@ -1013,7 +1013,7 @@ export default function JobRadarOnboardingPage() {
 
         <div className="jrOnbKeywordComposer">
           <label className="jrOnbField jrOnbField--compact">
-            Ajouter un mot-clé
+            Ajouter un mot
             <div className="jrOnbKeywordRow">
               <input
                 className="jrOnbInput"
@@ -1049,7 +1049,7 @@ export default function JobRadarOnboardingPage() {
 
       <div className="jrOnbFormGrid jrOnbFormGrid--balanced">
         <div className="jrOnbField">
-          Modes de travail
+          Façon de travailler
           <div className="jrOnbPills">
             {WORK_MODE_OPTIONS.map((option) => {
               const active = workModes.includes(option.value);
@@ -1070,7 +1070,7 @@ export default function JobRadarOnboardingPage() {
         </div>
 
         <div className="jrOnbField">
-          Secteurs suggérés
+          Secteurs
           <div className="jrOnbPills jrOnbPills--suggested">
             {suggestedSectors.map((sector) => {
               const active = sectors.includes(sector);
@@ -1119,10 +1119,10 @@ export default function JobRadarOnboardingPage() {
     <div className="jrOnbDrafts">
       <div className="jrOnbDrafts__header">
         <div>
-          <div className="jrOnbDrafts__eyebrow">Alertes préparées</div>
-          <h2>Deux alertes déjà prêtes pour ta recherche</h2>
+          <div className="jrOnbDrafts__eyebrow">Tes alertes</div>
+          <h2>J'ai préparé deux alertes pour toi</h2>
         </div>
-        <p>Tu peux les garder telles quelles, ajuster leur fréquence, ou en retirer une si elle t'intéresse moins.</p>
+        <p>Garde les deux, ou retire celle qui ne t'intéresse pas.</p>
       </div>
 
       <div className="jrOnbAlertGrid">
@@ -1138,8 +1138,8 @@ export default function JobRadarOnboardingPage() {
               </button>
             </div>
             <div className="jrOnbAlertCard__meta">
-              <span>Zone : {draft.countries == null || draft.countries.includes(ALL_COUNTRIES_CODE) ? "Tous pays" : buildCountrySelectionLabel(draft.countries)}</span>
-              <span>Fréquence : {draft.frequency === "weekly" ? "Chaque semaine" : draft.frequency === "instant" ? "Dès qu’une offre arrive" : "Quotidien"}</span>
+              <span>Pays : {draft.countries == null || draft.countries.includes(ALL_COUNTRIES_CODE) ? "Tous pays" : buildCountrySelectionLabel(draft.countries)}</span>
+              <span>Fréquence : {draft.frequency === "weekly" ? "Chaque semaine" : "Chaque matin"}</span>
             </div>
             <div className="jrOnbPills jrOnbPills--dense">
               {draft.keywords.map((keyword) => (
@@ -1151,9 +1151,9 @@ export default function JobRadarOnboardingPage() {
             <label className="jrOnbField jrOnbField--compact">
               Fréquence
               <select className="jrOnbInput" value={draft.frequency} onChange={(e) => updateAlertDraft(draft.id, { frequency: e.target.value as OnboardingAlertDraft["frequency"] })}>
-                <option value="daily">Quotidien</option>
+                <option value="daily">Chaque matin</option>
                 <option value="weekly">Chaque semaine</option>
-                <option value="instant">Dès qu’une offre arrive</option>
+                
               </select>
             </label>
           </article>
@@ -1165,10 +1165,10 @@ export default function JobRadarOnboardingPage() {
   const previewStep = (
     <Panel>
       {previewLoading ? (
-        <div className="jrOnbState">Préparation de tes premières offres...</div>
+        <div className="jrOnbState">Je cherche tes premières offres…</div>
       ) : !previewLoading && previewError ? (
         <div className="jrOnbValuePanel jrOnbValuePanel--soft">
-          <h2>L'aperçu n'a pas pu être chargé.</h2>
+          <h2>Tes offres ne s'affichent pas.</h2>
           <p>{previewError}</p>
           <div className="jrOnbActions">
             <button className="btn btnGhost" type="button" onClick={() => setPreviewReloadKey((prev) => prev + 1)}>
@@ -1181,7 +1181,7 @@ export default function JobRadarOnboardingPage() {
           {onboarding.alertsCount > 0 && (
             <div className="jrOnbValuePanel jrOnbValuePanel--soft">
               <h2>Ton alerte est active.</h2>
-              <p>Tu recevras par e-mail les offres qui correspondent à ces critères, gratuitement, dès maintenant.</p>
+              <p>Les nouvelles offres t'arrivent par e-mail le matin, gratuitement.</p>
             </div>
           )}
           <JobRadarAdvisor
@@ -1195,7 +1195,7 @@ export default function JobRadarOnboardingPage() {
                   }
                 : onboarding.hasCv
                 ? {
-                    label: previewAdvisor.ctaLabel ?? "Ajuster mes critères",
+                    label: previewAdvisor.ctaLabel ?? "Changer ma recherche",
                     onClick: () => setSearchParams({ step: "preferences" }),
                   }
                 : {
@@ -1222,17 +1222,17 @@ export default function JobRadarOnboardingPage() {
               <div className="jrOnbJobCard__top">
                 <div>
                   <h3>{card.job.title ?? "Offre JobRadar"}</h3>
-                  <p>{[card.job.company_name, card.job.location ?? card.job.country].filter(Boolean).join(" • ") || "Nouvelle opportunité"}</p>
+                  <p>{[card.job.company_name, card.job.location ?? card.job.country].filter(Boolean).join(" • ") || "Nouvelle offre"}</p>
                 </div>
                 <div className="jrOnbJobCard__meta">
                   <span className={`jrOnbJobCard__badge ${card.kind === "nearby" ? "is-nearby" : "is-match"}`}>
-                    {card.kind === "match" ? "Bien alignée" : "Offre proche"}
+                    {card.kind === "match" ? "Pour toi" : "Offre proche"}
                   </span>
                   <span className="jrOnbJobCard__score">{buildPreviewQualityLabel(card.kind, card.score)}</span>
                 </div>
               </div>
               <div className="jrOnbJobCard__why">
-                <div className="jrOnbJobCard__whyTitle">Pourquoi cette offre t’est proposée</div>
+                <div className="jrOnbJobCard__whyTitle">Pourquoi je te la montre</div>
                 <ul>{card.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               </div>
               <div className="jrOnbJobCard__actions">
@@ -1254,9 +1254,9 @@ export default function JobRadarOnboardingPage() {
               <h2>{previewContent.emptyTitle}</h2>
               <p>{previewContent.emptyBody}</p>
               <div className="jrOnbValuePanel__chips">
-                <span>Offres actives uniquement</span>
-                <span>Offres mieux adaptées à ton profil et à tes critères</span>
-                <span>Alertes prêtes dès activation</span>
+                <span>Offres encore ouvertes</span>
+                <span>Choisies pour ton métier</span>
+                <span>Alerte prête</span>
               </div>
             </div>
           )}
@@ -1268,7 +1268,7 @@ export default function JobRadarOnboardingPage() {
           Voir les pass JobRadar
         </button>
         <button className="btn btnGhost" type="button" onClick={() => setSearchParams({ step: "preferences" })}>
-          Ajuster mes critères
+          Changer ma recherche
         </button>
       </div>
     </Panel>
@@ -1278,7 +1278,7 @@ export default function JobRadarOnboardingPage() {
       {onboarding.alertsCount > 0 && (
         <div className="jrOnbValuePanel jrOnbValuePanel--soft">
           <h2>Ton alerte gratuite est déjà active.</h2>
-          <p>Tu reçois déjà par e-mail les offres qui correspondent à tes critères. Ce qui suit est une amélioration, pas une condition pour continuer à en profiter.</p>
+          <p>Tu reçois déjà tes offres par e-mail. Ce qui suit est facultatif.</p>
         </div>
       )}
       <div className="jrOnbBenefitGrid">
@@ -1324,8 +1324,8 @@ export default function JobRadarOnboardingPage() {
     <Panel>
       <div className="jrOnbChecklist">
         <div className={`jrOnbChecklist__item ${onboarding.profile?.full_name ? "is-done" : ""}`}>Nom complet</div>
-        <div className={`jrOnbChecklist__item ${onboarding.profile?.location ? "is-done" : ""}`}>Localisation</div>
-        <div className={`jrOnbChecklist__item ${onboarding.profile?.headline ? "is-done" : ""}`}>Compétences / titre</div>
+        <div className={`jrOnbChecklist__item ${onboarding.profile?.location ? "is-done" : ""}`}>Ville</div>
+        <div className={`jrOnbChecklist__item ${onboarding.profile?.headline ? "is-done" : ""}`}>Ce que tu sais faire</div>
         <div className={`jrOnbChecklist__item ${onboarding.profileCompletionReady ? "is-done" : ""}`}>Expérience ou CV</div>
       </div>
       <div className="jrOnbActions">
@@ -1344,16 +1344,16 @@ export default function JobRadarOnboardingPage() {
   const cvStep = (
     <Panel>
       <div className="jrOnbValueCard">
-        <strong>{onboarding.hasCv ? "CV déjà présent" : "Pas encore de CV détecté"}</strong>
+        <strong>{onboarding.hasCv ? "CV déjà présent" : "Pas encore de CV"}</strong>
         <span>
           {onboarding.hasCv
-            ? "Ton CV est prêt. On peut passer à l'activation des alertes."
-            : "Importe-le maintenant pour obtenir des offres mieux ciblées et accélérer les recommandations."}
+            ? "Ton CV est là. Il reste ton alerte."
+            : "Ajoute-le une fois : je m'en sers pour choisir tes offres et préparer tes candidatures."}
         </span>
       </div>
       <div className="jrOnbActions">
         <button className="btn btnPrimary" type="button" onClick={() => navigate("/me/cv?flow=onboarding")}>
-          {onboarding.hasCv ? "Vérifier mon CV" : "Importer mon CV"}
+          {onboarding.hasCv ? "Vérifier mon CV" : "Ajouter mon CV"}
         </button>
         {onboarding.hasCv && (
           <button className="btn btnGhost" type="button" onClick={() => setSearchParams({ step: "alerts" })}>
@@ -1374,8 +1374,8 @@ export default function JobRadarOnboardingPage() {
         </strong>
         <span>
           {onboarding.alertsCount > 0
-            ? "Parfait. Tu peux maintenant retrouver tes offres au quotidien."
-            : "Tes alertes préparées t'attendent. Active-en une ou crée la tienne, puis ouvre tes offres au quotidien."}
+            ? "C'est prêt. Tes offres arrivent chaque matin."
+            : "Active une alerte pour recevoir tes offres le matin."}
         </span>
       </div>
       <div className="jrOnbActions">
@@ -1413,13 +1413,11 @@ export default function JobRadarOnboardingPage() {
             {preferencesStep}
             {alertDraftsBlock}
             <p className="jrOnbConsentNote">
-              En continuant, une première alerte gratuite est activée avec ces critères : tu recevras par e-mail
-              les offres qui correspondent. Tu pourras la modifier ou la désactiver à tout moment depuis la page
-              Alertes.
+              En continuant, tu actives une alerte gratuite : les nouvelles offres t'arrivent par e-mail. Tu la modifies ou tu l'arrêtes quand tu veux, dans Mes alertes.
             </p>
             <div className="jrOnbActions jrOnbActions--standalone">
               <button className="btn btnPrimary" type="button" onClick={() => void savePreferences(false)} disabled={onboarding.saving}>
-                Voir mes offres et activer mon alerte gratuite
+                Voir et recevoir mes offres
               </button>
               <button className="btn btnGhost" type="button" onClick={() => void savePreferences(true)} disabled={onboarding.saving}>
                 Passer pour l'instant

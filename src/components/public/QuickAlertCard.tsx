@@ -55,12 +55,11 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
             {variant === "hero"
               ? "Reçois ces offres chaque matin, gratuitement"
               : place.startsWith("offre_")
-                ? "Ne rate plus une offre comme celle-ci"
-                : "Ne rate plus une offre comme celles-ci"}
+                ? "Reçois les offres comme celle-ci"
+                : "Reçois les nouvelles offres comme celles-ci"}
           </p>
           <p className="qaCard__text">
-            Dis-moi ton métier : chaque matin, je t'envoie par e-mail les nouvelles offres{where}. C'est gratuit,
-            et tu arrêtes quand tu veux.
+            Dis-moi ton métier. Je t'envoie les nouvelles offres{where} par e-mail, le matin.
           </p>
         </div>
       </div>
@@ -89,10 +88,10 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
           ))}
         </datalist>
         <button type="submit" className="btn btnPrimary qaCard__btn">
-          Créer mon alerte gratuite
+          Recevoir ces offres
         </button>
       </form>
-      <p className="qaCard__foot">Ensuite, ton e-mail ou ton compte Google suffit. Aucun paiement.</p>
+      <p className="qaCard__foot">Gratuit. Tu arrêtes quand tu veux.</p>
     </section>
   );
 }

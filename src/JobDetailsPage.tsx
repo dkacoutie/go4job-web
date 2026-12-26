@@ -230,7 +230,7 @@ export default function JobDetailsPage() {
   const { session, loading } = useSession();
   const { hasAccess, isLoadingPass } = usePass();
   const allowPremium = hasAccess && !isLoadingPass;
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
   const DETAILS_GATE_MESSAGE = "Choisis un pass pour accéder à l’offre complète.";
   const userId = session?.user?.id ?? null;
 
@@ -459,7 +459,7 @@ export default function JobDetailsPage() {
     }
 
     if (!applyLink) {
-      setErrorMsg("Le lien de candidature n’est pas disponible pour cette offre.");
+      setErrorMsg("Cette offre n'a pas de lien pour postuler.");
       return;
     }
 
@@ -589,7 +589,7 @@ export default function JobDetailsPage() {
       });
       if (error) throw error;
       if (data?.ok) {
-        setAiMsg("Génération lancée.");
+        setAiMsg("C'est parti.");
       } else {
         setAiMsg(GENERIC_SERVER_ERROR);
       }
@@ -606,7 +606,7 @@ export default function JobDetailsPage() {
     if (desc.aiOk) {
       return (
         <span className="chip jd-src jd-srcAi">
-          Description générée par IA
+          Description complétée par Ama (IA)
         </span>
       );
     }
@@ -637,7 +637,7 @@ export default function JobDetailsPage() {
           onClick={markSubmitted}
           title="Confirmer que tu as envoyé ta candidature"
         >
-          Confirmer que j’ai postulé
+          J’ai postulé
         </button>
 
         {app && (
@@ -684,7 +684,7 @@ export default function JobDetailsPage() {
               </button>
               {srcUrl && (
                 <a className="btn btnGhost" href={srcUrl} target="_blank" rel="noopener noreferrer">
-                  Ouvrir la source
+                  Voir l'annonce d'origine
                 </a>
               )}
             </div>
@@ -746,12 +746,12 @@ export default function JobDetailsPage() {
                 {descBadge()}
                 {desc.scrapedOk && job.desc_updated_at && (
                   <span className="jd-dateSmall">
-                    Mis à jour: {new Date(job.desc_updated_at).toLocaleDateString("fr-FR")}
+                    Mis à jour le {new Date(job.desc_updated_at).toLocaleDateString("fr-FR")}
                   </span>
                 )}
                 {!desc.scrapedOk && desc.aiOk && job.ai_description_updated_at && (
                   <span className="jd-dateSmall">
-                    Générée: {new Date(job.ai_description_updated_at).toLocaleDateString("fr-FR")}
+                    Complétée le {new Date(job.ai_description_updated_at).toLocaleDateString("fr-FR")}
                   </span>
                 )}
               </div>
@@ -770,13 +770,13 @@ export default function JobDetailsPage() {
                 ) : (
                   <div className="jd-noDesc">
                     <div>
-                      <span className="jd-muted">Description en cours de génération...</span>
+                      <span className="jd-muted">J'écris la description…</span>
                       <div className="jd-genNote">
-                        La description sera enrichie automatiquement si le site source ne fournit pas assez de détails.
+                        Le site d'origine donne peu de détails. Je peux compléter la description.
                       </div>
                     </div>
                     <button className="btn btnPrimary jd-applyBtn" onClick={generateNow} disabled={aiBusy}>
-                      {aiBusy ? "Génération..." : "Générer maintenant"}
+                      {aiBusy ? "Génération..." : "Compléter la description"}
                     </button>
                     {aiMsg && <div className="jd-aiMsg">{aiMsg}</div>}
                   </div>
@@ -800,7 +800,7 @@ export default function JobDetailsPage() {
 
               {!desc.scrapedOk && !desc.aiOk && applyLink && (
                 <a className="btn btnGhost jd-sourceBtn" href={applyLink} target="_blank" rel="noreferrer">
-                  Voir l'offre source
+                  Voir l'annonce d'origine
                 </a>
               )}
             </div>

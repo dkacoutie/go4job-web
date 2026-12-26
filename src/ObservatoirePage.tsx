@@ -86,9 +86,7 @@ export default function ObservatoirePage() {
     <div className="app-narrow observatoire">
       <h1>Observatoire de l'emploi</h1>
       <p className="observatoire__lead">
-        Des statistiques calculées à partir des offres suivies par JobRadar, mises à jour chaque jour.
-        Pas un sondage, pas une estimation externe : ce sont les offres réellement présentes dans notre
-        catalogue au jour le jour.
+        Qui recrute, pour quel contrat, et combien c'est payé. Ces chiffres viennent des offres ouvertes sur JobRadar et changent chaque jour.
       </p>
 
       <nav className="observatoire__marketTabs" aria-label="Choisir un marché">
@@ -107,14 +105,14 @@ export default function ObservatoirePage() {
 
       {error && (
         <p className="observatoire__error">
-          Les statistiques ne sont pas disponibles pour le moment. Réessaie dans quelques instants, ou{" "}
+          Les chiffres ne s'affichent pas. Réessaie dans une minute, ou{" "}
           <Link to="/offres">consulte les offres</Link> directement.
         </p>
       )}
 
       {!error && snapshot === null && (
         <div className="observatoire__skeleton" aria-busy="true">
-          Chargement des statistiques…
+          Je compte les offres…
         </div>
       )}
 
@@ -123,7 +121,7 @@ export default function ObservatoirePage() {
           <div className="observatoire__headline">
             <div className="observatoire__stat">
               <span className="observatoire__statValue">{formatCount(snapshot.total_active)}</span>
-              <span className="observatoire__statLabel">offres actives{market !== "GLOBAL" ? ` · ${marketConfig.label}` : ""}</span>
+              <span className="observatoire__statLabel">offres ouvertes{market !== "GLOBAL" ? ` · ${marketConfig.label}` : ""}</span>
             </div>
             <div className="observatoire__stat">
               <span className="observatoire__statValue">{formatCount(snapshot.new_last_7d)}</span>

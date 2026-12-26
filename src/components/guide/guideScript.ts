@@ -4,6 +4,7 @@
 // Pour modifier une reponse, changer le texte du noeud. Pour ajouter un
 // sujet, ajouter un noeud et, si besoin, une regle dans INTENTS.
 
+import { visitorCountry } from "../../lib/publicCountries";
 import { GUIDE_NAME, FEATURED_PRICE_LINE, whatsappLink, whatsappOffersLink } from "../../lib/jobradarVoice";
 
 export type GuideReply = {
@@ -25,6 +26,10 @@ export type GuideNode = {
 
 const ALERTS_PATH = "/jobradar/alerts";
 
+// Une ville du pays du visiteur ; aucune quand on ne connaît pas son pays.
+const CITY = visitorCountry()?.cities[0] ?? null;
+const CITY_REPLY: GuideReply[] = CITY ? [{ label: `À ${CITY}`, search: CITY.toLowerCase() }] : [];
+
 export const NODES: Record<string, GuideNode> = {
   welcome: {
     text: `Salut ! Moi c'est ${GUIDE_NAME}, l'assistante automatique de JobRadar. Tu cherches quoi aujourd'hui ?`,
@@ -41,13 +46,13 @@ export const NODES: Record<string, GuideNode> = {
       { label: "Chercher une offre", next: "askJob" },
       { label: "Éviter les arnaques", next: "scam" },
       { label: "Mon CV", next: "cv" },
-      { label: "Être prévenu des offres", next: "alerts" },
+      { label: "Suivre la chaîne par e-mail", next: "alerts" },
     ],
   },
   askJob: {
     text: "Écris-moi le poste ou le métier, avec la ville si tu veux. Par exemple « comptable » ou « stage marketing ». Je te montre ce qui est ouvert.",
     replies: [
-      { label: "À Abidjan", search: "abidjan" },
+      ...CITY_REPLY,
       { label: "Commercial", search: "commercial" },
       { label: "Informatique", search: "informatique" },
     ],
@@ -56,8 +61,8 @@ export const NODES: Record<string, GuideNode> = {
     text: "Tape un métier ou une ville dans la barre de recherche. Si tu préfères, écris-le ici et je cherche pour toi.",
     replies: [
       { label: "Les stages", search: "stage" },
-      { label: "À Abidjan", search: "abidjan" },
-      { label: "Les offres sur WhatsApp", href: whatsappOffersLink() },
+      ...CITY_REPLY,
+      { label: "La chaîne WhatsApp", href: whatsappOffersLink() },
     ],
   },
   job: {
@@ -83,16 +88,16 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   alerts: {
-    text: "Avec un compte gratuit, tu crées une alerte : un métier, une ville, et on t'écrit par e-mail quand une offre sort. Tu peux aussi suivre les offres du jour sur WhatsApp.",
+    text: "Donne-moi ton métier et ton pays : les nouvelles offres t'arrivent par e-mail, le matin. C'est gratuit.",
     replies: [
-      { label: "Créer mon alerte", to: ALERTS_PATH },
-      { label: "Les offres sur WhatsApp", href: whatsappOffersLink() },
+      { label: "Recevoir mes offres", to: ALERTS_PATH },
+      { label: "La chaîne WhatsApp", href: whatsappOffersLink() },
     ],
   },
   whatsapp: {
-    text: "On partage une sélection des nouvelles offres de Côte d'Ivoire sur notre chaîne WhatsApp. Ça consomme très peu de données.",
+    text: "Sur notre chaîne WhatsApp, on partage des offres de Côte d'Ivoire plusieurs fois par semaine. Ça consomme peu de données.",
     replies: [
-      { label: "Recevoir les offres", href: whatsappOffersLink() },
+      { label: "Suivre la chaîne", href: whatsappOffersLink() },
       { label: "Autre chose", next: "menu" },
     ],
   },
@@ -120,7 +125,7 @@ export const NODES: Record<string, GuideNode> = {
     ],
   },
   services: {
-    text: "Ici, tu trouves les services payants de JobRadar. Les offres, elles, restent gratuites pour tout le monde.",
+    text: "Les offres sont gratuites pour tout le monde. Le reste est là si tu veux un coup de main.",
     replies: [
       { label: "Améliorer mon CV", next: "cv" },
       { label: "Je recrute", next: "recruiter" },

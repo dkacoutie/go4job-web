@@ -87,21 +87,21 @@ export const JOBRADAR_FLOW_STEPS: JobRadarFlowStep[] = [
     label: "Quel poste recherches-tu ?",
     eyebrow: "Étape 1",
     description:
-      "Indique le poste que tu vises. JobRadar s’en servira pour te montrer des offres plus adaptées. Tu pourras modifier ce choix plus tard.",
+      "Je m'en sers pour choisir tes offres. Tu pourras le changer plus tard.",
     phase: "before_purchase",
   },
   {
     key: "preferences",
-    label: "Critères",
+    label: "Ta recherche",
     eyebrow: "Étape 2",
-    description: "Ajoute quelques détails pour construire ton profil de recherche, sans long formulaire.",
+    description: "Quelques détails, et je sais quoi chercher pour toi.",
     phase: "before_purchase",
   },
   {
     key: "preview",
     label: "Premières offres",
     eyebrow: "Étape 3",
-    description: "Découvre immédiatement la valeur de JobRadar avec une sélection guidée.",
+    description: "Voici ce que j'ai déjà trouvé pour toi.",
     phase: "before_purchase",
   },
   {
@@ -113,29 +113,29 @@ export const JOBRADAR_FLOW_STEPS: JobRadarFlowStep[] = [
   },
   {
     key: "complete-profile",
-    label: "Profil complet",
+    label: "Ton profil",
     eyebrow: "Étape 5",
-    description: "Finalise ton profil pour rendre les recommandations plus fiables.",
+    description: "Complète ton profil pour que je choisisse mieux tes offres.",
     phase: "after_purchase",
   },
   {
     key: "cv",
-    label: "Import CV",
+    label: "Ton CV",
     eyebrow: "Étape 6",
-    description: "Ajoute ton CV pour améliorer automatiquement les offres recommandées.",
+    description: "Ajoute ton CV une fois. Je m'en sers pour tes offres et tes candidatures.",
     phase: "after_purchase",
   },
   {
     key: "alerts",
     label: "Alertes",
     eyebrow: "Étape 7",
-    description: "Active tes alertes pour recevoir des offres utiles plus régulièrement.",
+    description: "Reçois les nouvelles offres par e-mail, le matin.",
     phase: "after_purchase",
   },
 ];
 
 export const ONBOARDING_COUNTRY_OPTIONS = [
-  { code: "ALL", label: "Tous pays / toutes zones" },
+  { code: "ALL", label: "Tous les pays" },
   { code: "CI", label: "Côte d'Ivoire" },
   { code: "SN", label: "Sénégal" },
   { code: "BF", label: "Burkina Faso" },
@@ -150,15 +150,15 @@ export const ONBOARDING_COUNTRY_OPTIONS = [
   { code: "CA", label: "Canada" },
   { code: "US", label: "États-Unis" },
   { code: "GB", label: "Royaume-Uni" },
-  { code: "REMOTE", label: "Télétravail international" },
+  { code: "REMOTE", label: "Télétravail, tous pays" },
 ] as const;
 
 export const EXPERIENCE_LEVEL_OPTIONS: Array<{ value: ExperienceLevel; label: string; hint: string }> = [
-  { value: "starter", label: "Débutant", hint: "0 à 1 an, premier poste ou reconversion." },
+  { value: "starter", label: "Débutant", hint: "Premier poste, ou nouveau métier." },
   { value: "junior", label: "Junior", hint: "1 à 3 ans d'expérience." },
-  { value: "intermediate", label: "Intermédiaire", hint: "3 à 6 ans, déjà autonome." },
-  { value: "senior", label: "Senior", hint: "6 ans et plus, expertise confirmée." },
-  { value: "executive", label: "Lead / Manager", hint: "Management, coordination d’équipe ou responsabilité de projet." },
+  { value: "intermediate", label: "Intermédiaire", hint: "3 à 6 ans d'expérience." },
+  { value: "senior", label: "Senior", hint: "Plus de 6 ans d'expérience." },
+  { value: "executive", label: "Lead / Manager", hint: "Tu diriges une équipe ou un projet." },
 ];
 
 export const EMPLOYMENT_TYPE_OPTIONS: Array<{ value: EmploymentType; label: string }> = [
@@ -184,7 +184,7 @@ export const SECTOR_OPTIONS = [
   "RH & Administration",
   "ONG & Développement",
   "Santé",
-  "Education",
+  "Éducation",
   "Industrie & Supply",
 ] as const;
 
@@ -376,7 +376,7 @@ export function isAfterPurchaseStep(step: JobRadarOnboardingStep) {
 }
 
 export function getCountryLabel(code: string) {
-  if (code === "ALL") return "Tous pays / toutes zones";
+  if (code === "ALL") return "Tous les pays";
   return ONBOARDING_COUNTRY_OPTIONS.find((item) => item.code === code)?.label ?? code;
 }
 

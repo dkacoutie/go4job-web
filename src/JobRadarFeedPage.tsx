@@ -177,7 +177,7 @@ function normalizeText(input: string) {
 }
 
 function getRelevanceLabel(score: number) {
-  if (score >= 70) return "Très pertinent";
+  if (score >= 70) return "Très proche";
   if (score >= 50) return "Pour toi";
   return "À explorer";
 }
@@ -469,7 +469,7 @@ function buildWhyReasons(params: {
 
   if (reasons.length < 2 && params.geoRemote.considered && params.geoRemote.points_awarded > 0) {
     const loc = pickLocationLabel(params.job);
-    add(fitReason("Compatible avec ta recherche de postes en", loc));
+    add(fitReason("Tu cherches des postes en", loc));
   }
 
   if (reasons.length < 2) {
@@ -479,21 +479,21 @@ function buildWhyReasons(params: {
 
   if (reasons.length < 2 && params.expOk) {
     const func = collapseSpaces(params.job.title ?? "");
-    add(fitReason("Missions cohérentes avec ton expérience", func || null));
+    add(fitReason("Des missions que tu connais", func || null));
   }
 
   const roleFamily = params.why.details?.breakdown?.role_family;
   if (reasons.length < 2 && roleFamily?.relation === "match") {
-    add("Même famille métier que ta cible");
+    add("Proche de ton métier");
   }
 
   const domain = params.why.details?.breakdown?.domain;
   if (reasons.length < 2 && domain?.job_domain && domain.profile_domains?.includes(domain.job_domain)) {
-    add("Secteur aligné avec ton profil");
+    add("Dans ton secteur");
   }
 
   if (!reasons.length) {
-    add("Profil compatible avec cette offre");
+    add("Peut t'aller");
   }
 
   return reasons.slice(0, 2);
@@ -851,7 +851,7 @@ export default function JobRadarFeedPage() {
   const feedMountedAtRef = useRef(typeof performance !== "undefined" ? performance.now() : 0);
   const firstCardsLoggedRef = useRef(false);
   const startingPremiumLabel = getStartingPremiumLabel(paymentMarket.resolution.market);
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
   const FEED_PREVIEW_LIMIT = 4;
   const FEED_GATE_MESSAGE =
@@ -1744,7 +1744,7 @@ export default function JobRadarFeedPage() {
         });
         pushToast({
           kind: "success",
-          title: "Offre sauvegardée",
+          title: "Offre gardée",
           message: "Retrouve-la dans ta liste “À postuler”.",
         });
         setSavedHint(true);
@@ -1752,7 +1752,7 @@ export default function JobRadarFeedPage() {
       } catch {
         const msg = GENERIC_SERVER_ERROR;
         setErrorMsg(msg);
-        pushToast({ kind: "error", title: "Impossible de sauvegarder l’offre", message: msg });
+        pushToast({ kind: "error", title: "Offre pas gardée", message: msg });
       } finally {
         setAddingJobId(null);
       }
@@ -1841,9 +1841,9 @@ export default function JobRadarFeedPage() {
       return;
     }
     if (!hasActiveSearchCriteria || alertSaveBusy) {
-      const message = "Ajoute une recherche, un pays, un contrat ou un mode de travail avant de créer une alerte.";
-      setAlertNotice({ kind: "error", title: "Aucun critère défini", message });
-      pushToast({ kind: "error", title: "Aucun critère défini", message });
+      const message = "Écris d'abord un métier ou choisis un pays.";
+      setAlertNotice({ kind: "error", title: "Il manque ta recherche", message });
+      pushToast({ kind: "error", title: "Il manque ta recherche", message });
       return;
     }
 
@@ -1879,9 +1879,9 @@ export default function JobRadarFeedPage() {
 
       if (allowPremium && activeRows.length >= 3) {
         const existing = activeRows.slice(0, 3).map((alert) => alert.name).filter(Boolean).join(", ");
-        const message = `Tu as déjà 3 alertes actives. Pour ajouter celle-ci, désactive une alerte existante.${existing ? ` Alertes actives : ${existing}.` : ""}`;
-        setAlertNotice({ kind: "info", title: "Limite atteinte", message });
-        pushToast({ kind: "info", title: "Limite atteinte", message: "Désactive une alerte existante pour ajouter celle-ci." });
+        const message = `Tu as déjà 3 alertes. Mets-en une en pause pour ajouter celle-ci.${existing ? ` Alertes actives : ${existing}.` : ""}`;
+        setAlertNotice({ kind: "info", title: "Déjà 3 alertes", message });
+        pushToast({ kind: "info", title: "Déjà 3 alertes", message: "Mets une alerte en pause pour ajouter celle-ci." });
         return;
       }
 
@@ -1911,14 +1911,14 @@ export default function JobRadarFeedPage() {
         setAlerts((prev) => [created, ...prev.filter((alert) => alert.id !== created.id)]);
       }
 
-      const message = "Tu recevras les nouvelles offres correspondant à cette recherche par e-mail.";
+      const message = "Les nouvelles offres de cette recherche t'arrivent par e-mail, le matin.";
       setAlertNotice({ kind: "success", title: "Alerte créée", message });
       pushToast({ kind: "success", title: "Alerte créée", message });
     } catch {
       const message = GENERIC_SERVER_ERROR;
       setErrorMsg(message);
-      setAlertNotice({ kind: "error", title: "Création impossible", message });
-      pushToast({ kind: "error", title: "Création impossible", message });
+      setAlertNotice({ kind: "error", title: "Alerte pas créée", message });
+      pushToast({ kind: "error", title: "Alerte pas créée", message });
     } finally {
       setAlertSaveBusy(false);
     }
@@ -2388,7 +2388,7 @@ export default function JobRadarFeedPage() {
                     trackJobRadarEvent("match_mode_select", { mode: "strict", forYouCount, exploreCount });
                   }}
                   disabled={busy || forYouCount === 0}
-                  title="Offres les plus pertinentes pour toi"
+                  title="Les offres les plus proches de toi"
                   aria-pressed={effectiveMatchMode === "strict"}
                 >
                   Pour toi ({forYouCount})
@@ -2404,7 +2404,7 @@ export default function JobRadarFeedPage() {
                   trackJobRadarEvent("match_mode_select", { mode: "large", forYouCount, exploreCount });
                 }}
                 disabled={busy}
-                title="Explorer les offres du moment"
+                title="Toutes les offres"
                 aria-pressed={effectiveMatchMode === "large"}
               >
                 {exploreTabLabel} ({exploreCount})
@@ -2413,7 +2413,7 @@ export default function JobRadarFeedPage() {
             )}
 
             <button className="jrBtn jrBtnOutline" onClick={load} disabled={busy} type="button">
-              {busy ? "Chargement…" : "Rafraîchir"}
+              {busy ? "Chargement…" : "Actualiser"}
             </button>
           </div>
 
@@ -2481,7 +2481,7 @@ export default function JobRadarFeedPage() {
                 }}
                 disabled={alertSaveBusy || busy}
               >
-                Effacer les critères
+                Tout effacer
               </button>
             </div>
           )}
@@ -2504,7 +2504,7 @@ export default function JobRadarFeedPage() {
                 onClick={() => setOnlyVeryRelevant((v) => !v)}
                 disabled={busy}
               >
-                Uniquement très pertinent
+                Seulement les plus proches
               </button>
             </div>
           )}
@@ -2524,7 +2524,7 @@ export default function JobRadarFeedPage() {
               secondaryAction={
                 shadowUi.profileMode === "alerts_only" || shadowUi.profileMode === "cold_start"
                   ? {
-                      label: shadowUi.profileMode === "alerts_only" ? "Explorer les offres" : "Voir les offres récentes",
+                      label: shadowUi.profileMode === "alerts_only" ? "Voir les offres" : "Voir les offres récentes",
                       onClick: () => {
                         setHasUserSelectedMode(true);
                         setMatchMode("large");
@@ -2549,8 +2549,8 @@ export default function JobRadarFeedPage() {
               feedAdvisorMode === "needs_cv"
                 ? { label: feedAdvisor.ctaLabel ?? "Ajouter mon CV", to: "/me/cv" }
                 : feedAdvisorMode === "needs_alerts"
-                ? { label: feedAdvisor.ctaLabel ?? "Ajuster mes alertes", to: "/jobradar/alerts" }
-                : { label: feedAdvisor.ctaLabel ?? "Ajuster mon profil", to: "/profile" }
+                ? { label: feedAdvisor.ctaLabel ?? "Changer mes alertes", to: "/jobradar/alerts" }
+                : { label: feedAdvisor.ctaLabel ?? "Compléter mon profil", to: "/profile" }
             }
           />
         )}
@@ -2559,7 +2559,7 @@ export default function JobRadarFeedPage() {
           <div className="jr-error">
             <div className="jr-errorText">{errorMsg}</div>
             <button className="jrBtn jrBtnGhost" onClick={load} type="button">
-              Recharger les offres
+              Réessayer
             </button>
           </div>
         )}
@@ -2570,12 +2570,12 @@ export default function JobRadarFeedPage() {
               title={alertNotice.title}
               message={alertNotice.message}
               primaryAction={
-                alertNotice.title === "Limite atteinte"
+                alertNotice.title === "Déjà 3 alertes"
                   ? { label: "Gérer mes alertes", to: "/jobradar/alerts" }
                   : { label: "OK", onClick: () => setAlertNotice(null) }
               }
               secondaryAction={
-                alertNotice.title === "Limite atteinte"
+                alertNotice.title === "Déjà 3 alertes"
                   ? { label: "Continuer la recherche", onClick: () => setAlertNotice(null) }
                   : undefined
               }
@@ -2587,7 +2587,7 @@ export default function JobRadarFeedPage() {
         {topNotice === "tip" && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
-              title="Astuce JobRadar"
+              title="Une astuce"
               message="Touche « Garder pour plus tard » sur une offre : tu la retrouves ensuite dans Mes candidatures."
               primaryAction={{ label: "Compris", onClick: () => setShowTip(false) }}
               tone="info"
@@ -2598,10 +2598,10 @@ export default function JobRadarFeedPage() {
         {shadowUi.showStrictTab && matchMode === "strict" && onlyVeryRelevant && forYouCount > 0 && topCount === 0 && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
-              title="Aucune offre très adaptée aujourd’hui"
-              message="On a trouvé des offres “Pour toi”, mais aucune ne ressort encore parmi les offres les plus adaptées en mode strict."
+              title="Rien de très proche aujourd'hui"
+              message="J'ai quand même des offres qui peuvent t'aller."
               primaryAction={{
-                label: "Voir Pour toi",
+                label: "Voir ces offres",
                 onClick: () => {
                   setOnlyVeryRelevant(false);
                   setShowTopMatchHelp(false);
@@ -2616,10 +2616,9 @@ export default function JobRadarFeedPage() {
             />
             {showTopMatchHelp && (
               <div className="jr-topMatchPanel" role="note" aria-live="polite">
-                <div className="jr-topMatchPanelTitle">Comment cette sélection est-elle construite ?</div>
+                <div className="jr-topMatchPanelTitle">Comment je choisis ces offres ?</div>
                 <div className="jr-topMatchPanelText">
-                  JobRadar met en avant les offres les plus proches de ton profil et de tes critères. Tu peux élargir
-                  la sélection pour découvrir plus d’opportunités.
+                  Je regarde ton métier, tes pays et ton CV, puis je mets les plus proches en premier.
                 </div>
                 <div className="jr-topMatchPanelActions">
                   <button
@@ -2642,10 +2641,10 @@ export default function JobRadarFeedPage() {
         {shadowUi.showStrictTab && matchMode === "strict" && onlyVeryRelevant && forYouCount > 0 && forYouRows.length === 0 && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
-              title="Aucune offre très pertinente"
-              message="Désactive le filtre pour voir plus d’offres adaptées."
+              title="Rien de très proche"
+              message="Retire le filtre pour en voir plus."
               primaryAction={{
-                label: "Désactiver le filtre",
+                label: "Retirer le filtre",
                 onClick: () => setOnlyVeryRelevant(false),
               }}
               tone="info"
@@ -2656,10 +2655,10 @@ export default function JobRadarFeedPage() {
         {topNotice === "saved" && (
           <div style={{ marginTop: 12 }}>
             <NextStepCard
-              title="Offre sauvegardée dans À postuler"
-              message="Retrouve cette offre dans ta liste pour organiser tes candidatures."
+              title="Offre gardée dans À postuler"
+              message="Elle t'attend dans Mes candidatures."
               primaryAction={{ label: "Voir ma liste", to: "/jobradar/applications" }}
-              secondaryAction={{ label: "Continuer à explorer", onClick: () => setSavedHint(false) }}
+              secondaryAction={{ label: "Continuer à chercher", onClick: () => setSavedHint(false) }}
               tone="success"
             />
           </div>
@@ -2675,19 +2674,19 @@ export default function JobRadarFeedPage() {
         ) : alerts.length === 0 && !shadowUi.suppressNoAlertsEmptyState ? (
           <EmptyState
             title="Commence par ton alerte"
-            description="Choisis ton métier et tes pays. JobRadar te montre ici les offres qui te correspondent et t’envoie les nouvelles par e-mail."
+            description="Dis-moi ton métier et tes pays. Tes offres s'affichent ici, et les nouvelles t'arrivent par e-mail."
             primaryAction={{ label: "Créer mon alerte", to: "/jobradar/alerts" }}
-            secondaryAction={{ label: "Voir mon parcours", to: "/" }}
+            secondaryAction={{ label: "Voir mes étapes", to: "/" }}
             tone="info"
           />
         ) : displayed.length === 0 ? (
           showNoSearchResultsState ? (
             <>
               <EmptyState
-                title="Aucune offre trouvée pour cette recherche"
-                description="Essaie un autre mot-clé, un autre pays, ou efface les critères pour revenir à toutes les offres."
+                title="Rien pour cette recherche"
+                description="Essaie un mot plus court ou un autre pays."
                 primaryAction={{
-                  label: "Effacer les critères",
+                  label: "Tout effacer",
                   onClick: () => {
                     setQ("");
                     setCountryFilter("");
@@ -2695,7 +2694,7 @@ export default function JobRadarFeedPage() {
                     setWorkModeFilter("");
                   },
                 }}
-                secondaryAction={{ label: "Recharger les offres", onClick: () => load() }}
+                secondaryAction={{ label: "Réessayer", onClick: () => load() }}
                 tone="info"
               />
 
@@ -2704,12 +2703,11 @@ export default function JobRadarFeedPage() {
               {widenedCandidates.length > 0 && !widenedAccepted && !widenedDismissed && (
                 <div className="jr-widenOffer" role="group" aria-label="Élargir la recherche">
                   <div className="jr-widenOfferText">
-                    {widenedCandidates.length} offre{widenedCandidates.length > 1 ? "s" : ""} correspondent
-                    partiellement à ta recherche. Les voir quand même&nbsp;?
+                    {widenedCandidates.length} offre{widenedCandidates.length > 1 ? "s" : ""} ressemblent un peu à ta recherche. Les voir quand même&nbsp;?
                   </div>
                   <div className="jr-widenOfferActions">
                     <button type="button" className="jrBtn jrBtnPrimary" onClick={acceptWidenedResults}>
-                      Voir ces résultats élargis
+                      Oui, les voir
                     </button>
                     <button type="button" className="jrBtn jrBtnGhost" onClick={declineWidenedResults}>
                       Non merci
@@ -2719,9 +2717,9 @@ export default function JobRadarFeedPage() {
               )}
 
               {widenedAccepted && widenedCandidates.length > 0 && (
-                <div className="jr-widenResults" aria-label="Résultats élargis">
+                <div className="jr-widenResults" aria-label="Offres un peu plus loin">
                   <div className="jr-widenResultsLabel">
-                    Résultats élargis : en dehors de tes critères stricts, non enregistrés dans ton alerte
+                    Offres un peu plus loin de ta recherche (ton alerte ne change pas)
                   </div>
                   <div className="jr-grid">
                     {widenedCandidates.map((job, index) => {
@@ -2752,7 +2750,7 @@ export default function JobRadarFeedPage() {
                               />
                               <div className="jr-title">{cleanJobTitle(job.title, job.company_name).title}</div>
                             </div>
-                            <span className="jr-score jr-scoreWidened">Résultat élargi</span>
+                            <span className="jr-score jr-scoreWidened">Un peu plus loin</span>
                           </div>
                           <div className="jr-meta">
                             <span className="jr-company">{cleanJobTitle(job.title, job.company_name).company ?? "Entreprise non indiquée"}</span>
@@ -2769,37 +2767,37 @@ export default function JobRadarFeedPage() {
             </>
           ) : showNoPreciseMatchState ? (
             <EmptyState
-              title="Aucune offre très proche de tes critères pour l’instant"
-              description="Essaie d’élargir tes critères ou consulte toutes les offres."
+              title="Rien de très proche pour l'instant"
+              description="Change ta recherche, ou regarde toutes les offres."
               primaryAction={{
-                label: "Consulter toutes les offres",
+                label: "Voir toutes les offres",
                 onClick: () => {
                   setHasUserSelectedMode(true);
                   setMatchMode("large");
                   scrollToResults();
                 },
               }}
-              secondaryAction={{ label: "Élargir mes critères", to: "/jobradar/profile" }}
+              secondaryAction={{ label: "Changer ma recherche", to: "/jobradar/profile" }}
               tone="info"
             />
           ) : shadowUi.profileMode === "alerts_only" ? (
             <EmptyState
-              title="Tes alertes ne suffisent pas encore pour personnaliser les offres"
-              description="Indique le poste que tu cherches : JobRadar triera les offres selon ton projet."
-              primaryAction={{ label: "Indiquer le poste que je cherche", to: "/profile" }}
+              title="Quel poste cherches-tu ?"
+              description="Dis-le-moi, et je trie les offres pour toi."
+              primaryAction={{ label: "Écrire mon poste", to: "/profile" }}
               secondaryAction={{
-                label: "Rafraîchir",
+                label: "Actualiser",
                 onClick: () => load(),
               }}
               tone="neutral"
             />
           ) : shadowUi.profileMode === "cv_only" ? (
             <EmptyState
-              title="Peu d’offres ressortent encore de ton CV"
-              description="Tes compétences donnent déjà une bonne base, mais ajouter un rôle cible aidera à mieux prioriser les offres."
-              primaryAction={{ label: "Ajouter un rôle cible", to: "/jobradar/profile" }}
+              title="Ton CV ne me suffit pas encore"
+              description="Dis-moi aussi quel poste tu vises, et je trie mieux."
+              primaryAction={{ label: "Écrire mon poste", to: "/jobradar/profile" }}
               secondaryAction={{
-                label: "Explorer les offres",
+                label: "Voir les offres",
                 onClick: () => {
                   setHasUserSelectedMode(true);
                   setMatchMode("large");
@@ -2810,11 +2808,11 @@ export default function JobRadarFeedPage() {
             />
           ) : shadowUi.profileMode === "cold_start" ? (
             <EmptyState
-              title="Complète ton profil pour débloquer de meilleures recommandations"
-              description="Pour l’instant, on préfère ne montrer que les opportunités les plus lisibles. Ajoute quelques informations pour aller plus loin."
+              title="Complète ton profil"
+              description="Avec ta ville et ton expérience, je trouverai mieux."
               primaryAction={{ label: "Compléter le profil", to: "/jobradar/profile" }}
               secondaryAction={{
-                label: "Rafraîchir",
+                label: "Actualiser",
                 onClick: () => load(),
               }}
               tone="neutral"
@@ -2822,10 +2820,10 @@ export default function JobRadarFeedPage() {
           ) : (
             <EmptyState
               title="Aucune offre pour tes alertes aujourd’hui"
-              description="On n’a rien trouvé pour tes alertes aujourd’hui. Tu peux élargir tes critères ou explorer les offres du moment."
-              primaryAction={{ label: "Recharger les offres", onClick: () => load() }}
+              description="Je continue de chercher. En attendant, regarde les offres ouvertes."
+              primaryAction={{ label: "Réessayer", onClick: () => load() }}
               secondaryAction={{
-                label: "Explorer plus d’opportunités",
+                label: "Voir toutes les offres",
                 onClick: () => {
                   setHasUserSelectedMode(true);
                   setMatchMode("large");
@@ -2848,11 +2846,11 @@ export default function JobRadarFeedPage() {
                 const matchesAlertCountry = jobMatchesAlertCountryScope(job);
                 const analysisPending = !job.description;
                 const relevanceLabel = analysisPending
-                  ? "Analyse en cours"
+                  ? "Un instant"
                   : !matchesAlertCountry && !countryFilters.length
                   ? "À explorer"
                   : isTopMatch
-                  ? "Très adaptée"
+                  ? "Très proche"
                   : getRelevanceLabel(p);
                 const scoreClass = isTopMatch
                   ? "jr-score jr-scoreStrong"
@@ -2908,7 +2906,7 @@ export default function JobRadarFeedPage() {
                     </div>
 
                     <div className="jr-whyBox">
-                      <div className="jr-whyTitle">Pourquoi cette offre ?</div>
+                      <div className="jr-whyTitle">Pourquoi je te la montre</div>
                       <ul className="jr-whyList">
                         {whyReasons.map((reason) => (
                           <li key={reason}>{reason}</li>
@@ -2969,10 +2967,10 @@ export default function JobRadarFeedPage() {
               <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
                 {hasMore ? (
                   <button className="jrBtn jrBtnGhost" onClick={loadMore} disabled={loadingMore} type="button">
-                    {loadingMore ? "Chargement…" : "Charger plus"}
+                    {loadingMore ? "Chargement…" : "Voir plus d'offres"}
                   </button>
                 ) : (
-                  <span style={{ opacity: 0.7, fontSize: 13 }}>Fin de la liste</span>
+                  <span style={{ opacity: 0.7, fontSize: 13 }}>Tu as tout vu</span>
                 )}
               </div>
             )}

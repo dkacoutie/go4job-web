@@ -198,7 +198,7 @@ export default function CareerArticleDetailPage() {
       {share}
 
       <div className="careerArticles__cta">
-        <p>Les offres vérifiées du jour t'attendent sur JobRadar. Les alertes sont gratuites.</p>
+        <p>Les offres du jour t'attendent. Tu les lis et tu postules gratuitement.</p>
         <div className="careerArticles__ctaButtons">
           <Link className="careerArticles__ctaButton" to="/offres">
             Voir les offres

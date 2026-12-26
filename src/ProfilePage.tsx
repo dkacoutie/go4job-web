@@ -99,7 +99,7 @@ export default function ProfilePage() {
   const { pushToast } = useToast();
   const userId = session?.user?.id;
   const onboardingFlow = searchParams.get("flow") === "onboarding";
-  const GENERIC_SERVER_ERROR = "Une erreur temporaire est survenue. Réessaie dans quelques instants.";
+  const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
   const [pageLoading, setPageLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -265,12 +265,12 @@ export default function ProfilePage() {
 
     const ext = file.name.split(".").pop()?.toLowerCase() || "";
     if (!ALLOWED_EXT.includes(ext)) {
-      setCvError("Format non supporté. Utilise uniquement PDF ou DOCX.");
+      setCvError("Ce fichier ne passe pas. Envoie ton CV en PDF ou en Word (.docx).");
       return;
     }
 
     if (file.size > MAX_CV_MB * 1024 * 1024) {
-      setCvError(`Fichier trop volumineux. Maximum ${MAX_CV_MB} MB.`);
+      setCvError(`Ton fichier est trop lourd : ${MAX_CV_MB} Mo au plus.`);
       return;
     }
 
@@ -310,15 +310,15 @@ export default function ProfilePage() {
       setCvUpdatedAt(updatedAt);
       pushToast({
         kind: "success",
-        title: "CV téléversé",
-        message: "Ton CV est bien enregistré.",
+        title: "CV enregistré",
+        message: "Il servira pour toutes tes candidatures.",
       });
     } catch (e: any) {
-      setCvError("Impossible d’envoyer ce CV. Réessaie avec un fichier plus léger.");
+      setCvError("Ton CV n'est pas parti. Essaie avec un fichier plus léger.");
       pushToast({
         kind: "error",
-        title: "Le CV n’a pas pu être envoyé",
-        message: e?.message ?? "Réessaie dans quelques instants.",
+        title: "Ton CV n'est pas parti",
+        message: e?.message ?? "Réessaie dans une minute.",
       });
     } finally {
       setCvUploading(false);
@@ -332,8 +332,8 @@ export default function ProfilePage() {
     if (error || !data?.signedUrl) {
       pushToast({
         kind: "error",
-        title: "Impossible d’ouvrir le CV",
-        message: "Réessaie dans quelques instants.",
+        title: "Ton CV ne s'ouvre pas",
+        message: "Réessaie dans une minute.",
       });
       return;
     }
@@ -361,14 +361,14 @@ export default function ProfilePage() {
       pushToast({
         kind: "success",
         title: "CV supprimé",
-        message: "Le CV a bien été retiré de ton profil.",
+        message: "Il n'est plus sur JobRadar.",
       });
     } catch (e: any) {
-      setCvError("Impossible de supprimer le CV pour le moment.");
+      setCvError("Ton CV n'est pas supprimé. Réessaie dans une minute.");
       pushToast({
         kind: "error",
-        title: "Suppression échouée",
-        message: e?.message ?? "Réessaie dans quelques instants.",
+        title: "CV toujours là",
+        message: e?.message ?? "Réessaie dans une minute.",
       });
     } finally {
       setCvUploading(false);
@@ -432,8 +432,8 @@ export default function ProfilePage() {
       setErrorMsg(GENERIC_SERVER_ERROR);
       pushToast({
         kind: "error",
-        title: "Impossible d’enregistrer le profil",
-        message: "Réessaie dans quelques instants.",
+        title: "Ton profil n'est pas enregistré",
+        message: "Réessaie dans une minute.",
       });
       return;
     }
@@ -441,7 +441,7 @@ export default function ProfilePage() {
     pushToast({
       kind: "success",
       title: "Profil mis à jour",
-      message: "Tes prochaines offres recommandées seront mieux adaptées à ton profil.",
+      message: "J'en tiens compte pour tes prochaines offres.",
     });
 
     const expMissing = !experienceYears.trim() && !cvFilePath;
@@ -454,13 +454,13 @@ export default function ProfilePage() {
 
     if (incomplete) {
       setNextStep({
-        title: onboardingFlow ? "Encore un petit effort sur le profil" : "Profil enregistré (incomplet)",
+        title: onboardingFlow ? "Il manque encore quelques lignes" : "Profil enregistré, à compléter",
         message: onboardingFlow
-          ? "Complète les points restants pour continuer ton démarrage JobRadar."
-          : "Ajoute tes compétences, ta ville et ton expérience : les offres proposées seront plus proches de toi.",
-        primary: { label: "Continuer la configuration", onClick: () => focusFirstMissing() },
+          ? "Remplis les cases vides pour continuer."
+          : "Avec tes compétences, ta ville et ton expérience, je choisis mieux tes offres.",
+        primary: { label: "Continuer", onClick: () => focusFirstMissing() },
         secondary: onboardingFlow
-          ? { label: "Revenir au parcours", to: "/jobradar/onboarding?step=complete-profile" }
+          ? { label: "Revenir à mes étapes", to: "/jobradar/onboarding?step=complete-profile" }
           : { label: "Voir mes offres quand même", to: "/jobradar/feed" },
         tone: "info",
       });
@@ -469,16 +469,16 @@ export default function ProfilePage() {
 
     if (!cvFilePath) {
       setNextStep({
-        title: onboardingFlow ? "Étape suivante : ton CV" : "Prochaine étape recommandée",
+        title: onboardingFlow ? "Étape suivante : ton CV" : "Et maintenant ?",
         message: onboardingFlow
-          ? "Ton profil est prêt. Passe au CV pour obtenir des offres mieux ciblées avant d’activer tes alertes."
-          : "Ajoute ton CV : les offres proposées seront encore plus justes.",
+          ? "Ton profil est prêt. Ajoute ton CV, puis ton alerte."
+          : "Ajoute ton CV : il sert à choisir tes offres et à préparer tes candidatures.",
         primary: onboardingFlow
-          ? { label: "Continuer vers le CV", to: "/me/cv?flow=onboarding" }
+          ? { label: "Ajouter mon CV", to: "/me/cv?flow=onboarding" }
           : { label: "Ajouter mon CV", onClick: () => cvInputRef.current?.click() },
         secondary: onboardingFlow
-          ? { label: "Retour au parcours", to: "/jobradar/onboarding?step=cv" }
-          : { label: "Voir mes offres mises à jour", to: "/jobradar/feed" },
+          ? { label: "Revenir à mes étapes", to: "/jobradar/onboarding?step=cv" }
+          : { label: "Voir mes offres", to: "/jobradar/feed" },
         tone: "info",
       });
       return;
@@ -486,14 +486,14 @@ export default function ProfilePage() {
 
     if (alertsCount === 0) {
       setNextStep({
-        title: onboardingFlow ? "Dernière étape : les alertes" : "Prochaine étape recommandée",
+        title: onboardingFlow ? "Dernière étape : ton alerte" : "Et maintenant ?",
         message: onboardingFlow
-          ? "Parfait. Active maintenant ta première alerte pour terminer ton parcours."
-          : "Crée une alerte pour recevoir des offres plus ciblées.",
-        primary: { label: "Créer une alerte", to: onboardingFlow ? "/jobradar/alerts?flow=onboarding" : "/jobradar/alerts" },
+          ? "Active ton alerte pour recevoir tes offres le matin."
+          : "Crée une alerte pour recevoir tes offres le matin.",
+        primary: { label: "Recevoir mes offres", to: onboardingFlow ? "/jobradar/alerts?flow=onboarding" : "/jobradar/alerts" },
         secondary: onboardingFlow
-          ? { label: "Retour au parcours", to: "/jobradar/onboarding?step=alerts" }
-          : { label: "Voir mes offres mises à jour", to: "/jobradar/feed" },
+          ? { label: "Revenir à mes étapes", to: "/jobradar/onboarding?step=alerts" }
+          : { label: "Voir mes offres", to: "/jobradar/feed" },
         tone: "info",
       });
       return;
@@ -502,9 +502,9 @@ export default function ProfilePage() {
     if (onboardingFlow) {
       setNextStep({
         title: "Profil prêt",
-        message: "Ton profil, ton CV et tes alertes sont prêts. Tu peux maintenant ouvrir tes offres au quotidien.",
+        message: "Profil, CV et alerte : tout est là. Tes offres t'attendent.",
         primary: { label: "Ouvrir mes offres", to: "/jobradar/feed" },
-        secondary: { label: "Revenir au parcours", to: "/jobradar/onboarding?step=alerts" },
+        secondary: { label: "Revenir à mes étapes", to: "/jobradar/onboarding?step=alerts" },
         tone: "success",
       });
     }
@@ -521,7 +521,7 @@ export default function ProfilePage() {
     const link = data as { number?: string; text?: string } | null;
     if (error || !link?.number || !link?.text) {
       win?.close();
-      setWaError("Impossible d’ouvrir WhatsApp pour le moment. Réessaie dans quelques instants.");
+      setWaError("WhatsApp ne s'ouvre pas. Réessaie dans une minute.");
       return;
     }
     const url = `https://wa.me/${link.number}?text=${encodeURIComponent(link.text)}`;
@@ -541,7 +541,7 @@ export default function ProfilePage() {
     const { error } = await supabase.rpc("jobradar_whatsapp_unlink");
     setWaBusy(false);
     if (error) {
-      setWaError("Impossible d’arrêter WhatsApp pour le moment. Réessaie dans quelques instants.");
+      setWaError("WhatsApp n'est pas arrêté. Réessaie dans une minute.");
       return;
     }
     setWaState("stopped");
@@ -559,7 +559,7 @@ export default function ProfilePage() {
 
     const linkUrl = (data as { link_url?: string } | null)?.link_url;
     if (error || !linkUrl) {
-      setTelegramError("Impossible de générer le lien Telegram. Réessaie dans quelques instants.");
+      setTelegramError("Telegram ne répond pas. Réessaie dans une minute.");
       return;
     }
 
@@ -567,7 +567,7 @@ export default function ProfilePage() {
     pushToast({
       kind: "info",
       title: "Lien Telegram ouvert",
-      message: "Appuie sur « Démarrer » dans Telegram pour terminer la liaison.",
+      message: "Touche « Démarrer » dans Telegram pour finir.",
     });
   }
 
@@ -581,12 +581,12 @@ export default function ProfilePage() {
     setTelegramUnlinking(false);
 
     if (error) {
-      setTelegramError("Impossible de délier Telegram. Réessaie dans quelques instants.");
+      setTelegramError("Telegram est encore relié. Réessaie dans une minute.");
       return;
     }
 
     setTelegramLinked(false);
-    pushToast({ kind: "success", title: "Telegram délié", message: "Tu ne recevras plus de rappel Telegram." });
+    pushToast({ kind: "success", title: "Telegram arrêté", message: "Tu ne recevras plus de rappel Telegram." });
   }
 
   const expMissing = !experienceYears.trim() && !cvFilePath;
@@ -594,7 +594,7 @@ export default function ProfilePage() {
 
   const checklist = [
     { key: "name", label: "Nom", done: Boolean(fullName.trim()) },
-    { key: "location", label: "Localisation", done: Boolean(city.trim()) },
+    { key: "location", label: "Ville", done: Boolean(city.trim()) },
     { key: "skills", label: "Compétences", done: skills.length > 0 },
     { key: "experience", label: "Expérience", done: !expMissing },
     { key: "phone", label: "Téléphone", done: Boolean(phone.trim()) },
@@ -617,7 +617,7 @@ export default function ProfilePage() {
             <div>
               <h1 className="profile-title">Mon profil</h1>
               <p className="profile-sub">
-                Complète tes informations pour obtenir des offres mieux ciblées et accélérer tes candidatures.
+                Ces lignes servent à choisir tes offres et à remplir tes candidatures.
               </p>
             </div>
             <button className="btn btnGhost profile-backBtn" onClick={() => navigate(onboardingFlow ? "/jobradar/onboarding?step=complete-profile" : "/")}>Retour</button>
@@ -629,10 +629,9 @@ export default function ProfilePage() {
             <div className="formGrid">
               <div className="profile-info">
                 <div>
-                  <div className="profile-info__title">Complète ton profil pour recevoir des offres plus justes</div>
+                  <div className="profile-info__title">Complète ton profil</div>
                   <div className="profile-info__text">
-                    Quelques informations (compétences, localisation, expérience, CV) permettent à JobRadar de mieux filtrer
-                    et classer les offres.
+                    Ta ville, ton expérience et tes compétences m'aident à trier les offres.
                   </div>
                 </div>
                 {isIncomplete && (
@@ -692,9 +691,9 @@ export default function ProfilePage() {
                     className="input"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="Ex: Abidjan"
+                    placeholder="Ta ville"
                 />
-                  <div className="fieldHelp">Indique ta ville et ton pays pour voir les offres près de chez toi.</div>
+                  <div className="fieldHelp">Pour voir les offres près de chez toi.</div>
                 </label>
               </div>
 
@@ -712,14 +711,14 @@ export default function ProfilePage() {
                     placeholder="Ex: 0151676767"
                   />
                 </div>
-                <div className="fieldHelp">Utilisé pour ton profil / contact si nécessaire.</div>
+                <div className="fieldHelp">Ama le met en bas de tes candidatures.</div>
               </label>
 
               <label className="field">
                 Compétences
                 <div className="skills-input">
                   <div className="pills">
-                    {skills.length === 0 && <span className="muted">Ajoute 2 à 4 compétences clés.</span>}
+                    {skills.length === 0 && <span className="muted">Écris deux à quatre choses que tu sais bien faire.</span>}
                     {skills.map((skill, index) => (
                       <Badge
                         key={`${skill}-${index}`}
@@ -750,7 +749,7 @@ export default function ProfilePage() {
                     </button>
                 </div>
                 </div>
-                <div className="fieldHelp">Ces compétences aident JobRadar à recommander des offres plus adaptées.</div>
+                <div className="fieldHelp">J'en tiens compte pour choisir tes offres.</div>
               </label>
 
               <label className="field">
@@ -763,7 +762,7 @@ export default function ProfilePage() {
                   inputMode="numeric"
                   placeholder="Ex: 3"
                 />
-                <div className="fieldHelp">Si ton CV est présent, cette info est optionnelle.</div>
+                <div className="fieldHelp">Facultatif si tu as ajouté ton CV.</div>
               </label>
 
               <div className="profile-section">
@@ -771,7 +770,7 @@ export default function ProfilePage() {
                   <div>
                     <div className="profile-section__title">Mon CV</div>
                     <div className="profile-section__text">
-                      Téléverse un PDF ou DOCX (max {MAX_CV_MB} MB). Un seul CV est gardé pour ton profil.
+                      En PDF ou en Word ( {MAX_CV_MB} Mo au plus). On garde un seul CV.
                     </div>
                   </div>
                   <button
@@ -786,9 +785,9 @@ export default function ProfilePage() {
 
                 {!cvFilePath ? (
                   <div className="profile-cvEmpty">
-                    <div className="profile-cvEmpty__title">Aucun CV ajouté</div>
+                    <div className="profile-cvEmpty__title">Pas encore de CV</div>
                     <div className="profile-cvEmpty__text">
-                      Ajoute ton CV pour améliorer la pertinence des offres recommandées et préparer tes candidatures.
+                      Il sert à choisir tes offres et à préparer tes candidatures.
                     </div>
                   </div>
                 ) : (
@@ -810,7 +809,7 @@ export default function ProfilePage() {
                   </div>
                 )}
 
-                {cvUploading && <div className="profile-cvLoading">Téléversement en cours…</div>}
+                {cvUploading && <div className="profile-cvLoading">Envoi en cours…</div>}
                 {cvError && <div className="profile-msg profile-msgErr">{cvError}</div>}
 
                 <input
@@ -874,19 +873,18 @@ export default function ProfilePage() {
               <div className="profile-section">
                 <div className="profile-section__head">
                   <div>
-                    <div className="profile-section__title">Notifications Telegram</div>
+                    <div className="profile-section__title">Rappels sur Telegram</div>
                     <div className="profile-section__text">
-                      En plus de l’e-mail, reçois un rappel Telegram quand de nouvelles offres correspondent à tes
-                      alertes JobRadar.
+                      En plus de l’e-mail, reçois un message Telegram quand de nouvelles offres sortent pour toi.
                     </div>
                   </div>
                   {telegramLinked ? (
                     <button className="btn btnGhost" type="button" onClick={handleUnlinkTelegram} disabled={telegramUnlinking}>
-                      {telegramUnlinking ? "Déliaison…" : "Délier"}
+                      {telegramUnlinking ? "Déliaison…" : "Arrêter"}
                     </button>
                   ) : (
                     <button className="btn btnGhost" type="button" onClick={handleLinkTelegram} disabled={telegramLinking}>
-                      {telegramLinking ? "Génération du lien…" : "Lier mon compte Telegram"}
+                      {telegramLinking ? "Un instant…" : "Activer Telegram"}
                     </button>
                   )}
                 </div>
@@ -894,16 +892,15 @@ export default function ProfilePage() {
                 {telegramLinked ? (
                   <div className="profile-cvFilled">
                     <div>
-                      <div className="profile-cvName">Compte Telegram lié</div>
-                      <div className="profile-cvMeta">Les rappels sont actifs, en plus de l’e-mail.</div>
+                      <div className="profile-cvName">Telegram activé</div>
+                      <div className="profile-cvMeta">Tu reçois les rappels, en plus de l’e-mail.</div>
                     </div>
                   </div>
                 ) : (
                   <div className="profile-cvEmpty">
-                    <div className="profile-cvEmpty__title">Aucun compte Telegram lié</div>
+                    <div className="profile-cvEmpty__title">Telegram pas encore activé</div>
                     <div className="profile-cvEmpty__text">
-                      Clique sur « Lier mon compte Telegram », puis appuie sur « Démarrer » dans la conversation qui
-                      s’ouvre. L’email reste ton canal principal, Telegram s’ajoute simplement en complément.
+                      Touche le bouton, puis « Démarrer » dans Telegram. Tes offres continuent aussi par e-mail.
                     </div>
                   </div>
                 )}

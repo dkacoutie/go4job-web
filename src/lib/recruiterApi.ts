@@ -130,9 +130,9 @@ const MESSAGES: Record<string, string> = {
   DEJA_PUBLIEE: "Cette offre est déjà publiée.",
   OFFRE_INTROUVABLE: "Offre introuvable.",
   PUBLICATION_IMPOSSIBLE: "La publication n'a pas abouti. Réessayez dans un instant.",
-  RESEAU: "Connexion impossible. Vérifiez votre accès à internet.",
+  RESEAU: "Pas de connexion. Vérifiez votre accès à internet.",
 };
 
 export function recruiterErrorText(code: string): string {
-  return MESSAGES[code] ?? "Une erreur est survenue. Réessayez dans un instant.";
+  return MESSAGES[code] ?? "Ça n'a pas marché cette fois. Réessayez dans une minute.";
 }
