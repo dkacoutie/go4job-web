@@ -321,9 +321,11 @@ export default function PublicJobDetailPage() {
           {contract && <span className="is-contract">{contract}</span>}
           {salary && <span className="is-salary">{salary}</span>}
         </div>
-        <p className="jobDetail__origin">
-          {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
-        </p>
+        {!fermee && (
+          <p className="jobDetail__origin">
+            {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
+          </p>
+        )}
         <VerifiedRecruiterBadge jobId={job.id} explain />
         {!fermee && isVerifiedOffer({
           publishedAt: job.posted_at,
