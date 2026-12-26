@@ -1,0 +1,29 @@
+name: Deploy Edge Function (jobradar_payment_reminder_send)
+
+# Rappel de paiement : éteint tant que son texte n'est pas validé
+# (app_settings jobradar_rappel_paiement.approved). Le contrôle d'entrée
+# de Supabase reste actif, comme sur la version en ligne.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/jobradar_payment_reminder_send/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy jobradar_payment_reminder_send
+        run: supabase functions deploy jobradar_payment_reminder_send --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}

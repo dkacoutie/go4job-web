@@ -35,6 +35,8 @@
 //   (les deux, comme le fait déjà enqueue_paystack_recovery).
 // - dry_run par défaut ; envoi réel exigé dry_run:false + confirm explicite.
 // - Protégée par CRON_SECRET, jamais appelable anonymement.
+// - ÉTEINTE par défaut (26/12/2026) : ce texte n'a jamais été montré à Dieudonné. Aucun envoi réel
+//   tant que app_settings « jobradar_rappel_paiement » n'a pas approved = true. La simulation marche.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import {
@@ -50,6 +52,7 @@ const MAX_LIMIT = 20;
 const DEFAULT_FIRST_DELAY_MINUTES = 10;
 const DEFAULT_SECOND_DELAY_HOURS = 24;
 const DEFAULT_MAX_AGE_HOURS = 72;
+const REGLAGE = "jobradar_rappel_paiement";
 const REMINDER_SEND_CONFIRM = "SEND_JOBRADAR_PAYMENT_REMINDER_V1";
 const ALREADY_HANDLED_STATUSES = ["queued", "sent", "delivered", "opened", "clicked"];
 
@@ -233,6 +236,14 @@ serve(async (req) => {
     supabase = supabaseAdmin();
   } catch (error) {
     return json(500, { ok: false, error: "server_misconfigured", details: error instanceof Error ? error.message : String(error) });
+  }
+
+  if (!dryRun) {
+    // Réglage absent ou illisible : on se tait.
+    const { data: reglage } = await supabase.from("app_settings").select("value").eq("key", REGLAGE).maybeSingle();
+    if ((reglage?.value as { approved?: boolean } | null)?.approved !== true) {
+      return json(200, { ok: true, dry_run: false, sent_count: 0, raison: "éteint : texte pas encore validé" });
+    }
   }
 
   const now = Date.now();
