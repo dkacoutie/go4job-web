@@ -214,9 +214,8 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
         <p className="recr-kicker">Espace recruteur</p>
         <h1>Publiez votre offre d'emploi gratuitement</h1>
         <p>
-          Collez votre fiche de poste ou vos termes de référence (TDR). {GUIDE_NAME}, l'assistante automatique
-          de JobRadar, en fait une offre claire. Vous la relisez, vous publiez, et elle part dans les alertes des
-          candidats qui cherchent ce métier.
+          Collez votre fiche de poste : {GUIDE_NAME}, l'assistante automatique de JobRadar, en fait une offre
+          claire. Vous la relisez, vous la publiez, et les candidats de ce métier la reçoivent.
         </p>
       </header>
 

@@ -93,7 +93,7 @@ export default function ServicesPage() {
           <h2>Publier une offre</h2>
           <p className="services-card__price">Gratuit</p>
           <p>
-            Dans l'espace recruteur, vous collez vos TDR ou votre fiche de poste, {GUIDE_NAME} en fait une offre claire,
+            Dans l'espace recruteur, vous collez votre fiche de poste, {GUIDE_NAME} en fait une offre claire,
             vous corrigez et vous publiez. Elle part ensuite dans les alertes des candidats concernés.
           </p>
           <p className="services-card__extra">

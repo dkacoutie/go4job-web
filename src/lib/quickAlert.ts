@@ -129,17 +129,37 @@ export type FunnelStep =
  */
 export function trackFunnel(step: FunnelStep) {
   if (isAutomatedVisit()) return;
+  // Une fiche ouverte compte comme une visite, puis à part comme « visite_offre »
+  // (26/12/2026) : on sait combien de visiteurs vont jusqu'à une annonce.
+  if (step === "visite_offre") trackFunnel("visite_offres");
+  const once = step === "visite_offres" || step === "visite_offre" || step === "clic_alerte" || step === "page_inscription";
+  if (once && alreadySeen(step)) return;
+  sendMeasure(step, visitSource());
+}
+
+/**
+ * Clic vers le recruteur (26/12/2026) : quelqu'un qui postule sans compte n'est
+ * pas perdu. Compté une fois par session dans l'étape « visite_offre », avec la
+ * source précédée de « postuler_ » (postuler_meta, postuler_google...).
+ */
+export function trackApplyClick() {
+  if (isAutomatedVisit() || alreadySeen("postuler")) return;
+  sendMeasure("visite_offre", `postuler_${visitSource()}`.slice(0, 24));
+}
+
+function alreadySeen(name: string): boolean {
   try {
-    if (step === "visite_offres" || step === "visite_offre" || step === "clic_alerte" || step === "page_inscription") {
-      const key = `${SEEN_PREFIX}${step === "visite_offre" ? "visite_offres" : step}`;
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, "1");
-    }
+    const key = `${SEEN_PREFIX}${name}`;
+    if (sessionStorage.getItem(key)) return true;
+    sessionStorage.setItem(key, "1");
   } catch {
-    // ignore
+    // stockage indisponible : on compte quand même
   }
-  const source = visitSource();
-  void supabase.rpc("jobradar_mesure", { p_etape: step === "visite_offre" ? "visite_offres" : step, p_source: source }).then(
+  return false;
+}
+
+function sendMeasure(step: FunnelStep, source: string) {
+  void supabase.rpc("jobradar_mesure", { p_etape: step, p_source: source }).then(
     () => undefined,
     () => undefined
   );

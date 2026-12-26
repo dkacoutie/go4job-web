@@ -5,6 +5,7 @@ import { useSession } from "./lib/useSession";
 import { trackLogin, trackSignUp } from "./lib/analytics";
 import { trackMetaEvent } from "./lib/metaPixel";
 import { QUICK_ALERT_FINISH_PATH, readPendingAlert, trackFunnel } from "./lib/quickAlert";
+import { detectPwaPlatform } from "./lib/pwa";
 import { JobRadarBrand } from "./components/PublicHeader";
 import { GUIDE_AVATAR_URL, TRUST_LINE } from "./lib/jobradarVoice";
 import "./AuthPage.css";
@@ -78,6 +79,11 @@ export default function AuthPage() {
     [quickSignup, passPurchase, forApplication]
   );
   const [mode, setMode] = useState<"signin" | "signup">(quickSignup ? "signup" : "signin");
+  // Google refuse la connexion depuis le navigateur intégré de Facebook,
+  // Instagram ou WhatsApp (règle publiée par Google en 2021). Un visiteur venu
+  // d'une publication tombait sur une page d'erreur : on lui montre directement
+  // l'adresse e-mail (26/12/2026). Ailleurs, rien ne change.
+  const googleBlocked = useMemo(() => detectPwaPlatform() === "in-app-browser", []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -354,31 +360,35 @@ export default function AuthPage() {
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
 
-          <button className="btn wFull btnGoogle" type="button" disabled={busy} onClick={signInWithGoogle}>
-            <svg className="googleIcon" viewBox="0 0 48 48" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M24 9.5c3.54 0 6.35 1.54 7.8 2.83l5.68-5.68C34.1 3.6 29.6 1.5 24 1.5 14.61 1.5 6.51 6.88 2.56 14.7l6.63 5.15C11.02 13.52 17.02 9.5 24 9.5z"
-              />
-              <path
-                fill="#4285F4"
-                d="M46.5 24.5c0-1.64-.15-3.22-.43-4.75H24v9h12.65c-.55 2.97-2.2 5.49-4.67 7.2l7.17 5.57C43.56 37.41 46.5 31.51 46.5 24.5z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M9.19 28.85A14.5 14.5 0 0 1 8.43 24c0-1.69.29-3.33.76-4.85L2.56 14.7A23.97 23.97 0 0 0 .5 24c0 3.89.93 7.58 2.56 10.9l6.13-6.05z"
-              />
-              <path
-                fill="#34A853"
-                d="M24 46.5c5.6 0 10.29-1.85 13.72-5.03l-7.17-5.57c-1.99 1.34-4.53 2.13-6.55 2.13-6.98 0-12.98-4.02-14.81-10.33l-6.63 5.15C6.51 41.12 14.61 46.5 24 46.5z"
-              />
-            </svg>
-            Continuer avec Google
-          </button>
+          {!googleBlocked && (
+            <>
+              <button className="btn wFull btnGoogle" type="button" disabled={busy} onClick={signInWithGoogle}>
+                <svg className="googleIcon" viewBox="0 0 48 48" aria-hidden="true">
+                  <path
+                    fill="#EA4335"
+                    d="M24 9.5c3.54 0 6.35 1.54 7.8 2.83l5.68-5.68C34.1 3.6 29.6 1.5 24 1.5 14.61 1.5 6.51 6.88 2.56 14.7l6.63 5.15C11.02 13.52 17.02 9.5 24 9.5z"
+                  />
+                  <path
+                    fill="#4285F4"
+                    d="M46.5 24.5c0-1.64-.15-3.22-.43-4.75H24v9h12.65c-.55 2.97-2.2 5.49-4.67 7.2l7.17 5.57C43.56 37.41 46.5 31.51 46.5 24.5z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M9.19 28.85A14.5 14.5 0 0 1 8.43 24c0-1.69.29-3.33.76-4.85L2.56 14.7A23.97 23.97 0 0 0 .5 24c0 3.89.93 7.58 2.56 10.9l6.13-6.05z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M24 46.5c5.6 0 10.29-1.85 13.72-5.03l-7.17-5.57c-1.99 1.34-4.53 2.13-6.55 2.13-6.98 0-12.98-4.02-14.81-10.33l-6.63 5.15C6.51 41.12 14.61 46.5 24 46.5z"
+                  />
+                </svg>
+                Continuer avec Google
+              </button>
 
-          <div className="auth-divider">
-            <span>ou avec ton adresse e-mail</span>
-          </div>
+              <div className="auth-divider">
+                <span>ou avec ton adresse e-mail</span>
+              </div>
+            </>
+          )}
 
           <form
             className="form"
@@ -444,11 +454,15 @@ export default function AuthPage() {
               {busy
                 ? "Un instant…"
                 : mode === "signup"
-                  ? quickSignup && !passPurchase
-                    ? "Créer mon compte gratuit"
-                    : "Créer mon compte gratuit"
+                  ? "Créer mon compte gratuit"
                   : "Se connecter"}
             </button>
+
+            {googleBlocked && mode === "signin" && (
+              <p className="auth-switch">
+                Ton compte est lié à Google ? Ouvre cette page dans Chrome ou Safari pour te connecter.
+              </p>
+            )}
 
             <p className="auth-switch">
               {mode === "signin" ? "Pas encore de compte ? " : "Tu as déjà un compte ? "}
