@@ -1,3 +1,5 @@
+import { sourceLabel } from "./sourceLabel";
+
 // JR-0131 : formatage partagé entre PublicOffersPreviewPage (liste) et
 // PublicJobDetailPage (fiche publique par offre) — évite de dupliquer ces
 // deux fonctions, qui existaient jusqu'ici uniquement dans
@@ -124,6 +126,9 @@ export function cleanJobTitle(
 ): { title: string; company: string | null } {
   let title = (rawTitle ?? "").trim();
   let company = rawCompany?.trim() || null;
+  // Certaines sources mettent leur nom de travail à la place de l'employeur
+  // (« SPIE (Talentsoft) », « AGL — Sénégal (RSS) »).
+  if (company && /\((?:rss|api|xml|feed|talentsoft|join|externe)\)$/i.test(company)) company = sourceLabel(company);
   title = title.replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s*[–—-]\s*/, "");
   const parts = title.split(/\s+—\s+/).map((p) => p.trim()).filter(Boolean);
   if (parts.length >= 2) {
