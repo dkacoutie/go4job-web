@@ -17,7 +17,7 @@
   path = "/offres/*"
 
   [edge_functions.header]
-  netlify-agent-category = ".*"
+  user-agent = "(Googlebot|Google-InspectionTool|bingbot|Applebot|DuckDuckBot|YandexBot|Qwantbot|Claude-Agent)"
 
 # JR-SEO-audit-20260812 : sitemap dynamique sur les offres qualifiees
 # (opportunite #1 de l'audit -- 0 offre dans l'ancien sitemap.xml statique

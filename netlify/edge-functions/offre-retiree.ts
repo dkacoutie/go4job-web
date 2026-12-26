@@ -8,7 +8,7 @@
 // Règle qui compte : on ne dit « retirée » que si la base l'a confirmé. Base éteinte :
 // 503, donc Google garde ses fiches et repasse. Base lente ou doute : la page normale.
 //
-// Ne tourne que pour les robots (filtre « netlify-agent-category » dans netlify.toml) :
+// Ne tourne que pour les robots des moteurs (filtre « user-agent » dans netlify.toml) :
 // aucun visiteur ne passe par ici.
 
 declare const Netlify: { env: { get(name: string): string | undefined } };
@@ -25,7 +25,6 @@ export default async function offreRetiree(request: Request): Promise<Response |
   const id = new URL(request.url).pathname.match(OFFRE)?.[1];
   const base = Netlify.env.get("VITE_SUPABASE_URL")?.trim();
   const cle = Netlify.env.get("VITE_SUPABASE_ANON_KEY")?.trim();
-  if (new URL(request.url).searchParams.has("essai")) return page("Essai", `id ${Boolean(id)}, base ${Boolean(base)}, cle ${Boolean(cle)}, categorie ${request.headers.get("netlify-agent-category")}`, 200);
   if (!id || !base || !cle) return undefined;
 
   try {
