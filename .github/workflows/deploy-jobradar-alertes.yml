@@ -1,0 +1,41 @@
+name: Deploy Edge Functions (tri des alertes JobRadar)
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/send_job_alert_digest_v2/**'
+      - 'supabase/functions/jobradar_tri_essai/**'
+      - 'supabase/functions/_shared/jobradar/**'
+      - 'supabase/functions/jobradar_mon_parcours/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy jobradar_tri_essai (banc d'essai, jamais d'envoi)
+        run: supabase functions deploy jobradar_tri_essai --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy send_job_alert_digest_v2
+        run: supabase functions deploy send_job_alert_digest_v2 --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      - name: Deploy jobradar_mon_parcours (question d'Ama, lien signé)
+        run: supabase functions deploy jobradar_mon_parcours --no-verify-jwt --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}

@@ -31,8 +31,14 @@ import {
   ajouterVariantes,
   apprendreDesRefus,
   duplicateKey,
+  exigencesOffre,
+  titleKey,
+  intentsProches,
+  matchJob,
+  procheAcceptable,
   titleSearchPatterns,
 } from "../_shared/jobradar/rapprochement.ts";
+import { htmlProches, htmlQuestion, type OffreProche, preheaderProches, preheaderQuestion, sujetProches, sujetQuestion, texteProches, texteQuestion } from "../_shared/jobradar/emailProches.ts";
 import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
 
 const JOB_SELECT_COLUMNS = `
@@ -88,7 +94,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v4_20261219";
+const CODE_VERSION = "rapprochement_v6_proches_20261226";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -599,6 +605,14 @@ serve(async (req) => {
     let selectedJobs: SelectedJob[] = [];
     let blocks: DigestBlock[] = [];
     let reason = "preview_only";
+    // Postes proches (26/12/2026) : seulement si aucune offre exacte.
+    let proches: Array<OffreProche & { country: string | null; location: string | null; company_name: string | null }> | null = null;
+    let prochesMetier = "";
+    let prochesAlerte = "";
+    // Question d'Ama (formation) : seulement si aucune offre exacte ni proche, profil
+    // vide, et page « Mon parcours » en ligne (page publiée le 26 déc. ; JOBRADAR_QUESTION_AMA=0 la coupe).
+    let questionAma = false;
+    let relanceEligible = false;
 
     if (isIncompleteProfile(criteria)) {
       diagnostics.excluded_incomplete_profile = true;
@@ -703,6 +717,48 @@ serve(async (req) => {
         }
       }
 
+      // Saisie ouverte (« Tout types ») : les offres récentes des pays choisis,
+      // sans filtre de métier, pour que la personne reçoive quand même des offres.
+      const ouverts = intents.filter((i) => i.ouvert);
+      if (ouverts.length) {
+        const ouvertMonde = ouverts.some((i) => !i.countries && !i.remoteOnly);
+        const paysOuverts = ouvertMonde ? null : Array.from(new Set(ouverts.flatMap((i) => [
+          ...(countryColumnValues(i.countries) ?? []),
+          ...(i.allowRemote ? ["REMOTE"] : []),
+        ])));
+        const runOuvert = () => {
+          let q = supabase
+            .from("jobs")
+            .select(JOB_SELECT_COLUMNS)
+            .eq("is_active", true)
+            .or("is_expired.eq.false,is_expired.is.null")
+            .in("job_status", ["active", "stale"]);
+          if (paysOuverts && paysOuverts.length) q = q.in("country", paysOuverts);
+          return q
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(200)
+            .returns<JobRow[]>();
+        };
+        let ouvertRes = await runOuvert();
+        if (ouvertRes.error && /timeout/i.test(ouvertRes.error.message)) {
+          await new Promise((r) => setTimeout(r, 1500));
+          ouvertRes = await runOuvert();
+        }
+        if (ouvertRes.error) {
+          diagnostics.notes.push(`open_pool_lookup_failed: ${ouvertRes.error.message}`);
+        } else {
+          const seen = new Set(candidateJobs.map((job) => job.id));
+          let added = 0;
+          for (const job of ouvertRes.data ?? []) {
+            if (seen.has(job.id)) continue;
+            seen.add(job.id);
+            candidateJobs.push(job);
+            added += 1;
+          }
+          diagnostics.notes.push(`open_pool: +${added} offres du pays (saisie ouverte)`);
+        }
+      }
+
       selectedJobs = selectRelevantJobs({
         jobs: candidateJobs,
         criteria,
@@ -726,8 +782,120 @@ serve(async (req) => {
         reason = "metier_non_defini";
       }
 
-      if (selectedJobs.length < minJobsPreview) {
+      // Aucune offre exacte depuis trois matins : postes proches du métier, au plus
+      // une fois tous les 14 jours (accord de Dieudonné du 26/12/2026, tous pays).
+      if (selectedJobs.length === 0 && intents.some((i) => !i.ouvert) && Deno.env.get("JOBRADAR_POSTES_PROCHES") !== "0") {
+        try {
+          const jour = (n: number) => new Date(Date.parse(`${digestDate}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+          const [envoisRecents, prochesRecents, alertesAnciennes] = await Promise.all([
+            supabase.from("notification_logs").select("id", { count: "exact", head: true })
+              .eq("user_id", userId).eq("channel", NOTIFICATION_CHANNEL).eq("status", "sent").gte("digest_date", jour(2)),
+            supabase.from("jobradar_digest_runs").select("id", { count: "exact", head: true })
+              .eq("user_id", userId).gte("digest_date", jour(13)).or("subject.ilike.*proche*,subject.ilike.*une question*"),
+            supabase.from("alerts").select("id", { count: "exact", head: true })
+              .eq("user_id", userId).eq("is_active", true).lte("created_at", `${jour(2)}T23:59:59Z`),
+          ]);
+          const troisMatins = (envoisRecents.count ?? 1) === 0 && (alertesAnciennes.count ?? 0) > 0;
+          const pasRecemment = (prochesRecents.count ?? 1) === 0;
+          diagnostics.notes.push(`postes_proches: trois_matins=${troisMatins} pas_depuis_14j=${pasRecemment}`);
+          relanceEligible = (troisMatins && pasRecemment) || Boolean(dryRun && (body as { force_proches?: boolean }).force_proches);
+          if (relanceEligible) {
+            const prochesIntents = intentsProches(intents);
+            const motifs = titleSearchPatterns(prochesIntents, 16);
+            if (prochesIntents.length && motifs.length) {
+              const monde = prochesIntents.some((i) => !i.countries && !i.remoteOnly);
+              const pays = monde ? null : Array.from(new Set(prochesIntents.flatMap((i) => [
+                ...(countryColumnValues(i.countries) ?? []),
+                ...(i.allowRemote ? ["REMOTE"] : []),
+              ])));
+              let q = supabase.from("jobs").select(JOB_SELECT_COLUMNS)
+                .eq("is_active", true).or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"])
+                .or(motifs.map((m) => `title.ilike.*${m.replace(/e/g, "_")}*`).join(","));
+              if (pays && pays.length) q = q.in("country", pays);
+              const { data: vivier } = await q.order("published_at", { ascending: false, nullsFirst: false }).limit(300).returns<JobRow[]>();
+              const annees = typeof profile?.experience_years === "number" ? profile.experience_years : null;
+              const vus = new Set<string>();
+              const choisis: NonNullable<typeof proches> = [];
+              for (const job of vivier ?? []) {
+                if (choisis.length >= 3) break;
+                if (dismissedIds.has(job.id) || savedOrAppliedIds.has(job.id)) continue;
+                const cle = duplicateKey(job);
+                if (dislikedKeys.has(cle) || vus.has(cle)) continue;
+                const m = matchJob(job, prochesIntents);
+                if (!m.ok || m.score < minScoreToSend) continue;
+                const intent = prochesIntents.find((i) => i.label === m.intent);
+                if (!intent) continue;
+                const ex = exigencesOffre(job);
+                if (!procheAcceptable(job, intent, ex, annees)) continue;
+                // Même offre publiée par deux sources (employeur dans le titre ou en colonne).
+                const employeur = cleanString(job.company_name).toLowerCase();
+                const titreBas = cleanString(job.title).toLowerCase();
+                if (choisis.some((c) => {
+                  const e2 = cleanString(c.company_name).toLowerCase();
+                  const t2 = c.title.toLowerCase();
+                  return (employeur.length > 3 && t2.includes(employeur)) || (e2.length > 3 && titreBas.includes(e2)) ||
+                    (employeur.length > 3 && employeur === e2 && titleKey(c.title) === titleKey(job.title));
+                })) continue;
+                vus.add(cle);
+                choisis.push({
+                  id: job.id,
+                  title: cleanString(job.title) || "Offre JobRadar",
+                  ou: [job.company_name, job.location || job.country, job.contract_type].map((v) => cleanString(v)).filter(Boolean).join(" · "),
+                  url: jobUrl(appUrlFromEnv(), job.id),
+                  metierAlerte: intent.proche.de,
+                  raison: intent.proche.raison,
+                  diplome: ex.diplome,
+                  experience: ex.experience,
+                  limite: ex.limite,
+                  country: job.country,
+                  location: job.location,
+                  company_name: job.company_name,
+                });
+              }
+              if (choisis.length) {
+                proches = choisis;
+                prochesMetier = choisis[0].metierAlerte;
+                prochesAlerte = (prochesIntents.find((i) => i.proche.de === prochesMetier)?.proche.alerte ?? prochesMetier)
+                  .split(/[·•|]/)[0].replace(/^alerte\s+/i, "").trim();
+                selectedJobs = choisis.map((o) => ({
+                  id: o.id, title: o.title, company_name: o.company_name, country: o.country, location: o.location,
+                  remote_type: null, contract_type: null, job_family: null, score: minScoreToSend, score_reasons: ["metier_proche"],
+                  url_available: true, freshness_ms: 0, relevant_at: null,
+                }));
+                reason = "preview_only";
+              }
+              diagnostics.notes.push(`postes_proches: ${choisis.length} offre(s) retenue(s) sur ${vivier?.length ?? 0}`);
+            }
+          }
+        } catch (e) {
+          diagnostics.notes.push(`postes_proches_erreur: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+
+      if (!proches && relanceEligible && selectedJobs.length === 0 && Deno.env.get("JOBRADAR_QUESTION_AMA") !== "0") {
+        const parcours = (profile?.jobradar_onboarding && typeof profile.jobradar_onboarding === "object"
+          ? (profile.jobradar_onboarding as Record<string, unknown>).parcours
+          : null) as Record<string, unknown> | null;
+        const profilVide = !(parcours?.formation) && !(Array.isArray(profile?.skills) && profile.skills.length);
+        if (profilVide) {
+          questionAma = true;
+          prochesMetier = String(intents.find((i) => !i.ouvert)?.label ?? "").split(/[·•|]/)[0].replace(/^alerte\s+/i, "").trim();
+          const prenom = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+          subject = sujetQuestion(prenom);
+          preheader = preheaderQuestion(prochesMetier);
+          reason = "preview_only";
+          diagnostics.notes.push("question_ama: formation demandée");
+        }
+      }
+
+      if (questionAma) {
+        // rien à sélectionner : l'e-mail pose une question
+      } else if (selectedJobs.length < minJobsPreview) {
         recordBelowPreviewThresholdJobs(diagnostics, selectedJobs);
+      } else if (proches) {
+        const prenom = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+        subject = sujetProches(prenom, prochesMetier, proches.length);
+        preheader = preheaderProches(prochesMetier);
       } else {
         const heroJob = pickHeroJob(selectedJobs);
         subject = buildSubject(heroJob, selectedJobs.length);
@@ -746,7 +914,7 @@ serve(async (req) => {
       suppressionRes.data ? "email_suppressed" :
       duplicateLog ? "already_sent_today" :
       reason !== "preview_only" ? reason :
-      selectedJobs.length < minJobsPreview ? "not_enough_relevant_jobs" :
+      selectedJobs.length < minJobsPreview && !questionAma ? "not_enough_relevant_jobs" :
       !subject || !preheader ? "missing_subject_or_preheader" :
       null;
 
@@ -794,6 +962,8 @@ serve(async (req) => {
             location: job.location, contract_type: job.contract_type, score: job.score, reasons: job.score_reasons,
           }))
           : undefined,
+        postes_proches: dryRun && proches ? proches : undefined,
+        question_ama: dryRun ? questionAma : undefined,
       });
     }
 
@@ -823,8 +993,20 @@ serve(async (req) => {
       const t = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `pas_pour_moi:${userId}:${job.id}`);
       pasPourMoi[job.id] = `${appUrl}/jobradar/pas-pour-moi?u=${encodeURIComponent(userId)}&j=${encodeURIComponent(job.id)}&t=${encodeURIComponent(t)}`;
     }
-    const html = buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
-    const text = buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
+    const prenomProches = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+    const offresProches = proches ? proches.map((o) => ({ ...o, pasPourMoiUrl: pasPourMoi[o.id] ?? null })) : null;
+    const jetonParcours = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `mon_parcours:${userId}`);
+    const lienParcours = `${appUrl}/jobradar/mon-parcours?u=${encodeURIComponent(userId)}&t=${encodeURIComponent(jetonParcours)}`;
+    const html = questionAma
+      ? htmlQuestion({ prenom: prenomProches, metier: prochesMetier, lienParcours, appUrl, unsubscribeUrl, subject, preheader })
+      : offresProches
+      ? htmlProches({ prenom: prenomProches, metier: prochesMetier, nomAlerte: prochesAlerte, offres: offresProches, appUrl, unsubscribeUrl, subject, preheader })
+      : buildHtml({ subject, preheader, jobs: selectedJobs, blocks, appUrl, unsubscribeUrl, calendrierHtml, pasPourMoi });
+    const text = questionAma
+      ? texteQuestion({ prenom: prenomProches, metier: prochesMetier, lienParcours, unsubscribeUrl })
+      : offresProches
+      ? texteProches({ prenom: prenomProches, metier: prochesMetier, nomAlerte: prochesAlerte, offres: offresProches, appUrl, unsubscribeUrl })
+      : buildText({ subject, preheader, jobs: selectedJobs, appUrl, unsubscribeUrl, calendrierTexte });
     const resend = await sendWithResend({
       from: resendFrom,
       to: email,

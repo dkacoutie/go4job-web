@@ -33,6 +33,7 @@ const HomePage = lazy(() => import("./HomePage"));
 const AlertsPage = lazy(() => import("./AlertsPage"));
 const ThanksPage = lazy(() => import("./ThanksPage"));
 const PasPourMoiPage = lazy(() => import("./PasPourMoiPage"));
+const MonParcoursPage = lazy(() => import("./MonParcoursPage"));
 const PrivacyPage = lazy(() => import("./PrivacyPage"));
 const TermsPage = lazy(() => import("./TermsPage"));
 const ContactPage = lazy(() => import("./ContactPage"));
@@ -213,6 +214,14 @@ export default function App() {
                   element={
                     <LazyRoute>
                       <ThanksPage />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/jobradar/mon-parcours"
+                  element={
+                    <LazyRoute>
+                      <MonParcoursPage />
                     </LazyRoute>
                   }
                 />

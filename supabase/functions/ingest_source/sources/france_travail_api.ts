@@ -47,6 +47,13 @@ type FetchFranceTravailItemsOptions = {
  */
 const FRANCE_TRAVAIL_RANGE_CEILING = 3149;
 
+/**
+ * Le debut de la plage ne peut pas depasser 3000 (« La position de debut doit
+ * etre inferieure ou egale a 3000 », 400, constate le 23/12/2026). Au-dela,
+ * le segment est considere comme lu et le curseur revient a 0.
+ */
+const FRANCE_TRAVAIL_START_CEILING = 3000;
+
 function safeStr(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value === "string") {
@@ -279,26 +286,43 @@ function mapFranceTravailItem(input: unknown): FranceTravailApiItem | null {
   };
 }
 
-async function fetchSearchPage(url: string, accessToken: string) {
+/**
+ * Lit une page de resultats. Toute reponse qui veut dire « plus rien a lire
+ * a cet endroit » termine le segment au lieu de casser l'execution :
+ * 204 sans contenu, corps vide ou illisible, ou refus de la plage demandee
+ * (400 / 416) quand on n'est pas au debut du segment. Avant le 26/12/2026,
+ * chacune de ces reponses levait une erreur, le curseur ne bougeait plus et
+ * la collecte restait bloquee sur le meme departement (aout, puis 23 dec.).
+ */
+async function fetchSearchPage(url: string, accessToken: string, offset: number) {
   const res = await fetch(url, {
     headers: {
       accept: "application/json",
       authorization: `Bearer ${accessToken}`,
     },
   });
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`france_travail_fetch_failed: ${res.status} ${text}`);
-  }
-
-  const payload = await res.json();
   const contentRange = res.headers.get("content-range") ?? res.headers.get("Content-Range");
 
-  return {
-    payload,
-    contentRange,
-  };
+  if (res.status === 204) {
+    return { payload: [] as unknown, contentRange, endReason: "204_no_content" };
+  }
+  if (!res.ok) {
+    const text = await res.text();
+    if ((res.status === 400 || res.status === 416) && offset > 0) {
+      return { payload: [] as unknown, contentRange, endReason: `range_refused_${res.status}` };
+    }
+    throw new Error(`france_travail_fetch_failed: ${res.status} ${text.slice(0, 300)}`);
+  }
+
+  const text = await res.text();
+  if (!text.trim()) {
+    return { payload: [] as unknown, contentRange, endReason: "empty_body" };
+  }
+  try {
+    return { payload: JSON.parse(text) as unknown, contentRange, endReason: null as string | null };
+  } catch {
+    return { payload: [] as unknown, contentRange, endReason: "unreadable_body" };
+  }
 }
 
 export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOptions) {
@@ -319,7 +343,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
 
   const items: FranceTravailApiItem[] = [];
   const requestedStartOffset = Math.max(0, Math.trunc(options.startOffset ?? 0));
-  const startOffset = requestedStartOffset > FRANCE_TRAVAIL_RANGE_CEILING
+  const startOffset = requestedStartOffset > FRANCE_TRAVAIL_START_CEILING
     ? 0
     : requestedStartOffset;
   let currentOffset = startOffset;
@@ -327,11 +351,12 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
   let lastUrl = searchUrl;
   let lastContentRange: string | null = null;
   let exhausted = false;
+  let endReason: string | null = null;
 
   for (let page = 0; page < maxPages && items.length < totalLimit; page += 1) {
     // L'API rejette toute plage dont la borne haute depasse le plafond.
     // On arrete la boucle plutot que d'emettre une requete vouee a echouer.
-    if (currentOffset > FRANCE_TRAVAIL_RANGE_CEILING) {
+    if (currentOffset > FRANCE_TRAVAIL_START_CEILING) {
       exhausted = true;
       break;
     }
@@ -350,8 +375,9 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
     url.searchParams.set("range", `${currentOffset}-${currentOffset + pageSize - 1}`);
 
     lastUrl = url.toString();
-    const { payload, contentRange } = await fetchSearchPage(lastUrl, accessToken);
+    const { payload, contentRange, endReason: pageEnd } = await fetchSearchPage(lastUrl, accessToken, currentOffset);
     lastContentRange = contentRange;
+    if (pageEnd) endReason = pageEnd;
     const pageItems = extractItems(payload);
 
     if (!pageItems.length) {
@@ -378,7 +404,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
       exhausted = true;
       break;
     }
-    if (currentOffset > FRANCE_TRAVAIL_RANGE_CEILING) {
+    if (currentOffset > FRANCE_TRAVAIL_START_CEILING) {
       exhausted = true;
       break;
     }
@@ -388,7 +414,7 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
   // epuise ou que le plafond de pagination de l'API est atteint, pour balayer
   // le segment en boucle au lieu de rester colle a une seule fenetre.
   const nextOffset = exhausted ||
-      currentOffset > FRANCE_TRAVAIL_RANGE_CEILING ||
+      currentOffset > FRANCE_TRAVAIL_START_CEILING ||
       (totalAvailable !== null && currentOffset >= totalAvailable)
     ? 0
     : currentOffset;
@@ -401,5 +427,6 @@ export async function fetchFranceTravailItems(options: FetchFranceTravailItemsOp
     content_range: lastContentRange,
     start_offset: startOffset,
     next_offset: nextOffset,
+    end_reason: endReason,
   };
 }

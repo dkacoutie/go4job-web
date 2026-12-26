@@ -450,3 +450,8 @@ verify_jwt = false
 
 [functions.jobradar_recruteur]
 verify_jwt = false
+
+# Question d'Ama « Mon parcours » (26/12/2026) : appelée depuis la page publique
+# /jobradar/mon-parcours avec un lien signé, comme jobradar_pas_pour_moi.
+[functions.jobradar_mon_parcours]
+verify_jwt = false

@@ -23,8 +23,8 @@
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { geminiJson, IA_MODEL as MODEL } from "../_shared/jobradarIa.ts";
 
-const MODEL = Deno.env.get("JOBRADAR_AI_MODEL") ?? "gemini-flash-latest";
 const SITE = "https://jobradar.go4jobapp.com";
 const SETTINGS_KEY = "jobradar_espace_recruteur";
 const SOURCE_CODE = "jobradar_recruteurs";
@@ -244,39 +244,27 @@ async function confirmerALaUne(admin: SupabaseClient, reference: string): Promis
 
 // ---------------------------------------------------------------- IA
 
-async function gemini(system: string, prompt: string): Promise<Body | null> {
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) return null;
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 8192, responseMimeType: "application/json" },
-        }),
-      },
-    );
-    if (!res.ok) {
-      console.error("gemini_error", res.status, (await res.text()).slice(0, 300));
-      return null;
-    }
-    // deno-lint-ignore no-explicit-any
-    const data: any = await res.json();
-    const text = (data?.candidates?.[0]?.content?.parts ?? [])
-      // deno-lint-ignore no-explicit-any
-      .filter((p: any) => typeof p.text === "string" && !p.thought)
-      // deno-lint-ignore no-explicit-any
-      .map((p: any) => p.text)
-      .join("");
-    return JSON.parse(text);
-  } catch (e) {
-    console.error("gemini_parse", e instanceof Error ? e.message : e);
+// Passe par l'outil commun : réflexion courte, délai borné, modèle rapide en
+// secours. Le 25/12/2026, l'appel direct sans délai laissait « Ama rédige… »
+// tourner 95 secondes, puis Supabase coupait la fonction et le recruteur
+// voyait une erreur. Le total doit rester sous cette limite.
+async function gemini(
+  system: string,
+  prompt: string,
+  opts: { ordre?: "principal" | "leger"; timeoutMs?: number; fallbackTimeoutMs?: number } = {},
+): Promise<Body | null> {
+  const r = await geminiJson<Body>(system, prompt, {
+    temperature: 0.3,
+    maxTokens: 8192,
+    timeoutMs: 25_000,
+    fallbackTimeoutMs: 25_000,
+    ...opts,
+  });
+  if (!r.ok) {
+    console.error("gemini_echec", r.error, r.status ?? "");
     return null;
   }
+  return r.data && typeof r.data === "object" && !Array.isArray(r.data) ? r.data : null;
 }
 
 const SECTEURS = [
@@ -511,7 +499,9 @@ function champsDepuis(b: Body): Body {
 // description assez fournie, pour que Ama complète des TDR trop courts.
 // Les textes sont anonymisés : ils servent de modèle, jamais de copie.
 async function chercherReferences(admin: SupabaseClient, texte: string): Promise<{ intitule: string; references: { titre: string; texte: string }[] }> {
-  const analyse = await gemini(SYSTEM_ANALYSE, texte.slice(0, 4000));
+  const analyse = await gemini(SYSTEM_ANALYSE, texte.slice(0, 4000), {
+    ordre: "leger", timeoutMs: 8_000, fallbackTimeoutMs: 8_000,
+  });
   const intitule = clean(analyse?.intitule, 80) || clean(texte.split("\n")[0], 60);
   const proches = Array.isArray(analyse?.proches) ? analyse!.proches.map((x: unknown) => clean(x, 60)) : [];
   const phrases = [intitule, ...proches]
@@ -798,6 +788,8 @@ serve(async (req) => {
       appris ? `${SYSTEM_REDIGER}\n\n${appris}` : SYSTEM_REDIGER,
       `Date du jour : ${aujourdhui}.\nStructure qui publie : ${compte.structure ?? "non précisée"}.\n` +
         `Texte du recruteur :\n<recruteur>\n${texte}\n</recruteur>${blocRefs}`,
+      // Modèle rapide d'abord : rédaction en quelques secondes, l'autre en secours.
+      { ordre: "leger", timeoutMs: 20_000, fallbackTimeoutMs: 35_000 },
     );
     if (!ia) return json(503, { error: "IA_INDISPONIBLE", quota });
 
@@ -880,7 +872,9 @@ serve(async (req) => {
     const raisons = reglesFixes(champs);
     let controleIa: Body | null = null;
     if (raisons.length === 0) {
-      controleIa = await gemini(SYSTEM_CONTROLE, JSON.stringify(champs));
+      controleIa = await gemini(SYSTEM_CONTROLE, JSON.stringify(champs), {
+        timeoutMs: 15_000, fallbackTimeoutMs: 12_000,
+      });
       if (controleIa && controleIa.conforme === false) {
         const r = Array.isArray(controleIa.raisons) ? controleIa.raisons.map((x: unknown) => clean(x, 300)).filter(Boolean) : [];
         raisons.push(...(r.length ? r.slice(0, 5) : ["L'offre ne respecte pas les règles de JobRadar. Vérifiez qu'elle décrit un vrai poste et ne demande rien au candidat."]));
