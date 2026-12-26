@@ -96,7 +96,6 @@ globalThis.fetch = (async (i: string | URL | Request, o: RequestInit = {}) => {
   if (u.pathname.startsWith("/rest/v1/")) return await base(u, m, h, o.body === undefined || o.body === null ? undefined : String(o.body));
   throw new Error(`appel dehors refusé : ${u}`);
 }) as typeof fetch;
-globalThis.fetch.toString();
 
 // ---------------------------------------------------------------- les vraies fonctions
 type H = (r: Request) => Promise<Response>;
