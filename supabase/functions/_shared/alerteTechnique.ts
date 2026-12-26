@@ -21,6 +21,8 @@ const PHRASES: Record<string, (n: number) => string> = {
   ingest_rotation_starving: () => "La lecture des sources d'offres prend du retard",
   enrich_zero_24h: () => "Aucune fiche d'offre complétée automatiquement depuis 24 heures",
   job_alert_digest_starving: () => "Des inscrits attendent leur alerte du matin",
+  nettoyage_retenu: (n) => `Nettoyage des offres arrêté pour ${n} source${n > 1 ? "s" : ""} : bien plus d'offres à fermer que prévu, rien n'a été fermé`,
+  nettoyage_lecture_suspendue: (n) => `Lecture des dates limites suspendue pour ${n} source${n > 1 ? "s" : ""} : trop de nouvelles offres déjà passées`,
   emails_refuses: (n) => `${n} e-mail${n > 1 ? "s" : ""} refusé${n > 1 ? "s" : ""} par le service d'envoi en 24 heures`,
 };
 

@@ -1,7 +1,4 @@
--- PAS APPLIQUÉE en production : installation refusée par le contrôle de sécurité le 26/12/2026.
--- Tables, règles et garde-fous essayés sur une base locale. Les retouches des deux fonctions
--- existantes (fin du fichier) n'ont pas encore été essayées.
--- Reste à écrire : la fonction serveur qui ouvre les pages d'origine, et les deux tâches planifiées.
+-- Appliquée en production le 26/12/2026 à 20 h 33, accord de Dieudonné à 20 h 27.
 -- JobRadar : nettoyage automatique des offres (26/12/2026)
 -- Demande de Dieudonné, 26/12 20 h 09 : « mettre en place un système de nettoyage
 -- automatique qui agit quand c'est nécessaire ».
@@ -104,6 +101,8 @@ begin
     coalesce(new.description_text, new.description_html),
     coalesce(new.published_at, new.posted_at, new.created_at, now())::date);
   if v_date is null then return new; end if;
+  -- Une offre déposée par un recruteur sur JobRadar : c'est lui qui fixe sa date.
+  if exists (select 1 from public.job_sources s where s.id = new.job_source_id and s.code = 'jobradar_recruteurs') then return new; end if;
   -- Lecture suspendue pour cette source par le garde-fou.
   if exists (select 1 from public.jobradar_sources_garde g
              where g.job_source_id = new.job_source_id and g.lecture_suspendue_le is not null) then
@@ -247,7 +246,7 @@ begin
       where job_source_id = r.job_source_id;
       perform public.jobradar_nettoyage_signaler(r.job_source_id, 'nettoyage_retenu', 'date_passee', r.total, r.ouvertes);
       v_n := v_n + 1;
-    elsif r.retenue_le is not null then
+    elsif r.retenue_le is not null and r.pris_le > now() - interval '30 hours' then
       update public.jobradar_sources_garde set retenue_le = null, retenue_nb = null
       where job_source_id = r.job_source_id;
     end if;
@@ -480,7 +479,6 @@ $fn$;
 create or replace function public.jobradar_offres_a_verifier(p_limite int default 30)
 returns table (id uuid, url text)
 language sql
-security definer
 set search_path to 'public', 'pg_temp'
 as $fn$
   with c as (
@@ -491,7 +489,7 @@ as $fn$
     join public.job_sources s on s.id = j.job_source_id
     left join public.jobradar_verifications v on v.job_id = j.id
     where j.is_active and not j.is_expired
-      and s.code <> 'adzuna_api'  -- sa liste est relue en entier : une offre retirée n'y revient pas
+      and s.code not in ('adzuna_api', 'jobradar_recruteurs')  -- Adzuna : sa liste est relue en entier
       and coalesce(j.last_seen_at, j.scraped_at, j.created_at) < now() - interval '36 hours'
       and (v.job_id is null
            or (v.absences = 1 and v.verifie_le < now() - interval '20 hours')
@@ -509,7 +507,6 @@ $fn$;
 create or replace function public.jobradar_noter_verifications(p_resultats jsonb)
 returns int
 language sql
-security definer
 set search_path to 'public', 'pg_temp'
 as $fn$
   with x as (
@@ -625,9 +622,26 @@ begin
 ', 'and not exists (select 1 from protegees p where p.job_id = j.id)
       and not exists (select 1 from public.jobradar_sources_garde g
                       where g.job_source_id = j.job_source_id and g.retenue_le is not null)
+      and not exists (select 1 from public.jobradar_dates_lues d
+                      where d.external_id = j.external_id and d.lue_le > now() - interval ''1 day'')
 ');
   if v = b then raise exception 'retouche b4 impossible'; end if;
   execute v;
 end $do$;
+
+-- ------------------------------------------------------------ tâches planifiées
+-- 5 h 35 (temps universel), avant l'envoi des alertes du matin.
+select cron.schedule('jobradar_nettoyage_quotidien', '35 5 * * *', 'select public.jobradar_nettoyage_quotidien();');
+-- heal_expired_jobs_daily fermait sans garde-fou : en pause, pas supprimée.
+select cron.alter_job(jobid, active := false) from cron.job where jobname = 'heal_expired_jobs_daily';
+-- Lecture des pages d'origine, toutes les 10 minutes.
+select cron.schedule('jobradar_verifier_pages', '6-59/10 * * * *', $cron$
+  select net.http_post(
+    url := 'https://fygsoucyzmfainnbdpvw.supabase.co/functions/v1/jobradar_verifier_pages',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+                 'x-cron-secret', (select value from private.app_secrets where key = 'CRON_SECRET')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000);
+$cron$);
 
 commit;

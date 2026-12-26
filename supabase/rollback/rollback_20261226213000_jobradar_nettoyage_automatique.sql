@@ -1,6 +1,8 @@
 -- Retour arrière de 20261226213000_jobradar_nettoyage_automatique.sql
 -- Les offres fermées comme doublons ou pages retirées rouvrent à la collecte suivante.
 begin;
+select cron.unschedule(jobname) from cron.job where jobname in ('jobradar_nettoyage_quotidien', 'jobradar_verifier_pages');
+select cron.alter_job(jobid, active := true) from cron.job where jobname = 'heal_expired_jobs_daily';
 do $do$
 declare r record;
 begin

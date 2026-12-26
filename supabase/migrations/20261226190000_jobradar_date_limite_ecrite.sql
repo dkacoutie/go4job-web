@@ -1,6 +1,5 @@
--- PAS ENCORE APPLIQUÉE en production (26/12/2026, 20 h 24). Accord de Dieudonné reçu à 20 h 07,
--- écriture refusée par le contrôle de sécurité. Seule la fonction de lecture existe en base,
--- sans la règle « au moins jusqu'au » ; elle n'est branchée à rien.
+-- Appliquée en production le 26/12/2026 à 20 h 38, accord de Dieudonné à 20 h 27. 22 offres fermées,
+-- 191 dates corrigées; copie entière des 213 offres : private.jobradar_sauvegarde_20261226.
 -- JobRadar : la date limite écrite dans l'annonce compte (26/12/2026)
 --
 -- Problème : beaucoup de sources ne donnent pas la date limite à part. L'offre
@@ -25,7 +24,7 @@ create or replace function public.jobradar_date_limite_ecrite(p_texte text, p_re
 returns date
 language plpgsql
 immutable
-parallel safe
+parallel unsafe
 set search_path to 'pg_catalog', 'pg_temp'
 as $fn$
 declare
