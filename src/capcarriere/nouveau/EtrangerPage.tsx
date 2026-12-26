@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { usePageMeta } from "../../lib/usePageMeta";
 import { PAYS_ETUDE, type Fiche, type PaysEtude } from "../parcours/types.ts";
 import { SELECTION } from "../parcours/donnees.ts";
-import { effacerSouvenir, garderSouvenir } from "../parcours/memoire.ts";
+import { garderSouvenir, lireSouvenir } from "../parcours/memoire.ts";
 import { dateLongue } from "../parcours/moteur.ts";
 import { CHEMINS, COMMENT, FAQ, GARANTIE, IA_OUVERTE, INDEPENDANT, NB_BOURSES, NB_FORMATIONS, PACK, prixPack, VITRINE } from "./contenu.ts";
 import { ajouter, cvDoc, depuisFiche, garderDossier, lireDossier } from "./dossier.ts";
@@ -41,8 +41,9 @@ export default function EtrangerPage() {
   const [onglet, setOnglet] = useState(0);
   const v = VITRINE[pays];
   const commencer = (p: PaysEtude[]) => {
-    effacerSouvenir();
-    garderSouvenir({ reponses: { pays: p }, choix: [], etape: "etudes" });
+    // Changer de pays garde les autres reponses et les formations deja choisies : rien a refaire.
+    const s = lireSouvenir();
+    garderSouvenir({ reponses: { ...s?.reponses, pays: p }, choix: s?.choix ?? [], etape: "etudes" });
     navigate(`${CHEMINS.parcours}?etape=etudes`);
   };
   const preparer = (f: Fiche) => {
