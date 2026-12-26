@@ -1,3 +1,4 @@
+import { wantsApplication } from "./lib/wantsApplication";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -36,6 +37,7 @@ export default function PublicOffersPreviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const q = (searchParams.get("q") ?? "").trim();
+  const forApplication = searchParams.get("candidature") === "1" || wantsApplication();
   const page = clampPage(searchParams.get("page"));
   // « default » : première page ouverte, donc un lien reçu et non une recherche faite ici.
   const fromSharedLink = useLocation().key === "default";
@@ -241,6 +243,12 @@ export default function PublicOffersPreviewPage() {
       </header>
 
       {page === 1 && <FeaturedOffers countryCode={country.code} query={q} />}
+
+      {forApplication && (
+        <p className="offers-guide">
+          <strong>Choisis une offre.</strong> Ensuite, touche « {GUIDE_NAME} écrit ma candidature ».
+        </p>
+      )}
 
       <p className="offers-summary" aria-live="polite">
         {summary}

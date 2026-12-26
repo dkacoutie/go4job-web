@@ -233,7 +233,7 @@ export default function HomePage() {
       key: "ready",
       label: "Prépare ton premier e-mail au recruteur",
       done: readyCount > 0,
-      todo: `Ouvre une offre gardée et touche « Ama écrit mon e-mail ». ${GUIDE_NAME} l'écrit, tu le relis. C'est offert pour une offre par semaine.`,
+      todo: `Ouvre une offre gardée et touche « Ama écrit ma candidature ». ${GUIDE_NAME} l'écrit, tu le relis. C'est offert pour une offre par semaine.`,
       cta: appsCount > 0 ? "Choisir une offre gardée" : "Choisir une offre",
       to: appsCount > 0 ? "/jobradar/applications" : "/jobradar/feed",
       hint: signatureReady

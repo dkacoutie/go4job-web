@@ -20,6 +20,7 @@ import { useSession } from "./lib/useSession";
 import { trackSelectContent } from "./lib/analytics";
 import { GUIDE_NAME, GUIDE_AVATAR_URL } from "./lib/jobradarVoice";
 import { openGuide } from "./components/guide/guideEvents";
+import { wantsApplication } from "./lib/wantsApplication";
 import { VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
 import { isVerifiedOffer } from "./lib/readyApplication";
 import ShareJobButton from "./components/share/ShareJobButton";
@@ -284,6 +285,25 @@ export default function PublicJobDetailPage() {
         </div>
       )}
 
+      {!viaShare && wantsApplication() && (
+        <div className="jobDetail__shared">
+          <img src={GUIDE_AVATAR_URL} alt="" className="ama-avatarImg" width={40} height={40} decoding="async" />
+          <div>
+            <p>
+              <strong>Cette offre te plaît ?</strong> J'écris ta candidature. Tu la relis et tu l'envoies.
+            </p>
+            <Link
+              className="btn btnPrimary jobDetail__sharedCta"
+              to="/auth?inscription=1&candidature=1"
+              state={{ from: `/jobradar/jobs/${job.id}` }}
+              onClick={() => prepareSignupFromJob(alertKeyword)}
+            >
+              {GUIDE_NAME} écrit ma candidature
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="jobDetail__layout">
       <header className="jobDetail__head">
         <h1>{title}</h1>
@@ -331,7 +351,7 @@ export default function PublicJobDetailPage() {
           state={{ from: `/jobradar/jobs/${job.id}` }}
           onClick={() => prepareSignupFromJob(alertKeyword)}
         >
-          Ama écrit mon e-mail
+          Ama écrit ma candidature
         </Link>
       </div>
 

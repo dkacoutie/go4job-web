@@ -352,7 +352,7 @@ export default function AuthPage() {
               ? passPurchase
                 ? "Ton compte, puis ton pass"
                 : forApplication
-                ? "Ama écrit, tu envoies"
+                ? "Ama écrit ta candidature"
                 : quickSignup
                 ? "Où t'envoyer les offres ?"
                 : "Crée ton compte gratuit"
@@ -364,7 +364,7 @@ export default function AuthPage() {
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : forApplication
-                ? "Crée ton compte gratuit. Ama écrit ton e-mail au recruteur, tu le relis et tu l'envoies."
+                ? "Crée ton compte gratuit pour la recevoir. Tu relis, tu ajoutes ton CV, tu envoies."
                 : quickSignup
                 ? pendingAlert?.keyword
                   ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » le matin par e-mail. Tu arrêtes quand tu veux.`
