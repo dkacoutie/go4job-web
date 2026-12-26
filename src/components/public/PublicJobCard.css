@@ -80,11 +80,6 @@
   color: var(--accent-700);
 }
 
-.pjCard__source {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
 
 .pjCard--compact {
   padding: 12px 14px;

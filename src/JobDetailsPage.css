@@ -164,15 +164,17 @@
   color: var(--jd-text);
 }
 
-.jd-accountNote {
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-  border: 1px solid var(--border-strong);
-  font-size: 14px;
-  line-height: 1.5;
+.jd-card .applyBox { margin-top: 18px; }
+
+.jd-postulerHaut { flex: 0 0 auto; }
+@media (max-width: 720px) {
+  .jd-postulerHaut { display: none; }
+  .jd-shell { padding-bottom: 110px; }
+  .jd-card { padding: 16px; }
+  .jd-card .applyBox { margin-inline: -8px; padding: 16px; }
 }
+
+.jd-source { margin: 14px 0 0; font-size: 13px; color: var(--jd-muted); }
 
 .jd-actions {
   margin-top: 14px;

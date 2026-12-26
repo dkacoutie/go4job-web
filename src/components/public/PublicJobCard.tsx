@@ -37,7 +37,6 @@ export default function PublicJobCard({ job, compact = false }: Props) {
         {contract && <span className="pjCard__tag pjCard__tag--contract">{contract}</span>}
         {salary && <span className="pjCard__tag pjCard__tag--salary">{salary}</span>}
       </div>
-      {job.source_name && <p className="pjCard__source">Source : {job.source_name}</p>}
     </Link>
   );
 }

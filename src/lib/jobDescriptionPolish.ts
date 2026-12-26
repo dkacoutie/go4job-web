@@ -389,6 +389,8 @@ export function prepareSourceText(raw: string, ctx: DescriptionContext): { text:
   let text = (raw ?? "").replace(/\r\n?/g, "\n").trim();
   // « …métallique.Dans le cadre… » : l'espace perdu après le point.
   text = text.replace(/([a-zàâäçéèêëîïôöûùüÿœ)])\.([A-ZÀÂÉÈÊÎÔÛ][a-zàâäçéèêëîïôöûùüÿœ])/g, "$1. $2");
+  // Une adresse en gras au milieu d'une phrase n'est pas un intitulé.
+  text = text.replace(/\*\*\s*([^\s*]+@[^\s*]+|https?:\/\/[^\s*]+)\s*\*\*/g, "$1");
   text = stripLeadingHeader(text, ctx);
   const cut = trimCutTail(text);
   text = structureEmojis(cut.text, ctx);

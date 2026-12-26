@@ -604,7 +604,8 @@ export function findDirectApply(html: string): DirectApply | null {
   if (hrefs.size !== 1) return null;
   const href = [...hrefs][0];
 
-  const mail = /^mailto:([^?@\s]+@[^?@\s,;]+\.[^?@\s,;]+)(?:\?|$)/i.exec(href);
+  // Une ou plusieurs adresses séparées par des virgules.
+  const mail = /^mailto:([^?@\s,]+@[^?@\s,;]+\.[^?@\s,;]+(?:,(?:\s|%20)*[^?@\s,]+@[^?@\s,;]+\.[^?@\s,;]+){0,3})(?:\?|$)/i.exec(href);
   if (mail) {
     let contact = mail[1];
     try {
@@ -612,6 +613,7 @@ export function findDirectApply(html: string): DirectApply | null {
     } catch {
       // Adresse déjà lisible.
     }
+    contact = contact.replace(/\s*,\s*/g, ", ");
     return {
       kind: "mail",
       href,

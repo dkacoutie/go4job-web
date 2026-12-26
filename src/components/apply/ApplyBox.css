@@ -1,0 +1,137 @@
+/* Bloc « Postuler » (26/12/2026) : consignes du recruteur, choix, bouton, copie. */
+.applyBox { scroll-margin-top: 84px; }
+.applyBox {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.jobDetail__applyTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brand-900);
+}
+.applyBox > .btn { width: 100%; min-height: 50px; font-size: 16px; padding: 8px 14px; min-width: 0; white-space: normal; text-align: center; }
+.jobDetail__contact { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.jobDetail__contact strong { color: var(--brand-900); user-select: all; }
+.jobDetail__copy {
+  margin-left: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--brand-900);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+
+.applyBox__demande {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-50);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.applyBox__demande p { margin: 0; }
+.applyBox__demande ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.applyBox__sous { font-weight: 750; color: var(--brand-900); }
+.applyBox__limite strong { color: var(--brand-900); }
+
+/* L'assistante ne couvre pas le bouton « Postuler ». */
+@media (max-width: 720px) {
+  body:has(.jobDetail__stickyApply.is-cache) :is(.ama-launcher, .ama-teaser) { display: none; }
+}
+.applyBox__demande a { color: var(--brand-600); font-weight: 650; overflow-wrap: anywhere; }
+
+.applyBox__champ { display: grid; gap: 5px; }
+.applyBox__champ label { font-size: 14px; font-weight: 700; color: var(--brand-900); }
+.applyBox__facultatif { font-weight: 500; color: var(--muted); }
+/* 16 px : en dessous, l'iPhone agrandit la page quand on touche la case. */
+.applyBox__champ input,
+.applyBox__champ select {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.applyBox__champ input:focus-visible,
+.applyBox__champ select:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 1px; }
+.applyBox__champ [aria-invalid="true"] { border-color: var(--error-600); }
+.applyBox__manque { margin: 0; font-size: 14px; font-weight: 650; color: var(--error-600); }
+
+.applyBox__aide { font-size: 14px; color: var(--muted); }
+
+.jobDetail__contact a { color: var(--brand-600); font-weight: 700; }
+.applyBox__adresse {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.applyBox__copie { font-size: 14px; }
+.applyBox__copie summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 650; color: var(--brand-600); }
+.applyBox__copie summary::-webkit-details-marker { display: none; }
+.applyBox__copie summary::after { content: "+"; margin-left: 8px; font-weight: 800; }
+.applyBox__copie[open] summary::after { content: "–"; }
+.applyBox__copie dl { margin: 4px 0 0; display: grid; gap: 4px; }
+.applyBox__copie dt { display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: var(--brand-900); margin-top: 8px; }
+.applyBox__copie dd { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; user-select: all; }
+.applyBox__message { white-space: pre-line; }
+
+/* Bouton « Postuler » toujours à portée de pouce, sur téléphone. */
+.jobDetail__stickyApply { display: none; }
+@media (max-width: 720px) {
+  .jobDetail__stickyApply {
+    display: block;
+    position: fixed;
+    z-index: 850;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
+  }
+  .jobDetail__stickyApply .btn { width: 100%; white-space: normal; text-align: center; }
+  .jobDetail__stickyApply.is-cache { display: none; }
+}
+
+/* Téléphone : le résumé tient en une ou deux lignes, le texte de l'annonce se voit dès l'ouverture. */
+@media (max-width: 640px) {
+  body :is(.jobDetail__desc, .jd-html) ul.jd-facts { display: block; margin-bottom: 12px; line-height: 1.6; }
+  body :is(.jobDetail__desc, .jd-html) ul.jd-facts li,
+  body :is(.jobDetail__desc, .jd-html) ul.jd-facts li.jd-deadline {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  body :is(.jobDetail__desc, .jd-html) ul.jd-facts li::before { display: none; }
+  body :is(.jobDetail__desc, .jd-html) ul.jd-facts li:not(:last-child)::after { content: " · "; color: var(--muted); }
+}

@@ -9,6 +9,11 @@ import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDesc
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { CompanyAvatar } from "./components/CompanyAvatar";
 import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/ReadyApplicationPanel";
+import ApplyBox from "./components/apply/ApplyBox";
+import StickyApply from "./components/apply/StickyApply";
+import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
+import { lireConsignes } from "./lib/applyGuide";
+import { siteLabel } from "./lib/sourceLabel";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
 import { getAccountRequired } from "./lib/accountRequired";
 import { getRegionLock } from "./lib/regionLock";
@@ -432,6 +437,13 @@ export default function JobDetailsPage() {
   }, [job]);
 
   const directApply = useMemo(() => findDirectApply(desc.html || desc.formattedFromText), [desc]);
+  const titreCourt = useMemo(() => cleanJobTitle(job?.title, job?.company_name).title, [job]);
+  // Consignes du recruteur près du bouton, et e-mail prêt à partir (même bloc que la fiche publique).
+  const guide = useMemo(
+    () => lireConsignes(desc.scrapedOk ? desc.htmlLie || desc.texteLie : "", directApply, titreCourt),
+    [desc, directApply, titreCourt],
+  );
+  const candidature = useCandidature(guide, directApply, titreCourt);
 
   async function postuler(openMode: ApplyOpenMode = "new-tab") {
     if (!id || !isUuid(id)) return;
@@ -458,13 +470,22 @@ export default function JobDetailsPage() {
     // utilisé par l'ouverture automatique depuis une notification — se
     // bloquait silencieusement sur téléphone.
     // Moyen écrit dans l'annonce (e-mail, WhatsApp, formulaire) en premier.
-    const target = directApply?.href ?? applyLink;
+    // S'il manque un choix (le poste, la ville), on montre d'abord le bloc « Postuler ».
+    if (directApply && !candidature.href) {
+      allerAPostuler();
+      return;
+    }
+    const target = candidature.href ?? applyLink;
     if (openMode === "new-tab" && /^https?:/i.test(target)) {
       window.open(target, "_blank", "noopener,noreferrer");
     } else {
       window.location.assign(target);
     }
+    noterCandidature(openMode === "new-tab");
+  }
 
+  function noterCandidature(recharger: boolean) {
+    if (!userId || !id) return;
     setActionBusy(true);
     setErrorMsg(null);
 
@@ -485,7 +506,7 @@ export default function JobDetailsPage() {
         setErrorMsg(GENERIC_SERVER_ERROR);
       } finally {
         setActionBusy(false);
-        if (openMode === "new-tab") {
+        if (recharger) {
           void load();
         }
       }
@@ -582,13 +603,6 @@ export default function JobDetailsPage() {
 
   const descBadge = () => {
     if (!job) return null;
-    if (desc.scrapedOk) {
-      return (
-        <span className="chip jd-src jd-srcScraped">
-          Source : site officiel
-        </span>
-      );
-    }
     if (desc.aiOk) {
       return (
         <span className="chip jd-src jd-srcAi">
@@ -611,12 +625,11 @@ export default function JobDetailsPage() {
   const regionLock = job ? getRegionLock(job.apply_url, job.source_url) : null;
   const account = getAccountRequired(directApply?.href ?? applyLink);
 
-  const renderActions = (placement: "top" | "bottom") => (
-    <div className={`jd-actions jd-actions--${placement}`}>
-      <button className="btn btnPrimary" disabled={actionBusy} onClick={() => postuler()}>
-        {actionBusy ? "Ouverture..." : "Ouvrir le lien de candidature"}
-      </button>
+  const applyLabel = account?.label ?? directApply?.label ?? "Postuler";
+  const source = siteLabel(job?.source_url ?? job?.apply_url);
 
+  const renderActions = () => (
+    <div className="jd-actions jd-actions--bottom">
       <div className="jd-actionsRow">
         <button
           className="btn btnGhost"
@@ -705,7 +718,7 @@ export default function JobDetailsPage() {
                     {statusLabel(app.status)}
                   </span>
                 )}
-                {date && <span className="chip jd-date">Publié : {date.toLocaleDateString()}</span>}
+                {date && <span className="chip jd-date">Publié : {date.toLocaleDateString("fr-FR")}</span>}
                 {job &&
                   isVerifiedOffer({
                     publishedAt: date ? date.toISOString() : null,
@@ -714,49 +727,31 @@ export default function JobDetailsPage() {
                   }) && <VerifiedOfferBadge />}
               </div>
 
-              <ShareJobButton
-                className="jd-share"
-                job={{
-                  id: job.id,
-                  title: job.title ?? null,
-                  company_name: job.company_name ?? null,
-                  location: job.location ?? job.country ?? null,
-                }}
-                userId={userId}
-              />
+              {allowPremium && applyLink && (
+                <button type="button" className="btn btnPrimary jd-postulerHaut" onClick={allerAPostuler}>
+                  {applyLabel}
+                </button>
+              )}
             </div>
-
-            <WhatsAppChannelButton
-              place="offre_connecte"
-              className="jd-waChannel"
-              text="D’autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
-            />
 
             {allowPremium ? (
               <>
             {regionLock && (
               <RegionLockNotice lock={regionLock} title={cleanJobTitle(job.title, job.company_name).title} company={job.company_name} />
             )}
-            {account && <p className="jd-accountNote">{account.hint}</p>}
-            {renderActions("top")}
-
-            {userId && job?.id && (
-              <ReadyApplicationPanel jobId={job.id} userId={userId} applyLink={applyLink} />
-            )}
 
             <div className="jd-body">
-              <h3>Description</h3>
 
               <div className="jd-descMeta">
                 {descBadge()}
                 {desc.scrapedOk && job.desc_updated_at && (
                   <span className="jd-dateSmall">
-                    Mis à jour: {new Date(job.desc_updated_at).toLocaleDateString()}
+                    Mis à jour: {new Date(job.desc_updated_at).toLocaleDateString("fr-FR")}
                   </span>
                 )}
                 {!desc.scrapedOk && desc.aiOk && job.ai_description_updated_at && (
                   <span className="jd-dateSmall">
-                    Générée: {new Date(job.ai_description_updated_at).toLocaleDateString()}
+                    Générée: {new Date(job.ai_description_updated_at).toLocaleDateString("fr-FR")}
                   </span>
                 )}
               </div>
@@ -764,9 +759,9 @@ export default function JobDetailsPage() {
               <div className="jd-desc">
                 {desc.scrapedOk ? (
                   desc.html ? (
-                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: desc.htmlLie }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: guide.bodyHtml || desc.htmlLie }} />
                   ) : desc.formattedFromText ? (
-                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: desc.texteLie }} />
+                    <div className="jd-html" onClick={clicDescription} dangerouslySetInnerHTML={{ __html: guide.bodyHtml || desc.texteLie }} />
                   ) : (
                     <div className="jd-descPlain">{desc.baseText}</div>
                   )
@@ -809,7 +804,44 @@ export default function JobDetailsPage() {
                 </a>
               )}
             </div>
-            {renderActions("bottom")}
+
+            {applyLink && (
+              <ApplyBox
+                candidature={candidature}
+                hrefSite={applyLink}
+                label={applyLabel}
+                hint={account?.hint ?? directApply?.hint ?? "Tu postules directement sur le site qui a publié l'offre. C'est gratuit."}
+                onPostuler={() => noterCandidature(true)}
+              />
+            )}
+
+            {userId && job?.id && (
+              <ReadyApplicationPanel jobId={job.id} userId={userId} applyLink={applyLink} />
+            )}
+            {renderActions()}
+            <ShareJobButton
+              className="jd-share"
+              job={{
+                id: job.id,
+                title: job.title ?? null,
+                company_name: job.company_name ?? null,
+                location: job.location ?? job.country ?? null,
+              }}
+              userId={userId}
+            />
+            <WhatsAppChannelButton
+              place="offre_connecte"
+              className="jd-waChannel"
+              text="D’autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
+            />
+            {source && <p className="jd-source">Source : {source}</p>}
+            {applyLink && (
+              <StickyApply
+                label={applyLabel}
+                href={directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock ? null : (candidature.href ?? applyLink)}
+                onPostuler={() => noterCandidature(true)}
+              />
+            )}
             <div className="jd-report">
               <ReportJobButton jobId={job.id} />
             </div>

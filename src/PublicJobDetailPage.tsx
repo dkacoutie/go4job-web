@@ -5,7 +5,11 @@ import { getRegionLock } from "./lib/regionLock";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { fetchPublicJobFull, type PublicJobDetail, type PublicJobFull } from "./lib/publicJobsPreview";
 import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./lib/publicJobFormat";
-import CopyContactButton from "./components/public/CopyContactButton";
+import ApplyBox from "./components/apply/ApplyBox";
+import StickyApply from "./components/apply/StickyApply";
+import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
+import { lireConsignes } from "./lib/applyGuide";
+import { sourceLabel } from "./lib/sourceLabel";
 import { findDirectApply, lierMotPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
 import { usePageMeta } from "./lib/usePageMeta";
@@ -153,7 +157,16 @@ export default function PublicJobDetailPage() {
     return { html: lierMotPostuler(res.html, job.apply_url ?? job.source_url), truncated: res.truncated };
   }, [job]);
   const descriptionHtml = formatted.html;
-  const directApply = useMemo(() => findDirectApply(descriptionHtml), [descriptionHtml]);
+  const directApply = useMemo(() => {
+    const dansAnnonce = findDirectApply(descriptionHtml);
+    if (dansAnnonce) return dansAnnonce;
+    const lien = job?.apply_url ?? "";
+    return /^mailto:/i.test(lien) ? findDirectApply(`<a href="${lien.replace(/"/g, "%22")}">Postuler</a>`) : null;
+  }, [descriptionHtml, job]);
+  const titreCourt = useMemo(() => cleanJobTitle(job?.title, job?.company_name).title, [job]);
+  // Consignes du recruteur, montrées près du bouton, et e-mail prêt à partir.
+  const guide = useMemo(() => lireConsignes(descriptionHtml, directApply, titreCourt), [descriptionHtml, directApply, titreCourt]);
+  const candidature = useCandidature(guide, directApply, titreCourt);
 
   const plainText = useMemo(() => (descriptionHtml ? stripHtmlToText(descriptionHtml) : ""), [descriptionHtml]);
   const schemaInput = useMemo(() => (job ? toSchemaInput(job, plainText, descriptionHtml) : null), [job, plainText, descriptionHtml]);
@@ -210,17 +223,17 @@ export default function PublicJobDetailPage() {
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
   const applyHref = directApply?.href ?? job.apply_url ?? job.source_url;
+  const source = sourceLabel(job.source_name);
   const regionLock = getRegionLock(job.apply_url, job.source_url);
-  const isMail = Boolean(applyHref?.toLowerCase().startsWith("mailto:"));
   const account = getAccountRequired(applyHref);
   const applyLabel =
-    account?.label ?? directApply?.label ?? (isMail ? "Postuler par e-mail" : job.apply_url ? "Postuler" : "Voir l'annonce d'origine");
+    account?.label ?? directApply?.label ?? (job.apply_url ? "Postuler" : "Voir l'annonce d'origine");
   const applyHint =
     account?.hint ??
     directApply?.hint ??
-    (isMail
-      ? "Ta messagerie s'ouvre avec l'adresse du recruteur."
-      : "Tu postules directement sur le site qui a publié l'offre. C'est gratuit.");
+    "Tu postules directement sur le site qui a publié l'offre. C'est gratuit.";
+  // E-mail à préparer, choix à faire, compte à créer ailleurs : on passe d'abord par le bloc.
+  const passerParLeBloc = Boolean(directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock);
   const readMoreHref = [job.source_url, job.apply_url].find((u) => /^https?:\/\//i.test(u ?? "")) ?? null;
   const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
@@ -278,7 +291,6 @@ export default function PublicJobDetailPage() {
         </div>
         <p className="jobDetail__origin">
           {posted ? `Publiée le ${posted}` : "Date de publication non précisée"}
-          {job.source_name ? ` · Source : ${job.source_name}` : ""}
         </p>
         <VerifiedRecruiterBadge jobId={job.id} explain />
         {isVerifiedOffer({
@@ -294,35 +306,21 @@ export default function PublicJobDetailPage() {
 
       <aside className="jobDetail__side" aria-label="Postuler à cette offre">
       {applyHref && (
-        <div className="jobDetail__apply" id="postuler">
-          <p className="jobDetail__applyTitle">Intéressé par ce poste ?</p>
-          <a
-            className="btn btnPrimary"
-            href={applyHref}
-            target={/^https?:/i.test(applyHref) ? "_blank" : undefined}
-            rel="noopener noreferrer nofollow"
-            onClick={() => trackSelectContent({ itemId: job.id })}
-          >
-            {applyLabel}
-          </a>
-          <span>{applyHint}</span>
-          {directApply?.contact && (
-            <p className="jobDetail__contact">
-              {directApply.kind === "mail" ? "Rien ne s'ouvre ? Écris à" : "Numéro :"} <strong>{directApply.contact}</strong>
-              <CopyContactButton value={directApply.contact} />
-            </p>
-          )}
+        <ApplyBox
+          candidature={candidature}
+          hrefSite={applyHref}
+          label={applyLabel}
+          hint={applyHint}
+          onPostuler={() => trackSelectContent({ itemId: job.id })}
+        >
           {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
-        </div>
+        </ApplyBox>
       )}
 
       <div className="rap-teaser">
         <p>
-          <strong>Candidature prête</strong> : crée ton compte JobRadar gratuit et{" "}
-          {isMail
-            ? "je prépare l'e-mail pour cette offre, avec l'adresse du recruteur, l'objet et un court message adapté au poste."
-            : "je prépare un court message adapté à cette offre."}{" "}
-          Tu le relis et tu l'envoies toi-même. Une par semaine est offerte.
+          <strong>Un message écrit à partir de ton CV ?</strong> Crée un compte gratuit : une candidature par semaine est
+          offerte. Tu relis et tu envoies toi-même.
         </p>
         <Link
           className="btn btnGhost"
@@ -338,7 +336,7 @@ export default function PublicJobDetailPage() {
       </aside>
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
-        {descriptionHtml ? (
+        {guide.bodyHtml ? (
           <div
             className="jobDetail__desc"
             onClick={(e) => {
@@ -346,12 +344,12 @@ export default function PublicJobDetailPage() {
               if (!lien) return;
               if (lien.getAttribute("href") === "#postuler") {
                 e.preventDefault();
-                document.getElementById("postuler")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                allerAPostuler();
                 return;
               }
               trackSelectContent({ itemId: job.id });
             }}
-            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+            dangerouslySetInnerHTML={{ __html: guide.bodyHtml }}
           />
         ) : null}
         {descriptionHtml && formatted.truncated && (
@@ -410,18 +408,14 @@ export default function PublicJobDetailPage() {
       </div>
       </div>
 
+      {source && <p className="jobDetail__source">Source : {source}</p>}
+
       {applyHref && (
-        <div className="jobDetail__stickyApply">
-          <a
-            className="btn btnPrimary btnLg"
-            href={applyHref}
-            target={/^https?:/i.test(applyHref) ? "_blank" : undefined}
-            rel="noopener noreferrer nofollow"
-            onClick={() => trackSelectContent({ itemId: job.id })}
-          >
-            {applyLabel}
-          </a>
-        </div>
+        <StickyApply
+          label={applyLabel}
+          href={passerParLeBloc ? null : (candidature.href ?? applyHref)}
+          onPostuler={() => trackSelectContent({ itemId: job.id })}
+        />
       )}
     </article>
   );
