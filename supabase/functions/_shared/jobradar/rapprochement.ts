@@ -961,7 +961,7 @@ export function countryColumnValues(codes: Set<string> | null): string[] | null 
 // raison, qui parle du métier et jamais de la personne.
 const PROCHES: Array<{ pour: string[]; proches: string[]; raison: string; sauf?: string[] }> = [
   { pour: ["dessinateur projeteur", "dessinateur", "projeteur", "dessinateur dao"], proches: ["technicien btp", "métreur", "technicien bureau d'études", "dessinateur"], raison: "même domaine : le bâtiment et ses plans", sauf: ["chaudronnerie", "tuyauterie", "industriel", "industrielle", "mecanique", "electrique", "informatique"] },
-  { pour: ["vente en ligne", "e-commerce", "commercial", "vendeur", "agent commercial", "sales"], proches: ["assistant commercial", "conseiller de vente", "téléconseiller", "chargé de clientèle", "commercial"], raison: "même domaine : la vente et la relation client" },
+  { pour: ["vente en ligne", "agent commercial", "e-commerce", "commercial", "vendeur", "sales"], proches: ["assistant commercial", "conseiller de vente", "téléconseiller", "chargé de clientèle", "commercial"], raison: "même domaine : la vente et la relation client" },
   { pour: ["assistant virtuel", "virtual assistant"], proches: ["assistant administratif", "télésecrétaire", "secrétaire"], raison: "même travail : la gestion administrative", sauf: ["general", "generale"] },
   { pour: ["assistant administratif", "secrétaire", "agent administratif"], proches: ["assistant de direction", "réceptionniste", "agent administratif", "secrétaire"], raison: "même travail : la gestion administrative", sauf: ["general", "generale"] },
   { pour: ["responsable rh", "ressources humaines", "responsable des ressources humaines"], proches: ["assistant rh", "chargé de recrutement", "gestionnaire de paie"], raison: "même domaine : les ressources humaines" },
@@ -994,6 +994,13 @@ export function intentsProches(intents: Intent[]): IntentProche[] {
       return ok;
     }));
     if (!famille) continue;
+    // Le métier tel que la personne l'a écrit (« Assistante virtuelle »), sauf s'il
+    // contient une faute ou plusieurs métiers : on prend alors le nom de la famille.
+    const propre = String(intent.label).split(/[·•|]/)[0].replace(/^alerte\s+/i, "")
+      .replace(/\s*-\s*[A-Z]{2,}\s*-?\s*$/, "").replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+    const brut = phraseTokens(propre);
+    const sansFaute = brut.length > 0 && brut.every((t) => corrigerJeton(t) === t);
+    const deTexte = propre && sansFaute && !/[,;/]/.test(propre) && propre.length <= 40 ? propre : pourTexte;
     const exact = new Set(intent.heads.map((h) => h.join(" ")));
     for (const label of famille.proches) {
       const built = buildHeadAndQualifiers(label);
@@ -1011,7 +1018,7 @@ export function intentsProches(intents: Intent[]): IntentProche[] {
         texteMetier: label,
         dico: built.dico,
         ouvert: false,
-        proche: { de: pourTexte, alerte: intent.label, raison: famille.raison },
+        proche: { de: deTexte, alerte: intent.label, raison: famille.raison },
       });
     }
   }
