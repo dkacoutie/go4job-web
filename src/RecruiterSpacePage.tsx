@@ -248,7 +248,7 @@ function Accueil({ onConnecte }: { onConnecte: () => Promise<void> }) {
                 </label>
                 <label>
                   Téléphone
-                  <input value={telephone} onChange={(e) => setTelephone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="+225 07 00 00 00 00" />
+                  <input value={telephone} onChange={(e) => setTelephone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="Avec l'indicatif du pays" />
                 </label>
               </div>
               {erreur && <p className="recr-error">{erreur}</p>}
