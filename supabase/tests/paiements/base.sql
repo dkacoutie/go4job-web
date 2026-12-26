@@ -18,6 +18,7 @@ create table app_settings (key text primary key, value jsonb);
 create table notification_prefs (user_id uuid primary key, unsubscribed_at timestamptz);
 create table email_suppressions (email_normalized text);
 create table profiles (user_id uuid primary key, full_name text);
+create table admin_users (user_id uuid primary key, role text);
 create table email_unsubscribe_tokens (id uuid primary key default gen_random_uuid(), token uuid not null default gen_random_uuid(), user_id uuid, email text, email_normalized text, email_key text, segment text);
 create table email_logs (id uuid primary key default gen_random_uuid(), user_id uuid, email text, email_normalized text, segment text, email_key text, subject text, dry_run boolean, status text, metadata jsonb, sent_at timestamptz, created_at timestamptz not null default now(), unique (email_normalized, email_key));
 

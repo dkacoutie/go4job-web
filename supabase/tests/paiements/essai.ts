@@ -285,6 +285,11 @@ await cas("Rappel : jamais pour CapCarrière", async () => {
   return { envoyes: [(await rappel()).envoyes, 0] };
 });
 
+await cas("Rappel : un compte de l'équipe n'en reçoit pas", async () => {
+  await vider(); const u = await personne(); await essai(u, "pass_30d", "abandoned", "abandoned"); await sql`insert into admin_users values (${u}, 'admin')`;
+  const r = await rappel();
+  return { envoyes: [r.envoyes, 0], raison: [r.b.ecartes, { compte_interne: 1 }] };
+});
 await cas("Rappel : un paiement commencé avant l'allumage n'en reçoit pas", async () => {
   await vider(); await essai(await personne(), "pass_30d", "abandoned", "abandoned"); await regler({ approved: true, depuis: new Date(Date.now() - 30 * 6e4).toISOString() });
   const r = await rappel();

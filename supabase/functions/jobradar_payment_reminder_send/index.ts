@@ -10,7 +10,7 @@
 // Qui le reçoit : un Pass JobRadar (codes pass_) resté « abandoned » ou « failed » depuis moins
 // de 24 h, sans autre paiement ensuite, sans Pass ouvert, sans désinscription. Les packs
 // CapCarrière (codes cc_) n'en reçoivent jamais : autre produit, autre message.
-// Au plus un rappel par personne en 30 jours. Rien entre 20 h et 8 h (heure d'Abidjan).
+// Au plus un rappel par personne en 30 jours, jamais aux comptes de l'équipe ni d'essai. Rien entre 20 h et 8 h (heure d'Abidjan).
 //
 // ALLUME_DEPUIS (ci-dessous) : null = éteint; une date = allumé, pour les seuls paiements commencés après.
 // app_settings « jobradar_rappel_paiement » passe avant : approved false éteint, approved true allume.
@@ -26,7 +26,7 @@ import { choisirRappels, contextePaiement, type PaiementLu } from "./choix.ts";
 const CLE = "ama_paiement_1";
 const SEGMENT = "payment_attempt_no_success";
 const REGLAGE = "jobradar_rappel_paiement";
-const ALLUME_DEPUIS: string | null = null;
+const ALLUME_DEPUIS: string | null = "2026-12-26T22:34:00Z"; // oui de Dieudonné, 26/12/2026
 const CONFIRMATION = "SEND_JOBRADAR_PAYMENT_REMINDER_V1";
 const APP_URL = "https://jobradar.go4jobapp.com";
 const AVATAR_URL = `${APP_URL}/ama/ama-avatar.png`;
@@ -72,18 +72,20 @@ async function aRelancer(sb: SupabaseClient, limite: number, essai: boolean, deb
     const email = net(compte?.user?.email);
     if (e1 || !email) { ecarter("sans_email"); continue; }
     const normal = email.toLowerCase();
-    if (/@(example\.com|go4jobapp\.com)$/.test(normal)) { ecarter("compte_interne"); continue; }
+    if (/@(example\.com|go4jobapp\.com)$|\+[^@]*test/.test(normal)) { ecarter("compte_interne"); continue; }
     const maintenant = new Date().toISOString();
-    const [pass, prefs, stop, deja, profil] = await Promise.all([
+    const [pass, prefs, stop, deja, profil, equipe] = await Promise.all([
       sb.from("billing_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", p.user_id).eq("status", "active").gt("ends_at", maintenant),
       sb.from("notification_prefs").select("unsubscribed_at").eq("user_id", p.user_id).maybeSingle(),
       sb.from("email_suppressions").select("*", { count: "exact", head: true }).eq("email_normalized", normal),
       sb.from("email_logs").select("id", { count: "exact", head: true }).eq("email_normalized", normal).like("email_key", `${CLE}:%`)
         .gte("created_at", new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()),
       sb.from("profiles").select("full_name").eq("user_id", p.user_id).maybeSingle(),
+      sb.from("admin_users").select("user_id", { count: "exact", head: true }).eq("user_id", p.user_id),
     ]);
     // Une lecture qui échoue : on se tait plutôt que d'écrire à tort.
-    if (pass.error || prefs.error || stop.error || deja.error) { ecarter("lecture_refusee"); continue; }
+    if (pass.error || prefs.error || stop.error || deja.error || equipe.error) { ecarter("lecture_refusee"); continue; }
+    if ((equipe.count ?? 0) > 0) { ecarter("compte_interne"); continue; }
     if ((pass.count ?? 0) > 0) { ecarter("pass_ouvert"); continue; }
     if (prefs.data?.unsubscribed_at || (stop.count ?? 0) > 0) { ecarter("desinscrit"); continue; }
     if ((deja.count ?? 0) > 0) { ecarter("deja_rappele"); continue; }
