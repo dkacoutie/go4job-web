@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <div className="app-narrow">
       <h1>Politique de confidentialité</h1>
-      <p>Dernière mise à jour : avril 2026</p>
+      <p>Dernière mise à jour : 27 décembre 2026</p>
 
       <h2>1. Données collectées</h2>
       <p>JobRadar peut collecter les données nécessaires au fonctionnement du service :</p>
@@ -44,6 +44,11 @@ export default function PrivacyPage() {
         Go4Job s'appuie sur des prestataires nécessaires au fonctionnement du service, notamment
         Netlify pour l'hébergement frontend, Supabase pour le backend et la base de données,
         Paystack pour le paiement actuel, ainsi que des prestataires email ou support si nécessaire.
+      </p>
+      <p>
+        Nos e-mails passent par deux prestataires. Resend envoie notamment l'e-mail de bienvenue et les
+        alertes d'offres. Brevo envoie les messages d'Ama, l'assistante de JobRadar, et les rappels de
+        paiement. Ils reçoivent votre adresse e-mail et le contenu du message à envoyer.
       </p>
       <p>
         Pour analyser votre CV et préparer vos candidatures, le texte de votre CV et celui de l'offre sont
@@ -81,6 +86,20 @@ export default function PrivacyPage() {
         Un bandeau de consentement vous permet d'accepter ou de refuser ces outils dès votre première
         visite, les deux choix étant proposés au même niveau. Vous pouvez modifier votre choix à tout
         moment via le lien « Gérer les cookies » dans le pied de page du site.
+      </p>
+      <h3 id="suivi-emails">Ouvertures et clics dans nos e-mails</h3>
+      <p>
+        Les e-mails envoyés par Brevo contiennent une image invisible et des liens qui passent par Brevo.
+        Quand vous ouvrez le message ou suivez un lien, Brevo l'enregistre avec la date, votre adresse
+        e-mail et votre adresse IP. Cet enregistrement sert à mesurer les ouvertures et les clics de nos
+        envois. JobRadar ne l'utilise pas pour choisir les offres qui vous sont proposées. Les e-mails
+        envoyés par Resend ne contiennent pas ce suivi.
+      </p>
+      <p>
+        Pour ne plus recevoir les e-mails suivis par Brevo, utilisez le lien de désinscription placé en bas
+        de chacun d'eux. Si votre messagerie bloque l'affichage des images, l'ouverture n'est pas
+        enregistrée, mais les clics le restent. Vous pouvez aussi demander l'effacement de ces
+        enregistrements à <a href="mailto:contact@go4jobapp.com">contact@go4jobapp.com</a>.
       </p>
 
       <h2>7. Droits utilisateurs</h2>
