@@ -43,7 +43,7 @@ export type Candidat = {
   whatsapp_liste?: boolean;
   /** WhatsApp déjà activé, annonce déjà traitée, ou e-mails coupés dans le profil. */
   whatsapp_exclu?: boolean;
-  /** WhatsApp relié, pas de STOP, plus écrit à Ama depuis 48 h à 30 jours, et aucune offre reçue par WhatsApp. */
+  /** WhatsApp relié, pas de STOP, plus écrit à Ama depuis 48 h, aucune offre reçue par WhatsApp, 8 h-19 h chez lui. */
   whatsapp_a_reprendre?: boolean;
 };
 
@@ -68,6 +68,8 @@ export type ParcoursReglages = {
   fournisseur?: "resend" | "brevo";
   /** Si rempli, seuls ces messages peuvent partir (ex. ["ama_hebdo"]). */
   seulement?: string[] | null;
+  /** Reprise WhatsApp : aucun envoi avant cet instant (ISO), choisi par Dieudonné. */
+  reprise_des?: string | null;
   /** Annonce d'Ama sur WhatsApp : e-mails par jour, à part de plafond_jour. Absent ou 0 : aucun envoi. */
   plafond_whatsapp?: number;
 };

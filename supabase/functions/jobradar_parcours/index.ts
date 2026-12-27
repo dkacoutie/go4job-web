@@ -33,6 +33,7 @@ import {
   type ParcoursReglages,
 } from "../_shared/parcoursAma/choisir.ts";
 import { brevoPret, envoyerParBrevo } from "../_shared/envoiBrevo.ts";
+import { fuseauPour, heureLocale } from "../_shared/parcoursAma/fuseau.ts";
 import { CODE_ENVOYEE, CODE_REFUSEE, JOURS_AVANT_RAPPEL, preparerAlerte, type Signal } from "../_shared/alerteTechnique.ts";
 
 const APP_URL = "https://jobradar.go4jobapp.com";
@@ -43,7 +44,7 @@ const FROM_NAME = "Ama de JobRadar";
 const TEST_RECIPIENTS = ["d.kacoutie@gmail.com"];
 const INTERNAL = new Set(["d.kacoutie@gmail.com", "infos.go4job@gmail.com"]);
 
-type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string; compte?: string; reprise?: boolean };
+type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string; compte?: string; reprise?: boolean; maintenant?: string };
 
 function clean(v: string | undefined | null) {
   let s = (v ?? "").trim();
@@ -219,21 +220,23 @@ async function etatWhatsApp(sb: SupabaseClient): Promise<{ liste: Set<string>; e
   };
 }
 
-/** Comptes reliés à WhatsApp qui n'écrivent plus à Ama (dernier message entre 48 h et 30 jours) et n'ont jamais reçu
- *  d'offre par WhatsApp. 48 h : la fenêtre gratuite de 24 h est fermée depuis au moins un jour, le robot a eu le temps
- *  d'envoyer ; au-delà de 30 jours, on ne relance plus. */
-async function aReprendreWhatsApp(sb: SupabaseClient, now: number): Promise<Set<string>> {
+/** Comptes reliés à WhatsApp qui n'écrivent plus à Ama depuis 48 h et n'ont jamais reçu d'offre par WhatsApp.
+ *  48 h : la fenêtre gratuite de 24 h est fermée depuis au moins un jour, le robot a eu le temps d'envoyer.
+ *  Pas de limite haute : l'e-mail ne part qu'une fois, et seulement quand Ama a une offre pour la personne.
+ *  Sont écartés : STOP sur WhatsApp, e-mails coupés dans le profil. Rebonds et désinscriptions : « blocked ».
+ *  Rend le fuseau de chacun, pour n'envoyer que de 8 h à 19 h chez lui. */
+async function aReprendreWhatsApp(sb: SupabaseClient, now: number): Promise<Map<string, string>> {
   const { data: liens, error } = await sb
     .from("jobradar_whatsapp_links")
-    .select("user_id, last_inbound_at")
+    .select("user_id, wa_phone, last_inbound_at")
     .not("wa_phone", "is", null)
     .is("stopped_at", null)
     .lte("last_inbound_at", new Date(now - 48 * 3600 * 1000).toISOString())
-    .gte("last_inbound_at", new Date(now - 30 * 24 * 3600 * 1000).toISOString())
     .limit(1000);
   if (error) throw new Error(`reprise_whatsapp:${error.message}`);
-  const ids = (liens ?? []).map((l: { user_id: string }) => l.user_id);
-  if (!ids.length) return new Set();
+  const lignes = (liens ?? []) as { user_id: string; wa_phone: string }[];
+  const ids = lignes.map((l) => l.user_id);
+  if (!ids.length) return new Map();
   const { data: servis } = await sb
     .from("jobradar_whatsapp_events")
     .select("user_id")
@@ -241,7 +244,15 @@ async function aReprendreWhatsApp(sb: SupabaseClient, now: number): Promise<Set<
     .eq("kind", "alerte")
     .eq("status", "sent");
   const dejaServis = new Set((servis ?? []).map((e: { user_id: string }) => e.user_id));
-  return new Set(ids.filter((id: string) => !dejaServis.has(id)));
+  const { data: profils } = await sb.from("profiles").select("user_id, country_code, notif_email").in("user_id", ids);
+  const parId = new Map(((profils ?? []) as { user_id: string; country_code: string | null; notif_email: boolean | null }[]).map((p) => [p.user_id, p]));
+  const out = new Map<string, string>();
+  for (const l of lignes) {
+    const p = parId.get(l.user_id);
+    if (dejaServis.has(l.user_id) || p?.notif_email === false) continue;
+    out.set(l.user_id, fuseauPour(p?.country_code, l.wa_phone));
+  }
+  return out;
 }
 
 /** Offres qu'Ama enverrait sur WhatsApp à cette personne maintenant (essai à blanc, rien envoyé). -1 si l'essai échoue. */
@@ -504,15 +515,27 @@ serve(async (req) => {
   }
 
   const r = await reglages(sb);
+  // « keys » en mode run ou plan : ce passage ne traite que ces messages, parmi ceux autorisés (ex. passage de 15 h).
+  if ((mode === "run" || mode === "plan") && body.keys?.length) {
+    r.seulement = (r.seulement?.length ? r.seulement : PARCOURS_KEYS).filter((k) => body.keys!.includes(k));
+  }
   // Reprise WhatsApp demandée pour un seul compte (envoi décidé par Dieudonné), sans l'allumer pour tous.
   if (body.reprise && body.compte) r.seulement = [...(r.seulement ?? []), "ama_whatsapp_reprise"];
   const { data, error } = await sb.rpc("jobradar_parcours_candidats");
   if (error) return json(500, { error: "candidats", detail: error.message });
-  const now = Date.now();
+  // « maintenant » : essai à blanc d'un autre moment (mode plan seulement).
+  const now = mode === "plan" && body.maintenant && Number.isFinite(Date.parse(body.maintenant)) ? Date.parse(body.maintenant) : Date.now();
   // L'annonce WhatsApp ne part que par Brevo, avec son propre plafond.
   const annonceActive = (r.plafond_whatsapp ?? 0) > 0 && r.fournisseur === "brevo" && brevoPret();
   const wa = annonceActive ? await etatWhatsApp(sb) : null;
-  const reprise = r.seulement?.includes("ama_whatsapp_reprise") ? await aReprendreWhatsApp(sb, now) : new Set<string>();
+  // Reprise WhatsApp : pas avant reglages.reprise_des (première date d'envoi choisie), puis de 8 h à 19 h chez chacun.
+  const repriseOuverte = r.seulement?.includes("ama_whatsapp_reprise") &&
+    (!r.reprise_des || now >= Date.parse(r.reprise_des));
+  const repriseFuseaux = repriseOuverte ? await aReprendreWhatsApp(sb, now) : new Map<string, string>();
+  const reprise = new Set([...repriseFuseaux].filter(([, tz]) => {
+    const h = heureLocale(now, tz);
+    return h >= 8 && h < 19;
+  }).map(([id]) => id));
   const decisions = (data as Candidat[])
     .filter((c) => !INTERNAL.has(c.email_normalized))
     .filter((c) => !body.compte || c.user_id === body.compte)
@@ -527,6 +550,15 @@ serve(async (req) => {
   const prix = await prixPassFcfa(sb);
 
   if (mode === "plan") {
+    // Même contrôle qu'à l'envoi : la reprise WhatsApp n'est retenue que si Ama a au moins une offre maintenant.
+    const sansOffre: string[] = [];
+    for (let i = decisions.length - 1; i >= 0; i--) {
+      if (decisions[i].d!.key !== "ama_whatsapp_reprise") continue;
+      if ((await offresWhatsAppDispo(decisions[i].c.user_id)) < 1) {
+        sansOffre.push(masque(decisions[i].c.email));
+        decisions.splice(i, 1);
+      }
+    }
     const parMessage: Record<string, number> = {};
     for (const x of decisions) parMessage[x.d!.key] = (parMessage[x.d!.key] ?? 0) + 1;
     return json(200, {
@@ -535,6 +567,8 @@ serve(async (req) => {
       total: decisions.length,
       par_message: parMessage,
       exemples: decisions.slice(0, 10).map((x) => ({ email: masque(x.c.email), message: x.d!.key, raison: x.d!.raison })),
+      reprise_en_attente_offre: sansOffre,
+      maintenant: new Date(now).toISOString(),
     });
   }
 
