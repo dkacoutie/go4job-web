@@ -30,6 +30,7 @@ import {
   countryColumnValues,
   ajouterVariantes,
   apprendreDesRefus,
+  compterMots,
   corrigerAvecTitres,
   duplicateKey,
   exigencesOffre,
@@ -37,6 +38,7 @@ import {
   intentsProches,
   matchJob,
   matchJobIntent,
+  ouvrirSiLieu,
   procheAcceptable,
   titleSearchPatterns,
   vocabulaireDesTitres,
@@ -97,7 +99,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v7_fautes_titres_20261227";
+const CODE_VERSION = "rapprochement_v8_lieux_20261227";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -732,19 +734,25 @@ serve(async (req) => {
           ...(countryColumnValues(i.countries) ?? []),
           ...(i.allowRemote ? ["REMOTE"] : []),
         ])));
-        let qt = supabase.from("jobs").select("title")
+        let qt = supabase.from("jobs").select("title, location")
           .eq("is_active", true).or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"]);
         if (pays && pays.length) qt = qt.in("country", pays);
         const { data: titres, error: titresError } = await qt
           .order("published_at", { ascending: false, nullsFirst: false })
           .limit(4000)
-          .returns<Array<{ title: string | null }>>();
+          .returns<Array<{ title: string | null; location: string | null }>>();
         if (titresError) {
           diagnostics.notes.push(`fautes_titres_indisponible: ${titresError.message}`);
         } else {
-          const corrections = corrigerAvecTitres(sansOffre, vocabulaireDesTitres((titres ?? []).map((t) => t.title)));
+          const rowsT = titres ?? [];
+          const lieux = compterMots(rowsT.map((t) => t.location));
+          // Un lieu tapé à la place du métier (petite ville) : recherche ouverte dans le pays.
+          const lieuxOuverts = ouvrirSiLieu(sansOffre, compterMots(rowsT.map((t) => t.title)), lieux);
+          if (lieuxOuverts.length) diagnostics.notes.push(`lieu_pris_pour_metier: ${JSON.stringify(lieuxOuverts)}`);
+          const aCorriger = sansOffre.filter((i) => !i.ouvert);
+          const corrections = corrigerAvecTitres(aCorriger, vocabulaireDesTitres(rowsT.map((t) => t.title)), 24, lieux);
           diagnostics.notes.push(`fautes_titres: ${JSON.stringify(corrections)}`);
-          const motifs = corrections.length ? titleSearchPatterns(sansOffre) : [];
+          const motifs = corrections.length ? titleSearchPatterns(aCorriger) : [];
           if (motifs.length) {
             let q2 = supabase.from("jobs").select(JOB_SELECT_COLUMNS)
               .eq("is_active", true).or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"])

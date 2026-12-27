@@ -381,6 +381,101 @@ const COUNTRY_NAMES: Record<string, string> = {
 };
 const CI_PLACES = ["abidjan", "yopougon", "cocody", "plateau", "bouake", "san pedro", "yamoussoukro", "daloa", "korhogo", "marcory", "treichville", "abobo", "adjame", "koumassi", "bingerville", "riviera", "bongouanou", "man", "gagnoa"];
 
+
+// 27/12/2026 : lieux tapés à la place du métier (« Abidjan ») ou ajoutés au métier
+// (« Comptable à Abidjan »). Un lieu n'est jamais un métier : seul, il donne une
+// recherche ouverte dans le pays choisi; à la fin d'un métier, il est retiré.
+// Les mots qui sont aussi un métier (« Maçon »/« Mâcon ») restent des métiers.
+// Les villes ambiguës (Nice, Tours, Orange, Nancy) ne sont pas dans la liste.
+const VILLES = [
+  ...CI_PLACES.filter((p) => p !== "man" && p !== "plateau"),
+  "abengourou", "bondoukou", "divo", "soubre", "odienne", "seguela", "katiola", "ferkessedougou", "agboville",
+  "adzope", "dabou", "grand bassam", "bassam", "aboisso", "sassandra", "issia", "duekoue", "guiglo", "toumodi",
+  "dimbokro", "songon", "anyama", "port bouet", "attecoube", "angre", "deux plateaux", "bonoua", "jacqueville", "tiassale",
+  "dakar", "thies", "saint louis", "touba", "ziguinchor", "cotonou", "porto novo", "parakou", "abomey calavi", "lome", "kara",
+  "ouagadougou", "bobo dioulasso", "bamako", "sikasso", "niamey", "conakry", "libreville", "port gentil",
+  "brazzaville", "pointe noire", "kinshasa", "lubumbashi", "goma", "douala", "yaounde", "bafoussam", "garoua",
+  "abuja", "lagos", "kano", "ibadan", "port harcourt", "accra", "kumasi", "tema", "nairobi", "mombasa", "kampala",
+  "kigali", "addis ababa", "addis abeba", "antananarivo", "nouakchott", "ndjamena", "n djamena", "bangui", "moroni",
+  "casablanca", "rabat", "marrakech", "tanger", "fes", "agadir", "tunis", "sfax", "sousse", "alger", "oran",
+  "le caire", "cairo", "alexandrie", "johannesburg", "le cap", "cape town", "durban", "pretoria", "dar es salaam",
+  "lusaka", "harare", "maputo", "luanda", "freetown", "monrovia", "banjul", "bissau", "praia", "bujumbura",
+  "paris", "lyon", "marseille", "toulouse", "lille", "bordeaux", "nantes", "strasbourg", "montpellier", "rennes",
+  "grenoble", "rouen", "reims", "le havre", "dijon", "angers", "brest", "limoges", "clermont ferrand", "metz",
+  "caen", "orleans", "mulhouse", "perpignan", "besancon", "amiens", "ile de france", "idf",
+  "bruxelles", "brussels", "liege", "anvers", "antwerp", "namur", "charleroi", "geneve", "geneva", "lausanne",
+  "zurich", "berne", "bern", "bale", "basel", "london", "londres", "manchester", "birmingham", "berlin",
+  "munich", "francfort", "frankfurt", "hambourg", "madrid", "barcelone", "barcelona", "lisbonne", "lisbon",
+  "rome", "milan", "amsterdam", "rotterdam", "montreal", "quebec", "toronto", "ottawa", "vancouver", "calgary",
+  "gatineau", "new york", "washington", "los angeles", "chicago", "houston", "miami", "boston", "san francisco",
+  "port au prince", "dubai", "doha", "riyad", "riyadh", "mumbai", "bangalore", "delhi",
+  "afrique", "africa", "europe", "afrique de l ouest", "west africa", "amerique", "asie", "asia",
+];
+const LIEUX: string[][] = Array.from(new Set([...Object.keys(COUNTRY_NAMES), ...VILLES]))
+  .map((p) => p.split(" ").filter(Boolean))
+  .sort((a, b) => b.length - a.length);
+const LIEU_LIENS = new Set(["a", "au", "aux", "en", "et", "dans", "sur", "de", "d", "du", "des", "la", "le", "les", "l",
+  "ou", "region", "ville", "commune", "zone", "quartier", "environs", "alentours", "pres", "proche", "partout", "in", "near", "around", "and", "or"]);
+const FIN_INCOMPLETE = new Set(["de", "du", "des", "d", "la", "le", "les", "l", "a", "au", "aux", "en", "et", "ou", "of", "in", "the", "and"]);
+
+// Mots de diplôme : jamais un métier (« Bac+2 », « BTS », « Licence »).
+const DIPLOMES = /^(bac(\+?\d+)?|bts|dut|but|deug|dts|bep|cap|cqp|licence|license|master|mastere|mba|doctorat|phd|bachelor|maitrise|dea|dess)$/;
+
+function motsNormes(texte: string): Array<{ mot: string; idx: number }> {
+  const out: Array<{ mot: string; idx: number }> = [];
+  String(texte ?? "").split(/\s+/).forEach((brut, idx) => {
+    for (const m of norm(brut).split(" ")) if (m) out.push({ mot: m, idx });
+  });
+  return out;
+}
+
+function lieuEnFin(mots: string[], fin: number): number {
+  // Renvoie le début du lieu qui finit à « fin » (exclu), ou -1.
+  for (const l of LIEUX) {
+    const debut = fin - l.length;
+    if (debut < 0) continue;
+    let ok = true;
+    for (let k = 0; k < l.length; k++) if (mots[debut + k] !== l[k]) { ok = false; break; }
+    if (ok) return debut;
+  }
+  return -1;
+}
+
+// « Abidjan » : seul = true. « Comptable à Abidjan » : reste = « Comptable ».
+export function analyserLieu(texte: string): { seul: boolean; reste: string | null } {
+  const mn = motsNormes(texte);
+  const mots = mn.map((m) => m.mot);
+  if (!mots.length) return { seul: false, reste: null };
+  let fin = mots.length;
+  let lieu = false;
+  for (;;) {
+    while (fin > 0 && LIEU_LIENS.has(mots[fin - 1]) && lieu) fin--;
+    const d = lieuEnFin(mots, fin);
+    if (d < 0) break;
+    // Un mot qui est aussi un métier connu reste un métier.
+    if (mots.slice(d, fin).some((w) => VOCAB.has(stem(w)))) break;
+    lieu = true;
+    fin = d;
+  }
+  while (fin > 0 && lieu && LIEU_LIENS.has(mots[fin - 1])) fin--;
+  if (!lieu) return { seul: false, reste: null };
+  if (fin === 0) return { seul: true, reste: null };
+  if (FIN_INCOMPLETE.has(mots[fin - 1])) return { seul: false, reste: null };
+  const coupe = mn[fin - 1].idx + 1;
+  const reste = String(texte).split(/\s+/).slice(0, coupe).join(" ").replace(/[\s,;:\-–—·•|/]+$/, "").trim();
+  return { seul: false, reste: reste || null };
+}
+
+// Texte sans aucun mot de métier : lieu, contrat, diplôme, niveau, « tout type ».
+export function sansMetier(texte: string): boolean {
+  const n = norm(texte);
+  if (!n) return true;
+  if (analyserLieu(texte).seul) return true;
+  if (estSaisieOuverte(texte)) return true;
+  return n.split(" ").every((w) => !w || STOP.has(w) || LIEU_LIENS.has(w) || DIPLOMES.test(w) ||
+    GENERIC_WORDS.has(stem(w)) || LEVEL_WORDS.has(stem(w)) || /^(cdi|cdd|stage|stages|stagiaire|alternance|interim|freelance|teletravail|remote|plein|temps|partiel|full|time|part|\d+)$/.test(w));
+}
+
 export type JobGeo = { codes: Set<string>; remote: boolean };
 
 export function jobGeo(job: RapJob): JobGeo {
@@ -508,7 +603,7 @@ function buildHeadAndQualifiers(coreText: string, allowWeak = false): Built | nu
   const texteBrut = coreText.replace(/^\s*(stage|stagiaire|alternance|alternant)\s+(en\s+|de\s+|d\s*'\s*)?/i, "").trim();
   const contractHint = /^\s*(stage|stagiaire)\b/i.test(coreText) ? "stage"
     : /^\s*(alternance|alternant)\b/i.test(coreText) ? "alternance" : null;
-  const brut = phraseTokens(coreText);
+  const brut = phraseTokens(coreText).filter((t) => !DIPLOMES.test(t));
   if (brut.length === 0) return null;
   // Fautes de frappe : le mot mal écrit est remplacé, et gardé aussi comme
   // variante (une offre au titre mal écrit reste trouvée).
@@ -567,7 +662,10 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
 
   const alertIntents: Intent[] = [];
   for (const alert of alerts.filter((a) => a.is_active !== false)) {
-    const { core, rest } = nameSegments(String(alert.name ?? alert.search_query ?? ""));
+    const seg = nameSegments(String(alert.name ?? alert.search_query ?? ""));
+    const rest = seg.rest;
+    const lieuCore = analyserLieu(seg.core);
+    const core = lieuCore.reste ?? seg.core;
     // Alerte qui décrit une façon de travailler (« Télétravail », « Freelance »,
     // « Stage ») et pas un métier : on garde le métier du profil et on applique
     // cette façon de travailler comme filtre.
@@ -576,21 +674,29 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
     const isModeAlert = modeWords.length > 0 && modeWords.every((w) => MODE.has(w));
     const modeContract = isModeAlert ? (/freelance|independant/.test(norm(core)) ? "freelance" : /stage/.test(norm(core)) ? "stage" : /alternance/.test(norm(core)) ? "alternance" : /interim/.test(norm(core)) ? "interim" : null) : null;
     const modeRemote = isModeAlert && /teletravail|remote|distance/.test(norm(core));
-    const kw = clean(alert.keywords);
+    const kw = clean(alert.keywords).map((k) => analyserLieu(k).reste ?? k);
     // « Tout types », « Tous les métiers » : aucune restriction de métier.
-    const ouvert = !isModeAlert && estSaisieOuverte(core) &&
-      !kw.some((k) => !estSaisieOuverte(k) && phraseTokens(k).length > 0);
-    let built = isModeAlert || ouvert ? null : buildHeadAndQualifiers(core);
+    // Un lieu seul (« Abidjan ») ou un diplôme seul (« BTS ») non plus.
+    const ouvertBase = !isModeAlert && (estSaisieOuverte(core) || sansMetier(core)) &&
+      !kw.some((k) => !sansMetier(k) && phraseTokens(k).length > 0);
+    // Lieu ou diplôme seul, avec un métier dans le profil : le métier du profil.
+    const roleProfil = onb.desiredRole && !sansMetier(onb.desiredRole) ? (analyserLieu(onb.desiredRole).reste ?? onb.desiredRole) : "";
+    const ouvert = ouvertBase && !(roleProfil && !estSaisieOuverte(core));
+    const coreSansMetier = sansMetier(core);
+    let built = isModeAlert || ouvert || coreSansMetier ? null : buildHeadAndQualifiers(core);
     if (!built && !ouvert) {
       // Nom vide ou générique (« Télétravail », « Freelance ») : essayer les
       // mots-clés à plusieurs mots, puis le métier du profil.
-      const phrase = kw.find((k) => phraseTokens(k).length >= 2) ?? (estSaisieOuverte(onb.desiredRole) ? "" : onb.desiredRole);
+      const phrase = kw.find((k) => phraseTokens(k).length >= 2 && !sansMetier(k)) ?? roleProfil;
       built = phrase ? buildHeadAndQualifiers(phrase) : null;
       // Dernier recours : un mot seul comme « Assistant » ou « Agent » devient le métier.
-      if (!built && !isModeAlert) built = buildHeadAndQualifiers(core, true);
-      if (!built && kw.length) built = buildHeadAndQualifiers(kw[0], true);
+      if (!built && !isModeAlert && !coreSansMetier) built = buildHeadAndQualifiers(core, true);
+      const kw0 = kw.find((k) => !sansMetier(k));
+      if (!built && kw0) built = buildHeadAndQualifiers(kw0, true);
     }
-    if (ouvert) built = { heads: [], qualifiers: [], contractHint: null, texte: "", dico: false };
+    // Contrat, lieu ou diplôme seul, sans métier nulle part : toutes les offres du pays.
+    const ouvertFinal = ouvert || (!built && (isModeAlert || coreSansMetier));
+    if (ouvertFinal) built = { heads: [], qualifiers: [], contractHint: coreSansMetier ? contractOf(core) : null, texte: "", dico: false };
     if (!built) continue;
     const restText = rest.join(" ");
     const alertCodes = [...clean(alert.countries), String(alert.country ?? "")]
@@ -599,13 +705,15 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
     const workModes = [...clean(alert.work_modes), ...onb.workModes, ...(modeRemote ? ["remote"] : [])];
     const g0 = geo(Array.from(new Set([...alertCodes, ...restCodes])), workModes);
     const g = modeRemote ? { countries: null, allowRemote: true, remoteOnly: true } : g0;
+    // Sans métier et sans pays choisi : pas d'offres du monde entier au hasard.
+    if (ouvertFinal && !ouvert && !g.countries && !g.remoteOnly) continue;
     const restContracts = /tous les contrats/i.test(restText) ? [] : rest;
     const contracts = contractsFrom([...clean(alert.employment_types), ...restContracts, ...(modeContract ? [modeContract] : [])], built.contractHint);
     const boosts = Array.from(new Set([...kw, ...clean(alert.skills_keywords)]
       .flatMap((k) => phraseTokens(k))
       .filter((t) => t.length >= 3 && !WEAK_WORDS.has(t))));
     alertIntents.push({
-      label: isModeAlert ? `${core} (${onb.desiredRole || "profil"})` : (core || String(alert.name ?? "")),
+      label: isModeAlert ? `${core} (${onb.desiredRole || "profil"})` : (coreSansMetier && built.texte ? built.texte : (core || String(alert.name ?? ""))),
       heads: built.heads,
       qualifiers: built.qualifiers,
       boosts,
@@ -616,17 +724,20 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
       sauf: built.sauf ?? [],
       texteMetier: built.texte,
       dico: built.dico,
-      ouvert,
+      ouvert: ouvertFinal,
     });
   }
   intents.push(...alertIntents);
 
   // Le métier du profil compte aussi, sauf s'il est déjà contenu dans une
   // alerte plus précise (« chef de projet » dans « Chef de projet finance »).
-  const roleOuvert = estSaisieOuverte(onb.desiredRole);
-  if (roleOuvert && !alertIntents.length) {
+  const roleOuvert = estSaisieOuverte(onb.desiredRole) || (Boolean(onb.desiredRole) && sansMetier(onb.desiredRole));
+  const roleTexte = analyserLieu(onb.desiredRole).reste ?? onb.desiredRole;
+  const gRole = geo([], onb.workModes);
+  if (roleOuvert && !alertIntents.length && (estSaisieOuverte(onb.desiredRole) || gRole.countries)) {
     // Métier du profil « Tout types » et aucune alerte : toutes les offres du pays.
-    const g = geo([], onb.workModes);
+    // Un lieu, un contrat ou un diplôme seul : pareil, seulement si un pays est choisi.
+    const g = gRole;
     intents.push({
       label: onb.desiredRole, heads: [], qualifiers: [], boosts: [], excluded: [], ...g,
       contracts: contractsFrom(onb.employmentTypes, null), level: levelOf(onb.experienceLevel),
@@ -634,14 +745,14 @@ export function buildIntents(profile: RapProfile | null, alerts: RapAlert[]): In
     });
   }
   if (onb.desiredRole && !roleOuvert) {
-    const roleTokens = phraseTokens(onb.desiredRole);
+    const roleTokens = phraseTokens(roleTexte);
     const covered = alertIntents.some((i) => i.heads.some((h) => roleTokens.length > 0 && h.every((t) => roleTokens.includes(t))) ||
       roleTokens.every((t) => i.heads.some((h) => h.includes(t))));
-    const built = covered ? null : (buildHeadAndQualifiers(onb.desiredRole) ?? buildHeadAndQualifiers(onb.desiredRole, true));
+    const built = covered ? null : (buildHeadAndQualifiers(roleTexte) ?? buildHeadAndQualifiers(roleTexte, true));
     if (built) {
       const g = geo([], onb.workModes);
       intents.push({
-        label: onb.desiredRole,
+        label: roleTexte,
         heads: built.heads,
         qualifiers: built.qualifiers,
         boosts: Array.from(new Set([...onb.keywords, ...clean(profile?.skills)].flatMap(phraseTokens).filter((t) => t.length >= 3 && !WEAK_WORDS.has(t)))),
@@ -929,7 +1040,33 @@ export function vocabulaireDesTitres(titres: Array<string | null | undefined>): 
 
 export type CorrectionTitre = { metier: string; de: string; vers: string };
 
-export function corrigerAvecTitres(intents: Intent[], vocab: Set<string>, max = 24): CorrectionTitre[] {
+// Mots des lieux des offres (« Abidjan », « Cocody », « Lyon ») : un mot qui
+// sert plus souvent de lieu que de mot d'intitulé n'est jamais corrigé en métier.
+export function compterMots(textes: Array<string | null | undefined>): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const t of textes) for (const w of new Set(tokens(t ?? ""))) m.set(w, (m.get(w) ?? 0) + 1);
+  return m;
+}
+
+// Alerte dont tous les mots du métier sont des lieux d'offres (petite ville absente
+// de la liste VILLES) : recherche ouverte dans le pays, comme « Abidjan ».
+export function ouvrirSiLieu(intents: Intent[], titres: Map<string, number>, lieux: Map<string, number>): string[] {
+  const ouverts: string[] = [];
+  for (const intent of intents) {
+    if (intent.ouvert || !intent.heads.length || !intent.countries) continue;
+    const mots = Array.from(new Set(intent.heads.flat()));
+    const lieu = mots.every((w) => !VOCAB.has(w) && (lieux.get(w) ?? 0) >= 2 && (lieux.get(w) ?? 0) > (titres.get(w) ?? 0));
+    if (!lieu) continue;
+    intent.ouvert = true;
+    intent.heads = [];
+    intent.qualifiers = [];
+    intent.texteMetier = "";
+    ouverts.push(intent.label);
+  }
+  return ouverts;
+}
+
+export function corrigerAvecTitres(intents: Intent[], vocab: Set<string>, max = 24, lieux?: Map<string, number>): CorrectionTitre[] {
   const faites: CorrectionTitre[] = [];
   if (!vocab.size) return faites;
   for (const intent of intents) {
@@ -938,7 +1075,7 @@ export function corrigerAvecTitres(intents: Intent[], vocab: Set<string>, max = 
     const ajouts: string[][] = [];
     for (const head of intent.heads) {
       const nouv = head.map((t) => {
-        if (t.length < 5 || /[0-9]/.test(t) || vocab.has(t) || VOCAB.has(t) || LEVEL_WORDS.has(t) || GENERIC_WORDS.has(t) || STOP.has(t)) return t;
+        if (t.length < 5 || /[0-9]/.test(t) || vocab.has(t) || VOCAB.has(t) || LEVEL_WORDS.has(t) || GENERIC_WORDS.has(t) || STOP.has(t) || lieux?.has(t)) return t;
         let trouve: string | null = null;
         for (const v of vocab) {
           if (v.length < 5 || v[0] !== t[0] || v[v.length - 1] !== t[t.length - 1]) continue;
@@ -946,6 +1083,8 @@ export function corrigerAvecTitres(intents: Intent[], vocab: Set<string>, max = 
           if (trouve && trouve !== v) return t; // deux candidats : on ne devine pas
           trouve = v;
         }
+        // Jamais corrigé vers un lieu (« Bingervile » n'est pas un métier).
+        if (trouve && (lieux?.get(trouve) ?? 0) >= 1) return t;
         if (trouve) faites.push({ metier: intent.label, de: t, vers: trouve });
         return trouve ?? t;
       });
@@ -1003,9 +1142,13 @@ export function countryColumnValues(codes: Set<string> | null): string[] | null 
 // à la main (les groupes ROME importés sont mélangés, on ne s'en sert pas ici).
 // Chaque famille : les métiers d'alerte qu'elle couvre, ses métiers proches, et la
 // raison, qui parle du métier et jamais de la personne.
+// Ventes qui demandent une formation du métier (pharmacie, optique, boucherie…) :
+// jamais proposées comme « poste proche » d'un commercial ou d'une caissière.
+const VENTE_DE_METIER = ["pharmacie", "pharmaceutique", "parapharmacie", "optique", "opticien", "boucherie", "charcuterie",
+  "boulangerie", "patisserie", "poissonnerie", "fromagerie", "audioprothese", "medical", "medicale", "dentaire", "veterinaire"];
 const PROCHES: Array<{ pour: string[]; proches: string[]; raison: string; sauf?: string[] }> = [
   { pour: ["dessinateur projeteur", "dessinateur", "projeteur", "dessinateur dao"], proches: ["technicien btp", "métreur", "technicien bureau d'études", "dessinateur"], raison: "même domaine : le bâtiment et ses plans", sauf: ["chaudronnerie", "tuyauterie", "industriel", "industrielle", "mecanique", "electrique", "informatique"] },
-  { pour: ["vente en ligne", "agent commercial", "e-commerce", "commercial", "vendeur", "sales"], proches: ["assistant commercial", "conseiller de vente", "téléconseiller", "chargé de clientèle", "commercial"], raison: "même domaine : la vente et la relation client" },
+  { pour: ["vente en ligne", "agent commercial", "e-commerce", "commercial", "vendeur", "sales"], proches: ["assistant commercial", "conseiller de vente", "téléconseiller", "chargé de clientèle", "commercial"], raison: "même domaine : la vente et la relation client", sauf: VENTE_DE_METIER },
   { pour: ["assistant virtuel", "virtual assistant"], proches: ["assistant administratif", "télésecrétaire", "secrétaire"], raison: "même travail : la gestion administrative", sauf: ["general", "generale"] },
   { pour: ["assistant administratif", "secrétaire", "agent administratif"], proches: ["assistant de direction", "réceptionniste", "agent administratif", "secrétaire"], raison: "même travail : la gestion administrative", sauf: ["general", "generale"] },
   { pour: ["responsable rh", "ressources humaines", "responsable des ressources humaines"], proches: ["assistant rh", "chargé de recrutement", "gestionnaire de paie"], raison: "même domaine : les ressources humaines" },
@@ -1013,7 +1156,7 @@ const PROCHES: Array<{ pour: string[]; proches: string[]; raison: string; sauf?:
   { pour: ["communication officer", "chargé de communication", "communication"], proches: ["community manager", "chargé de communication", "assistant communication"], raison: "même domaine : la communication" },
   { pour: ["ingénieur des mines", "mines", "géologue"], proches: ["géologue", "technicien géologue", "géotechnicien"], raison: "même domaine : les mines et le sous-sol" },
   { pour: ["comptable", "aide comptable"], proches: ["assistant comptable", "aide comptable", "gestionnaire de paie"], raison: "même domaine : la comptabilité" },
-  { pour: ["caissier", "hôte de caisse"], proches: ["vendeur", "hôte de caisse", "employé libre service"], raison: "même travail : l'accueil et la vente en magasin" },
+  { pour: ["caissier", "hôte de caisse"], proches: ["vendeur", "hôte de caisse", "employé libre service"], raison: "même travail : l'accueil et la vente en magasin", sauf: VENTE_DE_METIER },
   { pour: ["chauffeur poids lourds", "chauffeur"], proches: ["chauffeur livreur", "chauffeur", "conducteur"], raison: "même travail : la conduite" },
   { pour: ["aide soignant"], proches: ["auxiliaire de vie", "agent de service hospitalier", "garde malade"], raison: "même travail : le soin et l'aide aux personnes" },
   { pour: ["assistant éducatif", "éducateur", "assistante éducative"], proches: ["animateur", "auxiliaire de puériculture", "éducateur"], raison: "même travail : accompagner les enfants", sauf: ["hse", "commercial", "commerciale", "vente", "securite", "qualite", "reseau", "plateau", "radio"] },
