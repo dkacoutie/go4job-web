@@ -7,6 +7,8 @@
 // pas de tirets longs, Ama se présente comme assistante automatique).
 // Aucun import propre à Deno : ce fichier se lit aussi avec Node pour les aperçus.
 
+import { JOURS_CODE_EMAIL } from "./codeLiaison.ts";
+
 export type ParcoursKey =
   | "ama_bienvenue"
   | "ama_alerte_j1"
@@ -68,6 +70,8 @@ export type ParcoursContext = {
   codePartage?: string | null;
   /** A déjà payé un pass (actif ou terminé). */
   aPaye?: boolean | null;
+  /** Bouton de l'annonce WhatsApp : lien personnel qui ouvre WhatsApp avec le message et le code déjà écrits. */
+  lienWhatsApp?: string | null;
   /** Pass en cours. */
   passActif?: boolean | null;
   /** Prix des Pass lus dans la grille (billing_plan_prices) au moment de l'envoi. null : ne citer aucun prix. */
@@ -84,7 +88,7 @@ export type OffreCarte = {
 /** Marque, dans les paragraphes, l'endroit où s'insère la liste des offres. */
 const OFFRES = "{{OFFRES}}";
 
-type Bouton = { label: string; path: string };
+type Bouton = { label: string; path: string; pathTexte?: string };
 
 type Message = {
   segment: ParcoursSegment;
@@ -109,6 +113,9 @@ type Message = {
   /** Pas de ligne « JobRadar ne te demandera jamais d'argent » : elle troublerait dans un message sur un paiement. */
   sansPiedArgent?: boolean;
 };
+
+/** Le profil, ouvert sur la partie WhatsApp (après la connexion s'il le faut). */
+const PROFIL_WHATSAPP = "/profile#whatsapp";
 
 const PASS_PRIX = "3 900 FCFA";
 
@@ -476,10 +483,11 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     paragraphes: (c) => [
       hello(c),
       "Ama, l'assistante de JobRadar, peut maintenant t'envoyer tes offres d'emploi sur WhatsApp. Elle t'écrit seulement quand une offre correspond vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h. C'est gratuit.",
-      "Pour l'activer, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp ». WhatsApp s'ouvre avec un message déjà écrit pour Ama. Envoie-le et elle te répond tout de suite.",
+      `Pour l'activer, touche « Activer Ama sur WhatsApp ». WhatsApp s'ouvre avec un message déjà écrit pour Ama. Envoie-le et elle te répond tout de suite. Ce bouton est pour toi seulement et marche pendant ${JOURS_CODE_EMAIL} jours.`,
       "Tes alertes par e-mail continuent comme avant. Si tu changes d'avis, réponds STOP à Ama sur WhatsApp.",
     ],
-    bouton: () => ({ label: "Activer Ama sur WhatsApp", path: "/profile" }),
+    // Sans lien personnel, le profil. La version texte montre toujours l'adresse courte du profil, jamais le long lien.
+    bouton: (c) => ({ label: "Activer Ama sur WhatsApp", path: c.lienWhatsApp || PROFIL_WHATSAPP, pathTexte: PROFIL_WHATSAPP }),
   },
 
   // ------------------------------------------- reprise WhatsApp (préparé le 27/12/2026, en attente de l'accord de Dieudonné)
@@ -669,7 +677,7 @@ JobRadar, un service de Global Dreams &amp; Co
   const text = [
     ...paras.flatMap((p) => (p === OFFRES ? offresTexte(c, offres, key) : [sansEtoiles(p)])),
     "",
-    `${btn.label} : ${lienCourt(btnUrl)}`,
+    `${btn.label} : ${btn.pathTexte ? lienCourt(abs(c, btn.pathTexte)) : lienCourt(btnUrl)}`,
     second ? `${second.label} : ${lienCourt(secondUrl)}` : "",
     "",
     m.rappel || m.signature ? signature : "Ama, assistante automatique de JobRadar",

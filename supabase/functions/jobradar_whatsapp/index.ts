@@ -1,7 +1,8 @@
 // JobRadar : alertes et rappels d'Ama sur WhatsApp, mode gratuit.
 //
 // Règles (validées par Dieudonné le 13 déc. 2026) :
-// - le candidat écrit le premier (lien du profil avec un code JR-XXXXXX) ;
+// - le candidat écrit le premier (lien du profil avec un code JR-XXXXXX, ou bouton d'un e-mail d'Ama avec un code long,
+//   voir _shared/parcoursAma/codeLiaison.ts) ;
 // - Ama n'écrit que dans la fenêtre gratuite de 24 h ouverte par le candidat, jamais de modèle payant ;
 // - une offre doit vraiment correspondre au profil, sinon rien ne part (sauf rappel de profil ou
 //   question mensuelle sur les entretiens) ;
@@ -16,7 +17,8 @@
 //   POST /register : Nexora enregistre la clé de la passerelle (période ouverte, une seule fois)
 //   POST /inbound  : message d'un candidat transmis par Nexora (signé)
 //   POST /run      : passage horaire (x-cron-secret)
-//   POST /test     : envoi immédiat à un compte, pour l'essai (x-cron-secret)
+//   POST /test     : envoi immédiat à un compte, pour l'essai (x-cron-secret) ; kind = "liaison" rejoue un message
+//                    entrant d'un numéro fictif (000…), sans qu'aucun message WhatsApp ne parte
 //   POST /essai    : offres choisies pour un compte, sans envoi (x-cron-secret)
 // L'envoi passe par Nexora (/api/whatsapp/relay), seul détenteur du jeton Meta.
 //
@@ -25,6 +27,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Depuis le 19/12/2026, les offres viennent du tri de l'alerte e-mail
 // (send_job_alert_digest_v2, essai à blanc) : une seule règle pour l'e-mail et WhatsApp.
+import { CODE_RE, estCodeEmail } from "../_shared/parcoursAma/codeLiaison.ts";
 
 type ProfileRow = {
   user_id: string;
@@ -56,7 +59,8 @@ const MIN_SCORE = 40;
 const MAX_OFFERS = 3;
 const MAX_NUDGES = 2;
 const DAY_MS = 24 * 3600 * 1000;
-const CODE_RE = /\bJR-[A-Z0-9]{6}\b/i;
+// Numéro fictif des essais : aucun vrai numéro WhatsApp ne commence par 0. Rien n'est envoyé vers lui.
+const NUMERO_ESSAI = "000";
 const STOP_WORDS = new Set(["stop", "arret", "arrêt", "arreter", "arrêter", "desabonner", "désabonner", "unsubscribe"]);
 const DEMAIN = { id: "jr_demain", title: "Recevoir demain" };
 const JUNIOR_RE = /\b(stage|stagiaire|internship|intern|alternance|alternant|apprenti|apprentie|apprentissage)\b/i;
@@ -245,9 +249,10 @@ export function interviewText(profile: Profile | null) {
 }
 
 const STOP_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Tes offres d'emploi continuent par e-mail. Pour reprendre, ouvre ton profil JobRadar : " + `${APP_URL}/profile`;
-const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile`;
-const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile`;
+const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile#whatsapp`;
+const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile#whatsapp`;
 const SOON_TEXT = "Bonjour, c'est Ama de JobRadar. Les offres d'emploi JobRadar sur WhatsApp arrivent très bientôt. En attendant, tu les reçois par e-mail.";
+const DEJA_RELIE_TEXT = "Bonjour, c'est Ama de JobRadar. Ce numéro WhatsApp reçoit déjà les offres d'emploi d'un compte JobRadar. Rien n'a changé.";
 const ACK_TEXT = "Bien reçu. Je t'écris demain si une offre d'emploi correspond à ton profil. Réponds STOP pour arrêter.";
 
 async function settings(db: SupabaseClient) {
@@ -300,6 +305,10 @@ async function relay(db: SupabaseClient, to: string, text: string, buttons: Butt
 // Envoi journalisé. Nombre de messages du mois vérifié avant chaque envoi.
 async function send(db: SupabaseClient, link: { user_id: string | null; wa_phone: string }, kind: string, text: string,
   buttons: Button[] = [], jobIds: string[] = []) {
+  if (link.wa_phone.startsWith(NUMERO_ESSAI)) {
+    await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind, status: "essai", error: text.slice(0, 300) });
+    return { ok: true, id: "essai" };
+  }
   const cap = (await settings(db)).monthlyCap;
   if ((await sentThisMonth(db)) >= cap) {
     await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind, status: "quota" });
@@ -318,7 +327,12 @@ async function fetchProfile(db: SupabaseClient, userId: string): Promise<Profile
   const { data } = await db.from("profiles")
     .select("user_id, full_name, headline, location, experience_years, jobradar_onboarding, skills, target_roles, cv_file_path, country_code")
     .eq("user_id", userId).maybeSingle();
-  return (data ?? null) as Profile | null;
+  if (!data) return null;
+  // Relié par le bouton d'un e-mail : un e-mail se transfère, alors Ama n'écrit pas le nom du compte à ce numéro.
+  const { data: liaison } = await db.from("jobradar_whatsapp_events").select("answer")
+    .eq("user_id", userId).eq("kind", "liaison").order("created_at", { ascending: false }).limit(1);
+  const parEmail = ((liaison ?? []) as { answer: string | null }[])[0]?.answer === "email";
+  return { ...data, full_name: parEmail ? null : data.full_name } as Profile;
 }
 
 async function findByPhone(db: SupabaseClient, phone: string): Promise<Link | null> {
@@ -484,6 +498,16 @@ async function servirMaintenant(db: SupabaseClient, userId: string, now: Date): 
   return /^(alerte envoyée|question sur les entretiens envoyée|rappel de profil envoyé)/.test(out);
 }
 
+// Numéro tout juste relié : bienvenue, puis les offres du jour tant que la fenêtre gratuite est ouverte.
+// La liaison est notée d'abord : elle dit à fetchProfile si le nom du compte peut être écrit.
+async function accueillir(db: SupabaseClient, link: Link, phone: string, now: Date, origine: "profil" | "email") {
+  await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "liaison", status: "received", answer: origine });
+  const profile = await touch(db, link, now);
+  await send(db, { user_id: link.user_id, wa_phone: phone }, "bienvenue", welcomeText(profile), [DEMAIN]);
+  await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", link.user_id);
+  await servirMaintenant(db, link.user_id, now);
+}
+
 async function handleInbound(db: SupabaseClient, msg: { from: string; text: string; id: string }) {
   const now = new Date();
   const phone = digits(msg.from);
@@ -502,7 +526,39 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
   }
 
   const code = text.match(CODE_RE)?.[0]?.toUpperCase();
-  if (code) {
+  if (code && estCodeEmail(code)) {
+    // Numéro déjà servi : le bouton d'un e-mail ne le change jamais de compte.
+    const actif = Boolean(link && !link.stopped_at);
+    // Usage unique : la même écriture vérifie le code, sa date et que le compte n'a jamais été relié, puis l'efface.
+    const libre = () => db.from("jobradar_whatsapp_links").select("user_id")
+      .eq("link_code", code).gt("link_code_expires_at", now.toISOString()).is("wa_phone", null).is("linked_at", null).maybeSingle();
+    const { data: cible } = await libre();
+    if (!cible && !actif) {
+      await logEvent(db, { user_id: null, wa_phone: phone, direction: "in", kind: "code_invalide", status: "received", answer: "email" });
+      await send(db, { user_id: null, wa_phone: phone }, "code_invalide", BAD_CODE_TEXT);
+      return { handled: true };
+    }
+    if (cible && actif) {
+      await logEvent(db, { user_id: link!.user_id, wa_phone: phone, direction: "in", kind: "deja_relie", status: "received", answer: "email" });
+      await send(db, { user_id: link!.user_id, wa_phone: phone }, "deja_relie", DEJA_RELIE_TEXT);
+      return { handled: true };
+    }
+    if (cible) {
+      const userId = String((cible as { user_id: string }).user_id);
+      // Numéro qui avait dit STOP pour un autre compte : il écrit de nouveau de lui-même, il quitte l'ancien.
+      if (link) {
+        await db.from("jobradar_whatsapp_links").update({ wa_phone: null, next_send_at: null, updated_at: now.toISOString() }).eq("user_id", link.user_id);
+      }
+      const { data: relie } = await db.from("jobradar_whatsapp_links").update({
+        wa_phone: phone, linked_at: now.toISOString(), stopped_at: null,
+        link_code: null, link_code_expires_at: null, updated_at: now.toISOString(),
+      }).eq("user_id", userId).eq("link_code", code).is("wa_phone", null).is("linked_at", null).select("*").maybeSingle();
+      if (!relie) return { handled: true }; // même message reçu deux fois : le premier a servi
+      await accueillir(db, relie as Link, phone, now, "email");
+      return { handled: true };
+    }
+    // Code déjà utilisé, écrit depuis un numéro relié : un message comme un autre, traité plus bas.
+  } else if (code) {
     const { data } = await db.from("jobradar_whatsapp_links").select("*").eq("link_code", code).maybeSingle();
     const target = data as Link | null;
     if (!target || !target.link_code_expires_at || Date.parse(target.link_code_expires_at) < now.getTime()) {
@@ -517,13 +573,7 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
       wa_phone: phone, linked_at: target.linked_at ?? now.toISOString(), stopped_at: null,
       link_code: null, link_code_expires_at: null, updated_at: now.toISOString(),
     }).eq("user_id", target.user_id);
-    const relinked = { ...target, wa_phone: phone, stopped_at: null } as Link;
-    const profile = await touch(db, relinked, now);
-    await logEvent(db, { user_id: target.user_id, wa_phone: phone, direction: "in", kind: "liaison", status: "received" });
-    await send(db, { user_id: target.user_id, wa_phone: phone }, "bienvenue", welcomeText(profile), [DEMAIN]);
-    await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", target.user_id);
-    // Les offres du jour tout de suite, pendant que la fenêtre gratuite est ouverte.
-    await servirMaintenant(db, target.user_id, now);
+    await accueillir(db, { ...target, wa_phone: phone, stopped_at: null } as Link, phone, now, "profil");
     return { handled: true };
   }
 
@@ -604,6 +654,11 @@ Deno.serve(async (req) => {
     const now = new Date();
     if (route === "test") {
       const body = JSON.parse(raw || "{}");
+      if (body.kind === "liaison") {
+        const from = String(body.from ?? "");
+        if (!from.startsWith(NUMERO_ESSAI)) return json(400, { ok: false, error: "numéro d'essai attendu (000…)" });
+        return json(200, await handleInbound(db, { from, text: String(body.text ?? ""), id: "" }));
+      }
       const { data } = await db.from("jobradar_whatsapp_links").select("*").eq("user_id", String(body.user_id ?? "")).maybeSingle();
       if (!data) return json(404, { ok: false, error: "compte non relié" });
       const link = data as Link;

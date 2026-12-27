@@ -8,6 +8,7 @@
 //   run     : envoi réel. Refusé tant que app_settings 'jobradar_parcours'
 //             n'a pas enabled = true, et il faut confirm = "ENVOYER".
 //   alerte  : alerte de panne à l'équipe seulement (faite aussi au début de chaque « run »).
+// En test, « compte » met le vrai bouton WhatsApp de ce compte dans l'e-mail d'essai.
 // « compte » (user_id) limite plan et run à un seul inscrit, pour vérifier le parcours sur un compte d'essai.
 //
 // Appel protégé par CRON_SECRET (en-tête x-cron-secret ou Bearer).
@@ -15,6 +16,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
+  AMA_WHATSAPP_NUMERO,
   PARCOURS_KEYS,
   paysNomDepuis,
   prenomDepuis,
@@ -32,6 +34,7 @@ import {
   type Candidat,
   type ParcoursReglages,
 } from "../_shared/parcoursAma/choisir.ts";
+import { estCodeEmail, JOURS_CODE_EMAIL, lienLiaison, nouveauCodeEmail } from "../_shared/parcoursAma/codeLiaison.ts";
 import { brevoPret, envoyerParBrevo } from "../_shared/envoiBrevo.ts";
 import { fuseauPour, heureLocale } from "../_shared/parcoursAma/fuseau.ts";
 import { CODE_ENVOYEE, CODE_REFUSEE, JOURS_AVANT_RAPPEL, preparerAlerte, type Signal } from "../_shared/alerteTechnique.ts";
@@ -282,6 +285,40 @@ async function lienDesinscription(sb: SupabaseClient, c: { user_id: string | nul
   return `${UNSUBSCRIBE_BASE_URL}?token=${encodeURIComponent(data.token)}`;
 }
 
+/** Bouton de l'annonce WhatsApp : code personnel, à usage unique, gardé avec sa date de fin (voir codeLiaison.ts).
+ *  Refusé si le compte a déjà été relié, ou si la personne est en train de se relier depuis son profil. */
+async function lienWhatsAppPersonnel(sb: SupabaseClient, userId: string): Promise<string> {
+  const code = nouveauCodeEmail();
+  const maintenant = new Date();
+  const ligne = {
+    link_code: code,
+    link_code_expires_at: new Date(maintenant.getTime() + JOURS_CODE_EMAIL * 24 * 3600 * 1000).toISOString(),
+  };
+  const { data: avant, error } = await sb
+    .from("jobradar_whatsapp_links")
+    .select("link_code, link_code_expires_at, linked_at, wa_phone")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error(`lien_whatsapp:${error.message}`);
+  if (!avant) {
+    const { error: e1 } = await sb.from("jobradar_whatsapp_links").insert({ user_id: userId, ...ligne });
+    if (e1) throw new Error(`lien_whatsapp:${e1.message}`);
+    return lienLiaison(AMA_WHATSAPP_NUMERO, code);
+  }
+  if (avant.linked_at || avant.wa_phone) throw new Error("lien_whatsapp:deja_relie");
+  const enCours = avant.link_code && !estCodeEmail(avant.link_code) && Date.parse(avant.link_code_expires_at ?? "") > maintenant.getTime();
+  if (enCours) throw new Error("lien_whatsapp:liaison_en_cours");
+  const { data: apres, error: e2 } = await sb
+    .from("jobradar_whatsapp_links")
+    .update({ ...ligne, updated_at: maintenant.toISOString() })
+    .eq("user_id", userId)
+    .is("linked_at", null)
+    .is("wa_phone", null)
+    .select("user_id");
+  if (e2 || !apres?.length) throw new Error(`lien_whatsapp:${e2?.message ?? "deja_relie"}`);
+  return lienLiaison(AMA_WHATSAPP_NUMERO, code);
+}
+
 async function envoyerEmail(
   to: string,
   r: ReturnType<typeof renderEmail>,
@@ -467,7 +504,9 @@ serve(async (req) => {
       aPaye: body.paye === true,
       passActif: false,
       prixPass: prixTest,
+      lienWhatsApp: lienEssai,
     });
+    const lienEssai = body.compte && keys.includes("ama_whatsapp") ? await lienWhatsAppPersonnel(sb, body.compte) : null;
     const resultats: Record<string, unknown>[] = [];
     for (const to of TEST_RECIPIENTS) {
       for (const k of keys) {
@@ -622,6 +661,15 @@ serve(async (req) => {
       const n = await offresWhatsAppDispo(c.user_id);
       if (n < 1) {
         journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: n < 0 ? "essai WhatsApp impossible" : "aucune offre WhatsApp aujourd'hui" });
+        continue;
+      }
+    }
+    if (annonce) {
+      try {
+        extra.lienWhatsApp = await lienWhatsAppPersonnel(sb, c.user_id);
+      } catch (e) {
+        // Sans lien personnel, rien ne part : la personne reste à prévenir au prochain passage.
+        journal.push({ email: masque(c.email), message: d!.key, action: "echec", raison: e instanceof Error ? e.message : "lien_whatsapp" });
         continue;
       }
     }
