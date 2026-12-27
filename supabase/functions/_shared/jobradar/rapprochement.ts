@@ -916,6 +916,50 @@ export function ajouterVariantes(intent: Intent, variantes: VarianteMetier[], ma
   intent.heads = [...intent.heads, ...ajouts].slice(0, max);
 }
 
+// Faute de frappe sur un métier que la liste METIERS ne connaît pas (« Rayonist »
+// pour « rayonniste ») : on corrige avec les mots des intitulés d'offres réelles,
+// tous pays. Seulement quand le mot de la personne n'apparaît dans aucun intitulé,
+// et quand un seul mot des offres est à une lettre près (même première et même
+// dernière lettre). Le mot d'origine est gardé.
+export function vocabulaireDesTitres(titres: Array<string | null | undefined>): Set<string> {
+  const v = new Set<string>();
+  for (const t of titres) for (const w of tokens(t ?? "")) if (w.length >= 4) v.add(w);
+  return v;
+}
+
+export type CorrectionTitre = { metier: string; de: string; vers: string };
+
+export function corrigerAvecTitres(intents: Intent[], vocab: Set<string>, max = 24): CorrectionTitre[] {
+  const faites: CorrectionTitre[] = [];
+  if (!vocab.size) return faites;
+  for (const intent of intents) {
+    if (intent.ouvert) continue;
+    const vues = new Set(intent.heads.map((h) => h.join(" ")));
+    const ajouts: string[][] = [];
+    for (const head of intent.heads) {
+      const nouv = head.map((t) => {
+        if (t.length < 5 || /[0-9]/.test(t) || vocab.has(t) || VOCAB.has(t) || LEVEL_WORDS.has(t) || GENERIC_WORDS.has(t) || STOP.has(t)) return t;
+        let trouve: string | null = null;
+        for (const v of vocab) {
+          if (v.length < 5 || v[0] !== t[0] || v[v.length - 1] !== t[t.length - 1]) continue;
+          if (!uneLettrePres(t, v)) continue;
+          if (trouve && trouve !== v) return t; // deux candidats : on ne devine pas
+          trouve = v;
+        }
+        if (trouve) faites.push({ metier: intent.label, de: t, vers: trouve });
+        return trouve ?? t;
+      });
+      const k = nouv.join(" ");
+      if (!vues.has(k)) {
+        vues.add(k);
+        ajouts.push(nouv);
+      }
+    }
+    if (ajouts.length) intent.heads = [...intent.heads, ...ajouts].slice(0, max);
+  }
+  return faites;
+}
+
 // Termes pour aller chercher en base les offres dont l'intitulé contient le
 // métier (motif ILIKE ; « _ » remplace une lettre accentuée).
 export function titleSearchPatterns(intents: Intent[], max = 14): string[] {

@@ -30,13 +30,16 @@ import {
   countryColumnValues,
   ajouterVariantes,
   apprendreDesRefus,
+  corrigerAvecTitres,
   duplicateKey,
   exigencesOffre,
   titleKey,
   intentsProches,
   matchJob,
+  matchJobIntent,
   procheAcceptable,
   titleSearchPatterns,
+  vocabulaireDesTitres,
 } from "../_shared/jobradar/rapprochement.ts";
 import { htmlProches, htmlQuestion, type OffreProche, preheaderProches, preheaderQuestion, sujetProches, sujetQuestion, texteProches, texteQuestion } from "../_shared/jobradar/emailProches.ts";
 import { rappelsAVenir, rappelsHtml, rappelsTexte } from "../_shared/capcarriere/rappelsCalendrier.ts";
@@ -94,7 +97,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v6_proches_20261226";
+const CODE_VERSION = "rapprochement_v7_fautes_titres_20261227";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -714,6 +717,58 @@ serve(async (req) => {
           diagnostics.notes.push(
             `targeted_pool: +${added} offres pertinentes ajoutees au vivier (${candidateJobs.length} au total)`,
           );
+        }
+      }
+
+      // 27/12/2026 : métier tapé avec une faute que la liste METIERS ne connaît pas
+      // (« Rayonist »). Si aucune offre du vivier ne correspond, on corrige le mot
+      // avec les intitulés des offres réelles des mêmes pays, puis on cherche à nouveau.
+      // Essai à blanc d'abord (essai_fautes), puis activée pour tous.
+      const sansOffre = intents.filter((i) => !i.ouvert && !candidateJobs.some((j) => matchJobIntent(j, i).ok));
+      const fautesActives = Deno.env.get("JOBRADAR_FAUTES_TITRES") === "1" ||
+        Boolean(dryRun && (body as { essai_fautes?: boolean }).essai_fautes);
+      if (sansOffre.length && fautesActives) {
+        const monde = sansOffre.some((i) => !i.countries && !i.remoteOnly);
+        const pays = monde ? null : Array.from(new Set(sansOffre.flatMap((i) => [
+          ...(countryColumnValues(i.countries) ?? []),
+          ...(i.allowRemote ? ["REMOTE"] : []),
+        ])));
+        let qt = supabase.from("jobs").select("title")
+          .eq("is_active", true).or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"]);
+        if (pays && pays.length) qt = qt.in("country", pays);
+        const { data: titres, error: titresError } = await qt
+          .order("published_at", { ascending: false, nullsFirst: false })
+          .limit(4000)
+          .returns<Array<{ title: string | null }>>();
+        if (titresError) {
+          diagnostics.notes.push(`fautes_titres_indisponible: ${titresError.message}`);
+        } else {
+          const corrections = corrigerAvecTitres(sansOffre, vocabulaireDesTitres((titres ?? []).map((t) => t.title)));
+          diagnostics.notes.push(`fautes_titres: ${JSON.stringify(corrections)}`);
+          const motifs = corrections.length ? titleSearchPatterns(sansOffre) : [];
+          if (motifs.length) {
+            let q2 = supabase.from("jobs").select(JOB_SELECT_COLUMNS)
+              .eq("is_active", true).or("is_expired.eq.false,is_expired.is.null").in("job_status", ["active", "stale"])
+              .or(motifs.map((m) => `title.ilike.*${m.replace(/e/g, "_")}*`).join(","));
+            if (pays && pays.length) q2 = q2.in("country", pays);
+            const { data: plus, error: plusError } = await q2
+              .order("published_at", { ascending: false, nullsFirst: false })
+              .limit(200)
+              .returns<JobRow[]>();
+            if (plusError) {
+              diagnostics.notes.push(`fautes_titres_recherche_echec: ${plusError.message}`);
+            } else {
+              const seen = new Set(candidateJobs.map((job) => job.id));
+              let added = 0;
+              for (const job of plus ?? []) {
+                if (seen.has(job.id)) continue;
+                seen.add(job.id);
+                candidateJobs.push(job);
+                added += 1;
+              }
+              diagnostics.notes.push(`fautes_titres_pool: +${added}`);
+            }
+          }
         }
       }
 
