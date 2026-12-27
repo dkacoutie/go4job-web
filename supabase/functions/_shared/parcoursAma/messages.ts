@@ -534,18 +534,17 @@ function withUtm(url: string, key: string) {
   return `${beforeHash}${sep}utm_source=email&utm_medium=parcours&utm_campaign=${key}${hash ? `#${hash}` : ""}`;
 }
 
-/** Premier prénom lisible : saute les mots tout en capitales et les initiales. */
-export function prenomDepuis(fullName: string | null | undefined, email?: string | null): string {
+/** Premier prénom lisible, pris seulement dans le nom du profil : saute les mots tout en capitales et les initiales.
+ *  Jamais tiré de l'adresse e-mail (« kantedama2 » ne donne pas un prénom sûr) : sans nom, l'e-mail dit « Salut, ».
+ *  Le second argument est gardé pour les appels existants et n'est plus lu. */
+export function prenomDepuis(fullName: string | null | undefined, _email?: string | null): string {
   const words = (fullName ?? "").trim().split(/\s+/).filter(Boolean);
   const pick = words.find((w) => w.length > 1 && !(w === w.toUpperCase() && /[A-ZÀ-Ý]/.test(w))) ?? words.find((w) => w.length > 1);
-  let p = pick ?? "";
-  if (!p && email) {
-    const local = email.split("@")[0].split(/[._\-+0-9]/)[0];
-    p = local.length >= 3 ? local : "";
-  }
-  if (!p) return "";
+  const p = pick ?? "";
+  // Un vrai prénom : des lettres seulement (traits d'union et apostrophes admis), au moins deux.
+  if (!/^\p{L}[\p{L}'’-]+$/u.test(p)) return "";
   const lower = p.toLocaleLowerCase("fr-FR");
-  return lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1);
+  return lower.replace(/(^|[-'’])(\p{L})/gu, (_m, a: string, b: string) => a + b.toLocaleUpperCase("fr-FR"));
 }
 
 function lienOffre(c: ParcoursContext, o: OffreCarte, key: string) {

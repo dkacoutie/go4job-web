@@ -244,6 +244,23 @@ async function aReprendreWhatsApp(sb: SupabaseClient, now: number): Promise<Set<
   return new Set(ids.filter((id: string) => !dejaServis.has(id)));
 }
 
+/** Offres qu'Ama enverrait sur WhatsApp à cette personne maintenant (essai à blanc, rien envoyé). -1 si l'essai échoue. */
+async function offresWhatsAppDispo(userId: string): Promise<number> {
+  try {
+    const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+    const resp = await fetch(`${base}/functions/v1/jobradar_whatsapp/essai`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-cron-secret": clean(Deno.env.get("CRON_SECRET")) },
+      body: JSON.stringify({ user_id: userId }),
+      signal: AbortSignal.timeout(50000),
+    });
+    const out = await resp.json().catch(() => ({}));
+    return resp.ok && Array.isArray(out?.offres) ? out.offres.length : -1;
+  } catch {
+    return -1;
+  }
+}
+
 async function lienDesinscription(sb: SupabaseClient, c: { user_id: string | null; email: string }, emailKey: string, segment: string) {
   const { data, error } = await sb
     .from("email_unsubscribe_tokens")
@@ -554,6 +571,14 @@ serve(async (req) => {
       extra = await contexteHebdo(sb, c);
       if ((extra.offres?.length ?? 0) < 3) {
         journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: "moins de 3 offres cette semaine" });
+        continue;
+      }
+    }
+    if (d!.key === "ama_whatsapp_reprise") {
+      // On n'invite à écrire que si Ama a vraiment des offres à envoyer : sinon la personne serait déçue une seconde fois.
+      const n = await offresWhatsAppDispo(c.user_id);
+      if (n < 1) {
+        journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: n < 0 ? "essai WhatsApp impossible" : "aucune offre WhatsApp aujourd'hui" });
         continue;
       }
     }

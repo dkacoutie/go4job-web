@@ -599,11 +599,22 @@ function nameSegments(name: string): { core: string; rest: string[] } {
 
 type Built = { heads: string[][]; qualifiers: string[]; contractHint: string | null; sauf?: string[]; texte: string; dico: boolean };
 
+/** Sigle formé des initiales des autres mots (« RRH » dans « Responsable des Ressources Humaines -RRH- ») :
+ *  il répète le métier, ce n'est pas un domaine à exiger dans le titre de l'offre. */
+function estSigleDuReste(t: string, tokens: string[]) {
+  if (t.length < 2 || t.length > 5 || !/^[a-z]+$/.test(t)) return false;
+  const initiales = tokens.filter((x) => x !== t).map((x) => x[0]).join("");
+  let i = 0;
+  for (const ch of initiales) if (ch === t[i]) i++;
+  return i === t.length;
+}
+
 function buildHeadAndQualifiers(coreText: string, allowWeak = false): Built | null {
   const texteBrut = coreText.replace(/^\s*(stage|stagiaire|alternance|alternant)\s+(en\s+|de\s+|d\s*'\s*)?/i, "").trim();
   const contractHint = /^\s*(stage|stagiaire)\b/i.test(coreText) ? "stage"
     : /^\s*(alternance|alternant)\b/i.test(coreText) ? "alternance" : null;
-  const brut = phraseTokens(coreText).filter((t) => !DIPLOMES.test(t));
+  const brut0 = phraseTokens(coreText).filter((t) => !DIPLOMES.test(t));
+  const brut = brut0.length > 2 ? brut0.filter((t) => !estSigleDuReste(t, brut0)) : brut0;
   if (brut.length === 0) return null;
   // Fautes de frappe : le mot mal écrit est remplacé, et gardé aussi comme
   // variante (une offre au titre mal écrit reste trouvée).

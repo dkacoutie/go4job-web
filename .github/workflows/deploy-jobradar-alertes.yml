@@ -9,6 +9,7 @@ on:
       - 'supabase/functions/_shared/jobradar/**'
       - 'supabase/functions/jobradar_mon_parcours/**'
       - 'supabase/functions/jobradar_whatsapp/**'
+      - 'supabase/functions/_shared/parcoursAma/**'
   workflow_dispatch:
 
 jobs:

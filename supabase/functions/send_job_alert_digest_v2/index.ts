@@ -25,6 +25,8 @@ import {
   type SelectedJob,
 } from "../preview_job_alert_digest/_lib.ts";
 import { buildRelevanceOrFilter } from "../preview_job_alert_digest/_lib.ts";
+// Prénom : seulement depuis le nom du profil, même règle que les e-mails d'Ama.
+import { prenomDepuis } from "../_shared/parcoursAma/messages.ts";
 import {
   buildIntents,
   countryColumnValues,
@@ -100,7 +102,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v8_lieux_20261227";
+const CODE_VERSION = "rapprochement_v9_sigles_20261227";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 
@@ -943,7 +945,7 @@ serve(async (req) => {
         if (profilVide) {
           questionAma = true;
           prochesMetier = String(intents.find((i) => !i.ouvert)?.label ?? "").split(/[·•|]/)[0].replace(/^alerte\s+/i, "").trim();
-          const prenom = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+          const prenom = prenomDepuis(profile?.full_name) || null;
           subject = sujetQuestion(prenom);
           preheader = preheaderQuestion(prochesMetier);
           reason = "preview_only";
@@ -956,7 +958,7 @@ serve(async (req) => {
       } else if (selectedJobs.length < minJobsPreview) {
         recordBelowPreviewThresholdJobs(diagnostics, selectedJobs);
       } else if (proches) {
-        const prenom = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+        const prenom = prenomDepuis(profile?.full_name) || null;
         subject = sujetProches(prenom, prochesMetier, proches.length);
         preheader = preheaderProches(prochesMetier);
       } else {
@@ -1064,7 +1066,7 @@ serve(async (req) => {
       const t = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `pas_pour_moi:${userId}:${job.id}`);
       pasPourMoi[job.id] = `${appUrl}/jobradar/pas-pour-moi?u=${encodeURIComponent(userId)}&j=${encodeURIComponent(job.id)}&t=${encodeURIComponent(t)}`;
     }
-    const prenomProches = cleanString(profile?.full_name).split(/\s+/)[0] || null;
+    const prenomProches = prenomDepuis(profile?.full_name) || null;
     const offresProches = proches ? proches.map((o) => ({ ...o, pasPourMoiUrl: pasPourMoi[o.id] ?? null })) : null;
     const jetonParcours = await sign(cleanSecret(Deno.env.get("CRON_SECRET")), `mon_parcours:${userId}`);
     const lienParcours = `${appUrl}/jobradar/mon-parcours?u=${encodeURIComponent(userId)}&t=${encodeURIComponent(jetonParcours)}`;

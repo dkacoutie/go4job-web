@@ -332,7 +332,13 @@ async function findByPhone(db: SupabaseClient, phone: string): Promise<Link | nu
 // Même tri que l'alerte e-mail : métier dans l'intitulé, pays et contrat respectés, doublons écartés.
 async function matchingJobs(db: SupabaseClient, userId: string, profile: Profile | null): Promise<SelectedJob[]> {
   const since = new Date(Date.now() - 14 * DAY_MS).toISOString().slice(0, 10);
-  const { data: runs } = await db.from("jobradar_digest_runs").select("id").eq("user_id", userId).gte("digest_date", since);
+  // Offres déjà reçues sur WhatsApp : jamais deux fois. Celles reçues par e-mail sont aussi écartées, sauf pour la toute
+  // première alerte WhatsApp : la personne vient d'écrire à Ama, elle reçoit les meilleures offres du moment.
+  const { count: dejaAlertes } = await db.from("jobradar_whatsapp_events").select("id", { count: "exact", head: true })
+    .eq("user_id", userId).eq("kind", "alerte").eq("status", "sent");
+  let runsQuery = db.from("jobradar_digest_runs").select("id").eq("user_id", userId).gte("digest_date", since);
+  if (!dejaAlertes) runsQuery = runsQuery.eq("channel", "whatsapp_ama");
+  const { data: runs } = await runsQuery;
   const runIds = (runs ?? []).map((r: { id: string }) => r.id);
   const items = runIds.length ? await db.from("jobradar_digest_items").select("job_id").in("run_id", runIds) : { data: [] };
   const already = new Set<string>(((items.data ?? []) as { job_id: string }[]).map((r) => String(r.job_id)));
@@ -347,7 +353,7 @@ async function matchingJobs(db: SupabaseClient, userId: string, profile: Profile
         "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
         "x-cron-secret": secret,
       },
-      body: JSON.stringify({ user_id: userId, dry_run: true, limit: 10 }),
+      body: JSON.stringify({ user_id: userId, dry_run: true, limit: 10, ignore_history: !dejaAlertes }),
       signal: AbortSignal.timeout(40000),
     });
     const out = await resp.json().catch(() => ({}));
