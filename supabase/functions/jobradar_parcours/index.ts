@@ -531,15 +531,21 @@ serve(async (req) => {
   // Reprise WhatsApp : pas avant reglages.reprise_des (première date d'envoi choisie), puis de 8 h à 19 h chez chacun.
   const repriseOuverte = r.seulement?.includes("ama_whatsapp_reprise") &&
     (!r.reprise_des || now >= Date.parse(r.reprise_des));
-  const repriseFuseaux = repriseOuverte ? await aReprendreWhatsApp(sb, now) : new Map<string, string>();
-  const reprise = new Set([...repriseFuseaux].filter(([, tz]) => {
+  const repriseFuseaux = r.seulement?.includes("ama_whatsapp_reprise") ? await aReprendreWhatsApp(sb, now) : new Map<string, string>();
+  // Reprise due pour qui Ama a des offres : les autres e-mails d'Ama attendent qu'elle soit partie.
+  const repriseAttendue = new Set<string>();
+  for (const id of repriseFuseaux.keys()) {
+    if (body.compte && id !== body.compte) continue;
+    if ((await offresWhatsAppDispo(id)) >= 1) repriseAttendue.add(id);
+  }
+  const reprise = new Set([...repriseFuseaux].filter(([, tz]) => repriseOuverte && (() => {
     const h = heureLocale(now, tz);
     return h >= 8 && h < 19;
-  }).map(([id]) => id));
+  })()).map(([id]) => id));
   const decisions = (data as Candidat[])
     .filter((c) => !INTERNAL.has(c.email_normalized))
     .filter((c) => !body.compte || c.user_id === body.compte)
-    .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true, whatsapp_a_reprendre: reprise.has(c.user_id) }))
+    .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true, whatsapp_a_reprendre: reprise.has(c.user_id), whatsapp_reprise_attendue: repriseAttendue.has(c.user_id) && !(c.sent_keys ?? []).includes("ama_whatsapp_reprise") }))
     .map((c) => ({ c, d: choisir(c, now, r) }))
     .filter((x) => x.d)
     // À priorité égale, l'annonce WhatsApp sert les inscrits les plus récents d'abord : un nouveau n'attend pas la file des anciens.

@@ -45,6 +45,9 @@ export type Candidat = {
   whatsapp_exclu?: boolean;
   /** WhatsApp relié, pas de STOP, plus écrit à Ama depuis 48 h, aucune offre reçue par WhatsApp, 8 h-19 h chez lui. */
   whatsapp_a_reprendre?: boolean;
+  /** Reprise WhatsApp due (Ama a des offres pour lui) mais pas encore partie : aucun autre e-mail d'Ama avant elle,
+   *  pour qu'elle ne soit ni bloquée par l'écart de 20 h ni doublée par un autre e-mail le même jour. */
+  whatsapp_reprise_attendue?: boolean;
 };
 
 export type ParcoursReglages = {
@@ -151,6 +154,7 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
   const candidats: Decision[] = [];
   const add = (key: ParcoursKey, emailKey: string, raison: string) => {
     if (r.seulement?.length && !r.seulement.includes(key)) return;
+    if (c.whatsapp_reprise_attendue && key !== "ama_whatsapp_reprise" && !MESSAGES[key].service && !RAPPELS_DATES.has(key)) return;
     if (!deja(emailKey)) candidats.push({ key, emailKey, raison });
   };
 
