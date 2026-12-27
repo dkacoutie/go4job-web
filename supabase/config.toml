@@ -456,6 +456,9 @@ verify_jwt = false
 [functions.jobradar_mon_parcours]
 verify_jwt = false
 
+[functions.jobradar_whatsapp]
+verify_jwt = false
+
 # Nettoyage des offres (26/12/2026) : appelée par la base avec CRON_SECRET, que la fonction vérifie elle-même.
 [functions.jobradar_verifier_pages]
 verify_jwt = false

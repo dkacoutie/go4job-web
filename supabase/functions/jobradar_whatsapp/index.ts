@@ -123,8 +123,28 @@ function cronOk(req: Request) {
   return Boolean(secret) && safeEqual(given, secret);
 }
 
+// Fuseau du candidat, tous pays couverts (27/12/2026). Pays du profil, sinon pays
+// choisi à l'inscription, sinon Abidjan (UTC+0).
+const FUSEAUX: Record<string, string> = {
+  CI: "Africa/Abidjan", SN: "Africa/Dakar", ML: "Africa/Bamako", BF: "Africa/Ouagadougou", GN: "Africa/Conakry",
+  TG: "Africa/Lome", GH: "Africa/Accra", LR: "Africa/Monrovia", SL: "Africa/Freetown", GM: "Africa/Banjul",
+  GW: "Africa/Bissau", MR: "Africa/Nouakchott", CV: "Atlantic/Cape_Verde", BJ: "Africa/Porto-Novo", NE: "Africa/Niamey",
+  NG: "Africa/Lagos", CM: "Africa/Douala", GA: "Africa/Libreville", CG: "Africa/Brazzaville", CD: "Africa/Kinshasa",
+  CF: "Africa/Bangui", TD: "Africa/Ndjamena", MA: "Africa/Casablanca", DZ: "Africa/Algiers", TN: "Africa/Tunis",
+  EG: "Africa/Cairo", KE: "Africa/Nairobi", ET: "Africa/Addis_Ababa", RW: "Africa/Kigali", BI: "Africa/Bujumbura",
+  MG: "Indian/Antananarivo", DJ: "Africa/Djibouti", KM: "Indian/Comoro", ZA: "Africa/Johannesburg",
+  FR: "Europe/Paris", BE: "Europe/Brussels", CH: "Europe/Zurich", LU: "Europe/Luxembourg", DE: "Europe/Berlin",
+  ES: "Europe/Madrid", IT: "Europe/Rome", PT: "Europe/Lisbon", NL: "Europe/Amsterdam", GB: "Europe/London",
+  CA: "America/Toronto", US: "America/New_York", HT: "America/Port-au-Prince", RE: "Indian/Reunion",
+  MQ: "America/Martinique", GP: "America/Guadeloupe", IN: "Asia/Kolkata", AE: "Asia/Dubai",
+};
+
 function timeZoneFor(profile: Profile | null) {
-  return cleanString(profile?.country_code).toUpperCase() === "FR" ? "Europe/Paris" : "Africa/Abidjan";
+  const onb = (profile?.jobradar_onboarding ?? {}) as Record<string, unknown>;
+  const p = (onb.profile && typeof onb.profile === "object" ? onb.profile : {}) as Record<string, unknown>;
+  const choisis = Array.isArray(p.countryCodes) ? p.countryCodes.map((c) => String(c ?? "").toUpperCase()) : [];
+  const code = [cleanString(profile?.country_code).toUpperCase(), ...choisis].find((c) => FUSEAUX[c]);
+  return code ? FUSEAUX[code] : "Africa/Abidjan";
 }
 
 // Heure et date locales d'un instant, sans bibliothèque.
@@ -149,13 +169,15 @@ function addDays(date: string, days: number) {
 }
 
 // « Recevoir demain » : le lendemain, dans la fenêtre gratuite et entre 7 h et 20 h locales.
+// 27/12/2026 : le lendemain à 7 h d'abord, sinon 21 h après le message (marge d'au moins
+// 1 h 50 avant la fin de la fenêtre, le passage a lieu toutes les 30 minutes), sinon le soir même.
 export function nextSendAt(inbound: Date, timeZone: string): Date | null {
   const close = inbound.getTime() + WINDOW_MS - 10 * 60 * 1000;
   const today = local(inbound, timeZone).date;
   const tomorrow = addDays(today, 1);
   const candidates = [
-    new Date(inbound.getTime() + 22 * 3600 * 1000),
     atLocal(tomorrow, 7, 0, timeZone),
+    new Date(inbound.getTime() + 21 * 3600 * 1000),
     atLocal(today, 19, 0, timeZone),
   ];
   for (const at of candidates) {
@@ -362,6 +384,18 @@ function profileIncomplete(profile: Profile | null) {
   return roles.length === 0 || !cleanString(profile?.cv_file_path);
 }
 
+// Le message du jour : offres, rappel de profil ou question sur les entretiens.
+// La bienvenue et l'accusé de réception ne comptent pas (27/12/2026).
+const KINDS_DU_JOUR = ["alerte", "rappel_profil", "question_entretien"];
+
+async function messageDuJourEnvoye(db: SupabaseClient, userId: string, now: Date, tz: string) {
+  const { data } = await db.from("jobradar_whatsapp_events").select("created_at")
+    .eq("user_id", userId).eq("direction", "out").eq("status", "sent").in("kind", KINDS_DU_JOUR)
+    .gte("created_at", new Date(now.getTime() - DAY_MS).toISOString()).order("created_at", { ascending: false }).limit(5);
+  const today = local(now, tz).date;
+  return ((data ?? []) as { created_at: string }[]).some((r) => local(new Date(r.created_at), tz).date === today);
+}
+
 // Choisit et envoie le message du jour d'un candidat. Retourne ce qui s'est passé.
 async function sendDaily(db: SupabaseClient, link: Link, now: Date, force = false): Promise<string> {
   if (!link.wa_phone || link.stopped_at) return "non relié";
@@ -375,8 +409,10 @@ async function sendDaily(db: SupabaseClient, link: Link, now: Date, force = fals
   const here = local(now, tz);
   if (!force) {
     if (here.hour < 7 || here.hour >= 20) return "hors horaires";
-    if (link.last_sent_at && local(new Date(link.last_sent_at), tz).date === here.date) {
-      await db.from("jobradar_whatsapp_links").update({ next_send_at: null }).eq("user_id", link.user_id);
+    if (await messageDuJourEnvoye(db, link.user_id, now, tz)) {
+      // Déjà servi aujourd'hui : on garde le rendez-vous du lendemain s'il tient dans la fenêtre.
+      const next = nextSendAt(inbound, tz);
+      await db.from("jobradar_whatsapp_links").update({ next_send_at: next && next.getTime() > now.getTime() ? next.toISOString() : null }).eq("user_id", link.user_id);
       return "déjà un message aujourd'hui";
     }
   }
@@ -422,6 +458,25 @@ async function touch(db: SupabaseClient, link: Link, now: Date) {
   return profile;
 }
 
+// Le candidat vient d'écrire : la fenêtre gratuite de 24 h est ouverte. S'il n'a pas eu
+// son message du jour et qu'il est entre 7 h et 20 h chez lui, Ama envoie les offres tout
+// de suite, puis garde le rendez-vous du lendemain dans la même fenêtre.
+// JOBRADAR_WA_IMMEDIAT=0 coupe cet envoi immédiat. Retourne true si un message est parti.
+async function servirMaintenant(db: SupabaseClient, userId: string, now: Date): Promise<boolean> {
+  if (Deno.env.get("JOBRADAR_WA_IMMEDIAT") === "0") return false;
+  const { data } = await db.from("jobradar_whatsapp_links").select("*").eq("user_id", userId).maybeSingle();
+  const link = data as Link | null;
+  if (!link || !link.wa_phone || link.stopped_at) return false;
+  const keep = link.next_send_at;
+  const out = await sendDaily(db, link, now);
+  // sendDaily efface le rendez-vous : on remet celui du lendemain.
+  if (keep && Date.parse(keep) > now.getTime()) {
+    await db.from("jobradar_whatsapp_links").update({ next_send_at: keep }).eq("user_id", userId);
+  }
+  await logEvent(db, { user_id: userId, wa_phone: link.wa_phone, direction: "out", kind: "immediat", status: "skipped", error: out.slice(0, 120) });
+  return /envoy/.test(out) && !/non envoy/.test(out);
+}
+
 async function handleInbound(db: SupabaseClient, msg: { from: string; text: string; id: string }) {
   const now = new Date();
   const phone = digits(msg.from);
@@ -460,6 +515,8 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
     await logEvent(db, { user_id: target.user_id, wa_phone: phone, direction: "in", kind: "liaison", status: "received" });
     await send(db, { user_id: target.user_id, wa_phone: phone }, "bienvenue", welcomeText(profile), [DEMAIN]);
     await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", target.user_id);
+    // Les offres du jour tout de suite, pendant que la fenêtre gratuite est ouverte.
+    await servirMaintenant(db, target.user_id, now);
     return { handled: true };
   }
 
@@ -467,13 +524,16 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
     await touch(db, link, now);
     if (button === "jr_demain") {
       await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "demain", status: "received" });
+      // Rien reçu aujourd'hui : les offres du jour tout de suite; sinon le rendez-vous de demain.
+      await servirMaintenant(db, link.user_id, now);
     } else if (button === "jr_entretien_oui" || button === "jr_entretien_non") {
       await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "entretien", status: "received",
         answer: button === "jr_entretien_oui" ? "oui" : "non" });
     } else {
       await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "texte", status: "received" });
+      const servi = await servirMaintenant(db, link.user_id, now);
       const recent = link.last_sent_at && now.getTime() - Date.parse(link.last_sent_at) < 20 * 3600 * 1000;
-      if (!recent) {
+      if (!servi && !recent) {
         await send(db, { user_id: link.user_id, wa_phone: phone }, "accuse", ACK_TEXT);
         await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", link.user_id);
       }
