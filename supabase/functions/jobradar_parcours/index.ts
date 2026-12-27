@@ -43,7 +43,7 @@ const FROM_NAME = "Ama de JobRadar";
 const TEST_RECIPIENTS = ["d.kacoutie@gmail.com"];
 const INTERNAL = new Set(["d.kacoutie@gmail.com", "infos.go4job@gmail.com"]);
 
-type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string; compte?: string };
+type Body = { mode?: string; keys?: string[]; confirm?: string; limit?: number; court?: boolean; paye?: boolean; fournisseur?: string; compte?: string; reprise?: boolean };
 
 function clean(v: string | undefined | null) {
   let s = (v ?? "").trim();
@@ -217,6 +217,31 @@ async function etatWhatsApp(sb: SupabaseClient): Promise<{ liste: Set<string>; e
     liste: new Set(envois.filter((x) => x.status === "requested").map((x) => x.user_id)),
     exclus: new Set([...envois.filter((x) => x.status !== "requested"), ...relies, ...coupes].map((x) => x.user_id)),
   };
+}
+
+/** Comptes reliés à WhatsApp qui n'écrivent plus à Ama (dernier message entre 48 h et 30 jours) et n'ont jamais reçu
+ *  d'offre par WhatsApp. 48 h : la fenêtre gratuite de 24 h est fermée depuis au moins un jour, le robot a eu le temps
+ *  d'envoyer ; au-delà de 30 jours, on ne relance plus. */
+async function aReprendreWhatsApp(sb: SupabaseClient, now: number): Promise<Set<string>> {
+  const { data: liens, error } = await sb
+    .from("jobradar_whatsapp_links")
+    .select("user_id, last_inbound_at")
+    .not("wa_phone", "is", null)
+    .is("stopped_at", null)
+    .lte("last_inbound_at", new Date(now - 48 * 3600 * 1000).toISOString())
+    .gte("last_inbound_at", new Date(now - 30 * 24 * 3600 * 1000).toISOString())
+    .limit(1000);
+  if (error) throw new Error(`reprise_whatsapp:${error.message}`);
+  const ids = (liens ?? []).map((l: { user_id: string }) => l.user_id);
+  if (!ids.length) return new Set();
+  const { data: servis } = await sb
+    .from("jobradar_whatsapp_events")
+    .select("user_id")
+    .in("user_id", ids)
+    .eq("kind", "alerte")
+    .eq("status", "sent");
+  const dejaServis = new Set((servis ?? []).map((e: { user_id: string }) => e.user_id));
+  return new Set(ids.filter((id: string) => !dejaServis.has(id)));
 }
 
 async function lienDesinscription(sb: SupabaseClient, c: { user_id: string | null; email: string }, emailKey: string, segment: string) {
@@ -462,16 +487,19 @@ serve(async (req) => {
   }
 
   const r = await reglages(sb);
+  // Reprise WhatsApp demandée pour un seul compte (envoi décidé par Dieudonné), sans l'allumer pour tous.
+  if (body.reprise && body.compte) r.seulement = [...(r.seulement ?? []), "ama_whatsapp_reprise"];
   const { data, error } = await sb.rpc("jobradar_parcours_candidats");
   if (error) return json(500, { error: "candidats", detail: error.message });
   const now = Date.now();
   // L'annonce WhatsApp ne part que par Brevo, avec son propre plafond.
   const annonceActive = (r.plafond_whatsapp ?? 0) > 0 && r.fournisseur === "brevo" && brevoPret();
   const wa = annonceActive ? await etatWhatsApp(sb) : null;
+  const reprise = r.seulement?.includes("ama_whatsapp_reprise") ? await aReprendreWhatsApp(sb, now) : new Set<string>();
   const decisions = (data as Candidat[])
     .filter((c) => !INTERNAL.has(c.email_normalized))
     .filter((c) => !body.compte || c.user_id === body.compte)
-    .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true }))
+    .map((c) => ({ ...c, whatsapp_liste: wa?.liste.has(c.user_id) ?? false, whatsapp_exclu: wa ? wa.exclus.has(c.user_id) : true, whatsapp_a_reprendre: reprise.has(c.user_id) }))
     .map((c) => ({ c, d: choisir(c, now, r) }))
     .filter((x) => x.d)
     // À priorité égale, l'annonce WhatsApp sert les inscrits les plus récents d'abord : un nouveau n'attend pas la file des anciens.

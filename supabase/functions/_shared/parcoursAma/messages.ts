@@ -24,7 +24,8 @@ export type ParcoursKey =
   | "ama_jobradar_a_change"
   | "ama_retour_j14"
   | "ama_hebdo"
-  | "ama_whatsapp";
+  | "ama_whatsapp"
+  | "ama_whatsapp_reprise";
 
 /** Segments acceptés par la table email_logs (contrainte existante). */
 export type ParcoursSegment =
@@ -115,6 +116,12 @@ const PASS_PRIX = "3 900 FCFA";
 export const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO3q";
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const CHAINE_BOUTON = "Suivre la chaîne WhatsApp";
+/** Numéro WhatsApp d'Ama (envois automatiques, app_settings jobradar_whatsapp.business_number) et message prêt à envoyer.
+ *  Ce message ne contient ni code de liaison ni mot STOP : Ama le lit comme un message libre et sert les offres du jour. */
+export const AMA_WHATSAPP_NUMERO = "22595322239";
+export const AMA_WHATSAPP_MESSAGE = "Bonjour Ama, je veux recevoir mes offres d'emploi.";
+export const AMA_WHATSAPP_LIEN = `https://wa.me/${AMA_WHATSAPP_NUMERO}?text=${encodeURIComponent(AMA_WHATSAPP_MESSAGE)}`;
+
 export const TRUST_LINE =
   "JobRadar ne te demandera jamais d'argent pour obtenir un emploi. Si quelqu'un le fait en notre nom, réponds à cet e-mail pour nous prévenir.";
 
@@ -474,6 +481,26 @@ export const MESSAGES: Record<ParcoursKey, Message> = {
     ],
     bouton: () => ({ label: "Activer Ama sur WhatsApp", path: "/profile" }),
   },
+
+  // ------------------------------------------- reprise WhatsApp (préparé le 27/12/2026, en attente de l'accord de Dieudonné)
+  // Pour qui a relié WhatsApp, n'a plus écrit à Ama et n'a jamais reçu d'offre par WhatsApp. Une seule fois par personne.
+  // Le bouton ouvre WhatsApp avec un message prêt : dès qu'il part, la fenêtre gratuite de 24 h s'ouvre et Ama sert les offres.
+  ama_whatsapp_reprise: {
+    segment: "job_alert",
+    service: false,
+    rappel: true,
+    sansChaine: true,
+    sujet: () => "Tes offres n'arrivaient pas sur WhatsApp, c'est réglé",
+    preheader: () => "Envoie-moi un message sur WhatsApp et je te réponds tout de suite.",
+    paragraphes: (c) => [
+      c.prenom ? `Salut ${c.prenom}, c'est Ama de JobRadar.` : "Salut, c'est Ama de JobRadar.",
+      "Tu as relié ton WhatsApp à JobRadar, mais tes offres ne te sont jamais arrivées. Le problème venait de chez nous. Il est réglé, et je te demande pardon pour l'attente.",
+      "WhatsApp me laisse t'écrire seulement après un message de ta part. Touche le bouton : le message est déjà prêt, tu n'as plus qu'à l'envoyer.",
+      "Entre 7 h et 20 h, je te réponds tout de suite avec les offres du jour qui te correspondent. Le soir et la nuit, je te réponds aussi, et les offres arrivent le lendemain à 7 h. Si rien ne te correspond ce jour-là, je te le dis.",
+      "Ensuite, touche **Recevoir demain** sous mes messages pour avoir tes offres le jour suivant.",
+    ],
+    bouton: () => ({ label: "Écrire à Ama sur WhatsApp", path: AMA_WHATSAPP_LIEN }),
+  },
 };
 
 export const PARCOURS_KEYS = Object.keys(MESSAGES) as ParcoursKey[];
@@ -501,7 +528,7 @@ export function lienCourt(url: string) {
 }
 
 function withUtm(url: string, key: string) {
-  if (url.includes("utm_source=")) return url;
+  if (url.includes("utm_source=") || url.startsWith("https://wa.me/")) return url;
   const sep = url.includes("?") ? "&" : "?";
   const [beforeHash, hash] = url.split("#");
   return `${beforeHash}${sep}utm_source=email&utm_medium=parcours&utm_campaign=${key}${hash ? `#${hash}` : ""}`;

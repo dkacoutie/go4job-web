@@ -43,6 +43,8 @@ export type Candidat = {
   whatsapp_liste?: boolean;
   /** WhatsApp déjà activé, annonce déjà traitée, ou e-mails coupés dans le profil. */
   whatsapp_exclu?: boolean;
+  /** WhatsApp relié, pas de STOP, plus écrit à Ama depuis 48 h à 30 jours, et aucune offre reçue par WhatsApp. */
+  whatsapp_a_reprendre?: boolean;
 };
 
 export type ParcoursReglages = {
@@ -133,6 +135,7 @@ export function priorite(key: ParcoursKey): number {
   if (RAPPELS_DATES.has(key)) return 1;
   if (key === "ama_hebdo") return 9;
   if (key === "ama_whatsapp") return 10;
+  if (key === "ama_whatsapp_reprise") return 4;
   return 5;
 }
 
@@ -244,6 +247,10 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     add("ama_whatsapp", CLE_ANNONCE_WHATSAPP, nouvelInscrit ? "nouvel inscrit, 4e jour" : "ancien inscrit, annonce WhatsApp");
   }
 
+  // 10. Reprise WhatsApp, une seule fois : relié, n'écrit plus à Ama, n'a jamais reçu d'offre par WhatsApp.
+  //     Ne part que si « ama_whatsapp_reprise » figure dans reglages.seulement (éteint tant que Dieudonné n'a pas dit oui).
+  if (c.whatsapp_a_reprendre && r.seulement?.includes("ama_whatsapp_reprise")) add("ama_whatsapp_reprise", "ama_whatsapp_reprise", "WhatsApp relié, aucune offre reçue, plus de message depuis 48 h");
+
   // Limites de fréquence (la bienvenue et le paiement passent toujours).
   // Le premier message qui les respecte est retenu.
   for (const choix of candidats) {
@@ -253,7 +260,7 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     if (HORS_LIMITE_MENSUELLE.has(choix.key)) return choix; // l'e-mail du matin donne la version courte
     if (c.ama_30d >= r.max_30j) continue;
     // L'annonce WhatsApp part une seule fois : elle atteint aussi ceux qui reçoivent leurs offres chaque matin.
-    if (c.digest_12h && choix.key !== "ama_whatsapp") continue;
+    if (c.digest_12h && choix.key !== "ama_whatsapp" && choix.key !== "ama_whatsapp_reprise") continue;
     return choix;
   }
   return null;
