@@ -518,6 +518,9 @@ serve(async (req) => {
   // « keys » en mode run ou plan : ce passage ne traite que ces messages, parmi ceux autorisés (ex. passage de 15 h).
   if ((mode === "run" || mode === "plan") && body.keys?.length) {
     r.seulement = (r.seulement?.length ? r.seulement : PARCOURS_KEYS).filter((k) => body.keys!.includes(k));
+    // Aucun des messages demandés n'est autorisé (ex. reprise éteinte) : ce passage n'envoie rien. Une liste vide
+    // voudrait dire « tout autorisé » plus bas, d'où l'arrêt ici.
+    if (r.seulement.length === 0) return json(200, { mode, total: 0, envoye: 0, raison: "messages demandés non autorisés dans les réglages" });
   }
   // Reprise WhatsApp demandée pour un seul compte (envoi décidé par Dieudonné), sans l'allumer pour tous.
   if (body.reprise && body.compte) r.seulement = [...(r.seulement ?? []), "ama_whatsapp_reprise"];
