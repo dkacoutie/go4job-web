@@ -874,7 +874,7 @@ export function buildSubject(hero: SelectedJob | null, count: number): string {
 
 export function buildPreheader(count: number, _minJobsToSend: number): string {
   const offerLabel = count === 1 ? "offre proche" : "offres proches";
-  return `${count} ${offerLabel} de ton profil, selon tes criteres JobRadar.`;
+  return `${count} ${offerLabel} de ton profil, selon tes critères JobRadar.`;
 }
 
 export function reasonForCount(params: {

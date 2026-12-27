@@ -29,6 +29,7 @@ import {
   buildIntents,
   countryColumnValues,
   ajouterVariantes,
+  analyserLieu,
   apprendreDesRefus,
   compterMots,
   corrigerAvecTitres,
@@ -962,6 +963,14 @@ serve(async (req) => {
         const heroJob = pickHeroJob(selectedJobs);
         subject = buildSubject(heroJob, selectedJobs.length);
         preheader = buildPreheader(selectedJobs.length, minJobsToSend);
+        // Un lieu tapé à la place du métier (« Abidjan ») : dire ce que contient l'e-mail.
+        const lieuSeul = intents.length > 0 && intents.every((i) => i.ouvert)
+          ? intents.map((i) => String(i.label ?? "").split(/[·•|]/)[0].trim()).find((l) => l && analyserLieu(l).seul)
+          : undefined;
+        if (lieuSeul) {
+          const n = selectedJobs.length;
+          preheader = `${n} nouvelle${n > 1 ? "s" : ""} offre${n > 1 ? "s" : ""} à ${lieuSeul}, tous métiers. Indique ton métier dans ton profil pour un tri plus juste.`;
+        }
         blocks = buildBlocks(selectedJobs, criteria, maxBlocks);
       }
     }
