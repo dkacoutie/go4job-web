@@ -723,10 +723,9 @@ serve(async (req) => {
       // 27/12/2026 : métier tapé avec une faute que la liste METIERS ne connaît pas
       // (« Rayonist »). Si aucune offre du vivier ne correspond, on corrige le mot
       // avec les intitulés des offres réelles des mêmes pays, puis on cherche à nouveau.
-      // Essai à blanc d'abord (essai_fautes), puis activée pour tous.
+      // Essai à blanc du 27/12 : 2 corrections justes sur 59 inscrits, aucune fausse. JOBRADAR_FAUTES_TITRES=0 la coupe.
       const sansOffre = intents.filter((i) => !i.ouvert && !candidateJobs.some((j) => matchJobIntent(j, i).ok));
-      const fautesActives = Deno.env.get("JOBRADAR_FAUTES_TITRES") === "1" ||
-        Boolean(dryRun && (body as { essai_fautes?: boolean }).essai_fautes);
+      const fautesActives = Deno.env.get("JOBRADAR_FAUTES_TITRES") !== "0";
       if (sansOffre.length && fautesActives) {
         const monde = sansOffre.some((i) => !i.countries && !i.remoteOnly);
         const pays = monde ? null : Array.from(new Set(sansOffre.flatMap((i) => [
