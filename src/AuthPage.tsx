@@ -74,6 +74,8 @@ export default function AuthPage() {
   const passPurchase = useMemo(() => new URLSearchParams(location.search).get("pass") === "1", [location.search]);
   // Inscription ouverte depuis une offre, pour préparer sa candidature : on revient sur cette offre.
   const forApplication = useMemo(() => new URLSearchParams(location.search).get("candidature") === "1", [location.search]);
+  // Lien vers la partie WhatsApp du profil, ouvert sans être connecté : on y revient après la connexion.
+  const forWhatsApp = /whatsapp/i.test(String(((location.state ?? {}) as AuthLocationState).from ?? ""));
   const pendingAlert = useMemo(
     () => (quickSignup && !passPurchase && !forApplication ? readPendingAlert() : null),
     [quickSignup, passPurchase, forApplication]
@@ -360,7 +362,9 @@ export default function AuthPage() {
           </h1>
 
           <p className="sub">
-            {mode === "signup"
+            {forWhatsApp
+              ? "Ensuite, tu arrives sur le bouton qui active Ama sur WhatsApp."
+              : mode === "signup"
               ? passPurchase
                 ? "Une minute suffit. Ensuite, tu reviens sur ton pass pour le payer par Mobile Money ou par carte."
                 : forApplication

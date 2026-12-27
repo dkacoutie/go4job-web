@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import OnboardingStepper from "./components/OnboardingStepper";
 import { supabase } from "./lib/supabaseClient";
 import { trackProfileCompleted } from "./lib/analytics";
@@ -94,6 +94,7 @@ function normalizeExperience(v: string) {
 
 export default function ProfilePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { session, loading } = useSession();
   const { pushToast } = useToast();
@@ -146,8 +147,17 @@ export default function ProfilePage() {
   );
 
   useEffect(() => {
-    if (!loading && !session) navigate("/auth", { replace: true });
-  }, [loading, session, navigate]);
+    // Après la connexion, la personne revient ici, sur la même partie de la page.
+    if (!loading && !session) {
+      navigate("/auth", { replace: true, state: { from: `${location.pathname}${location.search}${location.hash}` } });
+    }
+  }, [loading, session, navigate, location.pathname, location.search, location.hash]);
+
+  // Lien vers la partie WhatsApp (/profile#whatsapp), et e-mails d'Ama partis avant le 27/12/2026.
+  const versWhatsApp = location.hash === "#whatsapp" || searchParams.get("utm_campaign") === "ama_whatsapp";
+  useEffect(() => {
+    if (!pageLoading && versWhatsApp) document.getElementById("whatsapp")?.scrollIntoView({ block: "center" });
+  }, [pageLoading, versWhatsApp]);
 
   useEffect(() => {
     let mounted = true;
@@ -826,7 +836,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div className="profile-section">
+              <div className="profile-section" id="whatsapp">
                 <div className="profile-section__head">
                   <div>
                     <div className="profile-section__title">Mes offres d’emploi sur WhatsApp</div>
