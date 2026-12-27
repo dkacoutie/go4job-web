@@ -31,7 +31,7 @@ export default function ProtectedRoute({
     // redirection vers /landing, dont la canonical faisait de la racine un doublon).
     if (location.pathname === "/" && publicRoot) return <>{publicRoot}</>;
     const target = "/auth";
-    return <Navigate to={target} replace state={{ from: `${location.pathname}${location.search}` }} />;
+    return <Navigate to={target} replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
   }
 
   return <>{children}</>;

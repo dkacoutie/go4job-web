@@ -147,11 +147,8 @@ export default function ProfilePage() {
   );
 
   useEffect(() => {
-    // Après la connexion, la personne revient ici, sur la même partie de la page.
-    if (!loading && !session) {
-      navigate("/auth", { replace: true, state: { from: `${location.pathname}${location.search}${location.hash}` } });
-    }
-  }, [loading, session, navigate, location.pathname, location.search, location.hash]);
+    if (!loading && !session) navigate("/auth", { replace: true });
+  }, [loading, session, navigate]);
 
   // Lien vers la partie WhatsApp (/profile#whatsapp), et e-mails d'Ama partis avant le 27/12/2026.
   const versWhatsApp = location.hash === "#whatsapp" || searchParams.get("utm_campaign") === "ama_whatsapp";
