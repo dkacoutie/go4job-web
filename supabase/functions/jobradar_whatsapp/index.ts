@@ -474,7 +474,8 @@ async function servirMaintenant(db: SupabaseClient, userId: string, now: Date): 
     await db.from("jobradar_whatsapp_links").update({ next_send_at: keep }).eq("user_id", userId);
   }
   await logEvent(db, { user_id: userId, wa_phone: link.wa_phone, direction: "out", kind: "immediat", status: "skipped", error: out.slice(0, 120) });
-  return /envoy/.test(out) && !/non envoy/.test(out);
+  // « rien envoyé » ou « non envoyée » ne comptent pas : sans message parti, Ama répond quand même.
+  return /^(alerte envoyée|question sur les entretiens envoyée|rappel de profil envoyé)/.test(out);
 }
 
 async function handleInbound(db: SupabaseClient, msg: { from: string; text: string; id: string }) {
