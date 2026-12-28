@@ -71,6 +71,8 @@ export type ParcoursReglages = {
   fournisseur?: "resend" | "brevo";
   /** Si rempli, seuls ces messages peuvent partir (ex. ["ama_hebdo"]). */
   seulement?: string[] | null;
+  /** Places du plafond du jour gardées pour les messages prioritaires (service, rappels datés, reprise). 5 par défaut. */
+  reserve_prioritaire?: number;
   /** Reprise WhatsApp : aucun envoi avant cet instant (ISO), choisi par Dieudonné. */
   reprise_des?: string | null;
   /** Annonce d'Ama sur WhatsApp : e-mails par jour, à part de plafond_jour. Absent ou 0 : aucun envoi. */
@@ -270,4 +272,16 @@ export function choisir(c: Candidat, now: number, r: ParcoursReglages): Decision
     return choix;
   }
   return null;
+}
+
+/** Même règle que l'envoi réel : qui passerait sous le plafond du jour, si chaque envoi réussit (pour le mode plan). */
+export function sousPlafond(keys: ParcoursKey[], dejaEnvoyes: number, r: ParcoursReglages, maxPassage: number): boolean[] {
+  const reserve = Math.max(0, Math.min(r.reserve_prioritaire ?? 5, r.plafond_jour));
+  let jour = dejaEnvoyes;
+  let passage = 0;
+  return keys.map((k) => {
+    const ok = passage < maxPassage && jour < (priorite(k) <= 4 ? r.plafond_jour : r.plafond_jour - reserve);
+    if (ok) { jour++; passage++; }
+    return ok;
+  });
 }

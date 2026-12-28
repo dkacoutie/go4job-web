@@ -31,6 +31,7 @@ import {
   CLE_ANNONCE_WHATSAPP,
   priorite,
   REGLAGES_PAR_DEFAUT,
+  sousPlafond,
   type Candidat,
   type ParcoursReglages,
 } from "../_shared/parcoursAma/choisir.ts";
@@ -607,6 +608,15 @@ serve(async (req) => {
         decisions.splice(i, 1);
       }
     }
+    // Simulation du plafond du jour (e-mails d'Ama déjà partis aujourd'hui, réserve prioritaire comprise).
+    const debutPlan = new Date(now);
+    debutPlan.setUTCHours(0, 0, 0, 0);
+    const { count: dejaPlan } = await sb.from("email_logs").select("id", { count: "exact", head: true })
+      .like("email_key", "ama\\_%").eq("dry_run", false).gte("created_at", debutPlan.toISOString());
+    const horsAnnonce = decisions.filter((x) => x.d!.key !== "ama_whatsapp");
+    const passe = sousPlafond(horsAnnonce.map((x) => x.d!.key), dejaPlan ?? 0, r, Math.min(r.plafond_passage, body.limit ?? Infinity));
+    const sousLePlafond: Record<string, number> = {};
+    horsAnnonce.forEach((x, i) => { if (passe[i]) sousLePlafond[x.d!.key] = (sousLePlafond[x.d!.key] ?? 0) + 1; });
     const parMessage: Record<string, number> = {};
     for (const x of decisions) parMessage[x.d!.key] = (parMessage[x.d!.key] ?? 0) + 1;
     return json(200, {
@@ -616,6 +626,8 @@ serve(async (req) => {
       par_message: parMessage,
       exemples: decisions.slice(0, 10).map((x) => ({ email: masque(x.c.email), message: x.d!.key, raison: x.d!.raison })),
       reprise_en_attente_offre: sansOffre,
+      deja_envoyes_ce_jour: dejaPlan ?? 0,
+      partiraient_ce_passage: sousLePlafond,
       maintenant: new Date(now).toISOString(),
     });
   }
@@ -641,13 +653,23 @@ serve(async (req) => {
     .eq("dry_run", false)
     .gte("created_at", debutJour.toISOString());
   const pause = () => new Promise((ok) => setTimeout(ok, 700));
-  let reste = Math.min(r.plafond_jour - (count ?? 0), r.plafond_passage, body.limit ?? Infinity);
+  // Plafond du jour partagé : les messages prioritaires (service, rappels datés, reprise WhatsApp) gardent
+  // r.reserve_prioritaire places (5 par défaut) que les autres ne prennent jamais. Le plafond total ne change pas.
+  const reserve = Math.max(0, Math.min(r.reserve_prioritaire ?? 5, r.plafond_jour));
+  let envoyesJour = count ?? 0;
+  let envoyesPassage = 0;
+  const maxPassage = Math.min(r.plafond_passage, body.limit ?? Infinity);
+  const placeLibre = (key: ParcoursKey) =>
+    envoyesPassage < maxPassage && envoyesJour < (priorite(key) <= 4 ? r.plafond_jour : r.plafond_jour - reserve);
   let resteWa = Math.min((r.plafond_whatsapp ?? 0) - (countWa ?? 0), r.plafond_passage, body.limit ?? Infinity);
   const journal = [];
 
   for (const { c, d } of decisions) {
     const annonce = d!.key === "ama_whatsapp";
-    if ((annonce ? resteWa : reste) <= 0) continue;
+    if (annonce ? resteWa <= 0 : !placeLibre(d!.key)) {
+      if (!annonce && priorite(d!.key) <= 4) journal.push({ email: masque(c.email), message: d!.key, action: "ignore", raison: "plafond du jour atteint" });
+      continue;
+    }
     let extra: Partial<ParcoursContext> = {};
     if (d!.key === "ama_hebdo") {
       extra = await contexteHebdo(sb, c);
@@ -730,7 +752,7 @@ serve(async (req) => {
     journal.push({ email: masque(c.email), message: d!.key, envoye: res.ok, telegram: tg?.ok ?? null });
     if (res.ok) {
       if (annonce) resteWa--;
-      else reste--;
+      else { envoyesJour++; envoyesPassage++; }
     }
     await pause();
   }
