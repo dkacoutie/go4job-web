@@ -35,10 +35,10 @@ export type AjoutEmail = "ok" | "adresse" | "deja_prise" | "attendre" | "panne";
  * Adresse e-mail ajoutée à un compte ouvert avec un numéro. Elle ne compte qu'une fois le lien reçu touché : personne ne
  * prend l'adresse d'un autre, et une faute de frappe ne coupe pas l'accès. Ensuite, les offres du matin partent par e-mail.
  */
-export async function ajouterEmail(saisie: string): Promise<AjoutEmail> {
+export async function ajouterEmail(saisie: string, retour = "/jobradar/feed"): Promise<AjoutEmail> {
   const email = saisie.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return "adresse";
-  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/jobradar/feed` });
+  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}${retour}` });
   if (error) {
     if (error.code === "email_exists") return "deja_prise";
     if (error.status === 429) return "attendre";

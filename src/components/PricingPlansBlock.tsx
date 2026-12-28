@@ -7,6 +7,8 @@ import { supabase } from "../lib/supabaseClient";
 import { trackMetaEvent } from "../lib/metaPixel";
 import { trackBeginCheckout, trackPassSelected } from "../lib/analytics";
 import { useSession } from "../lib/useSession";
+import { sansEmail } from "../lib/compteNumero";
+import EmailAvantPaiement from "./EmailAvantPaiement";
 import { buildJobRadarOnboardingHref } from "../lib/jobradarOnboarding";
 import { useJobRadarOnboarding } from "../lib/useJobRadarOnboarding";
 import { usePass } from "../lib/usePass";
@@ -80,6 +82,7 @@ export default function PricingPlansBlock({
   const navigate = useNavigate();
   const location = useLocation();
   const { session } = useSession();
+  const [emailRequis, setEmailRequis] = useState(false);
   const paymentMarket = usePaymentMarket(session?.user?.id);
   const { refreshPass, hasActivePass } = usePass();
   const onboarding = useJobRadarOnboarding();
@@ -260,6 +263,16 @@ export default function PricingPlansBlock({
       return;
     }
 
+    // Compte ouvert avec un numéro : adresse d'abord. Elle a pu être confirmée dans un autre onglet.
+    if (sansEmail(session.user)) {
+      const { data } = await supabase.auth.refreshSession();
+      if (sansEmail(data.user ?? session.user)) {
+        setEmailRequis(true);
+        return;
+      }
+      setEmailRequis(false);
+    }
+
     if (hasRecentTestPayment) {
       setInfoMsg("Un paiement test r\u00e9cent existe d\u00e9j\u00e0. Attends quelques minutes avant de recommencer.");
       setShowPostCheckout(false);
@@ -392,6 +405,7 @@ export default function PricingPlansBlock({
         <div className="pricing-error">Le paiement ne répond pas. Réessaie dans quelques minutes.</div>
       )}
       {errorMsg && <div className="pricing-error" role="alert">{errorMsg}</div>}
+      {emailRequis && sansEmail(session?.user) && <EmailAvantPaiement />}
       {infoMsg && <div className="pricing-info">{infoMsg}</div>}
 
       {showIntent && intendedPlan && (
