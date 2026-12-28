@@ -20,6 +20,11 @@
 //   POST /test     : envoi immédiat à un compte, pour l'essai (x-cron-secret) ; kind = "liaison" rejoue un message
 //                    entrant d'un numéro fictif (000…), sans qu'aucun message WhatsApp ne parte
 //   POST /essai    : offres choisies pour un compte, sans envoi (x-cron-secret)
+//   POST /mdp      : page « Nouveau mot de passe » du site (lien reçu sur WhatsApp, une fois, 15 minutes)
+//
+// Compte ouvert avec un numéro (28/12/2026) : pas d'e-mail, WhatsApp est son seul canal. Le message avec le code JR-
+// confirme son numéro. « Mot de passe oublié » passe aussi par ici : la personne écrit la première, c'est gratuit.
+// Réglage app_settings jobradar_whatsapp.compte_numero, éteint tant que les textes ne sont pas validés.
 // L'envoi passe par Nexora (/api/whatsapp/relay), seul détenteur du jeton Meta.
 //
 // Le choix des offres est celui de l'alerte e-mail (send_job_alert_digest_v2), appelé en essai à blanc.
@@ -28,6 +33,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 // Depuis le 19/12/2026, les offres viennent du tri de l'alerte e-mail
 // (send_job_alert_digest_v2, essai à blanc) : une seule règle pour l'e-mail et WhatsApp.
 import { CODE_RE, estCodeEmail } from "../_shared/parcoursAma/codeLiaison.ts";
+import { chiffres as digits, ecritures, formeComplete } from "../_shared/telephone.ts";
 
 type ProfileRow = {
   user_id: string;
@@ -86,17 +92,6 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function digits(value: unknown) {
-  return String(value ?? "").replace(/[^0-9]/g, "");
-}
-
-// Côte d'Ivoire : WhatsApp transmet parfois l'ancien numéro à 8 chiffres (225 51 67 67 67)
-// pour un numéro à 10 chiffres (225 01 51 67 67 67). Les deux donnent la même clé.
-function phoneKey(value: unknown) {
-  const d = digits(value);
-  return d.startsWith("225") && d.length === 13 ? "225" + d.slice(5) : d;
-}
-
 function hex(buffer: ArrayBuffer) {
   return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -143,11 +138,25 @@ const FUSEAUX: Record<string, string> = {
   MQ: "America/Martinique", GP: "America/Guadeloupe", IN: "Asia/Kolkata", AE: "Asia/Dubai",
 };
 
-function timeZoneFor(profile: Profile | null) {
+// Compte ouvert avec un numéro et sans pays : l'indicatif de son WhatsApp. +1 et les pays à plusieurs fuseaux : le plus peuplé.
+const INDICATIFS: Record<string, string> = {
+  "225": "CI", "221": "SN", "223": "ML", "226": "BF", "224": "GN", "228": "TG", "233": "GH", "231": "LR", "232": "SL",
+  "220": "GM", "245": "GW", "222": "MR", "238": "CV", "229": "BJ", "227": "NE", "234": "NG", "237": "CM", "241": "GA",
+  "242": "CG", "243": "CD", "236": "CF", "235": "TD", "212": "MA", "213": "DZ", "216": "TN", "20": "EG", "254": "KE",
+  "251": "ET", "250": "RW", "257": "BI", "261": "MG", "253": "DJ", "269": "KM", "27": "ZA", "33": "FR", "32": "BE",
+  "41": "CH", "352": "LU", "49": "DE", "34": "ES", "39": "IT", "351": "PT", "31": "NL", "44": "GB", "1": "US",
+  "509": "HT", "262": "RE", "596": "MQ", "590": "GP", "91": "IN", "971": "AE",
+};
+export function paysDuNumero(phone: string | null | undefined) {
+  const d = digits(phone);
+  return INDICATIFS[d.slice(0, 3)] ?? INDICATIFS[d.slice(0, 2)] ?? INDICATIFS[d.slice(0, 1)] ?? "";
+}
+
+function timeZoneFor(profile: Profile | null, phone: string | null) {
   const onb = (profile?.jobradar_onboarding ?? {}) as Record<string, unknown>;
   const p = (onb.profile && typeof onb.profile === "object" ? onb.profile : {}) as Record<string, unknown>;
   const choisis = Array.isArray(p.countryCodes) ? p.countryCodes.map((c) => String(c ?? "").toUpperCase()) : [];
-  const code = [cleanString(profile?.country_code).toUpperCase(), ...choisis].find((c) => FUSEAUX[c]);
+  const code = [cleanString(profile?.country_code).toUpperCase(), ...choisis, paysDuNumero(phone)].find((c) => FUSEAUX[c]);
   return code ? FUSEAUX[code] : "Africa/Abidjan";
 }
 
@@ -249,6 +258,28 @@ export function interviewText(profile: Profile | null) {
 }
 
 const STOP_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Tes offres d'emploi continuent par e-mail. Pour reprendre, ouvre ton profil JobRadar : " + `${APP_URL}/profile`;
+// Comptes ouverts avec un numéro (textes proposés le 28/12/2026, à valider par Dieudonné).
+export function welcomeNumeroText(profile: Profile | null) {
+  return [
+    `${hello(profile)}, c'est Ama de JobRadar. Ton compte est confirmé : tu te connectes avec ce numéro. Je t'enverrai ici les offres d'emploi qui correspondent vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h.`,
+    "",
+    FOOTER,
+  ].join("\n");
+}
+const STOP_NUMERO_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Ton compte reste ouvert et les offres t'attendent sur le site : " + `${APP_URL}/jobradar/feed`;
+const HOW_TO_NUMERO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir ici les offres d'emploi de ton métier, ouvre ton compte gratuit avec ton numéro WhatsApp : " + `${APP_URL}/auth?inscription=1`;
+export function mdpText(jeton: string) {
+  return [
+    "Voici ton lien pour choisir un nouveau mot de passe JobRadar. Il sert une seule fois, pendant 15 minutes.",
+    "",
+    `${APP_URL}/mdp#${jeton}`,
+    "",
+    "Tu n'as rien demandé ? Ne touche pas au lien, rien ne change.",
+  ].join("\n");
+}
+const MDP_INCONNU_TEXT = "Aucun compte JobRadar n'est ouvert avec ce numéro WhatsApp. Si tu t'es inscrit avec une adresse e-mail, touche « Mot de passe oublié ? » sur la page de connexion : " + `${APP_URL}/auth`;
+const MDP_LIMITE_TEXT = "Tu as déjà demandé trois liens aujourd'hui. Utilise le dernier reçu, ou réessaie demain.";
+
 const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile#whatsapp`;
 const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile#whatsapp`;
 const SOON_TEXT = "Bonjour, c'est Ama de JobRadar. Les offres d'emploi JobRadar sur WhatsApp arrivent très bientôt. En attendant, tu les reçois par e-mail.";
@@ -271,7 +302,15 @@ async function settings(db: SupabaseClient) {
     monthlyCap: Number(v.monthly_cap ?? 600),
     open: v.open_to_candidates === true,
     sansOffre: v.message_sans_offre === true,
+    compteNumero: v.compte_numero === true,
+    reserve: Math.max(0, Number(v.reserve_sans_email ?? 200)),
   };
+}
+
+/** Adresse e-mail et numéro de connexion d'un compte. */
+async function identifiants(db: SupabaseClient, userId: string) {
+  const { data } = await db.auth.admin.getUserById(userId);
+  return { email: cleanString(data?.user?.email), phone: digits(data?.user?.phone) };
 }
 
 async function bridgeKey(db: SupabaseClient) {
@@ -319,8 +358,13 @@ async function send(db: SupabaseClient, link: { user_id: string | null; wa_phone
     await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind, status: "essai", error: text.slice(0, 300) });
     return { ok: true, id: "essai" };
   }
-  const cap = (await settings(db)).monthlyCap;
-  if ((await sentThisMonth(db)) >= cap) {
+  const conf = await settings(db);
+  // Les derniers messages gratuits du mois vont aux comptes sans e-mail, aux confirmations et aux mots de passe : les
+  // autres ont encore leurs offres par e-mail.
+  const reserve = conf.compteNumero && KINDS_DU_JOUR.includes(kind) && link.user_id && (await identifiants(db, link.user_id)).email
+    ? Math.min(conf.reserve, conf.monthlyCap)
+    : 0;
+  if ((await sentThisMonth(db)) >= conf.monthlyCap - reserve) {
     await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind, status: "quota" });
     return { ok: false, error: "quota" };
   }
@@ -346,9 +390,7 @@ async function fetchProfile(db: SupabaseClient, userId: string): Promise<Profile
 }
 
 async function findByPhone(db: SupabaseClient, phone: string): Promise<Link | null> {
-  const key = phoneKey(phone);
-  const variants = [...new Set([digits(phone), key, key.startsWith("225") && key.length === 11 ? "22501" + key.slice(3) : ""].filter(Boolean))];
-  const { data } = await db.from("jobradar_whatsapp_links").select("*").in("wa_phone", variants).limit(1);
+  const { data } = await db.from("jobradar_whatsapp_links").select("*").in("wa_phone", ecritures(phone)).limit(1);
   return ((data ?? [])[0] ?? null) as Link | null;
 }
 
@@ -435,7 +477,7 @@ async function sendDaily(db: SupabaseClient, link: Link, now: Date, force = fals
     return "fenêtre fermée";
   }
   const profile = await fetchProfile(db, link.user_id);
-  const tz = timeZoneFor(profile);
+  const tz = timeZoneFor(profile, link.wa_phone);
   const here = local(now, tz);
   if (!force) {
     if (here.hour < 7 || here.hour >= 20) return "hors horaires";
@@ -490,7 +532,7 @@ async function sendDaily(db: SupabaseClient, link: Link, now: Date, force = fals
 
 async function touch(db: SupabaseClient, link: Link, now: Date) {
   const profile = await fetchProfile(db, link.user_id);
-  const next = nextSendAt(now, timeZoneFor(profile));
+  const next = nextSendAt(now, timeZoneFor(profile, link.wa_phone));
   await db.from("jobradar_whatsapp_links").update({
     last_inbound_at: now.toISOString(), next_send_at: next?.toISOString() ?? null, updated_at: now.toISOString(),
   }).eq("user_id", link.user_id);
@@ -517,12 +559,43 @@ async function servirMaintenant(db: SupabaseClient, userId: string, now: Date): 
   return /^(alerte envoyée|question sur les entretiens envoyée|rappel de profil envoyé|explication sans offre envoyée)/.test(out);
 }
 
+// La personne a écrit son code depuis ce WhatsApp, en étant connectée au site : le numéro est à elle. Il devient son
+// numéro de connexion, même si elle en avait un autre : faute de frappe à l'inscription, ou ancien numéro perdu qu'un
+// inconnu peut recevoir. Un compte ouvert par e-mail ou Google le reçoit comme second moyen (le bouton du site l'annonce).
+// Retourne true si le compte est sans e-mail et confirmé avec ce numéro.
+async function confirmerNumero(db: SupabaseClient, userId: string, phone: string): Promise<boolean> {
+  const { email, phone: actuel } = await identifiants(db, userId);
+  if (phone.startsWith(NUMERO_ESSAI)) return !email;
+  let confirme = formeComplete(actuel) === formeComplete(phone);
+  if (!confirme) {
+    const { error } = await db.auth.admin.updateUserById(userId, { phone: formeComplete(phone), phone_confirm: true });
+    if (error) console.warn("numéro de connexion non ajouté:", error.code ?? error.status);
+    confirme = !error;
+  }
+  return !email && confirme;
+}
+
+// « Mot de passe oublié » d'un compte ouvert avec un numéro : le lien ne part qu'au numéro du compte, celui qui écrit.
+async function motDePasseOublie(db: SupabaseClient, phone: string) {
+  const { data, error } = await db.rpc("jobradar_compte_numero_rpc", { p_action: "demander", p_valeur: phone });
+  if (error) throw new Error(`mot de passe: ${error.code}`);
+  const r = (data ?? {}) as { issue?: string; jeton?: string; user_id?: string };
+  const texte = r.issue === "lien" && r.jeton ? mdpText(r.jeton)
+    : r.issue === "inconnu" ? MDP_INCONNU_TEXT
+    : r.issue === "limite" ? MDP_LIMITE_TEXT
+    : null;
+  const qui = { user_id: r.user_id ?? null, wa_phone: phone };
+  await logEvent(db, { ...qui, direction: "in", kind: "mot_de_passe", status: "received", answer: r.issue ?? null });
+  if (texte) await send(db, qui, "mot_de_passe", texte);
+}
+
 // Numéro tout juste relié : bienvenue, puis les offres du jour tant que la fenêtre gratuite est ouverte.
 // La liaison est notée d'abord : elle dit à fetchProfile si le nom du compte peut être écrit.
 async function accueillir(db: SupabaseClient, link: Link, phone: string, now: Date, origine: "profil" | "email") {
   await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "liaison", status: "received", answer: origine });
   const profile = await touch(db, link, now);
-  await send(db, { user_id: link.user_id, wa_phone: phone }, "bienvenue", welcomeText(profile), [DEMAIN]);
+  const numero = (await settings(db)).compteNumero && origine === "profil" ? await confirmerNumero(db, link.user_id, phone) : false;
+  await send(db, { user_id: link.user_id, wa_phone: phone }, "bienvenue", numero ? welcomeNumeroText(profile) : welcomeText(profile), [DEMAIN]);
   await db.from("jobradar_whatsapp_links").update({ last_sent_at: now.toISOString() }).eq("user_id", link.user_id);
   await servirMaintenant(db, link.user_id, now);
 }
@@ -540,7 +613,14 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
     if (!link || link.stopped_at) return { handled: Boolean(link) };
     await db.from("jobradar_whatsapp_links").update({ stopped_at: now.toISOString(), next_send_at: null, updated_at: now.toISOString() }).eq("user_id", link.user_id);
     await logEvent(db, { user_id: link.user_id, wa_phone: phone, direction: "in", kind: "stop", status: "received" });
-    await send(db, { user_id: link.user_id, wa_phone: phone }, "stop", STOP_TEXT);
+    const sansEmail = (await settings(db)).compteNumero && !(await identifiants(db, link.user_id)).email;
+    await send(db, { user_id: link.user_id, wa_phone: phone }, "stop", sansEmail ? STOP_NUMERO_TEXT : STOP_TEXT);
+    return { handled: true };
+  }
+
+  // Bouton « Mot de passe oublié ? » du site : « JobRadar : je veux un nouveau mot de passe. »
+  if (/jobradar/i.test(text) && /mot de passe/i.test(text) && (await settings(db)).compteNumero) {
+    await motDePasseOublie(db, phone);
     return { handled: true };
   }
 
@@ -585,9 +665,9 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
       await send(db, { user_id: target?.user_id ?? null, wa_phone: phone }, "code_invalide", BAD_CODE_TEXT);
       return { handled: true };
     }
-    // Un numéro ne suit qu'un compte : il quitte l'ancien s'il en change.
+    // Un numéro ne suit qu'un compte : il quitte l'ancien s'il en change, quelle que soit l'écriture gardée.
     await db.from("jobradar_whatsapp_links").update({ wa_phone: null, next_send_at: null, updated_at: now.toISOString() })
-      .eq("wa_phone", phone).neq("user_id", target.user_id);
+      .in("wa_phone", ecritures(phone)).neq("user_id", target.user_id);
     await db.from("jobradar_whatsapp_links").update({
       wa_phone: phone, linked_at: target.linked_at ?? now.toISOString(), stopped_at: null,
       link_code: null, link_code_expires_at: null, updated_at: now.toISOString(),
@@ -620,14 +700,47 @@ async function handleInbound(db: SupabaseClient, msg: { from: string; text: stri
 
   const mentionsJobRadar = button.startsWith("jr_") || text.toLowerCase().replace(/\s+/g, "").includes("jobradar");
   if (mentionsJobRadar) {
-    const open = (await settings(db)).open;
-    await send(db, { user_id: null, wa_phone: phone }, "mode_emploi", open ? HOW_TO_TEXT : SOON_TEXT);
+    const conf = await settings(db);
+    await send(db, { user_id: null, wa_phone: phone }, "mode_emploi", !conf.open ? SOON_TEXT : conf.compteNumero ? HOW_TO_NUMERO_TEXT : HOW_TO_TEXT);
     return { handled: true };
   }
   return { handled: false };
 }
 
+// Page « Nouveau mot de passe » du site : le lien reçu sur WhatsApp et le mot de passe choisi.
+const SITES = new Set([APP_URL, "https://jobradar.go4jobapp.com"]);
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") ?? "";
+  return SITES.has(origin) || /^https:\/\/[a-z0-9-]+--go4job\.netlify\.app$/.test(origin)
+    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" }
+    : { Vary: "Origin" };
+}
+
+async function nouveauMotDePasse(db: SupabaseClient, raw: string): Promise<[number, Record<string, unknown>]> {
+  const action = async (p_action: string, p_valeur: string) => {
+    const { data, error } = await db.rpc("jobradar_compte_numero_rpc", { p_action, p_valeur });
+    if (error) throw new Error(`${p_action}: ${error.code}`);
+    return data as unknown;
+  };
+  let body: { jeton?: unknown; mot_de_passe?: unknown } = {};
+  try { body = JSON.parse(raw || "{}"); } catch { /* corps illisible */ }
+  const jeton = String(body.jeton ?? "").toUpperCase();
+  const motDePasse = typeof body.mot_de_passe === "string" ? body.mot_de_passe : "";
+  if (motDePasse.length < 8 || new TextEncoder().encode(motDePasse).length > 72) return [422, { ok: false, code: "mot_de_passe" }];
+  const uid = (await action("utiliser", jeton)) as string | null;
+  if (!uid) return [410, { ok: false, code: "lien" }];
+  const { data, error } = await db.auth.admin.updateUserById(uid, { password: motDePasse });
+  if (error) {
+    await action("rendre", jeton);
+    console.warn("nouveau mot de passe refusé:", error.code ?? error.status);
+    return [422, { ok: false, code: /weak|password/i.test(`${error.code} ${error.message}`) ? "mot_de_passe" : "panne" }];
+  }
+  await action("fermer_sessions", uid);
+  return [200, { ok: true, numero: data.user?.phone ?? null }];
+}
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return json(405, { ok: false });
   const url = new URL(req.url);
   const route = url.pathname.split("/").filter(Boolean).pop() ?? "";
@@ -643,6 +756,15 @@ Deno.serve(async (req) => {
     if (!row?.registration_open_until || Date.parse(row.registration_open_until) < Date.now()) return json(403, { ok: false });
     const { error } = await db.from("jobradar_bridge_key").update({ key, registered_at: new Date().toISOString(), registration_open_until: null }).eq("id", 1).is("key", null);
     return error ? json(500, { ok: false }) : json(200, { ok: true });
+  }
+
+  if (route === "mdp") {
+    let out: [number, Record<string, unknown>];
+    try { out = await nouveauMotDePasse(db, raw); } catch (e) {
+      console.error("nouveau mot de passe:", e instanceof Error ? e.message : e);
+      out = [500, { ok: false, code: "panne" }];
+    }
+    return new Response(JSON.stringify(out[1]), { status: out[0], headers: { "Content-Type": "application/json", ...cors(req) } });
   }
 
   if (route === "inbound") {

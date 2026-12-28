@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
+import { sansEmail } from "./lib/compteNumero";
+import { useLienWhatsApp } from "./lib/useLienWhatsApp";
+import AjouterEmail from "./components/AjouterEmail";
 import {
   EMPTY_JOBRADAR_ONBOARDING,
   mergeJobRadarOnboardingState,
@@ -47,6 +50,10 @@ export default function QuickAlertFinishPage() {
   const navigate = useNavigate();
   const started = useRef(false);
   const [done, setDone] = useState<Done | null>(null);
+  // Compte ouvert avec un numéro : ses offres passent par WhatsApp, une fois le premier message envoyé à Ama.
+  const parNumero = sansEmail(session?.user);
+  const whatsapp = useLienWhatsApp(parNumero ? session?.user.id ?? null : null);
+  const [autreMoyen, setAutreMoyen] = useState(false);
 
   useEffect(() => {
     if (loading || !session?.user || started.current) return;
@@ -135,12 +142,58 @@ export default function QuickAlertFinishPage() {
     );
   }
 
+  if (parNumero && whatsapp.etat !== "linked") {
+    const parEmail = autreMoyen || whatsapp.etat === "closed";
+    return (
+      <div className="qaDone">
+        <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} width={64} height={64} />
+        <h1>{parEmail ? "Où t'envoyer les offres ?" : whatsapp.ouvert ? "Envoie le message à Ama" : "Dernière étape : écris à Ama"}</h1>
+        <p>
+          {parEmail
+            ? `Ajoute ton adresse et reçois les offres « ${done.keyword} » le matin.`
+            : whatsapp.ouvert
+              ? "Message parti ? Ama te répond sur WhatsApp, et cette page change toute seule."
+              : `Envoie-lui le message déjà écrit sur WhatsApp. Elle confirme ton compte et t'envoie les offres « ${done.keyword} ».`}
+        </p>
+        <div className="qaDone__next">
+          {parEmail ? (
+            <AjouterEmail bouton="Recevoir mes offres par e-mail" />
+          ) : (
+            <>
+              <button className="btn btnPrimary btnLg" type="button" onClick={() => void whatsapp.ouvrir()} disabled={whatsapp.busy}>
+                {whatsapp.busy ? "Ouverture…" : "Recevoir mes offres sur WhatsApp"}
+              </button>
+              {whatsapp.error && (
+                <p className="qaDone__erreur" role="alert">
+                  {whatsapp.error}
+                </p>
+              )}
+              <p className="qaDone__fin">Gratuit, une fois par jour au plus. Réponds STOP pour arrêter.</p>
+            </>
+          )}
+        </div>
+        {whatsapp.etat !== "closed" && (
+          <button className="qaDone__autre" type="button" onClick={() => setAutreMoyen(!autreMoyen)}>
+            {autreMoyen ? "Utiliser WhatsApp" : "Je préfère l'e-mail"}
+          </button>
+        )}
+        <Link className="qaDone__later" to={done.feed}>
+          Voir les offres maintenant
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="qaDone">
       <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} width={64} height={64} />
       <h1>C'est fait !</h1>
       <p>
-        Tu recevras les offres « {done.keyword} » le matin{session?.user.email ? <> à <strong>{session.user.email}</strong></> : " par e-mail"}.
+        {parNumero ? (
+          <>Ama t'envoie les offres « {done.keyword} » sur WhatsApp.</>
+        ) : (
+          <>Tu recevras les offres « {done.keyword} » le matin{session?.user.email ? <> à <strong>{session.user.email}</strong></> : " par e-mail"}.</>
+        )}
       </p>
       <div className="qaDone__next">
         <p>

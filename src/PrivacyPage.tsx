@@ -11,12 +11,12 @@ export default function PrivacyPage() {
   return (
     <div className="app-narrow">
       <h1>Politique de confidentialité</h1>
-      <p>Dernière mise à jour : 27 décembre 2026</p>
+      <p>Dernière mise à jour : 28 décembre 2026</p>
 
       <h2>1. Données collectées</h2>
       <p>JobRadar peut collecter les données nécessaires au fonctionnement du service :</p>
       <ul>
-        <li>données de compte et email ;</li>
+        <li>données de compte : adresse e-mail ou numéro de téléphone ;</li>
         <li>préférences de recherche, poste recherché, localisation ou pays souhaités ;</li>
         <li>niveau d'expérience ;</li>
         <li>CV ou informations professionnelles si vous les fournissez ;</li>
@@ -49,6 +49,13 @@ export default function PrivacyPage() {
         Nos e-mails passent par deux prestataires. Resend envoie notamment l'e-mail de bienvenue et les
         alertes d'offres. Brevo envoie les messages d'Ama, l'assistante de JobRadar, et les rappels de
         paiement. Ils reçoivent votre adresse e-mail et le contenu du message à envoyer.
+      </p>
+      <p>
+        Si vous ouvrez un compte avec votre numéro, il sert à vous connecter et à recevoir les messages d'Ama
+        sur WhatsApp. Ces messages passent par WhatsApp (société Meta), qui reçoit votre numéro et le contenu
+        du message. Ama ne vous écrit qu'après votre premier message, et vous arrêtez en répondant STOP. Si
+        vous activez WhatsApp sur un compte ouvert avec une adresse e-mail, ce numéro sert aussi à vous
+        connecter.
       </p>
       <p>
         Pour analyser votre CV et préparer vos candidatures, le texte de votre CV et celui de l'offre sont

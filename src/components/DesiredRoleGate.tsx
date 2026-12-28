@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { JobRadarBrand } from "./PublicHeader";
 import { useSession } from "../lib/useSession";
 import { supabase } from "../lib/supabaseClient";
+import { sansEmail } from "../lib/compteNumero";
 import {
   EMPTY_JOBRADAR_ONBOARDING,
   mergeJobRadarOnboardingState,
@@ -62,6 +63,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
     [onboardingState.profile?.desiredRole]
   );
 
+  const parNumero = sansEmail(session?.user);
   const needsDesiredRole = currentDesiredRole.length === 0;
 
   const loadDesiredRole = useCallback(async () => {
@@ -190,8 +192,8 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
         <div className="desiredRoleGate__eyebrow">Bienvenue sur JobRadar</div>
         <h1 className="desiredRoleGate__title">Quel poste cherches-tu ?</h1>
         <p className="desiredRoleGate__body">
-          Je te montre les offres tout de suite, et je t'envoie les nouvelles chaque matin par e-mail. C'est gratuit, et tu
-          arrêtes quand tu veux.
+          Je te montre les offres tout de suite, et je t'envoie les nouvelles {parNumero ? "sur WhatsApp" : "chaque matin par e-mail"}. C'est
+          gratuit, et tu arrêtes quand tu veux.
         </p>
 
         <form className="desiredRoleGate__form" onSubmit={handleSubmit}>
@@ -236,7 +238,7 @@ export default function DesiredRoleGate({ children }: { children: ReactNode }) {
             {saving ? "Un instant…" : "Voir et recevoir mes offres"}
           </button>
           <button className="desiredRoleGate__skip" type="button" disabled={saving} onClick={() => void save(false)}>
-            Voir les offres sans e-mail
+            {parNumero ? "Voir seulement les offres" : "Voir les offres sans e-mail"}
           </button>
         </form>
       </div>

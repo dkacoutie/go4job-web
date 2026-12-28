@@ -44,6 +44,8 @@ import { usePaymentMarket } from "./lib/paymentMarket";
 import { getStartingPremiumLabel } from "./lib/premiumPricing";
 import { EmptyState, NextStepCard } from "./components/GuidedUI";
 import OnboardingAlertInviteBanner from "./components/OnboardingAlertInviteBanner";
+import WhatsAppAlertsOptIn from "./components/WhatsAppAlertsOptIn";
+import { canalOffres, sansEmail } from "./lib/compteNumero";
 import JobRadarAdvisor from "./components/JobRadarAdvisor";
 import { getJobRadarAdvisorCopy } from "./components/jobRadarAdvisorContent";
 import { useToast } from "./components/useToast";
@@ -1911,7 +1913,9 @@ export default function JobRadarFeedPage() {
         setAlerts((prev) => [created, ...prev.filter((alert) => alert.id !== created.id)]);
       }
 
-      const message = "Les nouvelles offres de cette recherche t'arrivent par e-mail, le matin.";
+      const message = sansEmail(session?.user)
+        ? "Ama t'envoie les nouvelles offres de cette recherche sur WhatsApp."
+        : "Les nouvelles offres de cette recherche t'arrivent par e-mail, le matin.";
       setAlertNotice({ kind: "success", title: "Alerte créée", message });
       pushToast({ kind: "success", title: "Alerte créée", message });
     } catch {
@@ -2331,6 +2335,7 @@ export default function JobRadarFeedPage() {
     <div className="jr-shell">
       <main className="jr-main">
         <OnboardingAlertInviteBanner />
+        {sansEmail(session?.user) && <WhatsAppAlertsOptIn userId={userId} rappel />}
 
         <section className="jr-hero">
           <div className="jr-heroTop">
@@ -2467,7 +2472,7 @@ export default function JobRadarFeedPage() {
                 onClick={saveCurrentSearchAsAlert}
                 disabled={alertSaveBusy || busy}
               >
-                {alertSaveBusy ? "Création…" : "Recevoir ces offres par e-mail"}
+                {alertSaveBusy ? "Création…" : `Recevoir ces offres ${canalOffres(session?.user)}`}
               </button>
               <button
                 className="jrBtn jrBtnGhost"
@@ -2674,7 +2679,7 @@ export default function JobRadarFeedPage() {
         ) : alerts.length === 0 && !shadowUi.suppressNoAlertsEmptyState ? (
           <EmptyState
             title="Commence par ton alerte"
-            description="Dis-moi ton métier et tes pays. Tes offres s'affichent ici, et les nouvelles t'arrivent par e-mail."
+            description={`Dis-moi ton métier et tes pays. Tes offres s'affichent ici, et les nouvelles t'arrivent ${canalOffres(session?.user)}.`}
             primaryAction={{ label: "Créer mon alerte", to: "/jobradar/alerts" }}
             secondaryAction={{ label: "Voir mes étapes", to: "/" }}
             tone="info"

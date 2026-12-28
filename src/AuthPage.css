@@ -547,3 +547,13 @@
   .auth-shell--v2 .auth-main { padding: 8px 12px 32px; }
   .auth-shell--v2 .jr-brand__text span { display: none; }
 }
+
+/* Compte par numéro (28/12/2026). */
+.auth-info p { margin: 0 0 10px; }
+.auth-info .btn { text-decoration: none; }
+.auth-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.auth-note a { color: var(--brand-700); font-weight: 700; }
+.mdp-card { width: min(100%, 460px); margin: 0 auto; }
+.mdp-titre { margin: 0 0 8px; font-family: var(--font-display); font-size: 24px; line-height: 1.25; color: var(--brand-900); }
+.mdp-card a.btn { text-decoration: none; margin-top: 12px; }
+.mdp-voir { display: flex; align-items: center; gap: 8px; font-size: 14px; }

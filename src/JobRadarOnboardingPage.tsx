@@ -8,6 +8,8 @@ import { getJobRadarAdvisorCopy } from "./components/jobRadarAdvisorContent";
 import { canonicalizeText } from "./lib/taxonomy";
 import { buildGeoPreferences, computeJobMatchScore, type MatchScoreResult } from "./lib/jobMatching";
 import { supabase } from "./lib/supabaseClient";
+import { canalOffres } from "./lib/compteNumero";
+import { useSession } from "./lib/useSession";
 import {
   trackTutorialBegin,
   trackTutorialComplete,
@@ -101,7 +103,7 @@ const STEP_HELPER_TEXT: Record<Exclude<JobRadarOnboardingStep, "done">, string> 
   unlock: "Facultatif : tu peux continuer gratuitement.",
   "complete-profile": "Encore quelques lignes et on y est.",
   cv: "Avec ton CV, je choisis mieux tes offres.",
-  alerts: "Tes offres viennent à toi, par e-mail.",
+  alerts: "Tes offres viennent à toi.",
 };
 
 function normalizeText(input: string) {
@@ -538,6 +540,8 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 export default function JobRadarOnboardingPage() {
+  const { session } = useSession();
+  const canal = canalOffres(session?.user);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { pushToast } = useToast();
@@ -1181,7 +1185,7 @@ export default function JobRadarOnboardingPage() {
           {onboarding.alertsCount > 0 && (
             <div className="jrOnbValuePanel jrOnbValuePanel--soft">
               <h2>Ton alerte est active.</h2>
-              <p>Les nouvelles offres t'arrivent par e-mail le matin, gratuitement.</p>
+              <p>Les nouvelles offres t'arrivent {canal}, gratuitement.</p>
             </div>
           )}
           <JobRadarAdvisor
@@ -1278,7 +1282,7 @@ export default function JobRadarOnboardingPage() {
       {onboarding.alertsCount > 0 && (
         <div className="jrOnbValuePanel jrOnbValuePanel--soft">
           <h2>Ton alerte gratuite est déjà active.</h2>
-          <p>Tu reçois déjà tes offres par e-mail. Ce qui suit est facultatif.</p>
+          <p>Tes offres t'arrivent {canal}. Ce qui suit est facultatif.</p>
         </div>
       )}
       <div className="jrOnbBenefitGrid">
@@ -1288,7 +1292,7 @@ export default function JobRadarOnboardingPage() {
         </div>
         <div className="jrOnbBenefitCard">
           <strong>Tes alertes, gratuitement</strong>
-          <span>Les nouvelles offres de ton métier arrivent par e-mail, sans pass.</span>
+          <span>Les nouvelles offres de ton métier arrivent {canal}, sans pass.</span>
         </div>
         <div className="jrOnbBenefitCard">
           <strong>Le pass, si tu veux aller plus vite</strong>
@@ -1412,7 +1416,7 @@ export default function JobRadarOnboardingPage() {
             {preferencesStep}
             {alertDraftsBlock}
             <p className="jrOnbConsentNote">
-              En continuant, tu actives une alerte gratuite : les nouvelles offres t'arrivent par e-mail. Tu la modifies ou tu l'arrêtes quand tu veux, dans Mes alertes.
+              En continuant, tu actives une alerte gratuite : les nouvelles offres t'arrivent {canal}. Tu la modifies ou tu l'arrêtes quand tu veux, dans Mes alertes.
             </p>
             <div className="jrOnbActions jrOnbActions--standalone">
               <button className="btn btnPrimary" type="button" onClick={() => void savePreferences(false)} disabled={onboarding.saving}>

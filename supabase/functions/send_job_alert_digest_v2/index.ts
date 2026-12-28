@@ -529,7 +529,9 @@ serve(async (req) => {
       return json(404, { ok: false, error: "user_lookup_failed", message: userResult.error.message });
     }
     const email = normalizeEmail(cleanString(userResult.data.user?.email));
-    if (!email) return json(400, { ok: false, error: "user_email_unavailable" });
+    // Compte ouvert avec un numéro (28/12/2026) : pas d'adresse, donc jamais d'envoi, mais l'essai à blanc sert à choisir
+    // ses offres pour WhatsApp (jobradar_whatsapp).
+    if (!email && !dryRun) return json(400, { ok: false, error: "user_email_unavailable" });
 
     const [
       profileRes,

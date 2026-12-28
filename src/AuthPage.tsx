@@ -8,6 +8,10 @@ import { QUICK_ALERT_FINISH_PATH, readPendingAlert, trackFunnel } from "./lib/qu
 import { detectPwaPlatform } from "./lib/pwa";
 import { JobRadarBrand } from "./components/PublicHeader";
 import { GUIDE_AVATAR_URL, TRUST_LINE } from "./lib/jobradarVoice";
+import { composerNumero, garderPaysDuNumero, motDePasseAChanger, paysDuNumero } from "./lib/telephone";
+import { garderTelephoneDuProfil, LIEN_MOT_DE_PASSE_WHATSAPP } from "./lib/compteNumero";
+import { useNumeroOuvert } from "./lib/useNumeroOuvert";
+import ChampNumero from "./components/ChampNumero";
 import "./AuthPage.css";
 
 type AuthLocationState = {
@@ -20,6 +24,31 @@ const GENERIC_NETWORK_ERROR = "Ça n'a pas marché. Vérifie ta connexion à int
 const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 const ACCOUNT_EXISTS_ERROR =
   "Tu as déjà un compte avec cette adresse. Touche « Connecte-toi » sous le formulaire. Si tu as oublié ton mot de passe, on t’envoie un lien.";
+
+const NUMERO_EXISTS_ERROR =
+  "Ce numéro a déjà un compte. Touche « Connecte-toi » sous le formulaire. Si tu as oublié ton mot de passe, Ama t’envoie un lien sur WhatsApp.";
+const NUMERO_CREDENTIALS_ERROR = "Le numéro ou le mot de passe ne correspond pas. Vérifie les deux et réessaie.";
+const NUMERO_ERROR = "Ce numéro n’est pas complet. Choisis ton pays et vérifie les chiffres.";
+const NUMERO_CLOSED_ERROR = "Le compte par numéro ne marche pas pour le moment. Utilise ton adresse e-mail.";
+
+// Numéro ou adresse e-mail (28/12/2026) : le dernier choix est gardé, pour retrouver le bon champ à la connexion.
+type Moyen = "numero" | "email";
+const MOYEN_KEY = "jr_moyen_connexion";
+function moyenGarde(): Moyen | null {
+  try {
+    const v = localStorage.getItem(MOYEN_KEY);
+    return v === "numero" || v === "email" ? v : null;
+  } catch {
+    return null;
+  }
+}
+function garderMoyen(moyen: Moyen) {
+  try {
+    localStorage.setItem(MOYEN_KEY, moyen);
+  } catch {
+    // ignore
+  }
+}
 
 function isSafeInternalPath(path: unknown): path is string {
   if (typeof path !== "string") return false;
@@ -87,6 +116,13 @@ export default function AuthPage() {
   // l'adresse e-mail (26/12/2026). Ailleurs, rien ne change.
   const googleBlocked = useMemo(() => detectPwaPlatform() === "in-app-browser", []);
   const [email, setEmail] = useState("");
+  const [numero, setNumero] = useState("");
+  const [pays, setPays] = useState(paysDuNumero);
+  // Nouveau visiteur : le numéro d'abord. Connexion : ce qui a servi la dernière fois, sinon l'adresse e-mail.
+  const [moyen, setMoyen] = useState<Moyen>(() => (quickSignup ? "numero" : moyenGarde() ?? "email"));
+  const numeroOuvert = useNumeroOuvert();
+  const parNumero = moyen === "numero" && numeroOuvert !== false;
+  const [lienWhatsApp, setLienWhatsApp] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -162,11 +198,63 @@ export default function AuthPage() {
   }, [loading, session, navigate, redirectTo]);
 
   const canSubmit = useMemo(() => {
-    return email.trim().length > 3 && password.length >= 6;
-  }, [email, password]);
+    return (parNumero ? numero.trim().length > 3 : email.trim().length > 3) && password.length >= 6;
+  }, [parNumero, numero, email, password]);
+
+  /** Inscription ou connexion avec un numéro : aucun SMS, aucun code. Le message envoyé à Ama le confirme ensuite. */
+  async function submitNumero() {
+    setInfoMsg(null);
+    const phone = composerNumero(pays, numero);
+    if (!phone) {
+      setErrorMsg(numero.trim() ? (pays || /^(\+|00)/.test(numero.trim()) ? NUMERO_ERROR : "Choisis le pays de ton numéro.") : "Écris ton numéro WhatsApp.");
+      return;
+    }
+    const faible = mode === "signup" ? motDePasseAChanger(password, phone) : password ? null : "Écris ton mot de passe.";
+    if (faible) {
+      setErrorMsg(faible);
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      garderPaysDuNumero(pays);
+      const { data, error } =
+        mode === "signup" ? await supabase.auth.signUp({ phone, password }) : await supabase.auth.signInWithPassword({ phone, password });
+      if (error) {
+        const code = error.code ?? "";
+        if (code === "phone_provider_disabled" || code === "sms_send_failed") {
+          setMoyen("email");
+          setErrorMsg(NUMERO_CLOSED_ERROR);
+        } else if (error.status === 429) setErrorMsg("Trop d’essais d’un coup. Réessaie dans quelques minutes.");
+        else if (!error.status) setErrorMsg(GENERIC_NETWORK_ERROR);
+        else if (mode === "signin") setErrorMsg(NUMERO_CREDENTIALS_ERROR);
+        else if (code === "user_already_exists" || code === "phone_exists" || /already/i.test(error.message)) setErrorMsg(NUMERO_EXISTS_ERROR);
+        else if (code === "weak_password") setErrorMsg("Ce mot de passe est trop facile à deviner. Choisis-en un autre.");
+        else setErrorMsg(GENERIC_SERVER_ERROR);
+        return;
+      }
+      if (mode === "signup" && data.user && (data.user.identities ?? []).length === 0) {
+        setErrorMsg(NUMERO_EXISTS_ERROR);
+        return;
+      }
+      hasTrackedAuthRef.current = true;
+      garderMoyen("numero");
+      if (mode === "signup") {
+        trackSignUp({ method: "phone" });
+        trackMetaEvent("CompleteRegistration", { content_name: "phone" });
+        trackFunnel("compte_cree");
+        if (data.user) void garderTelephoneDuProfil(data.user.id, pays, phone);
+      } else {
+        trackLogin({ method: "phone" });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleSubmit() {
     if (busy) return;
+    if (parNumero) return submitNumero();
     if (!canSubmit) {
       setInfoMsg(null);
       setErrorMsg(
@@ -213,6 +301,7 @@ export default function AuthPage() {
         // marque le ref pour que l'effet de redirection ci-dessus ne retracke
         // pas une seconde fois quand la session apparaît juste après.
         hasTrackedAuthRef.current = true;
+        garderMoyen("email");
         trackSignUp({ method: "email" });
         trackMetaEvent("CompleteRegistration", { content_name: "email" });
         trackFunnel("compte_cree");
@@ -232,6 +321,7 @@ export default function AuthPage() {
       }
 
       hasTrackedAuthRef.current = true;
+      garderMoyen("email");
       trackLogin({ method: "email" });
     } finally {
       setBusy(false);
@@ -265,6 +355,12 @@ export default function AuthPage() {
   }
 
   async function handleForgotPassword() {
+    if (parNumero) {
+      setErrorMsg(null);
+      setInfoMsg(null);
+      setLienWhatsApp(true);
+      return;
+    }
     const e = email.trim();
     if (!e) {
       setErrorMsg("Écris d’abord ton adresse e-mail, on t’envoie le lien dessus.");
@@ -305,6 +401,8 @@ export default function AuthPage() {
     setErrorMsg(null);
     setInfoMsg(null);
     setMode(next);
+    setLienWhatsApp(false);
+    if (next === "signup") setMoyen("numero");
     scrollAuthCardIntoView();
   };
 
@@ -370,10 +468,10 @@ export default function AuthPage() {
                 : forApplication
                 ? "Crée ton compte gratuit pour la recevoir. Tu relis, tu ajoutes ton CV, tu envoies."
                 : quickSignup
-                ? pendingAlert?.keyword
-                  ? `On crée ton compte gratuit et on t'envoie les offres « ${pendingAlert.keyword} » le matin par e-mail. Tu arrêtes quand tu veux.`
-                  : "On crée ton compte gratuit et on t'envoie les nouvelles offres le matin par e-mail. Tu arrêtes quand tu veux."
-                : "Reçois les offres de ton métier le matin. Ama écrit aussi une candidature par semaine."
+                ? `On crée ton compte gratuit et Ama t'envoie les ${pendingAlert?.keyword ? `offres « ${pendingAlert.keyword} »` : "nouvelles offres"} ${
+                    parNumero ? "sur WhatsApp" : "le matin par e-mail"
+                  }. Tu arrêtes quand tu veux.`
+                : `Reçois les offres de ton métier ${parNumero ? "sur WhatsApp" : "le matin"}. Ama écrit aussi une candidature par semaine.`
               : "Retrouve tes offres, tes alertes et tes candidatures."}
           </p>
 
@@ -402,18 +500,49 @@ export default function AuthPage() {
               </button>
 
               <div className="auth-divider">
-                <span>ou avec ton adresse e-mail</span>
+                <span>{numeroOuvert === false ? "ou avec ton adresse e-mail" : "ou"}</span>
               </div>
             </>
           )}
 
+          {numeroOuvert !== false && (
+          <div className="auth-tabs" role="group" aria-label="Numéro ou adresse e-mail" style={numeroOuvert === null ? { visibility: "hidden" } : undefined}>
+            {(["numero", "email"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={moyen === m}
+                className={`auth-tab${moyen === m ? " is-on" : ""}`}
+                onClick={() => {
+                  setMoyen(m);
+                  setErrorMsg(null);
+                  setInfoMsg(null);
+                  setLienWhatsApp(false);
+                }}
+              >
+                {m === "numero" ? "Numéro WhatsApp" : "Adresse e-mail"}
+              </button>
+            ))}
+          </div>
+          )}
+
           <form
             className="form"
+            style={numeroOuvert === null ? { visibility: "hidden" } : undefined}
             onSubmit={(e) => {
               e.preventDefault();
               handleSubmit();
             }}
           >
+            {parNumero ? (
+              <ChampNumero
+                pays={pays}
+                onPays={setPays}
+                numero={numero}
+                onNumero={setNumero}
+                autoComplete={mode === "signin" ? "username" : "tel-national"}
+              />
+            ) : (
             <label className="label">
               Adresse e-mail
               <input
@@ -426,6 +555,7 @@ export default function AuthPage() {
                 autoComplete="email"
               />
             </label>
+            )}
 
             <label className="label">
               <span className="auth-labelRow">
@@ -442,7 +572,7 @@ export default function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   type={showPassword ? "text" : "password"}
-                  placeholder={mode === "signup" ? "6 caractères minimum" : "Ton mot de passe"}
+                  placeholder={mode === "signup" ? `${parNumero ? 8 : 6} caractères minimum` : "Ton mot de passe"}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 />
                 <button
@@ -466,6 +596,14 @@ export default function AuthPage() {
                 {infoMsg}
               </div>
             )}
+            {lienWhatsApp && (
+              <div className="auth-info" role="status">
+                <p>WhatsApp s'ouvre avec un message déjà écrit pour Ama. Envoie-le depuis le numéro de ton compte : elle te répond avec un lien.</p>
+                <a className="btn wFull" href={LIEN_MOT_DE_PASSE_WHATSAPP} target="_blank" rel="noopener noreferrer">
+                  Recevoir mon lien sur WhatsApp
+                </a>
+              </div>
+            )}
 
             <button className="btn btnPrimary btnLg wFull" disabled={busy} type="submit">
               {busy
@@ -476,6 +614,12 @@ export default function AuthPage() {
                     : "Créer mon compte gratuit"
                   : "Se connecter"}
             </button>
+
+            {parNumero && mode === "signup" && (
+              <p className="auth-note">
+                Ton numéro sert à te connecter et à recevoir les messages d'Ama. Personne d'autre ne le voit. <a href="/privacy">Confidentialité</a>
+              </p>
+            )}
 
             {googleBlocked && mode === "signin" && (
               <p className="auth-switch">
@@ -503,7 +647,7 @@ export default function AuthPage() {
             <ul className="auth-benefits">
               <li>
                 <strong>Les offres de ton métier</strong>
-                <span>Elles arrivent le matin par e-mail.</span>
+                <span>{numeroOuvert ? "Elles arrivent sur WhatsApp ou par e-mail." : "Elles arrivent le matin par e-mail."}</span>
               </li>
               <li>
                 <strong>Une candidature écrite chaque semaine</strong>

@@ -363,11 +363,11 @@ export function trackJoinWhatsAppChannel(params: { place: string }) {
   sendEvent("join_group", { group_id: "whatsapp_channel", method: params.place });
 }
 
-export function trackSignUp(params: { method: "email" | "google" }) {
+export function trackSignUp(params: { method: "email" | "google" | "phone" }) {
   sendEvent("sign_up", { method: params.method });
 }
 
-export function trackLogin(params: { method: "email" | "google" }) {
+export function trackLogin(params: { method: "email" | "google" | "phone" }) {
   sendEvent("login", { method: params.method });
 }
 

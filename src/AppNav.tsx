@@ -7,6 +7,7 @@ import "./AppNav.css";
 import { fetchIsAdminUser } from "./lib/adminAccess";
 import { useSession } from "./lib/useSession";
 import { supabase } from "./lib/supabaseClient";
+import { afficherNumero } from "./lib/telephone";
 import {
   fetchUnreadNotificationCount,
   formatNotificationBadge,
@@ -59,7 +60,7 @@ export default function AppNav() {
       (typeof meta.full_name === "string" && meta.full_name.trim()) ||
       (typeof meta.name === "string" && meta.name.trim()) ||
       "";
-    return fullName || u.email || "Compte";
+    return fullName || u.email || afficherNumero(u.phone) || "Compte";
   }, [session]);
 
   const jobradarItems = useMemo(

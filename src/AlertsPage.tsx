@@ -19,6 +19,7 @@ import { useJobRadarOnboarding } from "./lib/useJobRadarOnboarding";
 import { NextStepCard } from "./components/GuidedUI";
 import OnboardingStepper from "./components/OnboardingStepper";
 import PwaInstallCard from "./components/PwaInstallCard";
+import { canalOffres, sansEmail } from "./lib/compteNumero";
 import WhatsAppAlertsOptIn from "./components/WhatsAppAlertsOptIn";
 import { useToast } from "./components/useToast";
 import "./AlertsPage.css";
@@ -189,6 +190,9 @@ export default function AlertsPage() {
     "Ton alerte gratuite est déjà active. Active un pass JobRadar pour créer plusieurs alertes.";
   const allowPremium = hasAccess && !isLoadingPass;
   const userId = session?.user?.id ?? null;
+  // Compte ouvert avec un numéro : pas d'e-mail, donc pas de case à cocher. L'alerte sert aussi au choix des offres WhatsApp.
+  const parNumero = sansEmail(session?.user);
+  const canal = canalOffres(session?.user);
   const MENU_WIDTH = 220;
   const MENU_HEIGHT = 120;
   const MENU_GAP = 8;
@@ -447,7 +451,7 @@ export default function AlertsPage() {
     const kw = splitKeywordsText(keywordsText);
     const skillsKeywords = splitKeywordsText(skillsKeywordsText);
     const excludedKeywords = splitKeywordsText(excludedKeywordsText);
-    const channels = uniqClean([chEmail ? "email" : ""]).filter(Boolean);
+    const channels = uniqClean([chEmail || parNumero ? "email" : ""]).filter(Boolean);
 
     // OK countries: null = Tous pays, sinon array
     const selectedCountries = uniqClean((countries ?? []).map((c) => c.trim()).filter(Boolean));
@@ -534,7 +538,7 @@ export default function AlertsPage() {
     pushToast({
       kind: "success",
       title: "Alerte créée",
-      message: "Les nouvelles offres t'arrivent par e-mail, chaque matin.",
+      message: parNumero ? "Ama t'envoie les nouvelles offres sur WhatsApp." : "Les nouvelles offres t'arrivent par e-mail, chaque matin.",
     });
     setCreatedHint(true);
     setShowForm(false);
@@ -706,7 +710,7 @@ export default function AlertsPage() {
           <div>
             <h1>Mes alertes</h1>
             <p>
-              Dis-moi ton métier et tes pays. Je t'envoie les nouvelles offres par e-mail, gratuitement.
+              Dis-moi ton métier et tes pays. Je t'envoie les nouvelles offres {canal}, gratuitement.
               {!listLoading && rows.length > 0 && (
                 <span className="pill">
                   {countActive} active{countActive > 1 ? "s" : ""}
@@ -741,7 +745,7 @@ export default function AlertsPage() {
               <div className="alerts-freeActiveTitle">Ton alerte est prête</div>
               <p>
                 {name.trim()}, {allCountries ? "tous pays" : countries.length <= 3 ? countries.map(countryLabel).join(", ") : countriesLabel(countries, null)}. Active-la et reçois les
-                nouvelles offres par e-mail, {freqLabel(frequency).toLowerCase()}. C'est gratuit.
+                nouvelles offres {canal}{parNumero ? "" : `, ${freqLabel(frequency).toLowerCase()}`}. C'est gratuit.
               </p>
               <div className="alerts-freeActiveActions">
                 <button className="btn btnPrimary" type="button" disabled={busy} onClick={() => void createAlert()}>
@@ -760,7 +764,7 @@ export default function AlertsPage() {
             <div className="alerts-freeActiveBody">
               <div className="alerts-freeActiveTitle">C'est fait, ton alerte est active</div>
               <p>
-                Les matins où de nouvelles offres sortent pour toi, tu les reçois par e-mail.
+                {parNumero ? "Ama t'envoie les nouvelles offres sur WhatsApp, une fois par jour au plus." : "Les matins où de nouvelles offres sortent pour toi, tu les reçois par e-mail."}
               </p>
               <p className="alerts-freeActiveSecondary">
                 Les offres restent gratuites. Avec un pass, Ama écrit aussi 30 candidatures pour toi.
@@ -973,9 +977,11 @@ export default function AlertsPage() {
           <div className="channels">
             <div className="channelsTitle">Recevoir par</div>
 
-            <label className="check">
-              <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> E-mail
-            </label>
+            {!parNumero && (
+              <label className="check">
+                <input type="checkbox" checked={chEmail} onChange={(e) => setChEmail(e.target.checked)} /> E-mail
+              </label>
+            )}
             <WhatsAppAlertsOptIn userId={userId} compact />
           </div>
 
@@ -1036,7 +1042,7 @@ export default function AlertsPage() {
               const line = [
                 countriesLabel(a.countries, a.country),
                 freqLabel(a.frequency),
-                visibleChannels.map(channelLabel).join(", "),
+                parNumero ? "WhatsApp" : visibleChannels.map(channelLabel).join(", "),
               ]
                 .filter(Boolean)
                 .join(" · ");

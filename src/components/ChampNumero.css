@@ -1,0 +1,52 @@
+/* Pays et numéro WhatsApp (28/12/2026) : l'indicatif seul est affiché, la liste montre le nom du pays. */
+.champNumero { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: end; }
+.champNumero .label { margin: 0; min-width: 0; }
+.champNumero__choix {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 600;
+}
+.champNumero__choix::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: -4px 2px 0 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+.champNumero__choix select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.champNumero__choix:focus-within { box-shadow: var(--ring); }
+
+/* Adresse e-mail ajoutée après coup (AjouterEmail). */
+.ajouterEmail { display: grid; gap: 10px; width: 100%; text-align: left; }
+.ajouterEmail label { display: grid; gap: 6px; font-size: 13.5px; font-weight: 700; }
+.ajouterEmail .input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: 16px;
+}
+.ajouterEmail__erreur { margin: 0; color: var(--error-600); font-size: 14px; font-weight: 600; }
+.ajouterEmail__envoye { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.ajouterEmail__changer { justify-self: start; padding: 8px 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--brand-700); cursor: pointer; }

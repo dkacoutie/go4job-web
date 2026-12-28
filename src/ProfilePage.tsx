@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import OnboardingStepper from "./components/OnboardingStepper";
 import { supabase } from "./lib/supabaseClient";
+import { sansEmail } from "./lib/compteNumero";
+import { afficherNumero } from "./lib/telephone";
+import { useNumeroOuvert } from "./lib/useNumeroOuvert";
+import AjouterEmail from "./components/AjouterEmail";
 import { trackProfileCompleted } from "./lib/analytics";
 import { useSession } from "./lib/useSession";
 import { NextStepCard } from "./components/GuidedUI";
@@ -99,6 +103,8 @@ export default function ProfilePage() {
   const { session, loading } = useSession();
   const { pushToast } = useToast();
   const userId = session?.user?.id;
+  const parNumero = sansEmail(session?.user);
+  const numeroOuvert = useNumeroOuvert();
   const onboardingFlow = searchParams.get("flow") === "onboarding";
   const GENERIC_SERVER_ERROR = "Ça n'a pas marché cette fois. Réessaie dans une minute.";
 
@@ -552,7 +558,7 @@ export default function ProfilePage() {
       return;
     }
     setWaState("stopped");
-    pushToast({ kind: "success", title: "WhatsApp arrêté", message: "Ama ne t’écrira plus sur WhatsApp. Tes offres d’emploi continuent par e-mail." });
+    pushToast({ kind: "success", title: "WhatsApp arrêté", message: `Ama ne t’écrira plus sur WhatsApp. ${parNumero ? "Tu retrouves tes offres ici, sur le site." : "Tes offres d’emploi continuent par e-mail."}` });
   }
 
   async function handleLinkTelegram() {
@@ -833,6 +839,29 @@ export default function ProfilePage() {
                 />
               </div>
 
+              {session?.user?.phone && (
+                <div className="profile-section">
+                  <div className="profile-section__head">
+                    <div>
+                      <div className="profile-section__title">Ma connexion</div>
+                      <div className="profile-section__text">
+                        Tu te connectes avec le {afficherNumero(session.user.phone)}
+                        {session.user.email ? ` ou avec ${session.user.email}` : ""}. Tu changes de numéro ? Écris à Ama depuis le
+                        nouveau, avec le bouton WhatsApp juste en dessous.
+                      </div>
+                    </div>
+                  </div>
+                  {parNumero && (
+                    <>
+                      <div className="profile-section__text">
+                        Ajoute une adresse e-mail : tu reçois aussi tes offres le matin, et tu gardes ton compte si tu perds ce numéro.
+                      </div>
+                      <AjouterEmail bouton="Ajouter mon adresse" />
+                    </>
+                  )}
+                </div>
+              )}
+
               <div className="profile-section" id="whatsapp">
                 <div className="profile-section__head">
                   <div>
@@ -843,9 +872,14 @@ export default function ProfilePage() {
                     </div>
                   </div>
                   {waState === "linked" ? (
-                    <button className="btn btnGhost" type="button" onClick={handleUnlinkWhatsApp} disabled={waBusy}>
-                      {waBusy ? "Un instant…" : "Arrêter"}
-                    </button>
+                    <div className="profile-cvActions">
+                      <button className="btn btnGhost" type="button" onClick={handleLinkWhatsApp} disabled={waBusy}>
+                        Changer de numéro
+                      </button>
+                      <button className="btn btnGhost" type="button" onClick={handleUnlinkWhatsApp} disabled={waBusy}>
+                        {waBusy ? "Un instant…" : "Arrêter"}
+                      </button>
+                    </div>
                   ) : (
                     <button className="btn btnPrimary" type="button" onClick={handleLinkWhatsApp} disabled={waBusy}>
                       {waBusy ? "Ouverture…" : "Recevoir mes offres d’emploi sur WhatsApp"}
@@ -869,7 +903,8 @@ export default function ProfilePage() {
                     </div>
                     <div className="profile-cvEmpty__text">
                       Touche le bouton : WhatsApp s’ouvre avec un message déjà écrit pour Ama. Envoie-le, et elle te
-                      répond tout de suite. Tes offres d’emploi continuent aussi par e-mail.
+                      répond tout de suite.{" "}
+                      {parNumero ? "Ce numéro devient celui de ta connexion." : `Tes offres d’emploi continuent aussi par e-mail${numeroOuvert ? ", et ce numéro te servira aussi à te connecter" : ""}.`}
                     </div>
                   </div>
                 )}
@@ -882,7 +917,7 @@ export default function ProfilePage() {
                   <div>
                     <div className="profile-section__title">Rappels sur Telegram</div>
                     <div className="profile-section__text">
-                      En plus de l’e-mail, reçois un message Telegram quand de nouvelles offres sortent pour toi.
+                      Reçois un message Telegram quand de nouvelles offres sortent pour toi.
                     </div>
                   </div>
                   {telegramLinked ? (
@@ -900,14 +935,14 @@ export default function ProfilePage() {
                   <div className="profile-cvFilled">
                     <div>
                       <div className="profile-cvName">Telegram activé</div>
-                      <div className="profile-cvMeta">Tu reçois les rappels, en plus de l’e-mail.</div>
+                      <div className="profile-cvMeta">Tu reçois les rappels sur Telegram.</div>
                     </div>
                   </div>
                 ) : (
                   <div className="profile-cvEmpty">
                     <div className="profile-cvEmpty__title">Telegram pas encore activé</div>
                     <div className="profile-cvEmpty__text">
-                      Touche le bouton, puis « Démarrer » dans Telegram. Tes offres continuent aussi par e-mail.
+                      Touche le bouton, puis « Démarrer » dans Telegram.
                     </div>
                   </div>
                 )}

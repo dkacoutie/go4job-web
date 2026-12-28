@@ -1,6 +1,7 @@
 /* Confirmation après l'inscription rapide (26/12/2026) : une seule suite proposée. */
 .qaDone {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: center;
   gap: 12px;
@@ -30,5 +31,8 @@
   background: var(--brand-50);
   border: 1px solid var(--brand-100);
 }
-.qaDone__next .btn { width: 100%; text-decoration: none; }
+.qaDone__next .btn { width: 100%; text-decoration: none; white-space: normal; }
 .qaDone__later { padding: 10px; font-weight: 700; color: var(--brand-700); }
+.qaDone__fin { font-size: 14px; }
+.qaDone__autre { padding: 10px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--brand-700); cursor: pointer; }
+.qaDone__erreur { color: var(--error-600) !important; font-weight: 600; }

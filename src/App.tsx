@@ -71,6 +71,7 @@ const AdminPartnersPage = lazy(() => import("./AdminPartnersPage"));
 const AdminCapcarriereDraftPage = lazy(() => import("./AdminCapcarriereDraftPage"));
 const AdminTestimonialsPage = lazy(() => import("./AdminTestimonialsPage"));
 const PartnerPortalPage = lazy(() => import("./PartnerPortalPage"));
+const NouveauMotDePassePage = lazy(() => import("./NouveauMotDePassePage"));
 const JobRadarOnboardingPage = lazy(() => import("./JobRadarOnboardingPage"));
 const BecomePartnerPage = lazy(() => import("./BecomePartnerPage"));
 
@@ -207,6 +208,14 @@ export default function App() {
                   element={
                     <LazyRoute>
                       <ResetPasswordPage />
+                    </LazyRoute>
+                  }
+                />
+                <Route
+                  path="/mdp"
+                  element={
+                    <LazyRoute>
+                      <NouveauMotDePassePage />
                     </LazyRoute>
                   }
                 />

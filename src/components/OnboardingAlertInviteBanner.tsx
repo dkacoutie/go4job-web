@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { sansEmail } from "../lib/compteNumero";
 import { useSession } from "../lib/useSession";
 import { useJobRadarOnboarding } from "../lib/useJobRadarOnboarding";
 import { activateOnboardingAlert } from "../lib/onboardingAlert";
@@ -135,7 +136,7 @@ export default function OnboardingAlertInviteBanner() {
     <div className="jr-reactivationBanner" role="region" aria-label="Recevoir mes offres">
       <div className="jr-reactivationBanner__text">
         <strong>Ta recherche est prête.</strong>
-        <span>Reçois les nouvelles offres par e-mail, le matin. C'est gratuit.</span>
+        <span>Reçois les nouvelles offres {sansEmail(session?.user) ? "sur WhatsApp" : "par e-mail, le matin"}. C'est gratuit.</span>
       </div>
       <div className="jr-reactivationBanner__actions">
         <button className="jrBtn jrBtnPrimary" type="button" onClick={activate} disabled={busy}>
