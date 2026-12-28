@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { AEJ_MAX_ITEMS_PER_RUN, fetchAejItems } from "./sources/aej_html.ts";
 import { fetchAdzunaItems } from "./sources/adzuna_api.ts";
 import { fetchEmploiCiItems } from "./sources/emploi_ci.ts";
+import { completerAnnoncesEmploiCi } from "./sources/emploi_ci_detail.ts";
 import { fetchEmploiCiPortalItems } from "./sources/emploi_ci_portal.ts";
 import { fetchEmploiMaPortalItems } from "./sources/emploi_ma_portal.ts";
 import { fetchEmploiSenegalPortalItems } from "./sources/emploisenegal_portal.ts";
@@ -3502,9 +3503,10 @@ Deno.serve(async (req) => {
           scraped_at: now,
           created_at: now,
         }));
-      const updateRows = preparedRows.filter((row) =>
-        knownExternalIds.has(row.external_id)
-      );
+      // Le texte lu sur la page de l'offre n'est jamais effacé par la liste, qui ne le donne pas.
+      const updateRows = preparedRows
+        .filter((row) => knownExternalIds.has(row.external_id))
+        .map(({ description_html: _html, description_text: _texte, ...row }) => row);
 
       for (let i = 0; i < insertRows.length; i += 100) {
         const chunk = insertRows.slice(i, i + 100);
@@ -3584,6 +3586,9 @@ Deno.serve(async (req) => {
       if (runOk) sourcePatch.last_success_at = finishedAt;
       await patchJobSourceMetadata(supabaseUrl, serviceKey, job_source_id, sourcePatch);
 
+      // Après l'enregistrement du passage : une page lente ne met pas la collecte en échec.
+      const details = await completerAnnoncesEmploiCi(supabase, job_source_id);
+
       return json({
         ok: runOk,
         source_code,
@@ -3594,6 +3599,7 @@ Deno.serve(async (req) => {
         parsed: data.parsed,
         inserted,
         updated,
+        details,
         diagnostics: data.diagnostics,
         start_page: data.effective_start_page,
         max_pages: data.effective_max_pages,
