@@ -983,6 +983,8 @@ function norm(s: string) {
 
 export function normalizeSearchText(input: string) {
   return (input ?? "")
+    // « 4×4 » (signe de multiplication) et « 4x4 » : le même mot.
+    .replace(/(\d)\s*×\s*(\d)/g, "$1x$2")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()

@@ -52,6 +52,7 @@ import "./JobRadarFeedPage.css";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 import FeaturedOffers from "./components/FeaturedOffers";
 import { getSavedCountry } from "./lib/publicCountries";
+import { memeSigneFois } from "./lib/publicJobsPreview";
 
 type AlertRow = {
   id: string;
@@ -733,7 +734,10 @@ function buildServerSearchTerms(rawQuery: string) {
   const tokens = buildJobSearchTokens(rawQuery);
   const importantTokens = tokens.filter((token) => !JOB_SEARCH_BROAD_TOKENS.has(token));
   const fallbackTokens = tokens.filter((token) => JOB_SEARCH_BROAD_TOKENS.has(token));
-  return uniq([safeTerm, ...importantTokens, ...fallbackTokens]).filter((term) => term.length >= TEXT_SEARCH_MIN_LENGTH).slice(0, 6);
+  return uniq([safeTerm, ...importantTokens, ...fallbackTokens])
+    .filter((term) => term.length >= TEXT_SEARCH_MIN_LENGTH)
+    .slice(0, 6)
+    .map(memeSigneFois);
 }
 
 function selectedOptionLabel(options: FilterOption[], value: string) {

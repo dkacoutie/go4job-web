@@ -149,6 +149,17 @@ export function trackApplyClick() {
   sendMeasure("visite_offre", `postuler_${visitSource()}`.slice(0, 24));
 }
 
+/**
+ * Suite d'un « Postuler » (28/12/2026) : envoyée, pas encore, ou bloquée et
+ * pourquoi. Compté une fois par session et par réponse dans l'étape
+ * « visite_offre », avec la source « suite_... ». Rien sur la personne.
+ */
+export function trackApplyOutcome(suite: string) {
+  const source = `suite_${suite}`.slice(0, 24);
+  if (isAutomatedVisit() || alreadySeen(source)) return;
+  sendMeasure("visite_offre", source);
+}
+
 function alreadySeen(name: string): boolean {
   try {
     const key = `${SEEN_PREFIX}${name}`;

@@ -1,0 +1,74 @@
+/* Retour après « Postuler » (28/12/2026) : la question, l'aide, puis l'alerte. */
+.apresPostuler {
+  display: grid;
+  gap: 10px;
+  scroll-margin-top: 84px;
+  padding: 16px 14px;
+  border: 2px solid var(--brand-600);
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.apresPostuler p { margin: 0; }
+.apresPostuler__titre { font-size: 17px; font-weight: 800; color: var(--brand-900); }
+.apresPostuler__sous { font-weight: 700; color: var(--brand-900); }
+.apresPostuler [aria-live] { display: grid; gap: 10px; }
+.apresPostuler [aria-live]:empty { display: none; }
+
+.apresPostuler__choix { display: grid; gap: 8px; }
+.apresPostuler__choix .btn { width: 100%; min-height: 46px; font-size: 16px; }
+.apresPostuler__choix .btn[aria-pressed="true"],
+.apresPostuler__motifs button[aria-pressed="true"] {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  color: var(--brand-900);
+}
+
+.apresPostuler__motifs { display: flex; flex-wrap: wrap; gap: 8px; }
+.apresPostuler__motifs button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.apresPostuler__aide {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-50);
+  color: var(--text);
+}
+.apresPostuler__aide .btn { width: 100%; min-height: 46px; white-space: normal; text-align: center; }
+
+.apresPostuler__lien {
+  justify-self: start;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.apresPostuler__alerte {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-strong);
+}
+.apresPostuler__alerte .btn { width: 100%; min-height: 48px; font-size: 16px; }
+.apresPostuler__alerte span { font-size: 14px; color: var(--muted); }

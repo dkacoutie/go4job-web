@@ -12,7 +12,10 @@ import { ReadyApplicationPanel, VerifiedOfferBadge } from "./components/ready/Re
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
 import OffresProches, { BandeauFermee } from "./components/apply/OffreFermee";
+import ApresPostuler from "./components/apply/ApresPostuler";
+import { useApresPostuler } from "./components/apply/useApresPostuler";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
+import { etapesPostuler, oublierDepart } from "./lib/applySteps";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { siteLabel } from "./lib/sourceLabel";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
@@ -129,7 +132,7 @@ function statusLabel(s: ApplicationStatus) {
       return "En préparation";
     case "submitted":
     case "sent":
-      return "Envoyée";
+      return "Envoyée par toi";
     case "withdrawn":
     case "retired":
       return "Retirée";
@@ -242,8 +245,6 @@ export default function JobDetailsPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiMsg, setAiMsg] = useState<string | null>(null);
   const [autoApplyKey, setAutoApplyKey] = useState<string | null>(null);
 
   const srcUrl = useMemo(() => {
@@ -445,6 +446,7 @@ export default function JobDetailsPage() {
     [desc, directApply, titreCourt],
   );
   const candidature = useCandidature(guide, directApply, titreCourt);
+  const apres = useApresPostuler(id);
   // Date limite écrite dans l'annonce et déjà passée : plus rien ne pousse à postuler.
   const fermee = limitePassee(guide);
 
@@ -484,11 +486,25 @@ export default function JobDetailsPage() {
     } else {
       window.location.assign(target);
     }
-    noterCandidature(openMode === "new-tab");
+    noterCandidature();
   }
 
-  function noterCandidature(recharger: boolean) {
+  // Une seule ligne par offre. L'écran se met à jour sans recharger la page.
+  async function garderCandidature(status: ApplicationStatus, submitted_at: string | null) {
+    const { data, error } = await supabase
+      .from("applications")
+      .upsert({ user_id: userId, job_id: id, status, submitted_at }, { onConflict: "user_id,job_id" })
+      .select("id, job_id, status, created_at, submitted_at, error_message")
+      .single();
+    if (error) throw error;
+    setApp(data as AppRow);
+  }
+
+  function noterCandidature() {
+    apres.partir();
     if (!userId || !id) return;
+    // Déjà envoyée : rouvrir l'annonce ne l'efface pas.
+    if (app?.status === "submitted" || app?.status === "sent") return;
     setActionBusy(true);
     setErrorMsg(null);
 
@@ -496,22 +512,12 @@ export default function JobDetailsPage() {
     // la redirection sur cet appel, seulement le suivi/analytics.
     void (async () => {
       try {
-        const { error } = await supabase
-          .from("applications")
-          .upsert(
-            { user_id: userId, job_id: id, status: "in_progress" as ApplicationStatus },
-            { onConflict: "user_id,job_id" }
-          );
-
-        if (error) throw error;
+        await garderCandidature("in_progress", null);
         trackApplicationStarted({ jobId: id });
       } catch {
         setErrorMsg(GENERIC_SERVER_ERROR);
       } finally {
         setActionBusy(false);
-        if (recharger) {
-          void load();
-        }
       }
     })();
   }
@@ -525,6 +531,14 @@ export default function JobDetailsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shouldAutoApply, id, location.search, autoApplyKey, busy, loading, isLoadingPass, job, userId]);
 
+  // « Comment postuler », depuis Mes candidatures : on arrive directement sur le bloc.
+  const versPostuler = location.hash === "#postuler" && !busy && Boolean(job);
+  useEffect(() => {
+    if (!versPostuler) return;
+    const attente = window.setTimeout(allerAPostuler, 150);
+    return () => window.clearTimeout(attente);
+  }, [versPostuler]);
+
   async function removeFromList() {
     if (!userId || !id || !isUuid(id) || !app) return;
 
@@ -535,6 +549,7 @@ export default function JobDetailsPage() {
       const { error } = await supabase.from("applications").delete().eq("user_id", userId).eq("job_id", id);
       if (error) throw error;
       setApp(null);
+      oublierDepart(id);
     } catch {
       setErrorMsg(GENERIC_SERVER_ERROR);
     } finally {
@@ -542,65 +557,18 @@ export default function JobDetailsPage() {
     }
   }
 
-  async function markSubmitted() {
+  async function noterEnvoi(envoyee: boolean) {
     if (!userId || !id || !isUuid(id)) return;
 
     setActionBusy(true);
     setErrorMsg(null);
 
     try {
-      // Upsert : la ligne n existe pas encore si l offre n a jamais ete
-      // sauvegardee ni ouverte. Un simple update ne changeait alors rien.
-      const { error } = await supabase
-        .from("applications")
-        .upsert(
-          {
-            user_id: userId,
-            job_id: id,
-            status: "submitted" as ApplicationStatus,
-            submitted_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id,job_id" }
-        );
-
-      if (error) throw error;
-      await load();
+      await garderCandidature(envoyee ? "submitted" : "in_progress", envoyee ? new Date().toISOString() : null);
     } catch {
       setErrorMsg(GENERIC_SERVER_ERROR);
     } finally {
       setActionBusy(false);
-    }
-  }
-
-  async function generateNow() {
-    if (!id || !isUuid(id)) return;
-    if (!userId) {
-      navigate("/auth", { replace: true });
-      return;
-    }
-
-    if (!allowPremium) {
-      setErrorMsg("Un pass actif est requis pour accéder à cette fonctionnalité.");
-      return;
-    }
-
-    setAiBusy(true);
-    setAiMsg(null);
-    try {
-      const { data, error } = await supabase.functions.invoke("user_generate_ai_desc", {
-        body: { job_id: id },
-      });
-      if (error) throw error;
-      if (data?.ok) {
-        setAiMsg("C'est parti.");
-      } else {
-        setAiMsg(GENERIC_SERVER_ERROR);
-      }
-      await load();
-    } catch {
-      setAiMsg(GENERIC_SERVER_ERROR);
-    } finally {
-      setAiBusy(false);
     }
   }
 
@@ -630,20 +598,27 @@ export default function JobDetailsPage() {
   const regionLock = job ? getRegionLock(job.apply_url, job.source_url) : null;
   const account = getAccountRequired(directApply?.href ?? applyLink);
 
-  const applyLabel = account?.label ?? directApply?.label ?? "Postuler";
   const source = siteLabel(job?.source_url ?? job?.apply_url);
+  const sansTexte = !desc.scrapedOk && !desc.aiOk;
+  const { label: applyLabel, etapes } = etapesPostuler({
+    direct: directApply,
+    account,
+    aChoisir: guide.champs.some((champ) => champ.type !== "nom"),
+    plusieursPieces: guide.aEnvoyer.length > 1 || guide.pieces.length > 1,
+    sansTexte,
+    site: source,
+  });
+  const envoyee = app?.status === "submitted" || app?.status === "sent";
+  const demanderSuite = apres.visible || app?.status === "in_progress" || envoyee;
 
   const renderActions = () => (
     <div className="jd-actions jd-actions--bottom">
       <div className="jd-actionsRow">
-        <button
-          className="btn btnGhost"
-          disabled={actionBusy}
-          onClick={markSubmitted}
-          title="Confirmer que tu as envoyé ta candidature"
-        >
-          J’ai postulé
-        </button>
+        {!demanderSuite && !fermee && (
+          <button className="btn btnGhost" disabled={actionBusy} onClick={apres.demander}>
+            J’ai déjà envoyé ma candidature
+          </button>
+        )}
 
         {app && (
           <button className="btn btnGhost" disabled={actionBusy} onClick={removeFromList}>
@@ -782,16 +757,12 @@ export default function JobDetailsPage() {
                   <div style={{ whiteSpace: "pre-wrap" }}>{desc.aiText}</div>
                 ) : (
                   <div className="jd-noDesc">
-                    <div>
-                      <span className="jd-muted">J'écris la description…</span>
-                      <div className="jd-genNote">
-                        Le site d'origine donne peu de détails. Je peux compléter la description.
-                      </div>
-                    </div>
-                    <button className="btn btnPrimary jd-applyBtn" onClick={generateNow} disabled={aiBusy}>
-                      {aiBusy ? "Génération..." : "Compléter la description"}
-                    </button>
-                    {aiMsg && <div className="jd-aiMsg">{aiMsg}</div>}
+                    <p>
+                      Le texte de cette offre est sur {source ?? "le site d'origine"}.{" "}
+                      {applyLink && !fermee
+                        ? "Lis-le en entier : il dit ce que le recruteur demande et où envoyer ton CV."
+                        : ""}
+                    </p>
                   </div>
                 )}
               </div>
@@ -811,7 +782,7 @@ export default function JobDetailsPage() {
                 </p>
               )}
 
-              {!desc.scrapedOk && !desc.aiOk && applyLink && (
+              {!desc.scrapedOk && !desc.aiOk && applyLink && fermee && (
                 <a className="btn btnGhost jd-sourceBtn" href={applyLink} target="_blank" rel="noreferrer">
                   Voir l'annonce d'origine
                 </a>
@@ -823,13 +794,35 @@ export default function JobDetailsPage() {
                 candidature={candidature}
                 hrefSite={applyLink}
                 label={applyLabel}
-                hint={account?.hint ?? directApply?.hint ?? "Tu postules directement sur le site qui a publié l'offre. C'est gratuit."}
-                onPostuler={() => noterCandidature(true)}
-              />
+                etapes={etapes}
+                onPostuler={noterCandidature}
+              >
+                {demanderSuite && (
+                  <ApresPostuler
+                    key={`${job.id}-${envoyee}`}
+                    direct={directApply}
+                    connecte
+                    defiler={apres.defiler}
+                    envoyee={envoyee}
+                    occupe={actionBusy}
+                    onEnvoyee={() => void noterEnvoi(true)}
+                    onPasEnvoyee={() => void noterEnvoi(false)}
+                    onMessage={() => document.getElementById("ma-candidature")?.scrollIntoView({ block: "start" })}
+                  />
+                )}
+              </ApplyBox>
             )}
 
             {userId && job?.id && (
-              <ReadyApplicationPanel jobId={job.id} userId={userId} applyLink={applyLink} offreFermee={fermee} />
+              <ReadyApplicationPanel
+                jobId={job.id}
+                userId={userId}
+                applyLink={applyLink}
+                offreFermee={fermee}
+                direct={directApply}
+                objetDemande={guide.objet.length > 0 ? candidature.objet : null}
+                onEnvoyee={() => void noterEnvoi(true)}
+              />
             )}
             {renderActions()}
             <ShareJobButton
@@ -852,8 +845,8 @@ export default function JobDetailsPage() {
               <StickyApply
                 depassee={fermee}
                 label={applyLabel}
-                href={directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock ? null : (candidature.href ?? applyLink)}
-                onPostuler={() => noterCandidature(true)}
+                href={directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock || (sansTexte && !directApply) ? null : (candidature.href ?? applyLink)}
+                onPostuler={noterCandidature}
               />
             )}
             <div className="jd-report">

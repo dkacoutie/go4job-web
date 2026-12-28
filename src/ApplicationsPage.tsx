@@ -333,20 +333,6 @@ export default function ApplicationsPage() {
     });
   }
 
-  function openApply(r: AppRow) {
-    const url = getApplyLink(r.jobs);
-    if (!url) {
-      setErrorMsg("Cette offre n'a pas de lien pour postuler.");
-      pushToast({
-        kind: "error",
-        title: "Pas de lien pour postuler",
-        message: "Cette offre n'a pas de lien pour postuler.",
-      });
-      return;
-    }
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-
   return (
     <div className="apps-page">
       <div className="apps-page__inner">
@@ -481,10 +467,10 @@ export default function ApplicationsPage() {
                           <button
                             className="btn btnGhost"
                             disabled={isUpdating || !applyLink}
-                            onClick={() => openApply(r)}
-                            title={!applyLink ? "Pas de lien pour postuler" : "Aller postuler"}
+                            onClick={() => navigate(`/jobradar/jobs/${r.job_id}#postuler`)}
+                            title={!applyLink ? "Pas de lien pour postuler" : "Voir comment postuler"}
                           >
-                            Aller postuler
+                            Comment postuler
                           </button>
 
                           <button
@@ -493,7 +479,7 @@ export default function ApplicationsPage() {
                             onClick={() => setStatus(r.id, r.job_id, "submitted")}
                             title="Confirmer que tu as envoyé ta candidature"
                           >
-                            J’ai postulé
+                            Déjà envoyée
                           </button>
 
                           <button

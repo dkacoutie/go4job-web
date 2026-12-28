@@ -31,7 +31,8 @@ type Props = {
   /** Lien quand l'annonce ne donne ni e-mail, ni numéro, ni formulaire. */
   hrefSite: string | null;
   label: string;
-  hint: string;
+  /** « Comment postuler », dans l'ordre. */
+  etapes: string[];
   onPostuler?: () => void;
   children?: ReactNode;
 };
@@ -40,9 +41,10 @@ function premiereLettre(t: string) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPostuler, children }: Props) {
+export default function ApplyBox({ candidature: c, hrefSite, label, etapes, onPostuler, children }: Props) {
   const base = useId();
   const [autre, setAutre] = useState<Record<number, boolean>>({});
+  const [copieOuverte, setCopieOuverte] = useState(false);
   const { guide, direct } = c;
   const mail = direct?.kind === "mail";
   const ecrit = mail || direct?.kind === "whatsapp";
@@ -51,8 +53,13 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
   const href = direct ? c.href : hrefSite;
   if (!href && !direct) return null;
 
+  // Le navigateur de Facebook n'ouvre pas toujours la messagerie : l'e-mail à copier se déplie seul.
+  const postuler = () => {
+    if (mail) setCopieOuverte(true);
+    onPostuler?.();
+  };
+
   const demande = guide.aEnvoyer.length > 0 || guide.consignes.length > 0 || Boolean(limite);
-  const plusieursPieces = guide.aEnvoyer.length > 1 || guide.pieces.length > 1;
   // Une adresse citée dans la consigne ouvre, elle aussi, un e-mail déjà rempli.
   const lienVers = (adresse: string) =>
     lienComplet({ kind: "mail", contact: adresse, href: "", label: "", hint: "" }, c.objet ?? c.objetSimple, c.message);
@@ -67,7 +74,12 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
 
   return (
     <div className="jobDetail__apply applyBox" id="postuler">
-      <h2 className="jobDetail__applyTitle">Postuler à cette offre</h2>
+      <h2 className="jobDetail__applyTitle">Comment postuler</h2>
+      <ol className="applyBox__etapes">
+        {etapes.map((e) => (
+          <li key={e}>{e}</li>
+        ))}
+      </ol>
 
       {demande && (
         <div className="applyBox__demande">
@@ -163,7 +175,7 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
           href={href}
           target={/^https?:/i.test(href) ? "_blank" : undefined}
           rel="noopener noreferrer nofollow"
-          onClick={onPostuler}
+          onClick={postuler}
         >
           {label}
         </a>
@@ -172,13 +184,7 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
           {label}
         </button>
       )}
-      <span className="applyBox__aide">
-        {mail
-          ? plusieursPieces
-            ? "Ton e-mail s'ouvre déjà rempli. Ajoute les documents demandés ci-dessus, puis envoie."
-            : "Ton e-mail s'ouvre déjà rempli. Ajoute ton CV en pièce jointe, puis envoie."
-          : hint}
-      </span>
+      <span className="applyBox__aide">C'est gratuit. JobRadar n'envoie rien à ta place : c'est toi qui envoies.</span>
 
       {direct?.contact && !mail && (
         <p className="jobDetail__contact">
@@ -192,7 +198,7 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
           <p className="jobDetail__contact">
             Adresse :{" "}
             {href ? (
-              <a href={href} onClick={onPostuler}>
+              <a href={href} onClick={postuler}>
                 {direct.contact}
               </a>
             ) : (
@@ -201,7 +207,7 @@ export default function ApplyBox({ candidature: c, hrefSite, label, hint, onPost
               </button>
             )}
           </p>
-          <details className="applyBox__copie">
+          <details className="applyBox__copie" open={copieOuverte} onToggle={(e) => setCopieOuverte(e.currentTarget.open)}>
             <summary>Ça ne marche pas ? Copie l'e-mail ici</summary>
             <dl>
               <dt>

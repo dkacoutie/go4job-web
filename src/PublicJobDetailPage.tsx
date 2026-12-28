@@ -9,7 +9,10 @@ import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
 import OffresProches, { BandeauFermee, DernieresOffres } from "./components/apply/OffreFermee";
 import { countryFromLabel } from "./lib/publicCountries";
+import ApresPostuler from "./components/apply/ApresPostuler";
+import { useApresPostuler } from "./components/apply/useApresPostuler";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
+import { etapesPostuler } from "./lib/applySteps";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { sourceLabel } from "./lib/sourceLabel";
 import { findDirectApply, lierMotPostuler, sansLienPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
@@ -32,7 +35,7 @@ import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 import QuickAlertCard from "./components/public/QuickAlertCard";
-import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackApplyClick, trackFunnel } from "./lib/quickAlert";
+import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackApplyClick, trackApplyOutcome, trackFunnel } from "./lib/quickAlert";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -180,6 +183,7 @@ export default function PublicJobDetailPage() {
   // Consignes du recruteur, montrées près du bouton, et e-mail prêt à partir.
   const guide = useMemo(() => lireConsignes(descriptionHtml, directApply, titreCourt), [descriptionHtml, directApply, titreCourt]);
   const candidature = useCandidature(guide, directApply, titreCourt);
+  const apres = useApresPostuler(id);
 
   // Date limite écrite dans l'annonce et déjà passée : plus rien ne pousse à postuler.
   const fermee = limitePassee(guide);
@@ -262,18 +266,24 @@ export default function PublicJobDetailPage() {
   const countApply = () => {
     trackSelectContent({ itemId: job.id });
     if (!session) trackApplyClick();
+    apres.partir();
   };
   const source = sourceLabel(job.source_name);
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const account = getAccountRequired(applyHref);
-  const applyLabel =
-    account?.label ?? directApply?.label ?? (job.apply_url ? "Postuler" : "Voir l'annonce d'origine");
-  const applyHint =
-    account?.hint ??
-    directApply?.hint ??
-    "Tu postules directement sur le site qui a publié l'offre. C'est gratuit.";
-  // E-mail à préparer, choix à faire, compte à créer ailleurs : on passe d'abord par le bloc.
-  const passerParLeBloc = Boolean(directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock);
+  const sansTexte = !descriptionHtml;
+  const { label: applyLabel, etapes } = etapesPostuler({
+    direct: directApply,
+    account,
+    aChoisir: guide.champs.some((champ) => champ.type !== "nom"),
+    plusieursPieces: guide.aEnvoyer.length > 1 || guide.pieces.length > 1,
+    sansTexte,
+    site: source,
+  });
+  // E-mail à préparer, choix à faire, compte à créer ailleurs, annonce sans texte : on passe d'abord par le bloc.
+  const passerParLeBloc = Boolean(
+    directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock || (sansTexte && !directApply),
+  );
   const readMoreHref = [job.source_url, job.apply_url].find((u) => /^https?:\/\//i.test(u ?? "")) ?? null;
   const { title, company } = cleanJobTitle(job.title, job.company_name);
   const alertKeyword = keywordFromJobTitle(job.title);
@@ -376,9 +386,36 @@ export default function PublicJobDetailPage() {
           candidature={candidature}
           hrefSite={applyHref}
           label={applyLabel}
-          hint={applyHint}
+          etapes={etapes}
           onPostuler={countApply}
         >
+          {apres.visible && (
+            <ApresPostuler
+              key={job.id}
+              direct={directApply}
+              connecte={false}
+              defiler={apres.defiler}
+              onMessage={() => {
+                prepareSignupFromJob(alertKeyword);
+                navigate("/auth?inscription=1&candidature=1", { state: { from: `/jobradar/jobs/${job.id}` } });
+              }}
+            >
+              <div className="apresPostuler__alerte">
+                <strong>Reçois les offres comme celle-ci chaque matin</strong>
+                <button
+                  type="button"
+                  className="btn btnPrimary"
+                  onClick={() => {
+                    trackApplyOutcome("alerte");
+                    startQuickAlert((path) => navigate(path), alertKeyword, alertCountry, "apres_postuler");
+                  }}
+                >
+                  Recevoir les offres
+                </button>
+                <span>Gratuit, avec ton compte JobRadar. Tu arrêtes quand tu veux.</span>
+              </div>
+            </ApresPostuler>
+          )}
           {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
         </ApplyBox>
       )}
@@ -399,7 +436,7 @@ export default function PublicJobDetailPage() {
       </div>
       )}
 
-      <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />
+      {!apres.visible && <QuickAlertCard keyword={alertKeyword} country={alertCountry} place="offre_fiche" />}
       </aside>
 
       <section className="jobDetail__body" aria-label="Description de l'offre">
@@ -433,8 +470,8 @@ export default function PublicJobDetailPage() {
         )}
         {!descriptionHtml && (
           <p className="jobDetail__noDesc">
-            Le site d'origine ne nous a pas transmis le texte de cette offre.{" "}
-            {applyHref && !fermee ? "L'annonce d'origine donne plus de détails. Ouvre-la avant de postuler." : ""}
+            Le texte de cette offre est sur {source ?? "le site d'origine"}.{" "}
+            {applyHref && !fermee ? "Lis-le en entier : il dit ce que le recruteur demande et où envoyer ton CV." : ""}
           </p>
         )}
       </section>

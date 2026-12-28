@@ -31,6 +31,29 @@
   cursor: pointer;
 }
 
+.applyBox__etapes { margin: 0; padding: 0; list-style: none; counter-reset: etape; display: grid; gap: 10px; }
+.applyBox__etapes li {
+  counter-increment: etape;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.applyBox__etapes li::before {
+  content: counter(etape);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-900);
+  font-size: 14px;
+  font-weight: 800;
+}
 
 .applyBox__demande {
   display: grid;
