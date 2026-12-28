@@ -12,7 +12,7 @@ import { countryFromLabel } from "./lib/publicCountries";
 import ApresPostuler from "./components/apply/ApresPostuler";
 import { useApresPostuler } from "./components/apply/useApresPostuler";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
-import { etapesPostuler } from "./lib/applySteps";
+import { etapesPostuler, oublierDepart } from "./lib/applySteps";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
 import { sourceLabel } from "./lib/sourceLabel";
 import { findDirectApply, lierMotPostuler, sansLienPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
@@ -395,6 +395,7 @@ export default function PublicJobDetailPage() {
               direct={directApply}
               connecte={false}
               defiler={apres.defiler}
+              onEnvoyee={() => oublierDepart(job.id)}
               onMessage={() => {
                 prepareSignupFromJob(alertKeyword);
                 navigate("/auth?inscription=1&candidature=1", { state: { from: `/jobradar/jobs/${job.id}` } });
