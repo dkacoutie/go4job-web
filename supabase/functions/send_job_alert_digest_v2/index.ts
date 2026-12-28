@@ -102,7 +102,7 @@ const CHAINE_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEaSYe7NoZu2LgqGO
 const CHAINE_TEXTE = "Les meilleures offres du jour arrivent aussi sur la chaîne WhatsApp JobRadar. C'est gratuit.";
 const DUPLICATE_CHANNELS = ["email", "email_non_paying_digest", NOTIFICATION_CHANNEL];
 const REQUEST_TIMEOUT_MS = 15_000;
-const CODE_VERSION = "rapprochement_v9_sigles_20261227";
+const CODE_VERSION = "rapprochement_v10_domaines_20261228";
 
 const RECENT_DIGEST_EXCLUSION_DAYS = 7;
 

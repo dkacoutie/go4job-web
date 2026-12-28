@@ -870,14 +870,20 @@ export function matchJobIntent(job: RapJob, intent: Intent, nowMs = Date.now(), 
   }
 
   // 6. Domaine demandé (ex. « finance » dans « Chef de projet finance »)
+  //    Un seul mot de domaine : il est exigé. Plusieurs (« Chauffeur véhicules légers et 4x4 ») : la personne
+  //    décrit son métier en détail, les offres reprennent rarement tous ces mots ; un seul suffit (28/12/2026).
   if (intent.qualifiers.length) {
-    const inTitle = intent.qualifiers.every((q) => qualifierIn(q, titleSet));
+    const tous = intent.qualifiers.length === 1;
+    const trouve = (hay: Set<string>) => tous
+      ? intent.qualifiers.every((q) => qualifierIn(q, hay))
+      : intent.qualifiers.some((q) => qualifierIn(q, hay));
+    const inTitle = trouve(titleSet);
     if (inTitle) {
       score += 20;
       reasons.push("domaine_dans_titre");
     } else {
       const descSet = tokenSet(`${descText(job)} ${(job.required_skills ?? []).join(" ")} ${(job.job_skills ?? []).join(" ")}`);
-      if (intent.qualifiers.every((q) => qualifierIn(q, descSet))) {
+      if (trouve(descSet)) {
         score += 8;
         reasons.push("domaine_dans_description");
       } else {
