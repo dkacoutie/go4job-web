@@ -253,6 +253,15 @@ const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et 
 const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile#whatsapp`;
 const SOON_TEXT = "Bonjour, c'est Ama de JobRadar. Les offres d'emploi JobRadar sur WhatsApp arrivent très bientôt. En attendant, tu les reçois par e-mail.";
 const DEJA_RELIE_TEXT = "Bonjour, c'est Ama de JobRadar. Ce numéro WhatsApp reçoit déjà les offres d'emploi d'un compte JobRadar. Rien n'a changé.";
+/** Jour sans offre, après une demande de la personne (texte proposé le 28/12/2026, à valider par Dieudonné). */
+export function noOfferText(profile: Profile | null) {
+  return [
+    `${hello(profile)}, je n'ai pas trouvé aujourd'hui d'offre d'emploi assez proche de ton profil.`,
+    "",
+    FOOTER,
+  ].join("\n");
+}
+
 const ACK_TEXT = "Bien reçu. Je t'écris demain si une offre d'emploi correspond à ton profil. Réponds STOP pour arrêter.";
 
 async function settings(db: SupabaseClient) {
@@ -261,6 +270,7 @@ async function settings(db: SupabaseClient) {
   return {
     monthlyCap: Number(v.monthly_cap ?? 600),
     open: v.open_to_candidates === true,
+    sansOffre: v.message_sans_offre === true,
   };
 }
 
@@ -406,7 +416,7 @@ function profileIncomplete(profile: Profile | null) {
 
 // Le message du jour : offres, rappel de profil ou question sur les entretiens.
 // La bienvenue et l'accusé de réception ne comptent pas (27/12/2026).
-const KINDS_DU_JOUR = ["alerte", "rappel_profil", "question_entretien"];
+const KINDS_DU_JOUR = ["alerte", "rappel_profil", "question_entretien", "sans_offre"];
 
 async function messageDuJourEnvoye(db: SupabaseClient, userId: string, now: Date, tz: string) {
   const { data } = await db.from("jobradar_whatsapp_events").select("created_at")
@@ -464,6 +474,15 @@ async function sendDaily(db: SupabaseClient, link: Link, now: Date, force = fals
     await done({ last_sent_at: now.toISOString(), last_profile_nudge_at: now.toISOString(), profile_nudges: link.profile_nudges + 1 });
     return "rappel de profil envoyé";
   }
+  // La personne a demandé ses offres (elle vient d'écrire ou a touché « Recevoir demain ») et il n'y en a pas :
+  // Ama le lui dit, avec le bouton qui garde la conversation ouverte pour le lendemain. Réglage
+  // app_settings jobradar_whatsapp.message_sans_offre, éteint tant que Dieudonné n'a pas validé le texte.
+  if ((await settings(db)).sansOffre) {
+    const r = await send(db, wa, "sans_offre", noOfferText(profile), [DEMAIN]);
+    if (!r.ok) { await done({}); return `explication non envoyée (${r.error})`; }
+    await done({ last_sent_at: now.toISOString() });
+    return "explication sans offre envoyée";
+  }
   await done({});
   await logEvent(db, { user_id: link.user_id, wa_phone: link.wa_phone, direction: "out", kind: "rien", status: "skipped" });
   return "aucune offre assez proche : rien envoyé";
@@ -495,7 +514,7 @@ async function servirMaintenant(db: SupabaseClient, userId: string, now: Date): 
   }
   await logEvent(db, { user_id: userId, wa_phone: link.wa_phone, direction: "out", kind: "immediat", status: "skipped", error: out.slice(0, 120) });
   // « rien envoyé » ou « non envoyée » ne comptent pas : sans message parti, Ama répond quand même.
-  return /^(alerte envoyée|question sur les entretiens envoyée|rappel de profil envoyé)/.test(out);
+  return /^(alerte envoyée|question sur les entretiens envoyée|rappel de profil envoyé|explication sans offre envoyée)/.test(out);
 }
 
 // Numéro tout juste relié : bienvenue, puis les offres du jour tant que la fenêtre gratuite est ouverte.
