@@ -51,6 +51,6 @@ export async function ajouterEmail(saisie: string, retour = "/jobradar/feed"): P
 export const TEXTE_AJOUT_EMAIL: Record<Exclude<AjoutEmail, "ok">, string> = {
   adresse: "Il manque quelque chose dans cette adresse. Vérifie-la.",
   deja_prise: "Cette adresse a déjà un compte JobRadar. Déconnecte-toi, puis connecte-toi avec elle.",
-  attendre: "Un e-mail vient déjà de partir. Attends une minute avant de réessayer.",
+  attendre: "Je ne peux pas envoyer d'e-mail tout de suite. Réessaie dans une heure.",
   panne: "Ça n'a pas marché cette fois. Réessaie dans une minute.",
 };
