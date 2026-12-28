@@ -11,6 +11,8 @@ import type { DirectApply } from "./jobDescriptionFormat";
 export type EtapesPostuler = {
   label: string;
   etapes: string[];
+  /** Une ligne au-dessus du bouton collé en bas, quand il mène tout droit à un autre site. */
+  enBref?: string;
 };
 
 type Demande = {
@@ -72,6 +74,7 @@ export function etapesPostuler({ direct, account, aChoisir, plusieursPieces, san
           "Si tu y vois encore « Postuler », touche-le aussi.",
           `Remplis le formulaire. ${pieces}, puis envoie.`,
         ],
+        enBref: "La page du recruteur s'ouvre. Remplis-la, puis envoie.",
       };
   }
 
@@ -94,6 +97,7 @@ export function etapesPostuler({ direct, account, aChoisir, plusieursPieces, san
       "Là-bas, cherche le bouton ou l'adresse pour postuler.",
       `Remplis ce qu'on te demande. ${pieces}, puis envoie.`,
     ],
+    enBref: `Ça s'ouvre ${sur}. Là-bas, cherche « Postuler ».`,
   };
 }
 

@@ -600,7 +600,7 @@ export default function JobDetailsPage() {
 
   const source = siteLabel(job?.source_url ?? job?.apply_url);
   const sansTexte = !desc.scrapedOk && !desc.aiOk;
-  const { label: applyLabel, etapes } = etapesPostuler({
+  const { label: applyLabel, etapes, enBref } = etapesPostuler({
     direct: directApply,
     account,
     aChoisir: guide.champs.some((champ) => champ.type !== "nom"),
@@ -846,6 +846,7 @@ export default function JobDetailsPage() {
                 depassee={fermee}
                 label={applyLabel}
                 href={directApply?.kind === "mail" || (directApply && !candidature.href) || account || regionLock || (sansTexte && !directApply) ? null : (candidature.href ?? applyLink)}
+                enBref={enBref}
                 onPostuler={noterCandidature}
               />
             )}

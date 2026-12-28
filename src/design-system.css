@@ -225,6 +225,7 @@ body.jr-noScroll .socialRail {
   body:has(.jd-stickyApply) .ama {
     bottom: 84px;
   }
+  body:has(.jobDetail__stickyAide) .ama { bottom: 126px; }
 }
 
 /* Page introuvable */

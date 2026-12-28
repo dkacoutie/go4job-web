@@ -410,7 +410,7 @@
 }
 
 @media (max-width: 720px) {
-  .jobDetail { padding-bottom: 96px; }
+  .jobDetail { padding-bottom: 132px; }
 }
 
 .jobDetail__source { margin: 0; font-size: 13px; color: var(--muted); }

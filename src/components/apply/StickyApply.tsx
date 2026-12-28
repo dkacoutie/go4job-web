@@ -7,12 +7,14 @@ type Props = {
   /** Lien direct, ou null quand il faut d'abord passer par le bloc (choix, compte à créer). */
   href: string | null;
   onPostuler?: () => void;
+  /** Où l'on arrive et quoi faire, pour qui ne passe pas par les étapes. */
+  enBref?: string;
   /** Date limite passée : le bouton du bas ne pousse plus à postuler. */
   depassee?: boolean;
 };
 
 /** Bouton du bas sur téléphone ; il s'efface quand le bloc « Postuler » est à l'écran. */
-export default function StickyApply({ label, href, onPostuler, depassee }: Props) {
+export default function StickyApply({ label, href, onPostuler, enBref, depassee }: Props) {
   const [blocVisible, setBlocVisible] = useState(false);
   useEffect(() => {
     const bloc = document.getElementById("postuler");
@@ -24,6 +26,7 @@ export default function StickyApply({ label, href, onPostuler, depassee }: Props
   if (depassee) return null;
   return (
     <div className={`jobDetail__stickyApply${blocVisible ? " is-cache" : ""}`}>
+      {href && enBref && <p className="jobDetail__stickyAide">{enBref}</p>}
       {href ? (
         <a
           className="btn btnPrimary btnLg"

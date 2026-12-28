@@ -169,7 +169,7 @@
 .jd-postulerHaut { flex: 0 0 auto; }
 @media (max-width: 720px) {
   .jd-postulerHaut { display: none; }
-  .jd-shell { padding-bottom: 110px; }
+  .jd-shell { padding-bottom: 140px; }
   .jd-card { padding: 16px; }
   .jd-card .applyBox { margin-inline: -8px; padding: 16px; }
 }

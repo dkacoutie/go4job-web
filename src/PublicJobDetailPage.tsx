@@ -272,7 +272,7 @@ export default function PublicJobDetailPage() {
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const account = getAccountRequired(applyHref);
   const sansTexte = !descriptionHtml;
-  const { label: applyLabel, etapes } = etapesPostuler({
+  const { label: applyLabel, etapes, enBref } = etapesPostuler({
     direct: directApply,
     account,
     aChoisir: guide.champs.some((champ) => champ.type !== "nom"),
@@ -523,6 +523,7 @@ export default function PublicJobDetailPage() {
           depassee={fermee}
           label={applyLabel}
           href={passerParLeBloc ? null : (candidature.href ?? applyHref)}
+          enBref={enBref}
           onPostuler={countApply}
         />
       )}
