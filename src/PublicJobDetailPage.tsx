@@ -402,7 +402,7 @@ export default function PublicJobDetailPage() {
               }}
             >
               <div className="apresPostuler__alerte">
-                <strong>Reçois les offres comme celle-ci chaque matin</strong>
+                <strong>Reçois les offres comme celle-ci par e-mail, le matin</strong>
                 <button
                   type="button"
                   className="btn btnPrimary"
@@ -413,7 +413,7 @@ export default function PublicJobDetailPage() {
                 >
                   Recevoir les offres
                 </button>
-                <span>Gratuit, avec ton compte JobRadar. Tu arrêtes quand tu veux.</span>
+                <span>Tu crées ton compte gratuit. Tu arrêtes quand tu veux.</span>
               </div>
             </ApresPostuler>
           )}

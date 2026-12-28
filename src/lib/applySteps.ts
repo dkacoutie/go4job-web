@@ -37,8 +37,8 @@ export function etapesPostuler({ direct, account, aChoisir, plusieursPieces, san
       label: account.label,
       etapes: [
         `Touche « ${account.label} ».`,
-        `Crée un compte gratuit là-bas, ${account.avec}.`,
-        "Reviens ici, rouvre l'offre et postule.",
+        `Pas encore de compte là-bas ? Crée-le gratuitement, ${account.avec}.`,
+        "Ta candidature n'est pas encore partie : reviens ici et touche encore le bouton.",
       ],
     };
   }
@@ -48,7 +48,7 @@ export function etapesPostuler({ direct, account, aChoisir, plusieursPieces, san
       return {
         label: direct.label,
         etapes: [
-          aChoisir ? "Choisis ton poste et écris ton nom juste en dessous." : "Écris ton nom juste en dessous.",
+          aChoisir ? "Choisis le poste que tu veux et écris ton nom, juste en dessous." : "Écris ton nom juste en dessous.",
           `Touche « ${direct.label} ». Ton e-mail s'ouvre déjà rempli.`,
           `${pieces}, puis touche Envoyer.`,
         ],
@@ -97,7 +97,7 @@ export function etapesPostuler({ direct, account, aChoisir, plusieursPieces, san
       "Là-bas, cherche le bouton ou l'adresse pour postuler.",
       `Remplis ce qu'on te demande. ${pieces}, puis envoie.`,
     ],
-    enBref: `Ça s'ouvre ${sur}. Là-bas, cherche « Postuler ».`,
+    enBref: `L'annonce s'ouvre ${sur}. Tu postules là-bas.`,
   };
 }
 

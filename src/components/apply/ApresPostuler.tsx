@@ -92,7 +92,7 @@ export default function ApresPostuler({ direct, connecte, envoyee, occupe, defil
       <div className="apresPostuler" role="status">
         <p className="apresPostuler__titre">Tu as envoyé cette candidature.</p>
         <button type="button" className="apresPostuler__lien" disabled={occupe} onClick={onPasEnvoyee}>
-          Erreur : elle n'est pas partie
+          En fait, je ne l'ai pas envoyée
         </button>
       </div>
     );
@@ -186,7 +186,7 @@ function Aide({ motif, direct, onMessage }: { motif: Motif; direct: DirectApply 
       return (
         <p>
           Tu viens de Facebook ? Touche les trois points en haut de l'écran, puis « Ouvrir dans le navigateur ». Touche
-          encore « Postuler ». Sinon, réessaie dans quelques minutes.
+          encore « Postuler ». Ça ne marche toujours pas ? Réessaie dans quelques minutes.
         </p>
       );
     case "compte":
