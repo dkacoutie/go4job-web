@@ -30,7 +30,11 @@ function cleanKeyword(raw: string): string {
 export function keywordFromJobTitle(title: string | null | undefined): string {
   if (!title) return "";
   const first = title.split(/\s[—–-]\s|\s\(|\s\/\s|,/)[0] ?? "";
-  const cleaned = first.replace(/\b(H\/F|F\/H|H\s?-\s?F)\b/gi, "").replace(/\s+/g, " ").trim();
+  const entier = first.replace(/\b(H\/F|F\/H|H\s?-\s?F)\b/gi, "").replace(/\s+/g, " ").trim();
+  // « Chauffeurs de gros camion et chauffeurs de bâché » : un seul métier suffit pour l'alerte.
+  const [avant, apres] = entier.split(/\s+et\s+/i);
+  const premierMot = (t: string) => t.split(" ")[0].toLocaleLowerCase("fr-FR");
+  const cleaned = apres && premierMot(avant) === premierMot(apres) ? avant : entier;
   if (cleaned.length < 3) return "";
   const lower = cleaned.toLocaleLowerCase("fr-FR");
   return cleanKeyword(lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1));
