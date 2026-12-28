@@ -33,7 +33,7 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         return {
           eyebrow: DEFAULT_EYEBROW,
           title: "Ces offres ressemblent à ce que tu cherches.",
-          description: "Continue, et je t'envoie les nouvelles par e-mail.",
+          description: "Continue, et je t'envoie les nouvelles.",
           ctaLabel: "Voir toutes les offres",
           tone: "success",
         };
@@ -54,7 +54,7 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         return {
           eyebrow: DEFAULT_EYEBROW,
           title: "Ton CV est prêt. Il reste ton alerte.",
-          description: "Active-la, et tes offres arrivent chaque matin par e-mail.",
+          description: "Active-la, et tes offres viennent à toi.",
           ctaLabel: "Recevoir mes offres",
           tone: "success",
         };
@@ -93,7 +93,7 @@ export function getJobRadarAdvisorCopy(preset: JobRadarAdvisorPreset): JobRadarA
         return {
           eyebrow: DEFAULT_EYEBROW,
         title: "Active tes alertes, je cherche pour toi.",
-        description: "Les nouvelles offres t'arrivent chaque matin par e-mail.",
+        description: "Les nouvelles offres viennent à toi.",
           ctaLabel: "Voir mes alertes prêtes",
           tone: "focus",
         };

@@ -161,7 +161,7 @@ export default function QuickAlertFinishPage() {
           ) : (
             <>
               <button className="btn btnPrimary btnLg" type="button" onClick={() => void whatsapp.ouvrir()} disabled={whatsapp.busy}>
-                {whatsapp.busy ? "Ouverture…" : "Recevoir mes offres sur WhatsApp"}
+                {whatsapp.busy ? "Ouverture…" : whatsapp.ouvert ? "Rouvrir WhatsApp" : "Recevoir mes offres sur WhatsApp"}
               </button>
               {whatsapp.error && (
                 <p className="qaDone__erreur" role="alert">
@@ -190,7 +190,7 @@ export default function QuickAlertFinishPage() {
       <h1>C'est fait !</h1>
       <p>
         {parNumero ? (
-          <>Ama t'envoie les offres « {done.keyword} » sur WhatsApp.</>
+          <>Ama t'envoie les offres « {done.keyword} » sur WhatsApp. Chaque jour, touche « Recevoir demain » sous son message pour avoir les suivantes.</>
         ) : (
           <>Tu recevras les offres « {done.keyword} » le matin{session?.user.email ? <> à <strong>{session.user.email}</strong></> : " par e-mail"}.</>
         )}

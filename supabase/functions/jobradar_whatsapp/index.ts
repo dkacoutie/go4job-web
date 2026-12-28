@@ -263,7 +263,7 @@ export function welcomeNumeroText(profile: Profile | null) {
   return [
     `${hello(profile)}, c'est Ama de JobRadar. Ton compte est confirmé : tu te connectes avec ce numéro. Je t'enverrai ici les offres d'emploi qui correspondent vraiment à ton profil, une fois par jour au plus, entre 7 h et 20 h.`,
     "",
-    FOOTER,
+    "Chaque jour, touche « Recevoir demain » juste en dessous pour avoir les offres du lendemain. Réponds STOP pour arrêter.",
   ].join("\n");
 }
 const STOP_NUMERO_TEXT = "C'est fait, je ne t'écrirai plus sur WhatsApp. Ton compte reste ouvert et les offres t'attendent sur le site : " + `${APP_URL}/jobradar/feed`;
@@ -277,8 +277,8 @@ export function mdpText(jeton: string) {
     "Tu n'as rien demandé ? Ne touche pas au lien, rien ne change.",
   ].join("\n");
 }
-const MDP_INCONNU_TEXT = "Aucun compte JobRadar n'est ouvert avec ce numéro WhatsApp. Si tu t'es inscrit avec une adresse e-mail, touche « Mot de passe oublié ? » sur la page de connexion : " + `${APP_URL}/auth`;
-const MDP_LIMITE_TEXT = "Tu as déjà demandé trois liens aujourd'hui. Utilise le dernier reçu, ou réessaie demain.";
+const MDP_INCONNU_TEXT = "Aucun compte JobRadar n'est ouvert avec ce numéro WhatsApp. Tu t'es inscrit avec une adresse e-mail ? Touche « Mot de passe oublié ? » sur la page de connexion. Pas encore de compte ? Tu peux le créer au même endroit : " + `${APP_URL}/auth`;
+const MDP_LIMITE_TEXT = "Tu as déjà demandé trois liens aujourd'hui. Si le dernier ne marche plus, réessaie demain.";
 
 const BAD_CODE_TEXT = "Ce code n'est plus valable. Ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » pour en avoir un nouveau : " + `${APP_URL}/profile#whatsapp`;
 const HOW_TO_TEXT = "Bonjour, c'est Ama de JobRadar. Pour recevoir tes offres d'emploi ici, ouvre ton profil JobRadar et touche « Recevoir mes offres d'emploi sur WhatsApp » : " + `${APP_URL}/profile#whatsapp`;

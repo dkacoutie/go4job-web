@@ -402,7 +402,7 @@ export default function PublicJobDetailPage() {
               }}
             >
               <div className="apresPostuler__alerte">
-                <strong>Reçois les offres comme celle-ci par e-mail, le matin</strong>
+                <strong>Reçois les offres comme celle-ci</strong>
                 <button
                   type="button"
                   className="btn btnPrimary"

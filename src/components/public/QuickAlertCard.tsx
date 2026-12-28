@@ -9,7 +9,7 @@ import "./QuickAlertCard.css";
 // Carte « alerte en deux gestes » (19/12/2026), pour les visiteurs sans compte
 // des pages d'offres. Sur le modèle des grands sites d'emploi : l'alerte est
 // proposée au moment où la personne regarde des offres, avec son métier déjà
-// rempli, et l'inscription ne demande ensuite qu'une adresse e-mail ou Google.
+// rempli, et l'inscription ne demande ensuite qu'un numéro, une adresse e-mail ou Google.
 
 type Props = {
   /** Métier proposé par défaut (recherche en cours, titre de l'offre). */
@@ -59,7 +59,7 @@ export default function QuickAlertCard({ keyword = "", country = null, inName, p
                 : "Reçois les nouvelles offres comme celles-ci"}
           </p>
           <p className="qaCard__text">
-            Dis-moi ton métier. Je t'envoie les nouvelles offres{where} par e-mail, le matin.
+            Dis-moi ton métier. Je t'envoie les nouvelles offres{where}, gratuitement.
           </p>
         </div>
       </div>

@@ -26,7 +26,7 @@ const ACCOUNT_EXISTS_ERROR =
   "Tu as déjà un compte avec cette adresse. Touche « Connecte-toi » sous le formulaire. Si tu as oublié ton mot de passe, on t’envoie un lien.";
 
 const NUMERO_EXISTS_ERROR =
-  "Ce numéro a déjà un compte. Touche « Connecte-toi » sous le formulaire. Si tu as oublié ton mot de passe, Ama t’envoie un lien sur WhatsApp.";
+  "Ce numéro a déjà un compte. Touche « Connecte-toi » sous le formulaire. Mot de passe oublié ? Tu pourras le changer là-bas.";
 const NUMERO_CREDENTIALS_ERROR = "Le numéro ou le mot de passe ne correspond pas. Vérifie les deux et réessaie.";
 const NUMERO_ERROR = "Ce numéro n’est pas complet. Choisis ton pays et vérifie les chiffres.";
 const NUMERO_CLOSED_ERROR = "Le compte par numéro ne marche pas pour le moment. Utilise ton adresse e-mail.";
