@@ -497,11 +497,9 @@ export default function PublicJobDetailPage() {
         </div>
       </aside>
 
-      <WhatsAppChannelButton
-        place="offre_publique"
-        className="jobDetail__waChannel"
-        text="D'autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
-      />
+      {directApply?.kind !== "whatsapp" && !sansTexte && (
+        <WhatsAppChannelButton place="offre_publique" variant="lien" className="jobDetail__waChannel" />
+      )}
 
       {!fermee && (
       <div className="jobDetail__more">

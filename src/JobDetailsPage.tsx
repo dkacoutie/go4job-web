@@ -835,11 +835,9 @@ export default function JobDetailsPage() {
               }}
               userId={userId}
             />
-            <WhatsAppChannelButton
-              place="offre_connecte"
-              className="jd-waChannel"
-              text="D’autres offres comme celle-ci passent sur la chaîne WhatsApp JobRadar."
-            />
+            {directApply?.kind !== "whatsapp" && !sansTexte && (
+              <WhatsAppChannelButton place="offre_connecte" variant="lien" className="jd-waChannel" />
+            )}
             {source && <p className="jd-source">Source : {source}</p>}
             {applyLink && (
               <StickyApply
