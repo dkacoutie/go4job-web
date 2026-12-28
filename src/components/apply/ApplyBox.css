@@ -31,6 +31,29 @@
   cursor: pointer;
 }
 
+.applyBox__etapes { margin: 0; padding: 0; list-style: none; counter-reset: etape; display: grid; gap: 10px; }
+.applyBox__etapes li {
+  counter-increment: etape;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.applyBox__etapes li::before {
+  content: counter(etape);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-900);
+  font-size: 14px;
+  font-weight: 800;
+}
 
 .applyBox__demande {
   display: grid;
@@ -110,12 +133,15 @@
     z-index: 850;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--bandeau-h, 0px);
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
     background: rgba(255, 255, 255, 0.96);
     border-top: 1px solid var(--border-strong);
     box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
   }
+  .jobDetail__stickyAide { margin: 0 0 6px; font-size: 0.875rem; line-height: 1.35; text-align: center; color: var(--muted); }
+  /* Bandeau cookies encore ouvert : on garde la place pour l'annonce. */
+  body:has(.consentBanner) .jobDetail__stickyAide { display: none; }
   .jobDetail__stickyApply .btn { width: 100%; white-space: normal; text-align: center; }
   .jobDetail__stickyApply.is-cache { display: none; }
 }

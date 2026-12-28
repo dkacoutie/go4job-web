@@ -21,6 +21,8 @@ import { GUIDE_AVATAR_URL, GUIDE_NAME } from "../../lib/jobradarVoice";
 import "./ReadyApplicationPanel.css";
 import { analyseCvFile } from "../../lib/cvAnalyse";
 import { passPriceLabel } from "../../lib/passPrice";
+import { lienComplet } from "../../lib/applyGuide";
+import type { DirectApply } from "../../lib/jobDescriptionFormat";
 
 type Props = {
   jobId: string;
@@ -28,6 +30,12 @@ type Props = {
   applyLink: string | null;
   /** Date limite passée : on garde une candidature déjà écrite (relance), on n'en propose pas de nouvelle. */
   offreFermee?: boolean;
+  /** Moyen de postuler lu dans l'annonce : e-mail, WhatsApp, formulaire. */
+  direct?: DirectApply | null;
+  /** Objet exigé par le recruteur, déjà rempli. */
+  objetDemande?: string | null;
+  /** La personne confirme son envoi : la fiche se met à jour. */
+  onEnvoyee?: () => void;
 };
 
 type Phase = "loading" | "idle" | "working" | "ready" | "quota" | "cap" | "gone" | "error";
@@ -47,7 +55,7 @@ async function upgradeText(current: ReadyApplication, jobId: string): Promise<Re
   return current;
 }
 
-export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = false }: Props) {
+export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = false, direct = null, objetDemande = null, onEnvoyee }: Props) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [app, setApp] = useState<ReadyApplication | null>(null);
   const [quota, setQuota] = useState<ReadyQuota | null>(null);
@@ -62,6 +70,7 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
   const [regenBusy, setRegenBusy] = useState(false);
   const [regenMsg, setRegenMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [cvFresh, setCvFresh] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
   const [now] = useState(() => Date.now());
 
   const refreshCv = useCallback(async () => {
@@ -206,6 +215,8 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
     try {
       const updated = await markApplicationSent(app.id);
       setApp(updated);
+      setConfirmer(false);
+      onEnvoyee?.();
     } catch {
       /* l'utilisateur peut réessayer */
     }
@@ -228,12 +239,20 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
         : `Tu as utilisé ta candidature gratuite de la semaine. La prochaine arrive le ${formatDateFr(quota.next_free_at)}.`
     : "";
 
+  // L'adresse vient d'abord de la candidature, sinon de l'annonce affichée :
+  // 13 candidatures sur 13 étaient données sans adresse, alors que l'annonce
+  // l'écrivait dans son lien « Postuler par mail » (28/12/2026).
+  const destinataire = app?.recipient_email ?? (direct?.kind === "mail" ? direct.contact?.replace(/\s+/g, "") : null) ?? null;
+  const adresseDeLAnnonce = !app?.recipient_email || app.recipient_source === "description";
+  const objet = objetDemande ?? app?.subject ?? "";
+  const lienWhatsApp = direct?.kind === "whatsapp" && body ? lienComplet(direct, body, "") : null;
+
   const followupDue = app?.followup_due_at ? new Date(app.followup_due_at).getTime() <= now : false;
 
   if (offreFermee && phase !== "ready") return null;
 
   return (
-    <section className="rap" aria-labelledby={`rap-title-${jobId}`}>
+    <section className="rap" id="ma-candidature" aria-labelledby={`rap-title-${jobId}`}>
       <div className="rap-head">
         <h3 id={`rap-title-${jobId}`}>Ta candidature</h3>
         <div className="rap-ama">
@@ -298,36 +317,40 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
 
       {phase === "ready" && app && (
         <div className="rap-mail">
-          {app.recipient_email ? (
+          {destinataire ? (
             <div className="rap-field">
               <span className="rap-label">À</span>
-              <span className="rap-value">{app.recipient_email}</span>
-              <button className="rap-mini" onClick={() => copy(app.recipient_email ?? "", "to")}>
+              <span className="rap-value">{destinataire}</span>
+              <button className="rap-mini" onClick={() => copy(destinataire, "to")}>
                 {copied === "to" ? "Copié" : "Copier"}
               </button>
             </div>
+          ) : direct?.kind === "whatsapp" ? (
+            <p className="rap-note">
+              Le recruteur reçoit les candidatures par WhatsApp. Envoie-lui ce message, puis ton CV.
+            </p>
           ) : (
             <p className="rap-note">
-              L'annonce ne donne pas d'adresse e-mail. Le recruteur reçoit les candidatures sur son site :
-              copie le message ci-dessous et colle-le dans son formulaire.
+              Je n'ai pas trouvé d'adresse e-mail. Copie le message ci-dessous, ouvre l'annonce, puis colle-le là où
+              le recruteur demande ta candidature.
               {applyLink && (
                 <>
                   {" "}
-                  <a href={applyLink} target="_blank" rel="noreferrer">
-                    Ouvrir le formulaire du recruteur
+                  <a href={direct?.kind === "web" ? direct.href : applyLink} target="_blank" rel="noreferrer">
+                    Ouvrir l'annonce
                   </a>
                 </>
               )}
             </p>
           )}
-          {app.recipient_email && app.recipient_source === "description" && (
+          {destinataire && adresseDeLAnnonce && (
             <p className="rap-muted">J'ai trouvé cette adresse dans l'annonce. Vérifie-la avant d'envoyer.</p>
           )}
 
           <div className="rap-field">
             <span className="rap-label">Objet</span>
-            <span className="rap-value">{app.subject}</span>
-            <button className="rap-mini" onClick={() => copy(app.subject, "subject")}>
+            <span className="rap-value">{objet}</span>
+            <button className="rap-mini" onClick={() => copy(objet, "subject")}>
               {copied === "subject" ? "Copié" : "Copier"}
             </button>
           </div>
@@ -344,14 +367,19 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
           />
 
           <div className="rap-actions">
-            {app.recipient_email && (
+            {lienWhatsApp && !destinataire && (
+              <a className="btn btnPrimary" href={lienWhatsApp} target="_blank" rel="noreferrer">
+                Ouvrir WhatsApp avec ce message
+              </a>
+            )}
+            {destinataire && (
               <>
-                <a className="btn btnPrimary" href={mailtoLink(app.recipient_email, app.subject, body)}>
+                <a className="btn btnPrimary" href={mailtoLink(destinataire, objet, body)}>
                   Ouvrir dans ma messagerie
                 </a>
                 <a
                   className="btn btnGhost"
-                  href={gmailComposeLink(app.recipient_email, app.subject, body)}
+                  href={gmailComposeLink(destinataire, objet, body)}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -450,10 +478,26 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
 
           {app.status === "ready" && (
             <div className="rap-sent">
-              <button className="btn btnPrimary" onClick={markSent}>
-                J'ai envoyé ma candidature
-              </button>
-              <span className="rap-muted">Je te préparerai une relance pour dans 7 jours.</span>
+              {confirmer ? (
+                <>
+                  <span>
+                    Tu l'as bien envoyée toi-même au recruteur ? Je n'envoie rien à ta place.
+                  </span>
+                  <button className="btn btnGhost" onClick={markSent}>
+                    Oui, elle est partie
+                  </button>
+                  <button className="btn btnGhost" onClick={() => setConfirmer(false)}>
+                    Pas encore
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="btn btnGhost" onClick={() => setConfirmer(true)}>
+                    Je l'ai déjà envoyée
+                  </button>
+                  <span className="rap-muted">Je te préparerai une relance pour dans 7 jours.</span>
+                </>
+              )}
             </div>
           )}
 
@@ -469,10 +513,10 @@ export function ReadyApplicationPanel({ jobId, userId, applyLink, offreFermee = 
                 <>
                   <textarea className="rap-body" readOnly value={app.followup_body} rows={8} />
                   <div className="rap-actions">
-                    {app.recipient_email && (
+                    {destinataire && (
                       <a
                         className="btn btnPrimary"
-                        href={mailtoLink(app.recipient_email, `Relance : ${app.subject}`, app.followup_body)}
+                        href={mailtoLink(destinataire, `Relance : ${objet}`, app.followup_body)}
                       >
                         Ouvrir la relance dans ma messagerie
                       </a>

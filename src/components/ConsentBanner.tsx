@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { initGoogleAnalytics, trackPageView, updateAnalyticsConsent } from "../lib/analytics";
 import { initMetaPixel, trackMetaPageView } from "../lib/metaPixel";
@@ -33,6 +33,23 @@ export default function ConsentBanner() {
     return () => window.removeEventListener(OPEN_CONSENT_BANNER_EVENT, openHandler);
   }, []);
 
+  // Le bandeau cachait le bouton « Postuler » collé en bas sur téléphone, à la
+  // toute première visite (28/12/2026) : on donne sa hauteur, le bouton se pose au-dessus.
+  const boite = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const racine = document.documentElement;
+    const el = boite.current;
+    if (!visible || !el) return;
+    const mesurer = () => racine.style.setProperty("--bandeau-h", `${el.offsetHeight}px`);
+    mesurer();
+    const obs = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mesurer);
+    obs?.observe(el);
+    return () => {
+      obs?.disconnect();
+      racine.style.removeProperty("--bandeau-h");
+    };
+  }, [visible]);
+
   function activateAnalytics() {
     // initGoogleAnalytics() est idempotente : si le script est déjà amorcé
     // (cas normal, voir AnalyticsTracker monté au démarrage de l'app), cet
@@ -64,7 +81,7 @@ export default function ConsentBanner() {
   if (!visible) return null;
 
   return (
-    <div className="consentBanner" role="dialog" aria-live="polite" aria-label="Préférences cookies">
+    <div ref={boite} className="consentBanner" role="dialog" aria-live="polite" aria-label="Préférences cookies">
       <div className="consentBanner__inner">
         <p className="consentBanner__text">
           Tu acceptes qu'on compte les visites et l'effet de nos publicités (Google, Meta) ?{" "}

@@ -7,7 +7,8 @@ export type AccountRequired = {
   /** Nom du site, tel qu'on l'affiche. */
   source: string;
   label: string;
-  hint: string;
+  /** Ce qu'il faut pour créer le compte là-bas. */
+  avec: string;
 };
 
 const SITES: Array<{ host: string; source: string; avec: string }> = [
@@ -30,6 +31,6 @@ export function getAccountRequired(applyUrl: string | null | undefined): Account
   return {
     source: site.source,
     label: `Postuler sur ${site.source}`,
-    hint: `Pour postuler, il faut un compte gratuit sur ${site.source}. Crée-le ${site.avec}, puis reviens ici pour rouvrir l'offre.`,
+    avec: site.avec,
   };
 }

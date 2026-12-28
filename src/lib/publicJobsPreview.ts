@@ -144,6 +144,14 @@ export type PublicJobFull = PublicJobPreview & {
 export const PUBLIC_SEARCH_PAGE_SIZE = 20;
 export const PUBLIC_SEARCH_MAX_PAGE = 50;
 
+/**
+ * « 4x4 » et « 4×4 » (28/12/2026) : l'annonce écrit parfois le signe « × ».
+ * La base cherche avec LIKE, où « _ » veut dire « n'importe quel signe ».
+ */
+export function memeSigneFois(recherche: string): string {
+  return recherche.replace(/(\d)\s?[x×]\s?(\d)/gi, "$1_$2");
+}
+
 export async function fetchPublicJobsSearch(
   query: string,
   page = 1,
@@ -152,7 +160,7 @@ export async function fetchPublicJobsSearch(
 ): Promise<{ jobs: PublicJobSearchResult[]; total: number }> {
   const safePage = Math.min(Math.max(Math.floor(page) || 1, 1), PUBLIC_SEARCH_MAX_PAGE);
   const { data, error } = await supabase.rpc("jobradar_public_jobs_search", {
-    p_query: query.trim() || null,
+    p_query: memeSigneFois(query.trim()) || null,
     p_countries: countries,
     p_limit: limit,
     p_page: safePage,
@@ -296,7 +304,7 @@ async function loadPublicJobsInCountry(
   if (!countrySearchRpcMissing) {
     const safePage = Math.min(Math.max(Math.floor(page) || 1, 1), PUBLIC_SEARCH_MAX_PAGE);
     const { data, error } = await supabase.rpc("jobradar_public_jobs_search_pays", {
-      p_query: trimmed || null,
+      p_query: memeSigneFois(trimmed) || null,
       p_country: country.code,
       p_limit: limit,
       p_page: safePage,
