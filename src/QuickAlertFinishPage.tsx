@@ -5,6 +5,7 @@ import { useSession } from "./lib/useSession";
 import { sansEmail } from "./lib/compteNumero";
 import { afficherNumero } from "./lib/telephone";
 import { useLienWhatsApp } from "./lib/useLienWhatsApp";
+import SecoursWhatsApp from "./components/SecoursWhatsApp";
 import AjouterEmail from "./components/AjouterEmail";
 import {
   EMPTY_JOBRADAR_ONBOARDING,
@@ -169,6 +170,7 @@ export default function QuickAlertFinishPage() {
                   {whatsapp.error}
                 </p>
               )}
+              {whatsapp.message && <SecoursWhatsApp message={whatsapp.message} />}
               <p className="qaDone__fin">
                 Ton compte est au {afficherNumero(session?.user.phone)}. Erreur de chiffre ? Envoie quand même le message : ton vrai
                 numéro le remplace.

@@ -6,6 +6,8 @@ import { indicatifDe } from "./telephone";
 
 /** Numéro d'Ama sur WhatsApp (envois de Silqua Labs), tel que WhatsApp l'enregistre. */
 const AMA_WHATSAPP = "22595322239";
+/** Le même, comme on le compose : dix chiffres depuis 2021, WhatsApp garde l'ancienne écriture. */
+export const AMA_A_COMPOSER = "+225 05 95 32 22 39";
 
 export function sansEmail(user: User | null | undefined): boolean {
   return Boolean(user && !user.email && user.phone);

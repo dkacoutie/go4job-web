@@ -10,6 +10,7 @@ import { JobRadarBrand } from "./components/PublicHeader";
 import { GUIDE_AVATAR_URL, TRUST_LINE } from "./lib/jobradarVoice";
 import { composerNumero, garderPaysDuNumero, motDePasseAChanger, paysDuNumero } from "./lib/telephone";
 import { garderTelephoneDuProfil, LIEN_MOT_DE_PASSE_WHATSAPP } from "./lib/compteNumero";
+import { cibleWhatsApp } from "./lib/ouvrirWhatsApp";
 import { useNumeroOuvert } from "./lib/useNumeroOuvert";
 import ChampNumero from "./components/ChampNumero";
 import "./AuthPage.css";
@@ -599,7 +600,7 @@ export default function AuthPage() {
             {lienWhatsApp && (
               <div className="auth-info" role="status">
                 <p>WhatsApp s'ouvre avec un message déjà écrit pour Ama. Envoie-le depuis le numéro de ton compte : elle te répond avec un lien.</p>
-                <a className="btn wFull" href={LIEN_MOT_DE_PASSE_WHATSAPP} target="_blank" rel="noopener noreferrer">
+                <a className="btn wFull" href={LIEN_MOT_DE_PASSE_WHATSAPP} {...cibleWhatsApp()}>
                   Recevoir mon lien sur WhatsApp
                 </a>
               </div>

@@ -1,0 +1,4 @@
+.secoursWa { display: grid; gap: 8px; margin-top: 10px; font-size: 0.9rem; line-height: 1.45; }
+.secoursWa p { margin: 0; }
+.secoursWa__code { white-space: nowrap; user-select: all; }
+.secoursWa .btn { justify-self: center; }
