@@ -5,6 +5,9 @@ import { supabase } from "./lib/supabaseClient";
 import { sansEmail } from "./lib/compteNumero";
 import { afficherNumero } from "./lib/telephone";
 import { useNumeroOuvert } from "./lib/useNumeroOuvert";
+import { allerSurWhatsApp, reserverFenetre } from "./lib/ouvrirWhatsApp";
+import type { MessageAma } from "./lib/useLienWhatsApp";
+import SecoursWhatsApp from "./components/SecoursWhatsApp";
 import AjouterEmail from "./components/AjouterEmail";
 import { trackProfileCompleted } from "./lib/analytics";
 import { useSession } from "./lib/useSession";
@@ -142,6 +145,7 @@ export default function ProfilePage() {
   const [waState, setWaState] = useState<"none" | "linked" | "stopped">("none");
   const [waBusy, setWaBusy] = useState(false);
   const [waError, setWaError] = useState<string | null>(null);
+  const [waMessage, setWaMessage] = useState<MessageAma | null>(null);
   // Complétude du profil telle que chargée depuis la base, pour ne déclencher
   // profile_completed que sur une vraie transition incomplet -> complet, pas
   // à chaque enregistrement d'un profil déjà complet.
@@ -527,19 +531,17 @@ export default function ProfilePage() {
     if (waBusy) return;
     setWaBusy(true);
     setWaError(null);
-    // Fenêtre ouverte tout de suite : un navigateur mobile bloque celle qui s'ouvre après une attente.
-    const win = window.open("", "_blank");
+    const win = reserverFenetre();
     const { data, error } = await supabase.rpc("jobradar_whatsapp_link_start");
     setWaBusy(false);
-    const link = data as { number?: string; text?: string } | null;
+    const link = data as Partial<MessageAma> | null;
     if (error || !link?.number || !link?.text) {
       win?.close();
       setWaError("WhatsApp ne s'ouvre pas. Réessaie dans une minute.");
       return;
     }
-    const url = `https://wa.me/${link.number}?text=${encodeURIComponent(link.text)}`;
-    if (win) win.location.href = url;
-    else window.location.href = url;
+    setWaMessage({ number: link.number, text: link.text, code: link.code ?? link.text });
+    allerSurWhatsApp(win, link.number, link.text);
     pushToast({
       kind: "info",
       title: "WhatsApp ouvert",
@@ -910,6 +912,7 @@ export default function ProfilePage() {
                 )}
 
                 {waError && <div className="profile-msg profile-msgErr">{waError}</div>}
+                {waMessage && <SecoursWhatsApp message={waMessage} />}
               </div>
 
               <div className="profile-section">

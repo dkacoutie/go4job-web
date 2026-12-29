@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { useSession } from "../lib/useSession";
 import { sansEmail } from "../lib/compteNumero";
 import { useLienWhatsApp } from "../lib/useLienWhatsApp";
 import { useNumeroOuvert } from "../lib/useNumeroOuvert";
 import { useToast } from "./useToast";
+import AjouterEmail from "./AjouterEmail";
+import SecoursWhatsApp from "./SecoursWhatsApp";
 import "./WhatsAppAlertsOptIn.css";
 
 /**
@@ -23,7 +26,8 @@ export default function WhatsAppAlertsOptIn({
   const { session } = useSession();
   const seul = sansEmail(session?.user);
   const numeroOuvert = useNumeroOuvert();
-  const { etat, busy, error, ouvrir } = useLienWhatsApp(userId);
+  const { etat, busy, error, message, ouvrir } = useLienWhatsApp(userId);
+  const [parEmail, setParEmail] = useState(false);
 
   async function start() {
     if (busy || !(await ouvrir())) return;
@@ -34,7 +38,24 @@ export default function WhatsAppAlertsOptIn({
     });
   }
 
-  if (!userId || etat === "loading" || etat === "closed") return null;
+  if (!userId || etat === "loading") return null;
+
+  // Compte sans e-mail ni WhatsApp : rien ne lui parvient, la page le dit et propose les deux moyens.
+  if (seul && etat !== "linked" && (parEmail || etat === "closed")) {
+    return (
+      <div className="waOptIn waOptIn--colonne">
+        <div className="waOptIn__title">Tu ne reçois pas encore tes offres</div>
+        <div className="waOptIn__text">Ajoute ton adresse : Ama t’envoie les nouvelles offres le matin.</div>
+        <AjouterEmail bouton="Recevoir mes offres par e-mail" />
+        {etat !== "closed" && (
+          <button className="waOptIn__autre" type="button" onClick={() => setParEmail(false)}>
+            Utiliser WhatsApp
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (etat === "closed") return null;
 
   if (etat === "linked") {
     if (rappel) return null;
@@ -55,16 +76,22 @@ export default function WhatsAppAlertsOptIn({
   return (
     <div className={`waOptIn${compact ? " waOptIn--compact" : ""}`}>
       <div>
-        <div className="waOptIn__title">{seul ? "Reçois tes offres sur WhatsApp" : "Recevoir aussi mes offres sur WhatsApp"}</div>
+        <div className="waOptIn__title">{seul ? "Tu ne reçois pas encore tes offres" : "Recevoir aussi mes offres sur WhatsApp"}</div>
         <div className="waOptIn__text">
           Gratuit. WhatsApp s’ouvre avec un message déjà écrit pour Ama : envoie-le, et elle te répond tout de suite. Une
           fois par jour au plus, entre 7 h et 20 h. Réponds STOP pour arrêter.
           {!seul && numeroOuvert && " Ce numéro te servira aussi à te connecter."}
         </div>
         {error && <div className="waOptIn__err">{error}</div>}
+        {message && <SecoursWhatsApp message={message} />}
+        {seul && (
+          <button className="waOptIn__autre" type="button" onClick={() => setParEmail(true)}>
+            Je préfère l’e-mail
+          </button>
+        )}
       </div>
       <button className="btn btnPrimary waOptIn__btn" type="button" onClick={start} disabled={busy}>
-        {busy ? "Ouverture…" : seul ? "Recevoir mes offres" : etat === "stopped" ? "Reprendre sur WhatsApp" : "Activer WhatsApp"}
+        {busy ? "Ouverture…" : seul ? "Recevoir sur WhatsApp" : etat === "stopped" ? "Reprendre sur WhatsApp" : "Activer WhatsApp"}
       </button>
     </div>
   );

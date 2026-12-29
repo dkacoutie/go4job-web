@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabaseClient";
+import { allerSurWhatsApp, reserverFenetre } from "./ouvrirWhatsApp";
 
 export type EtatWhatsApp = "loading" | "none" | "linked" | "stopped" | "closed";
+export type MessageAma = { number: string; text: string; code: string };
+
+// Le code vaut 30 minutes : un deuxième appui garde le même, sinon le message déjà ouvert dans WhatsApp ne vaudrait plus rien.
+const GARDE_MS = 20 * 60 * 1000;
 
 /**
  * Liaison WhatsApp d'un compte : le candidat écrit le premier à Ama (message déjà écrit, avec un code). C'est son
@@ -12,6 +17,8 @@ export function useLienWhatsApp(userId: string | null) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ouvert, setOuvert] = useState(false);
+  const [message, setMessage] = useState<MessageAma | null>(null);
+  const garde = useRef<{ lien: MessageAma; at: number } | null>(null);
 
   const relire = useCallback(async () => {
     if (!userId) return;
@@ -48,25 +55,30 @@ export function useLienWhatsApp(userId: string | null) {
   }, [ouvert, etat, relire]);
 
   const ouvrir = useCallback(async (): Promise<boolean> => {
-    setBusy(true);
     setError(null);
-    // Fenêtre ouverte tout de suite : un navigateur mobile bloque celle qui s'ouvre après une attente.
-    const win = window.open("", "_blank");
+    const deja = garde.current;
+    if (deja && Date.now() - deja.at < GARDE_MS) {
+      allerSurWhatsApp(reserverFenetre(), deja.lien.number, deja.lien.text);
+      return true;
+    }
+    setBusy(true);
+    const win = reserverFenetre();
     const { data, error: rpcError } = await supabase.rpc("jobradar_whatsapp_link_start");
     setBusy(false);
-    const link = data as { number?: string; text?: string } | null;
+    const link = data as Partial<MessageAma> | null;
     if (rpcError || !link?.number || !link?.text) {
       win?.close();
       if (rpcError?.message?.includes("pas encore ouvert")) setEtat("closed");
       else setError("WhatsApp ne s'ouvre pas. Réessaie dans une minute.");
       return false;
     }
+    const lien = { number: link.number, text: link.text, code: link.code ?? link.text };
+    garde.current = { lien, at: Date.now() };
+    setMessage(lien);
     setOuvert(true);
-    const url = `https://wa.me/${link.number}?text=${encodeURIComponent(link.text)}`;
-    if (win) win.location.href = url;
-    else window.location.href = url;
+    allerSurWhatsApp(win, lien.number, lien.text);
     return true;
   }, []);
 
-  return { etat, busy, error, ouvert, ouvrir };
+  return { etat, busy, error, ouvert, message, ouvrir };
 }

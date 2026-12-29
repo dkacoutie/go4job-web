@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { LIEN_MOT_DE_PASSE_WHATSAPP } from "./lib/compteNumero";
+import { cibleWhatsApp } from "./lib/ouvrirWhatsApp";
 import { motDePasseAChanger } from "./lib/telephone";
 import { JobRadarBrand } from "./components/PublicHeader";
 import "./AuthPage.css";
@@ -82,7 +83,7 @@ export default function NouveauMotDePassePage() {
             <>
               <h1 className="mdp-titre">Ce lien ne marche plus</h1>
               <p className="sub">Il sert une seule fois, pendant 15 minutes. Demande un nouveau lien à Ama : le message est déjà écrit.</p>
-              <a className="btn btnPrimary btnWide" href={LIEN_MOT_DE_PASSE_WHATSAPP} target="_blank" rel="noopener noreferrer">
+              <a className="btn btnPrimary btnWide" href={LIEN_MOT_DE_PASSE_WHATSAPP} {...cibleWhatsApp()}>
                 Recevoir un nouveau lien
               </a>
             </>
