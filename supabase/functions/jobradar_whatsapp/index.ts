@@ -572,6 +572,11 @@ async function confirmerNumero(db: SupabaseClient, userId: string, phone: string
     if (error) console.warn("numéro de connexion non ajouté:", error.code ?? error.status);
     confirme = !error;
   }
+  // Preuve gardée : sans elle, un numéro tapé par quelqu'un d'autre ne donne aucun droit sur le compte.
+  if (confirme) {
+    const { error } = await db.rpc("jobradar_compte_numero_rpc", { p_action: "prouver", p_valeur: `${userId} ${phone}` });
+    if (error) throw new Error(`prouver: ${error.code}`);
+  }
   return !email && confirme;
 }
 
