@@ -327,7 +327,7 @@ export default function ApplicationsPage() {
             <div>
               <h1>Mes candidatures</h1>
               <p>
-                JobRadar n'envoie rien à ta place. Postule sur l'offre, puis touche « Je l'ai envoyée ».
+                JobRadar n'envoie rien à ta place. Touche « Postuler », envoie ta candidature, puis touche « J'ai postulé ».
                 <span className="app-pill">{counts.all} au total</span>
               </p>
             </div>
@@ -402,6 +402,7 @@ export default function ApplicationsPage() {
               const job = r.jobs;
               const isUpdating = updatingId === r.id;
               const applyLink = getApplyLink(job);
+              const aPostuler = statusBucket(r.status) === "queued";
 
               return (
                 <div className="app-card" key={r.id}>
@@ -429,8 +430,11 @@ export default function ApplicationsPage() {
 
                   <div className="app-actions">
                     {r.offre_disponible ? (
-                      <button className="btn btnPrimary" onClick={() => navigate(`/jobradar/jobs/${r.job_id}`)}>
-                        Voir l’offre →
+                      <button
+                        className="btn btnPrimary"
+                        onClick={() => navigate(`/jobradar/jobs/${r.job_id}${aPostuler && applyLink ? "#postuler" : ""}`)}
+                      >
+                        {aPostuler && applyLink ? "Postuler →" : "Voir l’offre →"}
                       </button>
                     ) : (
                       <button className="btn btnGhost" onClick={() => navigate(similarLink(job?.title))}>
@@ -450,15 +454,6 @@ export default function ApplicationsPage() {
                         </button>
                       ) : (
                         <>
-                          <button
-                            className="btn btnGhost"
-                            disabled={isUpdating || !applyLink}
-                            onClick={() => navigate(`/jobradar/jobs/${r.job_id}#postuler`)}
-                            title={!applyLink ? "Pas de lien pour postuler" : "Voir comment postuler"}
-                          >
-                            Comment postuler
-                          </button>
-
                           {r.status === "submitted" ? (
                             <button
                               className="btn btnGhost"
@@ -466,7 +461,7 @@ export default function ApplicationsPage() {
                               onClick={() => setStatus(r.id, r.job_id, "queued")}
                               title="Remettre cette offre dans À postuler"
                             >
-                              Pas encore envoyée
+                              Je n'ai pas encore postulé
                             </button>
                           ) : (
                             <button
@@ -475,7 +470,7 @@ export default function ApplicationsPage() {
                               onClick={() => setStatus(r.id, r.job_id, "submitted")}
                               title="Confirmer que tu as envoyé ta candidature"
                             >
-                              Je l'ai envoyée
+                              J'ai postulé
                             </button>
                           )}
 
@@ -485,7 +480,7 @@ export default function ApplicationsPage() {
                             onClick={() => setStatus(r.id, r.job_id, "retired")}
                             title="Retirer de ta liste (sans supprimer)"
                           >
-                            Retirer
+                            Enlever de ma liste
                           </button>
                         </>
                       )}
