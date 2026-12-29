@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { cleanJobTitle } from "./lib/publicJobFormat";
+import { codeDuPays } from "./lib/telephone";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
@@ -127,9 +128,9 @@ function statusLabel(s: ApplicationStatus) {
   switch (s) {
     case "saved":
     case "queued":
-      return "À postuler";
     case "in_progress":
-      return "En préparation";
+    case "failed":
+      return "Pas encore envoyée";
     case "submitted":
     case "sent":
       return "Envoyée par toi";
@@ -138,8 +139,6 @@ function statusLabel(s: ApplicationStatus) {
       return "Retirée";
     case "expired":
       return "Expirée";
-    case "failed":
-      return "Échouée";
     default:
       return s;
   }
@@ -384,6 +383,9 @@ export default function JobDetailsPage() {
     return safeExternalUrl(job.apply_url) ?? safeExternalUrl(job.source_url);
   }, [job]);
 
+  // Toujours visible, même quand le bouton écrit directement au recruteur.
+  const annonceOrigine = safeExternalUrl(job?.source_url) ?? applyLink;
+
   const similarLink = useMemo(() => {
     if (!similarQuery) return "/jobradar/feed";
     return `/jobradar/feed?q=${encodeURIComponent(similarQuery)}`;
@@ -438,7 +440,10 @@ export default function JobDetailsPage() {
     };
   }, [job]);
 
-  const directApply = useMemo(() => findDirectApply(desc.html || desc.formattedFromText), [desc]);
+  const directApply = useMemo(
+    () => findDirectApply(desc.html || desc.formattedFromText, codeDuPays(job?.country)),
+    [desc, job],
+  );
   const titreCourt = useMemo(() => cleanJobTitle(job?.title, job?.company_name).title, [job]);
   // Consignes du recruteur près du bouton, et e-mail prêt à partir (même bloc que la fiche publique).
   const guide = useMemo(
@@ -838,7 +843,19 @@ export default function JobDetailsPage() {
             {directApply?.kind !== "whatsapp" && !sansTexte && (
               <WhatsAppChannelButton place="offre_connecte" variant="lien" className="jd-waChannel" />
             )}
-            {source && <p className="jd-source">Source : {source}</p>}
+            {source && (
+              <p className="jd-source">
+                Source : {source}
+                {directApply && !fermee && annonceOrigine && (
+                  <>
+                    {" · "}
+                    <a href={annonceOrigine} target="_blank" rel="noopener noreferrer">
+                      Voir l'annonce d'origine
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
             {applyLink && (
               <StickyApply
                 depassee={fermee}

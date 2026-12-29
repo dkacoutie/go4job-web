@@ -35,6 +35,27 @@ export function indicatifDe(code: string): string {
   return DIAL.get(code) ?? "";
 }
 
+const lettres = (v: string) => v.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase();
+let codes: Map<string, string> | null = null;
+
+/** Code du pays écrit par une source : « CI », « Côte d'Ivoire », « Senegal », « Perú ». Vide si inconnu ou s'il y en a plusieurs. */
+export function codeDuPays(nom: string | null | undefined): string {
+  const v = (nom ?? "").trim();
+  if (DIAL.has(v.toUpperCase())) return v.toUpperCase();
+  if (!codes) {
+    codes = new Map();
+    for (const langue of ["fr", "en", "es", "pt"]) {
+      try {
+        const noms = new Intl.DisplayNames([langue], { type: "region" });
+        for (const code of DIAL.keys()) codes.set(lettres(noms.of(code) ?? code), code);
+      } catch {
+        // vieux navigateur : seuls les codes à deux lettres sont reconnus
+      }
+    }
+  }
+  return codes.get(lettres(v)) ?? "";
+}
+
 const FUSEAUX: Record<string, string> = {
   "Africa/Abidjan": "CI", "Africa/Dakar": "SN", "Africa/Ouagadougou": "BF", "Africa/Bamako": "ML", "Africa/Porto-Novo": "BJ",
   "Africa/Lome": "TG", "Africa/Accra": "GH", "Africa/Lagos": "NG", "Africa/Douala": "CM", "Africa/Conakry": "GN",

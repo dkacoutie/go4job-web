@@ -9,6 +9,7 @@ import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
 import OffresProches, { BandeauFermee, DernieresOffres } from "./components/apply/OffreFermee";
 import { countryFromLabel } from "./lib/publicCountries";
+import { codeDuPays } from "./lib/telephone";
 import ApresPostuler from "./components/apply/ApresPostuler";
 import { useApresPostuler } from "./components/apply/useApresPostuler";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
@@ -174,7 +175,7 @@ export default function PublicJobDetailPage() {
   }, [job]);
   const descriptionHtml = formatted.html;
   const directApply = useMemo(() => {
-    const dansAnnonce = findDirectApply(descriptionHtml);
+    const dansAnnonce = findDirectApply(descriptionHtml, codeDuPays(job?.country));
     if (dansAnnonce) return dansAnnonce;
     const lien = job?.apply_url ?? "";
     return /^mailto:/i.test(lien) ? findDirectApply(`<a href="${lien.replace(/"/g, "%22")}">Postuler</a>`) : null;
@@ -515,7 +516,19 @@ export default function PublicJobDetailPage() {
       )}
       </div>
 
-      {source && <p className="jobDetail__source">Source : {source}</p>}
+      {source && (
+        <p className="jobDetail__source">
+          Source : {source}
+          {directApply && !fermee && readMoreHref && (
+            <>
+              {" · "}
+              <a href={readMoreHref} target="_blank" rel="noopener noreferrer nofollow">
+                Voir l'annonce d'origine
+              </a>
+            </>
+          )}
+        </p>
+      )}
 
       {applyHref && (
         <StickyApply

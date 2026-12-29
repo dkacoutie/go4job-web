@@ -120,25 +120,11 @@ function norm(s: string) {
   return (s ?? "").toLowerCase().trim();
 }
 
+// « Envoyée » seulement quand la personne l'a dit elle-même : un candidat croyait
+// sa candidature partie alors qu'il n'avait fait que garder l'offre (28/12/2026).
 function statusLabel(s: ApplicationStatus) {
-  switch (s) {
-    case "saved":
-      return "À postuler";
-    case "queued":
-      return "À postuler";
-    case "in_progress":
-      return "En cours";
-    case "submitted":
-      return "Envoyée";
-    case "retired":
-      return "Retirée";
-    case "withdrawn":
-      return "Retirée";
-    case "failed":
-      return "Échec";
-    default:
-      return s;
-  }
+  const bucket = statusBucket(s);
+  return bucket === "submitted" ? "Envoyée par toi" : bucket === "retired" ? "Retirée" : "Pas encore envoyée";
 }
 
 function statusClass(s: ApplicationStatus) {
@@ -341,7 +327,7 @@ export default function ApplicationsPage() {
             <div>
               <h1>Mes candidatures</h1>
               <p>
-                Les offres que tu gardes et les candidatures que tu as envoyées.
+                JobRadar n'envoie rien à ta place. Postule sur l'offre, puis touche « Je l'ai envoyée ».
                 <span className="app-pill">{counts.all} au total</span>
               </p>
             </div>
@@ -473,14 +459,25 @@ export default function ApplicationsPage() {
                             Comment postuler
                           </button>
 
-                          <button
-                            className="btn btnGhost"
-                            disabled={isUpdating || r.status === "submitted"}
-                            onClick={() => setStatus(r.id, r.job_id, "submitted")}
-                            title="Confirmer que tu as envoyé ta candidature"
-                          >
-                            Déjà envoyée
-                          </button>
+                          {r.status === "submitted" ? (
+                            <button
+                              className="btn btnGhost"
+                              disabled={isUpdating}
+                              onClick={() => setStatus(r.id, r.job_id, "queued")}
+                              title="Remettre cette offre dans À postuler"
+                            >
+                              Pas encore envoyée
+                            </button>
+                          ) : (
+                            <button
+                              className="btn btnGhost"
+                              disabled={isUpdating}
+                              onClick={() => setStatus(r.id, r.job_id, "submitted")}
+                              title="Confirmer que tu as envoyé ta candidature"
+                            >
+                              Je l'ai envoyée
+                            </button>
+                          )}
 
                           <button
                             className="btn btnGhost"
