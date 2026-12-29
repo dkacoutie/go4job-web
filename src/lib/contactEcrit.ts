@@ -57,8 +57,8 @@ export function contactEcrit(texte: string, pays: string): ContactEcrit | null {
     const numero = composerNumero(pays, m[0]);
     // Pays inconnu ou numéro mal écrit : aucun indicatif deviné, le numéro reste lisible dans l'annonce.
     if (!numero) continue;
-    if (/whats\s?app[^\n]{0,40}$/i.test(avant) || /^\W{0,3}whats\s?app/i.test(apres)) whatsapp.add(numero);
-    else if (/(?:appel|t[ée]l[ée]phon|\bt[ée]l\b|\bcall\b|\bphone\b)[^\n]{0,40}$/i.test(avant)) appels.add(numero);
+    if (/whats\s?app[\s\S]{0,40}$/i.test(avant) || /^\W{0,3}whats\s?app/i.test(apres)) whatsapp.add(numero);
+    else if (/(?:appel|t[ée]l[ée]phon|\bt[ée]l\b|\bcall\b|\bphone\b)[\s\S]{0,40}$/i.test(avant)) appels.add(numero);
   }
   if (whatsapp.size === 1) return { kind: "whatsapp", href: `https://wa.me/${[...whatsapp][0].slice(1)}` };
   if (whatsapp.size === 0 && appels.size === 1) return { kind: "phone", href: `tel:${[...appels][0]}` };
