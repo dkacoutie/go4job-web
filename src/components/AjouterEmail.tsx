@@ -3,7 +3,7 @@ import { ajouterEmail, TEXTE_AJOUT_EMAIL } from "../lib/compteNumero";
 import "./ChampNumero.css";
 
 /** Champ « adresse e-mail » d'un compte ouvert avec un numéro. */
-export default function AjouterEmail({ bouton }: { bouton: string }) {
+export default function AjouterEmail({ bouton, retour }: { bouton: string; retour?: string }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [envoye, setEnvoye] = useState<string | null>(null);
@@ -14,7 +14,7 @@ export default function AjouterEmail({ bouton }: { bouton: string }) {
     if (busy) return;
     setBusy(true);
     setErreur(null);
-    const r = await ajouterEmail(email);
+    const r = await ajouterEmail(email, retour);
     setBusy(false);
     if (r === "ok") setEnvoye(email.trim().toLowerCase());
     else setErreur(TEXTE_AJOUT_EMAIL[r]);

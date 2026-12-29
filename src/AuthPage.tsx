@@ -121,7 +121,7 @@ export default function AuthPage() {
   // Nouveau visiteur : le numéro d'abord. Connexion : ce qui a servi la dernière fois, sinon l'adresse e-mail.
   const [moyen, setMoyen] = useState<Moyen>(() => (quickSignup ? "numero" : moyenGarde() ?? "email"));
   const numeroOuvert = useNumeroOuvert();
-  const parNumero = moyen === "numero" && numeroOuvert !== false;
+  const parNumero = moyen === "numero" && numeroOuvert === true;
   const [lienWhatsApp, setLienWhatsApp] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

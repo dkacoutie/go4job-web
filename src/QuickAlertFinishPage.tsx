@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { useSession } from "./lib/useSession";
 import { sansEmail } from "./lib/compteNumero";
+import { afficherNumero } from "./lib/telephone";
 import { useLienWhatsApp } from "./lib/useLienWhatsApp";
 import AjouterEmail from "./components/AjouterEmail";
 import {
@@ -168,6 +169,10 @@ export default function QuickAlertFinishPage() {
                   {whatsapp.error}
                 </p>
               )}
+              <p className="qaDone__fin">
+                Ton compte est au {afficherNumero(session?.user.phone)}. Erreur de chiffre ? Envoie quand même le message : ton vrai
+                numéro le remplace.
+              </p>
               <p className="qaDone__fin">Gratuit, une fois par jour au plus. Réponds STOP pour arrêter.</p>
             </>
           )}

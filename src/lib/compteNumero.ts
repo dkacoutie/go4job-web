@@ -35,10 +35,10 @@ export type AjoutEmail = "ok" | "adresse" | "deja_prise" | "attendre" | "panne";
  * Adresse e-mail ajoutée à un compte ouvert avec un numéro. Elle ne compte qu'une fois le lien reçu touché : personne ne
  * prend l'adresse d'un autre, et une faute de frappe ne coupe pas l'accès. Ensuite, les offres du matin partent par e-mail.
  */
-export async function ajouterEmail(saisie: string): Promise<AjoutEmail> {
+export async function ajouterEmail(saisie: string, retour = "/jobradar/feed"): Promise<AjoutEmail> {
   const email = saisie.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return "adresse";
-  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/jobradar/feed` });
+  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}${retour}` });
   if (error) {
     if (error.code === "email_exists") return "deja_prise";
     if (error.status === 429) return "attendre";
@@ -51,6 +51,6 @@ export async function ajouterEmail(saisie: string): Promise<AjoutEmail> {
 export const TEXTE_AJOUT_EMAIL: Record<Exclude<AjoutEmail, "ok">, string> = {
   adresse: "Il manque quelque chose dans cette adresse. Vérifie-la.",
   deja_prise: "Cette adresse a déjà un compte JobRadar. Déconnecte-toi, puis connecte-toi avec elle.",
-  attendre: "Un e-mail vient déjà de partir. Attends une minute avant de réessayer.",
+  attendre: "Je ne peux pas envoyer d'e-mail tout de suite. Réessaie dans une heure.",
   panne: "Ça n'a pas marché cette fois. Réessaie dans une minute.",
 };
