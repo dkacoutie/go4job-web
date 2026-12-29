@@ -168,6 +168,29 @@ function normalizeSearchParams(input: Record<string, unknown> | null | undefined
   return normalized;
 }
 
+/**
+ * Panne du service France Travail (29/12/2026) : identification refusée, adresse
+ * interne disparue de leur passerelle (404), trop d'appels, erreur serveur ou
+ * réseau. Le département demandé n'y est pour rien : l'appelant garde le même
+ * segment et le même curseur, et la collecte reprend seule où elle en était.
+ */
+export class FranceTravailServiceDownError extends Error {}
+
+export function isServiceDownStatus(status: number) {
+  return status === 401 || status === 403 || status === 404 || status === 408 ||
+    status === 429 || status >= 500;
+}
+
+async function fetchOrServiceDown(label: string, url: string, init: RequestInit) {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    throw new FranceTravailServiceDownError(
+      `${label}: network ${err instanceof Error ? err.message : String(err)}`.slice(0, 300),
+    );
+  }
+}
+
 async function fetchAccessToken(
   tokenUrl: string,
   clientId: string,
@@ -185,7 +208,7 @@ async function fetchAccessToken(
     body.set("scope", normalizedScope);
   }
 
-  const res = await fetch(tokenUrl, {
+  const res = await fetchOrServiceDown("france_travail_token_failed", tokenUrl, {
     method: "POST",
     headers: {
       accept: "application/json",
@@ -196,7 +219,9 @@ async function fetchAccessToken(
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`france_travail_token_failed: ${res.status} ${text}`);
+    throw new FranceTravailServiceDownError(
+      `france_travail_token_failed: ${res.status} ${text.slice(0, 300)}`,
+    );
   }
 
   const payload = await res.json() as Record<string, unknown>;
@@ -295,7 +320,7 @@ function mapFranceTravailItem(input: unknown): FranceTravailApiItem | null {
  * la collecte restait bloquee sur le meme departement (aout, puis 23 dec.).
  */
 async function fetchSearchPage(url: string, accessToken: string, offset: number) {
-  const res = await fetch(url, {
+  const res = await fetchOrServiceDown("france_travail_fetch_failed", url, {
     headers: {
       accept: "application/json",
       authorization: `Bearer ${accessToken}`,
@@ -311,7 +336,10 @@ async function fetchSearchPage(url: string, accessToken: string, offset: number)
     if ((res.status === 400 || res.status === 416) && offset > 0) {
       return { payload: [] as unknown, contentRange, endReason: `range_refused_${res.status}` };
     }
-    throw new Error(`france_travail_fetch_failed: ${res.status} ${text.slice(0, 300)}`);
+    const message = `france_travail_fetch_failed: ${res.status} ${text.slice(0, 300)}`;
+    throw isServiceDownStatus(res.status)
+      ? new FranceTravailServiceDownError(message)
+      : new Error(message);
   }
 
   const text = await res.text();

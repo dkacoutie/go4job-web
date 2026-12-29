@@ -8,7 +8,10 @@ import { completerAnnoncesEmploiCi } from "./sources/emploi_ci_detail.ts";
 import { fetchEmploiCiPortalItems } from "./sources/emploi_ci_portal.ts";
 import { fetchEmploiMaPortalItems } from "./sources/emploi_ma_portal.ts";
 import { fetchEmploiSenegalPortalItems } from "./sources/emploisenegal_portal.ts";
-import { fetchFranceTravailItems } from "./sources/france_travail_api.ts";
+import {
+  fetchFranceTravailItems,
+  FranceTravailServiceDownError,
+} from "./sources/france_travail_api.ts";
 import { fetchHimalayasItems } from "./sources/himalayas_api.ts";
 import { fetchRssFeedItems } from "./sources/rss_generic.ts";
 import { fetchReliefWebJobs } from "./sources/reliefweb_api.ts";
@@ -4653,6 +4656,9 @@ Deno.serve(async (req) => {
         // France Travail sur un segment ne doit jamais bloquer la collecte. On
         // note l'erreur, on remet le curseur de ce segment a zero et on passe au
         // segment suivant pour la prochaine execution.
+        // Exception (29/12/2026) : quand c'est leur service qui est en panne, le
+        // curseur du segment est garde, et la lecture reprend seule ou elle en etait.
+        const serviceDown = ftErr instanceof FranceTravailServiceDownError;
         const message = ftErr instanceof Error ? ftErr.message : String(ftErr);
         const failedAt = new Date().toISOString();
         const consecutive = (toPositiveInt(runtimeState.consecutive_errors) ?? 0) + 1;
@@ -4664,11 +4670,19 @@ Deno.serve(async (req) => {
           fetched_count: 0,
           inserted_count: 0,
           updated_count: 0,
-          meta: { ...franceTravailMetaBase, skipped_after_error: true, consecutive_errors: consecutive },
+          meta: { ...franceTravailMetaBase, skipped_after_error: true, service_down: serviceDown, consecutive_errors: consecutive },
         });
         if (!dry_run) {
           await patchJobSourceMetadata(supabaseUrl, serviceKey, jobSource.id, {
             last_checked_at: failedAt,
+            // Trois refus de suite : la source n'est plus notee « saine ».
+            ...(consecutive >= 3
+              ? {
+                health_status: "broken",
+                health_status_reason: serviceDown ? "service_down" : "recent_failures",
+                health_checked_at: failedAt,
+              }
+              : {}),
             ingest_config: {
               ...ingestConfig,
               current_segment_index: nextSegmentIndex,
@@ -4685,7 +4699,7 @@ Deno.serve(async (req) => {
                 consecutive_errors: consecutive,
                 segment_offsets: {
                   ...franceTravailSegmentOffsets,
-                  [segmentKey ?? "default"]: 0,
+                  [segmentKey ?? "default"]: serviceDown ? franceTravailStartOffset : 0,
                 },
               },
             },
@@ -4693,7 +4707,9 @@ Deno.serve(async (req) => {
         }
         return json({
           ok: false,
-          error: "france_travail_fetch_failed_segment_skipped",
+          error: serviceDown
+            ? "france_travail_service_down"
+            : "france_travail_fetch_failed_segment_skipped",
           message: message.slice(0, 300),
           segment_key: segmentKey,
           next_segment_key: nextSegmentKey,
@@ -4882,6 +4898,9 @@ Deno.serve(async (req) => {
         last_checked_at: finishedAt,
         last_ingested_at: finishedAt,
         last_success_at: finishedAt,
+        health_status: "healthy",
+        health_status_reason: "recent_window_ok",
+        health_checked_at: finishedAt,
         ingest_config: {
           ...ingestConfig,
           current_segment_index: nextSegmentIndex,
