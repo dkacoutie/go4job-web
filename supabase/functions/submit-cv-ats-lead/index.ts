@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 
 type SubmitLeadBody = {
   first_name?: string | null;
@@ -264,9 +265,9 @@ serve(async (req) => {
 
   const guideUrl = cleanSecret(Deno.env.get("CV_ATS_GUIDE_URL"));
   const resendKey = cleanSecret(Deno.env.get("RESEND_API_KEY"));
-  const from = cleanSecret(Deno.env.get("MARKETING_FROM_EMAIL")) ||
+  const from = expediteurJobRadar(cleanSecret(Deno.env.get("MARKETING_FROM_EMAIL")) ||
     cleanSecret(Deno.env.get("RESEND_FROM_EMAIL")) ||
-    cleanSecret(Deno.env.get("RESEND_FROM"));
+    cleanSecret(Deno.env.get("RESEND_FROM")));
   const replyTo = cleanSecret(Deno.env.get("MARKETING_REPLY_TO_EMAIL")) ||
     cleanSecret(Deno.env.get("RESEND_REPLY_TO"));
 

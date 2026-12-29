@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 type ContactPayload = {
@@ -177,7 +178,7 @@ serve(async (req) => {
   const rowId = insertRow?.id ?? null;
   const supportEmail = cleanSecret(Deno.env.get("CONTACT_EMAIL")) || "contact@go4jobapp.com";
   const resendKey = cleanSecret(Deno.env.get("RESEND_API_KEY"));
-  const from = cleanSecret(Deno.env.get("RESEND_FROM"));
+  const from = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   const replyTo = email;
   let emailSent = false;
 

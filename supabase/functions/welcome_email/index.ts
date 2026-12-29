@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 // E-mail de bienvenue JobRadar.
@@ -193,7 +194,7 @@ async function envoyerUn(
   }
 
   const resendKey = cleanSecret(Deno.env.get("RESEND_API_KEY"));
-  const from = cleanSecret(Deno.env.get("RESEND_FROM"));
+  const from = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   const replyTo = cleanSecret(Deno.env.get("RESEND_REPLY_TO"));
   if (!resendKey || !from) {
     await maj({ status: "requested", error: "missing_resend_config" });
@@ -275,16 +276,32 @@ Deno.serve(async (req) => {
 
   if (body.action === "lot") {
     const limite = Math.min(Math.max(Number(body.limite) || 10, 1), 25);
-    const { data: lignes, error } = await admin
+    // Les nouveaux inscrits (14 derniers jours) passent d'abord, l'ancien stock ensuite.
+    const depuis = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
+    const { data: recents, error } = await admin
       .from("user_welcome_emails")
       .select("user_id")
       .eq("status", "requested")
+      .gte("created_at", depuis)
       .order("created_at", { ascending: true })
       .limit(limite);
     if (error) return json(500, { ok: false, error: "lecture_impossible" });
 
+    let lignes: Array<{ user_id: string }> = recents ?? [];
+    if (lignes.length < limite) {
+      const { data: anciens, error: e2 } = await admin
+        .from("user_welcome_emails")
+        .select("user_id")
+        .eq("status", "requested")
+        .lt("created_at", depuis)
+        .order("created_at", { ascending: true })
+        .limit(limite - lignes.length);
+      if (e2) return json(500, { ok: false, error: "lecture_impossible" });
+      lignes = lignes.concat(anciens ?? []);
+    }
+
     const bilan: Record<string, number> = { sent: 0, failed: 0, skipped: 0, deja_traite: 0 };
-    for (const l of lignes ?? []) {
+    for (const l of lignes) {
       const nom = await nomComplet(admin, l.user_id);
       const r = await envoyerUn(admin, l.user_id, nom);
       bilan[r.statut] = (bilan[r.statut] ?? 0) + 1;

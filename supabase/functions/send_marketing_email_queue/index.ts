@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 import {
   createClient,
   type SupabaseClient,
@@ -1006,7 +1007,7 @@ serve(async (req) => {
   }
 
   const resendKey = cleanSecret(Deno.env.get("RESEND_API_KEY"));
-  const resendFrom = cleanSecret(Deno.env.get("RESEND_FROM"));
+  const resendFrom = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   const resendReplyTo = cleanSecret(Deno.env.get("MARKETING_REPLY_TO_EMAIL")) ||
     cleanSecret(Deno.env.get("RESEND_REPLY_TO"));
 

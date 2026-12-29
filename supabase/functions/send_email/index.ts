@@ -1,4 +1,5 @@
 ﻿import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 
 type SendEmailBody = {
   to: string | string[];
@@ -94,7 +95,7 @@ serve(async (req) => {
   }
 
   const resendKey = cleanSecret(Deno.env.get("RESEND_API_KEY"));
-  const from = cleanSecret(Deno.env.get("RESEND_FROM"));
+  const from = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   const replyTo = (body.replyTo || "").trim() || cleanSecret(Deno.env.get("RESEND_REPLY_TO"));
 
   if (!resendKey || !from) return json(500, { ok: false, error: "missing_resend_config" });

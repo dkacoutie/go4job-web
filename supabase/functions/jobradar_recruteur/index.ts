@@ -22,6 +22,7 @@
 // envoyé dans le corps (champ token). On ne garde que son empreinte.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { geminiJson, IA_MODEL as MODEL } from "../_shared/jobradarIa.ts";
 
@@ -116,7 +117,7 @@ async function settings(admin: SupabaseClient) {
 
 async function sendCodeEmail(to: string, code: string): Promise<boolean> {
   const key = clean(Deno.env.get("RESEND_API_KEY"), 300);
-  const from = clean(Deno.env.get("RESEND_FROM"), 300);
+  const from = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   if (!key || !from) return false;
   // Habillage JobRadar du 19/12/2026 (logo, bande aux 4 couleurs, violet #481c4b). Signé par l'équipe.
   const text =
@@ -159,7 +160,7 @@ async function sendCodeEmail(to: string, code: string): Promise<boolean> {
 // Habillage JobRadar (logo, bande aux 4 couleurs, violet #481c4b), signé par l'équipe.
 async function confirmerALaUne(admin: SupabaseClient, reference: string): Promise<void> {
   const key = clean(Deno.env.get("RESEND_API_KEY"), 300);
-  const from = clean(Deno.env.get("RESEND_FROM"), 300);
+  const from = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   if (!key || !from) return;
   // On réserve l'envoi avant d'envoyer, pour qu'un double appel n'envoie pas deux e-mails.
   const { data: u } = await admin

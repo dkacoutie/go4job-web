@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { expediteurJobRadar } from "../_shared/expediteur.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 type DigestBody = {
@@ -1035,7 +1036,7 @@ serve(async (req) => {
     : new Date().toISOString().slice(0, 10);
 
   const resendKey = clean(Deno.env.get("RESEND_API_KEY"));
-  const resendFrom = clean(Deno.env.get("RESEND_FROM"));
+  const resendFrom = expediteurJobRadar(Deno.env.get("RESEND_FROM"));
   const resendReplyTo = clean(Deno.env.get("RESEND_REPLY_TO"));
   const appBaseUrl = clean(Deno.env.get("APP_BASE_URL")) || "https://jobradar.go4jobapp.com/";
 

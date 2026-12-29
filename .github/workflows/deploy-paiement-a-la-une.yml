@@ -8,6 +8,7 @@ on:
     branches: [dev]
     paths:
       - 'supabase/functions/jobradar_recruteur/**'
+      - 'supabase/functions/_shared/expediteur.ts'
       - 'supabase/functions/paystack_webhook/**'
       - 'supabase/functions/_shared/paiementPaystack.ts'
   workflow_dispatch:
