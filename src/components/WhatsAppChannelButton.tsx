@@ -8,14 +8,34 @@ type Props = {
   /** Phrase courte affichee a cote du bouton. Rien = bouton seul. */
   text?: string;
   className?: string;
-  /** "card" : petite carte verticale (titre, phrase, bouton) pour une colonne latérale. */
-  variant?: "inline" | "card";
+  /** "card" : petite carte verticale (titre, phrase, bouton) pour une colonne latérale.
+   *  "lien" : une phrase sans bouton vert, pour les fiches d'offre. */
+  variant?: "inline" | "card" | "lien";
 };
 
 // Bouton "Suivre la chaine WhatsApp" de JobRadar. Ne s'affiche pas si la
 // chaine n'est pas configuree (WHATSAPP_CHANNEL_URL = null).
 export default function WhatsAppChannelButton({ place, text, className, variant = "inline" }: Props) {
   if (!WHATSAPP_CHANNEL_URL) return null;
+  // Fiche d'offre (28/12/2026) : un candidat à qui l'annonce disait « postule par
+  // WhatsApp » a touché le bouton vert et s'est retrouvé sur notre chaîne.
+  if (variant === "lien") {
+    return (
+      <p className={`waLien ${className ?? ""}`.trim()}>
+        D'autres offres passent sur{" "}
+        <a
+          href={WHATSAPP_CHANNEL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="whatsapp-channel-button"
+          onClick={() => trackJoinWhatsAppChannel({ place })}
+        >
+          la chaîne JobRadar
+        </a>
+        . On n'y postule pas.
+      </p>
+    );
+  }
   const link = (
     <a
       className="waChannelBtn"

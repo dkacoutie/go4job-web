@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import { contactEcrit } from "./contactEcrit";
 
 /**
  * Normalisation et rendu sécurisé des descriptions d'offres JobRadar.
@@ -592,9 +593,11 @@ const TEXTE_POSTULER = /^\W*(?:postuler|postulez|candidater|appeler pour postule
  * « Postuler par WhatsApp », « Postuler en ligne »…). Le bouton principal y mène
  * tout droit au lieu de renvoyer vers l'annonce d'origine, où il fallait chercher
  * le même bouton une seconde fois (26/12/2026, une candidate bloquée).
+ * Sans lien, on lit la consigne écrite (« Envoyez votre CV à… », contactEcrit.ts).
  * Une adresse citée ailleurs dans le texte (vie privée, accessibilité) est ignorée.
+ * `pays` : code du pays de l'offre, pour l'indicatif d'un numéro écrit sans lui.
  */
-export function findDirectApply(html: string): DirectApply | null {
+export function findDirectApply(html: string, pays = ""): DirectApply | null {
   if (!html) return null;
   const hrefs = new Set<string>();
   try {
@@ -603,6 +606,12 @@ export function findDirectApply(html: string): DirectApply | null {
       const href = (a.getAttribute("href") ?? "").trim().replace(/^\/\//, "https://");
       if (TEXTE_POSTULER.test(a.textContent ?? "")) hrefs.add(href);
     });
+    if (hrefs.size === 0) {
+      doc.body.querySelectorAll("br").forEach((el) => el.replaceWith("\n"));
+      doc.body.querySelectorAll("p, li, div, h1, h2, h3, h4, h5, h6, dt, dd, tr").forEach((el) => el.append("\n"));
+      const ecrit = contactEcrit((doc.body.textContent ?? "").replace(/[ \t\u00a0]+/g, " ").replace(/\s*\n\s*/g, "\n"), pays);
+      if (ecrit) hrefs.add(ecrit.href);
+    }
   } catch {
     return null;
   }

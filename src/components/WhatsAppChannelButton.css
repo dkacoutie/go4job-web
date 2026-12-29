@@ -41,6 +41,9 @@
   color: rgba(15, 23, 42, 0.85);
 }
 
+.waLien { margin: 0; font-size: 0.95rem; color: var(--muted); }
+.waLien a { text-decoration: underline; }
+
 .home-waChannel {
   margin-top: 14px;
 }

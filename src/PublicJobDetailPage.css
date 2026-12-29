@@ -414,6 +414,7 @@
 }
 
 .jobDetail__source { margin: 0; font-size: 13px; color: var(--muted); }
+.jobDetail__source a { color: var(--brand-800); text-decoration: underline; }
 
 @media (max-width: 640px) {
   .jobDetail { padding-top: 12px; gap: 12px; }
