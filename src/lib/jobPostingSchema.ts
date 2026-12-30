@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { countryName, toCountryIso } from "./useJsonLd";
+import { countryName, jsonPourBalise, toCountryIso } from "./useJsonLd";
 import type { PublicJobDetail } from "./publicJobsPreview";
 
 // JR-0131 : balisage Schema.org JobPosting sur la fiche publique d'une
@@ -164,7 +164,7 @@ export function useJobPostingSchema(job: PublicJobDetail | null) {
       script.type = "application/ld+json";
       document.head.appendChild(script);
     }
-    script.textContent = JSON.stringify(schema);
+    script.textContent = jsonPourBalise(schema);
 
     return () => {
       script?.remove();

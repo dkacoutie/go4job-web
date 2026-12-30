@@ -6,8 +6,17 @@ import { useEffect } from "react";
 
 export const SITE_URL = "https://jobradar.go4jobapp.com";
 
+/**
+ * JSON à poser dans une balise <script>. « < » est écrit \u003c : une copie de la page
+ * faite pour les moteurs de recherche ne peut pas être coupée par un titre d'offre
+ * contenant « </script> » (30/12/2026). Les moteurs lisent la même valeur.
+ */
+export function jsonPourBalise(data: Record<string, unknown>): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 export function useJsonLd(id: string, data: Record<string, unknown> | null) {
-  const json = data ? JSON.stringify(data) : null;
+  const json = data ? jsonPourBalise(data) : null;
   useEffect(() => {
     const scriptId = `jsonld-${id}`;
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
