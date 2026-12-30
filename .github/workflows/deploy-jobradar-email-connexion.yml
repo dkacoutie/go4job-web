@@ -1,0 +1,31 @@
+name: Deploy Edge Function (jobradar_email_connexion)
+
+# E-mails de connexion (mot de passe oublié, adresse à confirmer), par Brevo.
+# La fonction vérifie elle-même son secret (CRON_SECRET). Elle n'envoie rien tant
+# que le crochet « Send Email » de Supabase Auth n'est pas activé.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'supabase/functions/jobradar_email_connexion/**'
+      - 'supabase/functions/_shared/envoiBrevo.ts'
+      - 'supabase/functions/_shared/expediteur.ts'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy jobradar_email_connexion
+        run: supabase functions deploy jobradar_email_connexion --no-verify-jwt --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
