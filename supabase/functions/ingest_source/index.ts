@@ -39,6 +39,7 @@ import {
   type JobQualityFlag,
   type JobQualityStatus,
 } from "./_shared/jobQuality.ts";
+import { preparerAnnonces } from "./_shared/annonceSure.ts";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -946,7 +947,8 @@ async function upsertJobsWithStats(
   rows: Array<{ external_id?: string }>,
   options?: { batchSize?: number | null },
 ) {
-  const uniqueRows = dedupeRowsByExternalId(rows);
+  // HTML nettoyé et annonces d'essai écartées, quelle que soit la source.
+  const uniqueRows = preparerAnnonces(dedupeRowsByExternalId(rows)).lignes;
   const externalIds = uniqueRows
     .map((row) => (row.external_id ?? "").trim())
     .filter(Boolean);
@@ -3499,7 +3501,7 @@ Deno.serve(async (req) => {
         "external_id",
         preparedRows.map((row) => row.external_id),
       );
-      const insertRows = preparedRows
+      const insertRows = preparerAnnonces(preparedRows).lignes
         .filter((row) => !knownExternalIds.has(row.external_id))
         .map((row) => ({
           ...row,
