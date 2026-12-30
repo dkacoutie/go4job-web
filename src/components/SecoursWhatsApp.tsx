@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AMA_A_COMPOSER } from "../lib/compteNumero";
-import type { MessageAma } from "../lib/useLienWhatsApp";
+import type { MessageAma } from "../lib/messageAma";
 import "./SecoursWhatsApp.css";
 
 /** WhatsApp ne s'est pas ouvert : le numéro d'Ama et le message à envoyer, à la main. */

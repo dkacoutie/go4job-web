@@ -1,0 +1,22 @@
+/* WhatsApp ou e-mail (30/12/2026) : deux boutons de même taille, le pouce atteint les deux. */
+.choixCanal { display: grid; gap: 10px; width: 100%; }
+.choixCanal__btn { width: 100%; min-height: 48px; white-space: normal; }
+.choixCanal__note { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.choixCanal__erreur { margin: 0; font-size: 14px; font-weight: 600; color: var(--error-600); }
+.choixCanal__retour { justify-self: center; padding: 10px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--brand-700); cursor: pointer; }
+
+.rappelCanal {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 2px solid var(--brand-700);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.rappelCanal__titre { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.3; }
+.rappelCanal__texte { margin: 0; line-height: 1.45; }
+@media (min-width: 641px) {
+  .rappelCanal .choixCanal { grid-template-columns: 1fr 1fr; }
+  .rappelCanal .choixCanal > :not(.choixCanal__btn) { grid-column: 1 / -1; }
+}

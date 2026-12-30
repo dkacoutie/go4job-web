@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import AppNav from "./AppNav";
 import PartnerReferralNotice from "./components/PartnerReferralNotice";
+import RappelCanal from "./components/RappelCanal";
 import SiteFooter from "./components/SiteFooter";
 import "./AppLayout.css";
 
@@ -16,7 +17,9 @@ export default function AppLayout() {
       <div className="app-container">
         <main className="app-main">
           <PartnerReferralNotice compact />
-          <Outlet />
+          <RappelCanal etape>
+            <Outlet />
+          </RappelCanal>
         </main>
       </div>
 

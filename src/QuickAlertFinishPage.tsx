@@ -5,8 +5,8 @@ import { useSession } from "./lib/useSession";
 import { sansEmail } from "./lib/compteNumero";
 import { afficherNumero } from "./lib/telephone";
 import { useLienWhatsApp } from "./lib/useLienWhatsApp";
-import SecoursWhatsApp from "./components/SecoursWhatsApp";
-import AjouterEmail from "./components/AjouterEmail";
+import { noterEtapeCanal } from "./lib/etapeCanal";
+import ChoixCanal from "./components/ChoixCanal";
 import {
   EMPTY_JOBRADAR_ONBOARDING,
   mergeJobRadarOnboardingState,
@@ -55,7 +55,11 @@ export default function QuickAlertFinishPage() {
   // Compte ouvert avec un numéro : ses offres passent par WhatsApp, une fois le premier message envoyé à Ama.
   const parNumero = sansEmail(session?.user);
   const whatsapp = useLienWhatsApp(parNumero ? session?.user.id ?? null : null);
-  const [autreMoyen, setAutreMoyen] = useState(false);
+
+  // La question vient d'être posée ici : la page suivante montre l'encadré, pas le même écran.
+  useEffect(() => {
+    if (done && parNumero) noterEtapeCanal();
+  }, [done, parNumero]);
 
   useEffect(() => {
     if (loading || !session?.user || started.current) return;
@@ -145,45 +149,26 @@ export default function QuickAlertFinishPage() {
   }
 
   if (parNumero && whatsapp.etat !== "linked") {
-    const parEmail = autreMoyen || whatsapp.etat === "closed";
     return (
       <div className="qaDone">
         <img src={GUIDE_AVATAR_URL} alt={GUIDE_NAME} width={64} height={64} />
-        <h1>{parEmail ? "Où t'envoyer les offres ?" : whatsapp.ouvert ? "Envoie le message à Ama" : "Dernière étape : écris à Ama"}</h1>
+        <h1>{whatsapp.message ? "Envoie le message à Ama" : "Dernière étape : où t'envoyer les offres ?"}</h1>
         <p>
-          {parEmail
-            ? `Ajoute ton adresse et reçois les offres « ${done.keyword} » le matin.`
-            : whatsapp.ouvert
-              ? "Message parti ? Ama te répond sur WhatsApp, et cette page change toute seule."
-              : `Envoie-lui le message déjà écrit sur WhatsApp. Elle confirme ton compte et t'envoie les offres « ${done.keyword} ».`}
+          {whatsapp.message
+            ? "Elle n'a encore rien reçu de toi. Dans WhatsApp, touche Envoyer : cette page change ensuite toute seule."
+            : whatsapp.etat === "closed"
+              ? `Ajoute ton adresse et reçois les offres « ${done.keyword} » le matin.`
+              : `Choisis où recevoir les offres « ${done.keyword} ». C'est gratuit, une fois par jour au plus.`}
         </p>
         <div className="qaDone__next">
-          {parEmail ? (
-            <AjouterEmail bouton="Recevoir mes offres par e-mail" />
-          ) : (
-            <>
-              <button className="btn btnPrimary btnLg" type="button" onClick={() => void whatsapp.ouvrir()} disabled={whatsapp.busy}>
-                {whatsapp.busy ? "Ouverture…" : whatsapp.ouvert ? "Rouvrir WhatsApp" : "Recevoir mes offres sur WhatsApp"}
-              </button>
-              {whatsapp.error && (
-                <p className="qaDone__erreur" role="alert">
-                  {whatsapp.error}
-                </p>
-              )}
-              {whatsapp.message && <SecoursWhatsApp message={whatsapp.message} />}
-              <p className="qaDone__fin">
-                Ton compte est au {afficherNumero(session?.user.phone)}. Erreur de chiffre ? Envoie quand même le message : ton vrai
-                numéro le remplace.
-              </p>
-              <p className="qaDone__fin">Gratuit, une fois par jour au plus. Réponds STOP pour arrêter.</p>
-            </>
+          <ChoixCanal whatsapp={whatsapp} enAttente={session?.user.new_email} />
+          {whatsapp.etat !== "closed" && (
+            <p className="qaDone__fin">
+              Ton compte est au {afficherNumero(session?.user.phone)}. Erreur de chiffre ? Écris quand même à Ama : ton vrai numéro le
+              remplace.
+            </p>
           )}
         </div>
-        {whatsapp.etat !== "closed" && (
-          <button className="qaDone__autre" type="button" onClick={() => setAutreMoyen(!autreMoyen)}>
-            {autreMoyen ? "Utiliser WhatsApp" : "Je préfère l'e-mail"}
-          </button>
-        )}
         <Link className="qaDone__later" to={done.feed}>
           Voir les offres maintenant
         </Link>

@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
 import { allerSurWhatsApp, reserverFenetre } from "./ouvrirWhatsApp";
+import { garderMessageAma, lireMessageAma, oublierMessageAma, type MessageAma } from "./messageAma";
 
 export type EtatWhatsApp = "loading" | "none" | "linked" | "stopped" | "closed";
-export type MessageAma = { number: string; text: string; code: string };
-
-// Le code vaut 30 minutes : un deuxième appui garde le même, sinon le message déjà ouvert dans WhatsApp ne vaudrait plus rien.
-const GARDE_MS = 20 * 60 * 1000;
+export type LienWhatsApp = ReturnType<typeof useLienWhatsApp>;
 
 /**
  * Liaison WhatsApp d'un compte : le candidat écrit le premier à Ama (message déjà écrit, avec un code). C'est son
@@ -16,9 +14,10 @@ export function useLienWhatsApp(userId: string | null) {
   const [etat, setEtat] = useState<EtatWhatsApp>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Première lecture impossible (réseau) : on ne sait pas, donc on ne relance pas la personne.
+  const [incertain, setIncertain] = useState(false);
   const [ouvert, setOuvert] = useState(false);
   const [message, setMessage] = useState<MessageAma | null>(null);
-  const garde = useRef<{ lien: MessageAma; at: number } | null>(null);
 
   const relire = useCallback(async () => {
     if (!userId) return;
@@ -28,8 +27,24 @@ export function useLienWhatsApp(userId: string | null) {
       .eq("user_id", userId)
       .maybeSingle();
     // Réseau coupé : on garde ce qu'on sait déjà, sauf au premier passage.
-    if (readError) setEtat((avant) => (avant === "loading" ? "none" : avant));
-    else setEtat(data?.wa_phone && !data?.stopped_at ? "linked" : data?.stopped_at ? "stopped" : "none");
+    if (readError) {
+      setIncertain(true);
+      setEtat((avant) => (avant === "loading" ? "none" : avant));
+      return;
+    }
+    const lu: EtatWhatsApp = data?.wa_phone && !data?.stopped_at ? "linked" : data?.stopped_at ? "stopped" : "none";
+    // Retour depuis WhatsApp, page rechargée comprise : le message à envoyer est encore là.
+    const enCours = lireMessageAma(userId);
+    if (enCours) {
+      setMessage(enCours);
+      setOuvert(true);
+    }
+    if (lu === "linked") {
+      oublierMessageAma();
+      setMessage(null);
+    }
+    setIncertain(false);
+    setEtat((avant) => (avant === "closed" && lu === "none" ? avant : lu));
   }, [userId]);
 
   useEffect(() => {
@@ -48,17 +63,22 @@ export function useLienWhatsApp(userId: string | null) {
       if (document.visibilityState === "visible") void relire();
     };
     document.addEventListener("visibilitychange", retour);
+    window.addEventListener("pageshow", retour);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener("pageshow", retour);
       document.removeEventListener("visibilitychange", retour);
     };
   }, [ouvert, etat, relire]);
 
   const ouvrir = useCallback(async (): Promise<boolean> => {
     setError(null);
-    const deja = garde.current;
-    if (deja && Date.now() - deja.at < GARDE_MS) {
-      allerSurWhatsApp(reserverFenetre(), deja.lien.number, deja.lien.text);
+    if (!userId) return false;
+    const deja = lireMessageAma(userId);
+    if (deja) {
+      setMessage(deja);
+      setOuvert(true);
+      allerSurWhatsApp(reserverFenetre(), deja.number, deja.text);
       return true;
     }
     setBusy(true);
@@ -73,12 +93,12 @@ export function useLienWhatsApp(userId: string | null) {
       return false;
     }
     const lien = { number: link.number, text: link.text, code: link.code ?? link.text };
-    garde.current = { lien, at: Date.now() };
+    garderMessageAma(userId, lien);
     setMessage(lien);
     setOuvert(true);
     allerSurWhatsApp(win, lien.number, lien.text);
     return true;
-  }, []);
+  }, [userId]);
 
-  return { etat, busy, error, ouvert, message, ouvrir };
+  return { etat, incertain, busy, error, ouvert, message, ouvrir, relire };
 }

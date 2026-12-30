@@ -44,7 +44,6 @@ import { usePaymentMarket } from "./lib/paymentMarket";
 import { getStartingPremiumLabel } from "./lib/premiumPricing";
 import { EmptyState, NextStepCard } from "./components/GuidedUI";
 import OnboardingAlertInviteBanner from "./components/OnboardingAlertInviteBanner";
-import WhatsAppAlertsOptIn from "./components/WhatsAppAlertsOptIn";
 import { canalOffres, sansEmail } from "./lib/compteNumero";
 import JobRadarAdvisor from "./components/JobRadarAdvisor";
 import { getJobRadarAdvisorCopy } from "./components/jobRadarAdvisorContent";
@@ -2339,7 +2338,6 @@ export default function JobRadarFeedPage() {
     <div className="jr-shell">
       <main className="jr-main">
         <OnboardingAlertInviteBanner />
-        {sansEmail(session?.user) && <WhatsAppAlertsOptIn userId={userId} rappel />}
 
         <section className="jr-hero">
           <div className="jr-heroTop">

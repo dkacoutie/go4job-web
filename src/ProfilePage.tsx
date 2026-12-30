@@ -6,7 +6,7 @@ import { sansEmail } from "./lib/compteNumero";
 import { afficherNumero } from "./lib/telephone";
 import { useNumeroOuvert } from "./lib/useNumeroOuvert";
 import { allerSurWhatsApp, reserverFenetre } from "./lib/ouvrirWhatsApp";
-import type { MessageAma } from "./lib/useLienWhatsApp";
+import { garderMessageAma, lireMessageAma, type MessageAma } from "./lib/messageAma";
 import SecoursWhatsApp from "./components/SecoursWhatsApp";
 import AjouterEmail from "./components/AjouterEmail";
 import { trackProfileCompleted } from "./lib/analytics";
@@ -532,7 +532,8 @@ export default function ProfilePage() {
     setWaBusy(true);
     setWaError(null);
     const win = reserverFenetre();
-    const { data, error } = await supabase.rpc("jobradar_whatsapp_link_start");
+    const deja = lireMessageAma(userId ?? null);
+    const { data, error } = deja ? { data: deja, error: null } : await supabase.rpc("jobradar_whatsapp_link_start");
     setWaBusy(false);
     const link = data as Partial<MessageAma> | null;
     if (error || !link?.number || !link?.text) {
@@ -540,7 +541,9 @@ export default function ProfilePage() {
       setWaError("WhatsApp ne s'ouvre pas. Réessaie dans une minute.");
       return;
     }
-    setWaMessage({ number: link.number, text: link.text, code: link.code ?? link.text });
+    const lien = { number: link.number, text: link.text, code: link.code ?? link.text };
+    if (!deja && userId) garderMessageAma(userId, lien);
+    setWaMessage(lien);
     allerSurWhatsApp(win, link.number, link.text);
     pushToast({
       kind: "info",

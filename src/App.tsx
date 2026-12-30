@@ -10,6 +10,7 @@ import JobRadarOnboardingGate from "./lib/JobRadarOnboardingGate";
 import { useSession } from "./lib/useSession";
 
 import AppLayout from "./AppLayout";
+import RappelCanal from "./components/RappelCanal";
 import PublicHeader from "./components/PublicHeader";
 import PageLoader from "./components/ui/PageLoader";
 import PartnerReferralNotice from "./components/PartnerReferralNotice";
@@ -172,7 +173,7 @@ function PublicLayout({ children }: { children?: ReactNode }) {
       <div className="app-container">
         <main className="app-main">
           <PartnerReferralNotice compact />
-          {children ?? <Outlet />}
+          <RappelCanal>{children ?? <Outlet />}</RappelCanal>
         </main>
       </div>
       <SiteFooter variant="public" />

@@ -39,21 +39,6 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
-.waOptIn--colonne {
-  flex-direction: column;
-  align-items: stretch;
-}
-.waOptIn__autre {
-  margin-top: 6px;
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 700;
-  color: var(--brand-700);
-  cursor: pointer;
-  text-align: left;
-}
 @media (max-width: 640px) {
   .waOptIn {
     flex-direction: column;
