@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { allerAPostuler } from "./useCandidature";
 import "./ApplyBox.css";
 
@@ -6,7 +6,7 @@ type Props = {
   label: string;
   /** Lien direct, ou null quand il faut d'abord passer par le bloc (choix, compte à créer). */
   href: string | null;
-  onPostuler?: () => void;
+  onPostuler?: (e: MouseEvent<HTMLAnchorElement>) => void;
   /** Où l'on arrive et quoi faire, pour qui ne passe pas par les étapes. */
   enBref?: string;
   /** Date limite passée : le bouton du bas ne pousse plus à postuler. */

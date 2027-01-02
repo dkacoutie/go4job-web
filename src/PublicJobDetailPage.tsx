@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
 import { getAccountRequired } from "./lib/accountRequired";
 import { getRegionLock } from "./lib/regionLock";
@@ -8,10 +8,13 @@ import { cleanJobTitle, formatContract, formatLongDate, formatSalary } from "./l
 import ApplyBox from "./components/apply/ApplyBox";
 import StickyApply from "./components/apply/StickyApply";
 import OffresProches, { BandeauFermee, DernieresOffres } from "./components/apply/OffreFermee";
-import { countryFromLabel } from "./lib/publicCountries";
+import { countryFromLabel, isKnownCity } from "./lib/publicCountries";
 import { codeDuPays } from "./lib/telephone";
 import ApresPostuler from "./components/apply/ApresPostuler";
 import { useApresPostuler } from "./components/apply/useApresPostuler";
+import AvantDePartir from "./components/apply/AvantDePartir";
+import { useFeuilleRetour } from "./components/apply/useFeuilleRetour";
+import { noterNumeroPropose, numeroDejaPropose, useEssaiNumero } from "./lib/essaiNumero";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
 import { etapesPostuler, oublierDepart } from "./lib/applySteps";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
@@ -36,7 +39,17 @@ import { countRecruiterOfferView } from "./lib/recruiterOffers";
 import ReportJobButton from "./components/report/ReportJobButton";
 import VerifiedRecruiterBadge from "./components/recruiter/VerifiedRecruiterBadge";
 import QuickAlertCard from "./components/public/QuickAlertCard";
-import { keywordFromJobTitle, prepareSignupFromJob, startQuickAlert, trackApplyClick, trackApplyOutcome, trackFunnel } from "./lib/quickAlert";
+import {
+  compterEssaiNumero,
+  entrerDansEssaiNumero,
+  keywordFromJobTitle,
+  prepareSignupFromJob,
+  savePendingAlert,
+  startQuickAlert,
+  trackApplyClick,
+  trackApplyOutcome,
+  trackFunnel,
+} from "./lib/quickAlert";
 
 // Fiche publique d'une offre. Depuis l'audit du 11/12/2026, l'offre se lit en
 // entier sans compte : description complete, lien pour postuler, source et
@@ -185,6 +198,8 @@ export default function PublicJobDetailPage() {
   const guide = useMemo(() => lireConsignes(descriptionHtml, directApply, titreCourt), [descriptionHtml, directApply, titreCourt]);
   const candidature = useCandidature(guide, directApply, titreCourt);
   const apres = useApresPostuler(id);
+  const groupeEssai = useEssaiNumero(!session);
+  const feuille = useFeuilleRetour();
 
   // Date limite écrite dans l'annonce et déjà passée : plus rien ne pousse à postuler.
   const fermee = limitePassee(guide);
@@ -264,11 +279,6 @@ export default function PublicJobDetailPage() {
   const contract = formatContract(job.contract_type);
   const posted = formatLongDate(job.posted_at);
   const applyHref = directApply?.href ?? job.apply_url ?? job.source_url;
-  const countApply = () => {
-    trackSelectContent({ itemId: job.id });
-    if (!session) trackApplyClick();
-    apres.partir();
-  };
   const source = sourceLabel(job.source_name);
   const regionLock = getRegionLock(job.apply_url, job.source_url);
   const account = getAccountRequired(applyHref);
@@ -290,6 +300,30 @@ export default function PublicJobDetailPage() {
   const alertKeyword = keywordFromJobTitle(job.title);
   const alertCode = countryFromLabel(job.country)?.code ?? null;
   const alertCountry = alertCode?.length === 2 ? alertCode : null;
+
+  const partirVersOffre = () => {
+    trackSelectContent({ itemId: job.id });
+    trackApplyClick();
+    compterEssaiNumero("depart");
+    apres.partir();
+  };
+  // Essai du 02/01/2027 : seulement quand « Postuler » ouvre un autre site. Un e-mail, un numéro
+  // ou un compte à créer ailleurs demandent déjà un effort : on n'ajoute rien devant.
+  const dansEssai = Boolean(
+    groupeEssai && (!directApply || directApply.kind === "web") && !account && !regionLock && alertKeyword.length >= 2 && !isKnownCity(alertKeyword),
+  );
+  const countApply = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (groupeEssai && dansEssai) {
+      entrerDansEssaiNumero(groupeEssai);
+      if (groupeEssai === "b" && !numeroDejaPropose()) {
+        e.preventDefault();
+        noterNumeroPropose();
+        feuille.ouvrir(e.currentTarget.href);
+        return;
+      }
+    }
+    partirVersOffre();
+  };
 
   return (
     <article className="jobDetail">
@@ -402,6 +436,8 @@ export default function PublicJobDetailPage() {
                 navigate("/auth?inscription=1&candidature=1", { state: { from: `/jobradar/jobs/${job.id}` } });
               }}
             >
+              {/* Déjà demandé avant le départ : on ne redemande pas au retour. */}
+              {!(groupeEssai === "b" && numeroDejaPropose()) && (
               <div className="apresPostuler__alerte">
                 <strong>Reçois les offres comme celle-ci</strong>
                 <button
@@ -416,6 +452,7 @@ export default function PublicJobDetailPage() {
                 </button>
                 <span>Tu crées ton compte gratuit. Tu arrêtes quand tu veux.</span>
               </div>
+              )}
             </ApresPostuler>
           )}
           {regionLock && <RegionLockNotice lock={regionLock} title={job.title} company={job.company_name} compact />}
@@ -537,6 +574,25 @@ export default function PublicJobDetailPage() {
           href={passerParLeBloc ? null : (candidature.href ?? applyHref)}
           enBref={enBref}
           onPostuler={countApply}
+        />
+      )}
+
+      {feuille.href && (
+        <AvantDePartir
+          metier={alertKeyword}
+          href={feuille.href}
+          onFermer={feuille.fermer}
+          onSansCompte={() => {
+            partirVersOffre();
+            feuille.quitter();
+          }}
+          onNumero={(pays, numero) => {
+            compterEssaiNumero("numero");
+            trackFunnel("clic_alerte");
+            savePendingAlert(alertKeyword, alertCountry, "avant_postuler", job.id);
+            // Remplace l'étape ouverte : « Retour » depuis l'inscription ramène à l'offre.
+            navigate("/auth?inscription=1", { replace: true, state: { numero, pays } });
+          }}
         />
       )}
     </article>

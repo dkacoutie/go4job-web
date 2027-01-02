@@ -1,0 +1,66 @@
+/* Écran entre « Postuler » et l'offre (02/01/2027) : les deux boutons ont la même taille. */
+.avantPartir {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgba(7, 20, 51, 0.55);
+}
+.avantPartir__boite {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.45;
+  outline: none;
+}
+.avantPartir__boite h2 { margin: 0; padding-right: 44px; font-size: 20px; line-height: 1.25; color: var(--brand-900); overflow-wrap: anywhere; }
+.avantPartir__boite p { margin: 0; }
+.avantPartir__boite form { display: grid; gap: 12px; }
+.avantPartir__boite .input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  font-size: 16px;
+}
+.avantPartir__boite .btn {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 14px;
+  font-size: 16px;
+  white-space: normal;
+  text-align: center;
+}
+.avantPartir__boite .btnGhost { border: 2px solid var(--brand-600); color: var(--brand-900); }
+.avantPartir__fermer {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.avantPartir__erreur { color: var(--error-600); font-size: 15px; }
+.avantPartir__note { color: var(--muted); font-size: 14px; text-align: center; }
+
+@media (min-width: 560px) {
+  .avantPartir { align-items: center; }
+  .avantPartir__boite { border-radius: 18px; }
+}

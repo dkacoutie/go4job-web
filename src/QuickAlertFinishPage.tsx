@@ -24,7 +24,8 @@ import "./QuickAlertFinishPage.css";
 // (pour ne pas reposer la question), puis confirme et propose une seule suite :
 // ajouter son CV (26/12/2026). Avant, rien ne disait que l'alerte était prête.
 
-type Done = { keyword: string; feed: string };
+/** offre : celle à laquelle la personne postulait avant de créer son compte. */
+type Done = { keyword: string; feed: string; offre?: string };
 
 // Gardée le temps de la visite : recharger la page, ou revenir du CV, montre
 // encore la confirmation au lieu de reposer les questions du début.
@@ -126,11 +127,11 @@ export default function QuickAlertFinishPage() {
 
       const feed = `/jobradar/feed?${new URLSearchParams({ q: keyword, source: "onboarding" }).toString()}`;
       if (alert) {
-        const value = { keyword: alert.keywords[0] ?? keyword, feed };
+        const value = { keyword: alert.keywords[0] ?? keyword, feed, offre: pending?.offre };
         saveDone(value);
         setDone(value);
       } else {
-        navigate(feed, { replace: true });
+        navigate(pending?.offre ? `/jobradar/jobs/${pending.offre}` : feed, { replace: true });
       }
     })();
   }, [loading, session, navigate]);
@@ -147,6 +148,17 @@ export default function QuickAlertFinishPage() {
       </div>
     );
   }
+
+  // Venue de « Postuler » : on la ramène à son offre, pas à la liste.
+  const suite = done.offre ? (
+    <Link className="btn btnGhost btnLg" to={`/jobradar/jobs/${done.offre}`}>
+      Postuler à mon offre
+    </Link>
+  ) : (
+    <Link className="qaDone__later" to={done.feed}>
+      Voir les offres maintenant
+    </Link>
+  );
 
   if (parNumero && whatsapp.etat !== "linked") {
     return (
@@ -169,9 +181,7 @@ export default function QuickAlertFinishPage() {
             </p>
           )}
         </div>
-        <Link className="qaDone__later" to={done.feed}>
-          Voir les offres maintenant
-        </Link>
+        {suite}
       </div>
     );
   }
@@ -195,9 +205,7 @@ export default function QuickAlertFinishPage() {
           Ajouter mon CV
         </Link>
       </div>
-      <Link className="qaDone__later" to={done.feed}>
-        Voir les offres maintenant
-      </Link>
+      {suite}
     </div>
   );
 }

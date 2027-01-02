@@ -19,6 +19,8 @@ export type PendingAlert = {
   keyword: string;
   country: string | null;
   place: string;
+  /** Offre à laquelle la personne postulait quand elle a laissé son numéro. */
+  offre?: string;
   at: number;
 };
 
@@ -40,8 +42,8 @@ export function keywordFromJobTitle(title: string | null | undefined): string {
   return cleanKeyword(lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1));
 }
 
-export function savePendingAlert(keyword: string, country: string | null, place: string) {
-  const value: PendingAlert = { keyword: cleanKeyword(keyword), country, place, at: Date.now() };
+export function savePendingAlert(keyword: string, country: string | null, place: string, offre?: string) {
+  const value: PendingAlert = { keyword: cleanKeyword(keyword), country, place, ...(offre ? { offre } : {}), at: Date.now() };
   try {
     localStorage.setItem(PENDING_KEY, JSON.stringify(value));
   } catch {
@@ -141,6 +143,7 @@ export function trackFunnel(step: FunnelStep) {
   const once = step === "visite_offres" || step === "visite_offre" || step === "clic_alerte" || step === "page_inscription";
   if (once && alreadySeen(step)) return;
   sendMeasure(step, visitSource());
+  if (step === "compte_cree") compterEssaiNumero("compte");
 }
 
 /**
@@ -159,7 +162,41 @@ export function trackApplyClick() {
  * « visite_offre », avec la source « suite_... ». Rien sur la personne.
  */
 export function trackApplyOutcome(suite: string) {
+  if (suite === "envoyee") compterEssaiNumero("envoyee");
   const source = `suite_${suite}`.slice(0, 24);
+  if (isAutomatedVisit() || alreadySeen(source)) return;
+  sendMeasure("visite_offre", source);
+}
+
+const ESSAI_KEY = "jr_essai_num";
+
+export type GroupeEssai = "a" | "b";
+export type EtapeEssai = "clic" | "depart" | "numero" | "compte" | "envoyee" | "reprise";
+
+/**
+ * Essai du 02/01/2027 : le numéro demandé avant de partir vers l'offre (b), ou
+ * rien de changé (a). La personne entre dans l'essai quand elle touche
+ * « Postuler » ; chaque étape se compte ensuite une fois par session, dans
+ * « visite_offre », avec la source « essai_num_a_clic », « essai_num_b_depart »...
+ */
+export function entrerDansEssaiNumero(groupe: GroupeEssai) {
+  try {
+    sessionStorage.setItem(ESSAI_KEY, groupe);
+  } catch {
+    return;
+  }
+  compterEssaiNumero("clic");
+}
+
+export function compterEssaiNumero(etape: EtapeEssai) {
+  let groupe: string | null = null;
+  try {
+    groupe = sessionStorage.getItem(ESSAI_KEY);
+  } catch {
+    return;
+  }
+  if (groupe !== "a" && groupe !== "b") return;
+  const source = `essai_num_${groupe}_${etape}`;
   if (isAutomatedVisit() || alreadySeen(source)) return;
   sendMeasure("visite_offre", source);
 }
