@@ -152,7 +152,7 @@ const LIMITE_LOINTAINE_J = 120;
 
 /** Date limite donnée par le site d'origine, quand le texte de l'annonce ne l'écrit pas. */
 export function limiteDeLaSource(
-  job: { source_name?: string | null; expires_at?: string | null; posted_at?: string | null } | null,
+  job: { source_name?: string | null; expires_at?: string | null; posted_at?: string | null } | null | undefined,
   maintenant = Date.now(),
 ): string | null {
   if (!job?.expires_at || !SOURCES_AVEC_LIMITE.test(sansAccent(job.source_name ?? ""))) return null;
