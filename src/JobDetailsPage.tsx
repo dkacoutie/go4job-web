@@ -18,6 +18,7 @@ import { useApresPostuler } from "./components/apply/useApresPostuler";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
 import { etapesPostuler, oublierDepart } from "./lib/applySteps";
 import { limitePassee, lireConsignes } from "./lib/applyGuide";
+import { compterEssaiNumero } from "./lib/quickAlert";
 import { siteLabel } from "./lib/sourceLabel";
 import { RegionLockNotice } from "./components/job/RegionLockNotice";
 import { getAccountRequired } from "./lib/accountRequired";
@@ -506,6 +507,7 @@ export default function JobDetailsPage() {
   }
 
   function noterCandidature() {
+    compterEssaiNumero("reprise");
     apres.partir();
     if (!userId || !id) return;
     // Déjà envoyée : rouvrir l'annonce ne l'efface pas.

@@ -27,3 +27,35 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  parcours-postuler:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      VITE_SUPABASE_URL: https://base.supabase.test
+      VITE_SUPABASE_ANON_KEY: cle-de-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Navigateur de test
+        run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Parcours « Postuler » sur téléphone
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          timeout 30 sh -c 'until curl -sf http://127.0.0.1:4173/ >/dev/null; do sleep 1; done'
+          node tests/essai-numero.mjs

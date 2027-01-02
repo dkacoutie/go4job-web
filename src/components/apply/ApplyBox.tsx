@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type MouseEvent, type ReactNode } from "react";
 import CopyContactButton from "../public/CopyContactButton";
 import { lienComplet, limitePassee } from "../../lib/applyGuide";
 import { formatLongDate } from "../../lib/publicJobFormat";
@@ -33,7 +33,7 @@ type Props = {
   label: string;
   /** « Comment postuler », dans l'ordre. */
   etapes: string[];
-  onPostuler?: () => void;
+  onPostuler?: (e: MouseEvent<HTMLAnchorElement>) => void;
   children?: ReactNode;
 };
 
@@ -54,9 +54,9 @@ export default function ApplyBox({ candidature: c, hrefSite, label, etapes, onPo
   if (!href && !direct) return null;
 
   // Le navigateur de Facebook n'ouvre pas toujours la messagerie : l'e-mail à copier se déplie seul.
-  const postuler = () => {
+  const postuler = (e: MouseEvent<HTMLAnchorElement>) => {
     if (mail) setCopieOuverte(true);
-    onPostuler?.();
+    onPostuler?.(e);
   };
 
   const demande = guide.aEnvoyer.length > 0 || guide.consignes.length > 0 || Boolean(limite);

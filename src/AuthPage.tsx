@@ -17,6 +17,9 @@ import "./AuthPage.css";
 
 type AuthLocationState = {
   from?: string;
+  /** Numéro déjà écrit avant de partir vers une offre. */
+  numero?: string;
+  pays?: string;
 };
 
 const REDIRECT_STORAGE_KEY = "go4job_auth_redirect_to";
@@ -117,8 +120,8 @@ export default function AuthPage() {
   // l'adresse e-mail (26/12/2026). Ailleurs, rien ne change.
   const googleBlocked = useMemo(() => detectPwaPlatform() === "in-app-browser", []);
   const [email, setEmail] = useState("");
-  const [numero, setNumero] = useState("");
-  const [pays, setPays] = useState(paysDuNumero);
+  const [numero, setNumero] = useState(() => String(((location.state ?? {}) as AuthLocationState).numero ?? ""));
+  const [pays, setPays] = useState(() => ((location.state ?? {}) as AuthLocationState).pays || paysDuNumero());
   // Nouveau visiteur : le numéro d'abord. Connexion : ce qui a servi la dernière fois, sinon l'adresse e-mail.
   const [moyen, setMoyen] = useState<Moyen>(() => (quickSignup ? "numero" : moyenGarde() ?? "email"));
   const numeroOuvert = useNumeroOuvert();

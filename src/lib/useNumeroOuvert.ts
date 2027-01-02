@@ -14,7 +14,7 @@ function garde(): boolean | null {
   }
 }
 
-function lire(): Promise<boolean> {
+export function lireNumeroOuvert(): Promise<boolean> {
   demande ??= (async () => {
     try {
       const r = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
@@ -40,7 +40,7 @@ export function useNumeroOuvert(): boolean | null {
   const [ouvert, setOuvert] = useState<boolean | null>(garde);
   useEffect(() => {
     let la = true;
-    void lire().then((v) => la && setOuvert(v));
+    void lireNumeroOuvert().then((v) => la && setOuvert(v));
     return () => {
       la = false;
     };
