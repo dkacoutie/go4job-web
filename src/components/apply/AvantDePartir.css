@@ -28,6 +28,12 @@
 .avantPartir__boite h2 { margin: 0; padding-right: 44px; font-size: 20px; line-height: 1.25; color: var(--brand-900); overflow-wrap: anywhere; }
 .avantPartir__boite p { margin: 0; }
 .avantPartir__boite form { display: grid; gap: 12px; }
+.avantPartir__boite .input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  font-size: 16px;
+}
 .avantPartir__boite .btn {
   box-sizing: border-box;
   width: 100%;

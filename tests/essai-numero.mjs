@@ -91,13 +91,13 @@ const SCENARIOS = {
     const v = await visiteur({ groupe: "b" });
     await v.postuler().click();
     await v.fenetre.waitFor();
-    for (const nom of ["Recevoir ces offres", "Continuer sans compte"]) {
+    for (const nom of ["Créer mon compte gratuit", "Continuer sans compte"]) {
       const b = await v.fenetre.getByText(nom, { exact: true }).boundingBox();
       verifier(`« ${nom} » visible sans défiler, 48 px au moins`, b && b.y >= 0 && b.y + b.height <= 700 && b.height >= 48, JSON.stringify(b));
     }
-    verifier("pas de débordement en largeur", await v.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    verifier("pas de débordement en largeur", await v.page.evaluate(() => [document.documentElement, document.querySelector(".avantPartir__boite")].every((e) => e.scrollWidth <= e.clientWidth)));
     verifier("le clavier ne s'ouvre pas seul", await v.page.evaluate(() => document.activeElement?.tagName !== "INPUT"));
-    await v.fenetre.getByRole("button", { name: "Recevoir ces offres" }).click();
+    await v.fenetre.getByRole("button", { name: "Créer mon compte gratuit" }).click();
     verifier("sans numéro : un message clair", await v.fenetre.getByRole("alert").isVisible());
     verifier("l'offre s'ouvre", (await arrive(v, () => v.fenetre.getByRole("link", { name: "Continuer sans compte" }).click())) === ORIGINE);
     verifier("mesure", v.essais() === "essai_num_b_clic essai_num_b_depart postuler_direct", v.essais());
@@ -123,10 +123,10 @@ const SCENARIOS = {
     const v = await visiteur({ groupe: "b" });
     await v.postuler().click();
     await v.fenetre.getByLabel("Numéro WhatsApp").fill("06 12");
-    await v.fenetre.getByRole("button", { name: "Recevoir ces offres" }).click();
+    await v.fenetre.getByRole("button", { name: "Créer mon compte gratuit" }).click();
     verifier("numéro incomplet refusé", (await v.fenetre.getByRole("alert").innerText()).includes("pas complet"));
     await v.fenetre.getByLabel("Numéro WhatsApp").fill("06 12 34 56 78");
-    await v.fenetre.getByRole("button", { name: "Recevoir ces offres" }).click();
+    await v.fenetre.getByRole("button", { name: "Créer mon compte gratuit" }).click();
     await v.page.waitForURL("**/auth?inscription=1");
     verifier("numéro repris à l'inscription", (await v.page.getByLabel("Numéro WhatsApp").inputValue()) === "06 12 34 56 78");
     await v.page.getByPlaceholder("8 caractères minimum").fill("essai-Vert-92");
@@ -141,7 +141,7 @@ const SCENARIOS = {
     const v = await visiteur({ groupe: "b", connu: true });
     await v.postuler().click();
     await v.fenetre.getByLabel("Numéro WhatsApp").fill("06 12 34 56 78");
-    await v.fenetre.getByRole("button", { name: "Recevoir ces offres" }).click();
+    await v.fenetre.getByRole("button", { name: "Créer mon compte gratuit" }).click();
     await v.page.waitForURL("**/auth?inscription=1");
     await v.page.getByPlaceholder("8 caractères minimum").fill("essai-Vert-92");
     await v.page.locator("form button[type=submit]").click();

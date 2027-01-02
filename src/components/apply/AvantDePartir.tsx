@@ -60,8 +60,8 @@ export default function AvantDePartir({ metier, href, onSansCompte, onNumero, on
         <button type="button" className="avantPartir__fermer" aria-label="Fermer" onClick={onFermer}>
           ×
         </button>
-        <h2 id="avantPartir-titre">Reçois aussi les offres « {metier} »</h2>
-        <p>Laisse ton numéro et choisis un mot de passe. C'est gratuit, et tu reviens postuler juste après.</p>
+        <h2 id="avantPartir-titre">Reçois aussi les offres « {metier} »</h2>
+        <p>Crée ton compte gratuit avec ton numéro. Tu reviens ensuite postuler à cette offre.</p>
         <form
           noValidate
           onSubmit={(e) => {
@@ -94,13 +94,13 @@ export default function AvantDePartir({ metier, href, onSansCompte, onNumero, on
             </p>
           )}
           <button type="submit" className="btn btnPrimary">
-            Recevoir ces offres
+            Créer mon compte gratuit
           </button>
         </form>
         <a className="btn btnGhost" href={href} target="_blank" rel="noopener noreferrer nofollow" onClick={onSansCompte}>
           Continuer sans compte
         </a>
-        <p className="avantPartir__note">L'offre s'ouvre tout de suite.</p>
+        <p className="avantPartir__note">Tu passes tout de suite à la page pour postuler.</p>
       </div>
     </div>
   );

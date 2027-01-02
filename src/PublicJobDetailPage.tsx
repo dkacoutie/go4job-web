@@ -198,7 +198,7 @@ export default function PublicJobDetailPage() {
   const guide = useMemo(() => lireConsignes(descriptionHtml, directApply, titreCourt), [descriptionHtml, directApply, titreCourt]);
   const candidature = useCandidature(guide, directApply, titreCourt);
   const apres = useApresPostuler(id);
-  const essai = useEssaiNumero(!session);
+  const groupeEssai = useEssaiNumero(!session);
   const feuille = useFeuilleRetour();
 
   // Date limite écrite dans l'annonce et déjà passée : plus rien ne pousse à postuler.
@@ -310,12 +310,12 @@ export default function PublicJobDetailPage() {
   // Essai du 02/01/2027 : seulement quand « Postuler » ouvre un autre site. Un e-mail, un numéro
   // ou un compte à créer ailleurs demandent déjà un effort : on n'ajoute rien devant.
   const dansEssai = Boolean(
-    essai && (!directApply || directApply.kind === "web") && !account && !regionLock && alertKeyword.length >= 2 && !isKnownCity(alertKeyword),
+    groupeEssai && (!directApply || directApply.kind === "web") && !account && !regionLock && alertKeyword.length >= 2 && !isKnownCity(alertKeyword),
   );
   const countApply = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (essai && dansEssai) {
-      entrerDansEssaiNumero(essai);
-      if (essai === "b" && !numeroDejaPropose()) {
+    if (groupeEssai && dansEssai) {
+      entrerDansEssaiNumero(groupeEssai);
+      if (groupeEssai === "b" && !numeroDejaPropose()) {
         e.preventDefault();
         noterNumeroPropose();
         feuille.ouvrir(e.currentTarget.href);
@@ -437,7 +437,7 @@ export default function PublicJobDetailPage() {
               }}
             >
               {/* Déjà demandé avant le départ : on ne redemande pas au retour. */}
-              {!(essai === "b" && numeroDejaPropose()) && (
+              {!(groupeEssai === "b" && numeroDejaPropose()) && (
               <div className="apresPostuler__alerte">
                 <strong>Reçois les offres comme celle-ci</strong>
                 <button
