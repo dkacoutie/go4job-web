@@ -60,7 +60,7 @@ export default function AvantDePartir({ metier, href, onSansCompte, onNumero, on
         <button type="button" className="avantPartir__fermer" aria-label="Fermer" onClick={onFermer}>
           ×
         </button>
-        <h2 id="avantPartir-titre">Reçois aussi les offres « {metier} »</h2>
+        <h2 id="avantPartir-titre">Reçois aussi les offres {`«\u00a0${metier}\u00a0»`}</h2>
         <p>Crée ton compte gratuit avec ton numéro. Tu reviens ensuite postuler à cette offre.</p>
         <form
           noValidate

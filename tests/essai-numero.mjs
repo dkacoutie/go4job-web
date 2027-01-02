@@ -48,7 +48,18 @@ async function visiteur({ groupe, ouvert = true, connu = false }) {
         ? json(route, { code: 422, error_code: "user_already_exists", msg: "User already registered" }, 422)
         : json(route, { access_token: jeton(), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r", user: utilisateur });
     if (u.pathname.endsWith("/auth/v1/user")) return json(route, utilisateur);
-    return json(route, r.headers().accept?.includes("vnd.pgrst.object") ? null : []);
+    if (u.pathname.endsWith("/jobradar_upsert_onboarding_alert")) {
+      const p = r.postDataJSON();
+      return json(route, { id: ID, name: p.p_name, keywords: p.p_keywords, countries: p.p_countries, frequency: p.p_frequency });
+    }
+    const seul = r.headers().accept?.includes("vnd.pgrst.object");
+    // Une ligne enregistrée est rendue telle quelle, comme le ferait la base.
+    if (r.method() !== "GET" && u.pathname.includes("/rest/v1/") && !u.pathname.includes("/rpc/")) {
+      const corps = r.postDataJSON();
+      const ligne = { id: ID, ...(Array.isArray(corps) ? corps[0] : corps) };
+      return json(route, seul ? ligne : [ligne]);
+    }
+    return json(route, seul ? null : []);
   });
   await ctx.addInitScript((g) => {
     Object.defineProperty(navigator, "webdriver", { get: () => false });
@@ -134,7 +145,11 @@ const SCENARIOS = {
     await v.page.waitForURL("**/jobradar/alerte-creee");
     await v.page.waitForTimeout(1500);
     verifier("compte compté", v.essais().includes("essai_num_b_compte") && v.essais().includes("essai_num_b_numero"), v.essais());
-    console.log(`      page suivante : ${v.page.url().replace(BASE, "")}`);
+    const retour = v.page.getByRole("link", { name: "Postuler à mon offre" });
+    await retour.waitFor();
+    await retour.click();
+    await v.page.waitForURL(`**/jobradar/jobs/${ID}`);
+    verifier("la dernière page ramène à l'offre de départ", true);
     return v;
   },
   "groupe b, numéro déjà connu": async () => {
