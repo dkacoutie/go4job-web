@@ -14,7 +14,7 @@ import ApresPostuler from "./components/apply/ApresPostuler";
 import { useApresPostuler } from "./components/apply/useApresPostuler";
 import { allerAPostuler, useCandidature } from "./components/apply/useCandidature";
 import { etapesPostuler, oublierDepart } from "./lib/applySteps";
-import { limitePassee, lireConsignes } from "./lib/applyGuide";
+import { limiteDeLaSource, limitePassee, lireConsignes } from "./lib/applyGuide";
 import { sourceLabel } from "./lib/sourceLabel";
 import { findDirectApply, lierMotPostuler, sansLienPostuler, stripHtmlToText } from "./lib/jobDescriptionFormat";
 import { formatJobDescription } from "./lib/jobDescriptionPolish";
@@ -182,7 +182,10 @@ export default function PublicJobDetailPage() {
   }, [descriptionHtml, job]);
   const titreCourt = useMemo(() => cleanJobTitle(job?.title, job?.company_name).title, [job]);
   // Consignes du recruteur, montrées près du bouton, et e-mail prêt à partir.
-  const guide = useMemo(() => lireConsignes(descriptionHtml, directApply, titreCourt), [descriptionHtml, directApply, titreCourt]);
+  const guide = useMemo(() => {
+    const lu = lireConsignes(descriptionHtml, directApply, titreCourt);
+    return lu.limite ? lu : { ...lu, limite: limiteDeLaSource(job) };
+  }, [descriptionHtml, directApply, titreCourt, job]);
   const candidature = useCandidature(guide, directApply, titreCourt);
   const apres = useApresPostuler(id);
 
