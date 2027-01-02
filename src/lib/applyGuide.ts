@@ -144,6 +144,25 @@ export function dateIso(texte: string, anglais = false): string | null {
   return moisJour ? iso(Number(moisJour[2]), mois(moisJour[1]), Number(moisJour[3])) : null;
 }
 
+// Sites qui annoncent une vraie date limite pour chaque offre. Chez les autres, `expires_at`
+// est une durée fixée par nous après la publication : l'afficher serait inventer une date.
+const SOURCES_AVEC_LIMITE = /^(?:educarriere|reliefweb|agence emploi jeunes|projobivoire)\b/i;
+const DUREE_PAR_DEFAUT_J = 30;
+const LIMITE_LOINTAINE_J = 120;
+
+/** Date limite donnée par le site d'origine, quand le texte de l'annonce ne l'écrit pas. */
+export function limiteDeLaSource(
+  job: { source_name?: string | null; expires_at?: string | null; posted_at?: string | null } | null,
+  maintenant = Date.now(),
+): string | null {
+  if (!job?.expires_at || !SOURCES_AVEC_LIMITE.test(sansAccent(job.source_name ?? ""))) return null;
+  const fin = Date.parse(job.expires_at);
+  if (!Number.isFinite(fin) || fin - maintenant > LIMITE_LOINTAINE_J * 86_400_000) return null;
+  // Date non donnée par le site : la base met 30 jours tout juste après la publication.
+  if (job.posted_at && fin - Date.parse(job.posted_at) === DUREE_PAR_DEFAUT_J * 86_400_000) return null;
+  return new Date(fin).toISOString().slice(0, 10);
+}
+
 export function limitePassee(guide: { limite: string | null }): boolean {
   return guide.limite ? guide.limite < new Date().toISOString().slice(0, 10) : false;
 }
